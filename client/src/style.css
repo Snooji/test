@@ -1334,3 +1334,59 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .lk-patch small { font-size: 11.5px; color: #5d5e58; }
 .lk-patch.on { border-style: solid; border-color: var(--ok); }
 .lk-patch.locked i { filter: grayscale(1) opacity(.4); }
+/* ---- lobby: the loading-dock manifest ---- */
+#lobby .lobby-card { background: var(--cream) !important; color: var(--charcoal) !important; border: 0 !important; border-radius: 3px !important; box-shadow: 0 22px 40px rgba(0,0,0,.4) !important; position: relative; }
+#lobby .lobby-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8px; background: repeating-linear-gradient(90deg, var(--tape) 0 22px, var(--charcoal) 22px 30px); z-index: 3; }
+#lobby .lb-head { border-bottom: 3px solid var(--charcoal) !important; background: transparent !important; }
+#lobby .lb-title { color: var(--charcoal) !important; font-family: var(--display) !important; }
+#lobby .lb-title b { background: var(--tape) !important; color: var(--charcoal) !important; border: 2px solid var(--charcoal) !important; font-family: ui-monospace, monospace !important; }
+#lobby .lb-title b::before { color: var(--cream) !important; background: var(--charcoal) !important; }
+#lobby .share input { background: #fffdf7 !important; color: var(--charcoal) !important; border: 2px solid var(--charcoal) !important; border-radius: 3px !important; }
+#lobby .share button, #lobby #btn-copy { background: var(--charcoal) !important; color: var(--cream) !important; border: 0 !important; border-radius: 3px !important; box-shadow: 0 3px 0 #0f1110 !important; font-family: var(--cond) !important; font-weight: 700 !important; text-transform: uppercase; }
+#lobby .lb-sec { border-color: rgba(37,40,38,.25) !important; background: transparent !important; }
+#lobby .lb-sec h2 { color: var(--charcoal) !important; font-family: var(--cond) !important; font-weight: 700 !important; letter-spacing: .1em !important; border-bottom: 2px solid var(--charcoal); padding-bottom: 3px; }
+#lobby .lb-sec h2 small, #lobby .lb-sec h2 span { color: #5d5e58 !important; }
+#lobby .lrow, #lobby .lobby-pref { background: rgba(200,165,116,.22) !important; border-radius: 3px !important; }
+#lobby .lb-label, #lobby .lobby-pref > span { color: var(--charcoal) !important; font-family: var(--cond) !important; font-weight: 700 !important; font-size: 18px !important; text-transform: uppercase; }
+#lobby .lb-label small, #lobby .lobby-pref small { color: #5d5e58 !important; text-transform: none; font-weight: 500; }
+#lobby .stepper { background: var(--charcoal) !important; border: 0 !important; box-shadow: none !important; border-radius: 4px !important; }
+#lobby .stepper button { background: var(--tape) !important; color: var(--charcoal) !important; border: 0 !important; border-radius: 3px !important; }
+#lobby .stepper .st-val { color: var(--cream) !important; font-family: var(--cond) !important; font-weight: 700; font-size: 18px !important; text-transform: uppercase; }
+#lobby .ccard { background: #fffdf7 !important; border: 2px solid rgba(37,40,38,.3) !important; color: var(--charcoal) !important; box-shadow: none !important; }
+#lobby .ccard .n { color: var(--charcoal) !important; } #lobby .ccard .k, #lobby .ccard .bl { color: #5d5e58 !important; }
+#lobby .ccard.mine { border-color: var(--ok) !important; box-shadow: inset 0 0 0 2px var(--ok) !important; }
+#lobby .ccard .cf { background: var(--charcoal) !important; color: var(--cream) !important; }
+#lobby .ccard .cf.on { background: var(--ok) !important; color: #fff !important; }
+#lobby .ccount, #lobby .fine, #lobby .lb-note, #lobby .setup-note, #lobby .tip, #lobby #lobby-wait, #lobby #quick-note { color: #4a4b47 !important; }
+#lobby .carr { background: var(--charcoal) !important; color: var(--cream) !important; }
+#lobby .crew-list li, #lobby .lobby-players li { background: #fffdf7 !important; border: 1px solid rgba(37,40,38,.25) !important; color: var(--charcoal) !important; }
+#lobby .lobby-players b, #lobby .lobby-players span, #lobby .lobby-players small { color: var(--charcoal) !important; }
+#lobby .ghost, #lobby .ghost.small { background: transparent !important; color: var(--charcoal) !important; border: 2px solid var(--charcoal) !important; border-radius: 3px !important; box-shadow: none !important; }
+#lobby .modes button, #lobby .diff button { color: var(--charcoal); }
+#lobby .lb-foot { background: var(--cream) !important; border-top: 2px solid var(--charcoal) !important; }
+#lobby #btn-start { background: var(--ok) !important; color: #fff !important; border: 0 !important; border-radius: 4px !important; box-shadow: 0 5px 0 #2c4a37 !important; font-family: var(--display) !important; text-shadow: none !important; }
+#lobby #btn-start:disabled { background: #8f9089 !important; box-shadow: none !important; }
+#lobby #code-input { background: #fffdf7 !important; color: var(--charcoal) !important; border: 2px solid var(--charcoal) !important; }
+#lobby .code-row label, #lobby .code-row b, #lobby #lobby-house { color: var(--charcoal) !important; }
+
+/* ---- pause: a temporary work stoppage notice ---- */
+#game-menu .gm-sheet { background: var(--cream) !important; color: var(--charcoal) !important; border: 0 !important; border-radius: 3px !important; box-shadow: 0 22px 40px rgba(0,0,0,.45) !important; border-top: 10px solid var(--tape) !important; }
+#game-menu .gm-head .form-no { display: block !important; margin: 0 0 2px !important; }
+#game-menu .gm-head h2 { color: var(--charcoal) !important; font-family: var(--display) !important; }
+#game-menu .gm-head p { color: #4a4b47 !important; }
+#game-menu .gm-primary { background: var(--charcoal) !important; color: var(--cream) !important; border: 0 !important; box-shadow: 0 4px 0 #0f1110 !important; border-radius: 4px !important; }
+#game-menu .gm-primary kbd { background: rgba(245,240,227,.2); color: var(--cream); }
+#game-menu .gm-tabs { background: transparent !important; border: 2px solid var(--charcoal) !important; border-radius: 4px !important; }
+#game-menu .gm-tabs button { color: var(--charcoal) !important; background: transparent !important; font-family: var(--cond) !important; font-weight: 700 !important; text-transform: uppercase; }
+#game-menu .gm-tabs button.on { background: var(--charcoal) !important; color: var(--cream) !important; }
+#game-menu .gm-list li { border-color: rgba(37,40,38,.25) !important; color: var(--charcoal) !important; }
+#game-menu .gm-list li span, #game-menu .gm-sub, #game-menu .gm-howto, #game-menu .gm-howto li, #game-menu .gm-note { color: var(--charcoal) !important; }
+#game-menu .gm-seg { background: transparent !important; border: 2px solid var(--charcoal) !important; border-radius: 4px !important; box-shadow: none !important; }
+#game-menu .gm-seg button { background: transparent !important; color: var(--charcoal) !important; font-family: var(--cond) !important; font-weight: 700 !important; text-transform: uppercase; box-shadow: none !important; }
+#game-menu .gm-seg button[aria-pressed="true"] { background: var(--charcoal) !important; color: var(--cream) !important; }
+#game-menu .gm-quit { background: transparent !important; color: var(--warnred) !important; border: 2px solid var(--warnred) !important; box-shadow: none !important; border-radius: 4px !important; font-family: var(--cond) !important; font-weight: 700 !important; text-transform: uppercase; font-size: 17px !important; }
+#game-menu .gm-confirm { background: #fffdf7 !important; border: 2px solid var(--warnred) !important; color: var(--charcoal) !important; }
+#game-menu .gm-confirm p { color: var(--charcoal) !important; }
+#game-menu #gm-quit-yes { background: var(--warnred) !important; color: #fff !important; }
+#game-menu .gm-btn:not(.gm-primary):not(.gm-quit) { background: var(--charcoal) !important; color: var(--cream) !important; border: 0 !important; box-shadow: none !important; }
+#game-menu .gm-change { background: transparent !important; border: 2px solid var(--charcoal) !important; color: var(--charcoal) !important; }
