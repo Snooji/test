@@ -189,6 +189,15 @@ function renderLocker() {
     return `<button class="lk-suit ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-suit="${x.id}" aria-pressed="${on}"><i style="--sc:#${(x.color ?? 0xf5f0e3).toString(16).padStart(6, '0')}"></i><b>${esc(x.label)}</b><small>${open ? (on ? 'Equipped' : 'Unlocked') : '🔒 ' + need}</small></button>`;
   }).join('');
 }
+// employee patches: earned on this device, shown on the badge (looks only)
+const PATCHES = [
+  { id: 'orientation', icon: '🎓', name: 'Orientation', how: 'Finish training', earned: () => stored('sm_trained') === '1' },
+  { id: 'first', icon: '📦', name: 'First Job', how: 'Finish a moving contract', earned: () => (myProfile.games || 0) >= 1 },
+  { id: 'ten', icon: '🏅', name: '10 Jobs', how: 'Finish 10 moving contracts', earned: () => (myProfile.games || 0) >= 10 },
+];
+function renderPatches() {
+  $('locker-patches').innerHTML = PATCHES.map(p => `<div class="lk-patch ${p.earned() ? 'on' : 'locked'}"><i aria-hidden="true">${p.icon}</i><b>${p.name}</b><small>${p.earned() ? 'Earned' : '🔒 ' + p.how}</small></div>`).join('');
+}
 $('locker-chars').addEventListener('click', (e) => {
   const b = e.target.closest('.lk-char'); if (!b) return;
   if (b.classList.contains('locked')) { toast(`🔒 ${charInfo(b.dataset.char).name} unlocks when you ${unlockText(b.dataset.char).toLowerCase()}.`); return; }
@@ -214,7 +223,7 @@ function openSheet(name) {
   for (const p of document.querySelectorAll('#sheet .pane')) show(p, p.dataset.pane === name);
   for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.setAttribute('aria-current', String(b.dataset.sheet === name));
   if (name === 'jobs') renderContracts();
-  if (name === 'locker') renderLocker();
+  if (name === 'locker') { renderLocker(); renderPatches(); }
   if (name === 'record') { renderRecord(); loadHome(); }
   if (name === 'rewards') loadRewards();
   if (name === 'settings') { syncSettings(); const k = keysPane(); if (k) $('settings-keys').append(...k.childNodes); renderKeyHelp?.(); }
@@ -237,7 +246,7 @@ for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.addEventLis
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen && !room) { e.preventDefault(); closeSheet(); } });
 function renderBadge() {
   $('badge-photo').innerHTML = portrait(prefChar && charUnlocked(prefChar, myProfile) ? prefChar : 'nova');
-  $('home-hi').textContent = gate?.name || 'Not clocked in yet';
+  $('home-hi').textContent = (gate?.name || 'Not clocked in yet') + (gate ? ' ' + PATCHES.filter(p => p.earned()).map(p => p.icon).join('') : '');
   $('home-rank').textContent = gate ? `${rankFor(myProfile.xp || 0).name} · ${myProfile.xp || 0} XP` : 'Look around, then clock in to play';
   $('btn-clockin').textContent = gate ? 'Account' : 'Clock in';
   $('home-badge').classList.toggle('in', !!gate);
