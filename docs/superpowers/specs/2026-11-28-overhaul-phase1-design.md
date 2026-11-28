@@ -1,0 +1,79 @@
+# Just Move It! overhaul, Phase 1: core experience (design)
+
+Source: the owner's redesign brief (2026-11-28) and their answers (newsletter opt-in; rename; Ops/Wix pluggable later; do
+as much as possible). What exists today: `2026-11-28-overhaul-audit.md`. This doc records how Phase 1 is built and the
+calls made where the brief leaves room.
+
+## Scope
+
+1. **Rename** to *Just Move It!* everywhere players or customers see it (title, menus, emails, pages, share image text,
+   admin, booking-link `utm_source=justmoveit`). Storage keys stay (no one gets signed out).
+2. **Design system**: CSS tokens for the brief's packaging palette (kraft `#C8A574`, label cream `#F5F0E3`, charcoal
+   `#252826`, tape yellow `#E8BD45`, warning red `#C34A3B`, approval green `#477859`, space blue `#526D85`). Three type
+   roles: *Bungee* (heavy signage headings, primary actions), *Barlow Condensed* (labels, stats, shipping info), *Rubik*
+   (instructions, inputs). Reusable pieces: shipping label (cream, torn edge, barcode), tape strip, stamp, manifest rows.
+   Golden-ratio spacing scale (8 · 13 · 21 · 34 px). Warning red only for warnings, green only for success.
+3. **Main menu as a shipping label**: about 38% of the desktop width on the left; the live voxel demo house fills the rest.
+   Phone: the label takes the bottom of the screen over the scene. Contents: logo, employee nickname + rank (when signed
+   in), **Quick Play** (largest, with a one-line summary of what it will start), Select a Job, Play with Friends,
+   Training, Locker, Employee Record, Rewards, Settings. The menu is open to everyone: no sign-in wall in front of it.
+4. **New-hire form** (onboarding): "STARSIDE INTERGALACTIC — NEW HIRE FORM", nickname, email, an **unchecked** newsletter
+   box ("Send me Starside moving tips, special offers and company news"), the game-account line ("We'll use your email
+   to save your employee record and send sign-in codes."), Privacy link, **CLOCK IN**. The 6-digit email code step
+   stays (proof of ownership). Opens when a signed-out player picks something that plays. Inputs survive a failed
+   submit. The newsletter choice is sent to the server and stored with the consent time and source.
+5. **Onboarding versions**: `ONBOARDING` env = `required` (A: hire form before the first match), `after-first`
+   (B: one guest match, then the hire form to save progress and claim rewards) or `ab` (each device is assigned A or
+   B once, 50/50). Guests get a signed guest token; their rounds aren't recorded. The variant is stored on the signup
+   record, so leads and bookings can be compared per variant in the admin page. **Default: `required`** (today's
+   behaviour, no guest rounds) until the owner switches it.
+6. **Quick Play**: one tap for a signed-in player. Uses the remembered choices (contract, difficulty); the summary line
+   under the button says what it will start ("Standard Move · Normal · 3 min · up to 4 movers"). The dispatch overlay
+   replaces the plain "joining" spinner: rotating crew-dispatch lines, how many movers have joined, the countdown to the
+   AI-filled start, and **Cancel** / **Start now with AI**. AI movers keep their "AI" label everywhere.
+7. **Select a Job**: a contract board. Contracts map to what exists, nothing invented: *Standard Move* (competitive,
+   3 min), *Full Load* (load the whole house), *Sabotage* (6 movers, roles), *Daily Contract* (today's shared house),
+   *Custom Contract* (private crew, every setting). Each shows a short rule line and a difficulty mark, and offers
+   **Solo vs AI** / **Public** / **Private crew** where that combination is supported.
+8. **Settings in one place**: audio (sound, music), controls (keys), graphics (quality, camera, shake, arrow),
+   accessibility (**reduced motion**, new), account (nickname, switch employee), communication (newsletter). Reached
+   from the main menu and the pause menu.
+9. **Analytics**: the brief's event names are added to the allow-list; each device gets an anonymous session id (random,
+   in local storage); events never carry email or name. The session id and the referral (`?ref=`) are stored on the
+   signup when someone registers.
+10. **Locker, Employee Record, Rewards** in Phase 1 are real but minimal: Locker = character + suit picker (moved out of
+    the lobby, lobby keeps a quick switch); Employee Record = games, wins, pieces loaded, today's daily rank; Rewards =
+    the current offer (15% off, mention the game) and *Request an estimate*. Their full versions are Phases 3–4.
+
+## Not in Phase 1
+
+Walkable lobby, results invoice, ranks/XP, reward codes and campaigns, qualification form, Ops/Wix adapters, referrals
+beyond storing `?ref=`. These follow in later phases.
+
+## Calls made (owner to check)
+
+- Fonts: Bungee / Barlow Condensed / Rubik (Rubik already in use, so body text doesn't change).
+- `ONBOARDING` defaults to `required`; B and A/B are switched on by setting the env var on Render.
+- On phones the label sits at the bottom (thumb reach), scene on top.
+- Contracts only list modes the game already plays.
+
+## Built so far (2026-11-28)
+
+Phase 1 (all items above) plus the first slices of the later phases:
+
+- **Phase 2:** results as a moving invoice (job number, itemized lines, XP), **Change the job** (crew chief takes the
+  crew back to the lobby, no new codes), Play again counted as a rematch, Share results, invite links carry an
+  anonymous `ref`, guests see "This round wasn't saved: clock in".
+- **Phase 3:** eight employee ranks with XP from finishing, loading, wrapping, lifting help, wins and the daily contract
+  (breakage costs a little); rank on the badge, progress bar on the Employee Record, +XP on the invoice. Performance
+  awards renamed from real stats: Professional Stacker, Certified Couch Wrestler, Furniture Whisperer, Certified Box
+  Goblin, Packing Tape Enthusiast, Fragile's Worst Enemy, Walking Insurance Claim.
+- **Phase 4:** admin-controlled reward campaign (`/admin/rewards`; default = the live 15% offer), one reward per player
+  per campaign with a unique `JMI-XXXX-XXXX` code and expiry, claim tracked server-side (Rewards page + "Claim reward" on
+  the invoice), the optional "When are you planning your next move?" form, lead classes, onboarding A vs B by leads and
+  bookings, and the Starside Ops / Wix outbox (signed webhooks, retries, off until `OPS_WEBHOOK_*` / `WIX_WEBHOOK_*`).
+- Pause menu reads as a work-stoppage notice; "Leave match" explains what leaving does to the crew.
+
+Still to do: walkable loading-dock lobby, matchmaking across public rooms by contract (Quick Play is Standard Move
+only), friend leaderboards, cosmetic patches for finishing training, a shorter 60–90 s orientation, booking attribution
+beyond the existing conversion webhook/pixel, real-device testing.

@@ -1,4 +1,4 @@
-# Let’s Move It (by Starside Movers)
+# Just Move It! (by Starside Movers)
 
 A 3D multiplayer moving-day party game in the browser. Up to 4 movers (astronauts and aliens) load a
 Starside Movers truck Tetris-style. Heavy boxes crush fragile ones. When something breaks, call out the
@@ -51,7 +51,22 @@ You'll get a `https://starside-movers-game.onrender.com`-style URL to post.
 | `DATA_DIR` | where `signups.jsonl` and the gate secret live (default `./data`) |
 | `GATE_SECRET` | HMAC secret for gate tokens (auto-generated and saved if unset) |
 | `ADMIN_KEY` | enables `GET /api/signups.csv?key=…` to download your email list |
+| `ONBOARDING` | `required` (default: the new-hire form before the first match), `after-first` (one guest match first), or `ab` (each device gets one of the two, 50/50; compare them on `/admin/rewards`) |
+| `OPS_WEBHOOK_URL` + `OPS_WEBHOOK_SECRET` | switch on syncing to **Starside Ops**: contacts, consent, moving plans and reward claims are POSTed as signed JSON (see below). Off when unset |
+| `WIX_WEBHOOK_URL` + `WIX_WEBHOOK_SECRET` | the same feed to a **Wix** endpoint (e.g. a Wix Automations webhook trigger). Off when unset |
 | `DEBUG_HOOKS` | `1` enables test-only hooks. **Leave unset in production.** |
+
+### Rewards, leads and the Starside Ops / Wix hookup
+- **Admin → Rewards, leads & sync** (`/admin/rewards`): turn the reward campaign on or off and set the discount, offer line, service area,
+  terms, expiry and how many jobs a player must finish. No deploy needed. Each signed-in player earns one reward per campaign, with a
+  unique code (`JMI-XXXX-XXXX`); claims are recorded server-side. The page also shows contacts by class (registered player → booked
+  customer), the optional "next move" answers, and onboarding A vs B by moving leads and bookings.
+- **Plugging in Ops or Wix later:** set the URL + secret pair above on Render. The server then POSTs each change to it:
+  `{ "id": "…", "type": "contact" | "lead" | "reward_claimed", "at": "…", "data": { "email", "name", "newsletter", "consent_at", "lead_class", "timeframe", "zip", "services", … } }`
+  with headers `x-jmi-signature` (hex HMAC-SHA256 of the raw body using your secret) and `x-jmi-id` (repeat deliveries keep the same id).
+  Failed deliveries retry with backoff for about a day; the admin page shows anything stuck. Gaming stats are never sent.
+- **Bookings back into the game:** the existing `/api/conversion` webhook and booking-page pixel (see `/admin`) mark a contact as
+  *estimate requested* or *booked customer*.
 
 ## Project layout
 ```

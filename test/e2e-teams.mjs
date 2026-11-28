@@ -5,9 +5,9 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const errors = []; const wait = (ms) => new Promise(r => setTimeout(r, ms)); const log = (...a) => console.log(...a);
 const p = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 p.on('pageerror', e => errors.push(e.message));
-await p.goto(base); await p.fill('#gate-name', 'Teamy'); await p.fill('#gate-email', `qa-team-${Date.now()}@example.com`); await p.click('#gate-submit');
+await p.goto(base); await p.click('#btn-clockin').catch(() => {}); await p.fill('#gate-name', 'Teamy'); await p.fill('#gate-email', `qa-team-${Date.now()}@example.com`); await p.click('#gate-submit');
 await p.waitForSelector('#home:not(.hidden)');
-await p.click('#btn-solo');
+await p.evaluate(() => { if (document.querySelector('#sheet').classList.contains('hidden') || document.querySelector('[data-pane="jobs"]').classList.contains('hidden')) document.querySelector('#btn-jobs').click(); }); await p.click('[data-job="standard"][data-how="solo"]');
 await p.waitForFunction(() => window.__sm.snap?.players?.length >= 2);
 await p.$eval('#crew button[data-crew="6"]', b => b.click());
 await p.waitForFunction(() => window.__sm.snap.players.filter(x => !x.spectator).length === 6, null, { timeout: 5000 }).catch(() => errors.push('crew of 6 did not fill'));

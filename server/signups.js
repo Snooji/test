@@ -7,6 +7,8 @@ import dns from 'node:dns/promises';
 import { sendMail, confirmEmail, codeEmail, mailerEnabled } from './mailer.js';
 /** swappable in tests (so no real email goes out) */
 export const mail = { send: sendMail, enabled: mailerEnabled };
+/** set by the server: called after each sign-in with the contact's consent record (Ops/Wix sync) */
+export const signupHooks = { onSignin: null };
 /** Sign-in codes waiting to be typed in: email → { name, hash, exp, tries }. Lost on restart (they just ask for a new one). */
 const pendingCodes = new Map();
 const CODE_TTL = 15 * 60_000, CODE_TRIES = 5;
@@ -84,7 +86,20 @@ const badKeys = limiter(10, 15 * 60_000); // wrong admin / webhook keys: 10 per 
 /** credentials sent in headers (never in the URL, which ends up in logs): x-sm-email + x-sm-token (+ x-sm-account) */
 const creds = (req) => ({ email: cleanEmail(req.get('x-sm-email') ?? req.body?.email), token: String(req.get('x-sm-token') ?? req.body?.token ?? ''), account: String(req.get('x-sm-account') ?? req.body?.account ?? '') });
 
-const EVENTS = new Set(['visit', 'gate_view', 'home_view', 'solo_click', 'create_click', 'join_click', 'quickplay_click', 'tutorial_start', 'tutorial_done', 'share_click', 'install', 'feedback_up', 'feedback_down', 'book_click_home', 'book_click_results', 'book_click_gate']);
+const EVENTS = new Set(['visit', 'gate_view', 'home_view', 'solo_click', 'create_click', 'join_click', 'quickplay_click', 'tutorial_start', 'tutorial_done', 'share_click', 'install', 'feedback_up', 'feedback_down', 'book_click_home', 'book_click_results', 'book_click_gate',
+  // the redesign brief's funnel (names only: never an email or a name)
+  'game_opened', 'main_menu_viewed', 'registration_started', 'registration_completed', 'newsletter_opted_in', 'training_started', 'training_completed',
+  'matchmaking_started', 'matchmaking_cancelled', 'matchmaking_ai_fallback', 'match_started', 'match_completed', 'rematch_selected', 'crew_created', 'friend_invited',
+  'referral_joined', 'reward_earned', 'reward_claimed', 'moving_interest_submitted', 'estimate_requested', 'job_board_viewed', 'locker_viewed', 'record_viewed', 'rewards_viewed', 'settings_viewed',
+  'guest_match_started', 'variant_a', 'variant_b']);
+/** onboarding version (brief §7): 'required' = hire form before the first match (A), 'after-first' = one guest match first (B),
+ *  'ab' = each device gets A or B once. Set ONBOARDING on the server; default 'required'. */
+export const onboarding = () => (['required', 'after-first', 'ab'].includes(process.env.ONBOARDING) ? process.env.ONBOARDING : 'required');
+export const guestsAllowed = () => onboarding() !== 'required';
+/** guest pass for an unregistered player's rounds (nothing about them is stored) */
+export const guestToken = (id) => sign('guest', id);
+export const verifyGuest = (id, token) => /^g_[a-z0-9]{12}$/.test(String(id || '')) && !!token && same(guestToken(id), String(token));
+const cleanTag = (v, n) => String(v ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, n) || null;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const baseUrl = (req) => (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
@@ -99,7 +114,8 @@ export function signupRoutes(app, express, store) {
   app.post('/api/signup', json, async (req, res) => {
     const name = cleanName(req.body?.name);
     const email = cleanEmail(req.body?.email);
-    const marketing = true; // agreeing to Starside Movers newsletters is part of playing; opt out any time
+    const marketing = req.body?.marketing === true; // opt-in only: the unticked box on the hire form means no emails
+    const attrib = { variant: ['A', 'B'].includes(req.body?.variant) ? req.body.variant : null, sid: cleanTag(req.body?.sid, 32), ref: cleanTag(req.body?.ref, 40) };
     if (!name) return res.status(400).json({ error: 'Please enter your mover name.' });
     if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Please enter a valid email.' });
     const domain = email.split('@')[1];
@@ -112,17 +128,27 @@ export function signupRoutes(app, express, store) {
       if (mail.enabled() && !verifyAccount(email, req.get('x-sm-account') ?? req.body?.account ?? '')) {
         if (!codesPerEmail.hit(email) || limited('code', req, 20)) return res.status(429).json({ error: 'Too many codes sent. Check your inbox (and spam), or try again in an hour.' });
         const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
-        pendingCodes.set(email, { name, hash: hashCode(email, code), exp: Date.now() + CODE_TTL, tries: 0 });
+        pendingCodes.set(email, { name, marketing, attrib, hash: hashCode(email, code), exp: Date.now() + CODE_TTL, tries: 0 });
         for (const [k, v] of pendingCodes) if (v.exp < Date.now()) pendingCodes.delete(k);
         await mail.send({ to: email, ...codeEmail({ name, code, playUrl: baseUrl(req) }) });
         store.event('code_sent').catch(() => {});
         return res.json({ verify: true, email });
       }
-      return finishSignin(req, res, { name, email, marketing, verified: mail.enabled() });
+      return finishSignin(req, res, { name, email, marketing, attrib, verified: mail.enabled() });
     } catch (err) {
       store.logError({ where: 'signup', message: err.message, stack: err.stack, ua: req.get('user-agent') }).catch(() => {});
       res.status(500).json({ error: 'Could not send your code. Please try again.' });
     }
+  });
+
+  // what the client needs to know before anyone signs in (no secrets)
+  app.get('/api/config', (_req, res) => res.json({ onboarding: onboarding() }));
+  // a guest pass for one introductory round (onboarding version B); nothing is stored about guests
+  app.post('/api/guest', json, (req, res) => {
+    if (!guestsAllowed()) return res.status(403).json({ error: 'Clock in first.' });
+    if (limited('guest', req, 30)) return res.status(429).json({ error: 'Too many tries, wait a bit.' });
+    const guest = 'g_' + crypto.randomBytes(9).toString('base64').toLowerCase().replace(/[^a-z0-9]/g, '').padEnd(12, '0').slice(0, 12);
+    res.json({ guest, token: guestToken(guest) });
   });
 
   app.post('/api/verify', json, async (req, res) => {
@@ -133,16 +159,17 @@ export function signupRoutes(app, express, store) {
     if (++p.tries > CODE_TRIES) { pendingCodes.delete(email); return res.status(400).json({ error: 'Too many wrong codes. Tap “Send a new code”.' }); }
     if (code.length !== 6 || !same(p.hash, hashCode(email, code))) return res.status(400).json({ error: `That code isn’t right. ${CODE_TRIES - p.tries} tr${CODE_TRIES - p.tries === 1 ? 'y' : 'ies'} left.` });
     pendingCodes.delete(email);
-    try { return await finishSignin(req, res, { name: p.name, email, marketing: true, verified: true }); } catch (err) {
+    try { return await finishSignin(req, res, { name: p.name, email, marketing: !!p.marketing, attrib: p.attrib, verified: true }); } catch (err) {
       store.logError({ where: 'verify', message: err.message, stack: err.stack, ua: req.get('user-agent') }).catch(() => {});
       res.status(500).json({ error: 'Could not sign you in. Please try again.' });
     }
   });
 
   /** the email is proven (or verification is off): save the sign-up and hand out the play + account tokens */
-  async function finishSignin(req, res, { name, email, marketing, verified }) {
+  async function finishSignin(req, res, { name, email, marketing, verified, attrib = {} }) {
     {
-      const { isNew } = await store.upsertSignup({ name, email, marketing });
+      const { isNew } = await store.upsertSignup({ name, email, marketing, ...attrib });
+      if (signupHooks.onSignin) { const [row] = (await store.listSignups()).filter(r => r.email === email); if (row) signupHooks.onSignin({ email, name: row.name, newsletter: !!(row.marketing && !row.unsubscribed), consent_at: row.consent_at || null, consent_source: row.consent_source || null, registered_at: row.created_at, onboarding: row.variant || null, ref: row.ref || null, lead_class: row.marketing ? 'Newsletter subscriber' : 'Registered player' }); }
       if (verified) await store.confirm(email); // they read our email: that's the confirmation
       store.event(isNew ? 'signup' : 'signin').catch(() => {});
       if (isNew && marketing) store.event('optin').catch(() => {});
@@ -165,7 +192,7 @@ export function signupRoutes(app, express, store) {
     if (!same(confirmToken(email), req.query.t || '')) return res.status(400).send(page('Link expired', '<h1>That link doesn’t look right</h1><p>Try the newest email from us.</p>'));
     await store.confirm(email);
     await store.setMarketing(email, true); // a click on our confirm link is the consent (also how a player turns emails back on)
-    res.send(page('Confirmed', `<h1>✅ You're confirmed!</h1><p>We'll send Let’s Move It and Starside Movers news to <b>${esc(email)}</b>.</p><p><a class="btn" href="/">Play now</a></p>`));
+    res.send(page('Confirmed', `<h1>✅ You're confirmed!</h1><p>We'll send Just Move It! and Starside Movers news to <b>${esc(email)}</b>.</p><p><a class="btn" href="/">Play now</a></p>`));
   });
 
   const unsub = async (req, res) => {
@@ -173,7 +200,7 @@ export function signupRoutes(app, express, store) {
     if (!same(unsubToken(email), req.query.t || '')) return res.status(400).send(page('Link expired', '<h1>That link doesn’t look right</h1><p>Use the unsubscribe link from one of our emails.</p>'));
     await store.unsubscribe(email);
     store.event('unsubscribe').catch(() => {});
-    res.send(page('Unsubscribed', `<h1>You're unsubscribed</h1><p><b>${esc(email)}</b> won't get any more Let’s Move It emails. You can still play any time.</p><p><a class="btn" href="/">Back to the game</a></p>`));
+    res.send(page('Unsubscribed', `<h1>You're unsubscribed</h1><p><b>${esc(email)}</b> won't get any more Just Move It! emails. You can still play any time.</p><p><a class="btn" href="/">Back to the game</a></p>`));
   };
   app.get('/unsubscribe', privatePage, unsub);
   app.post('/unsubscribe', privatePage, unsub); // one-click unsubscribe from mail apps
@@ -229,7 +256,7 @@ export function signupRoutes(app, express, store) {
     const { email, token } = creds(req);
     if (!verifyToken(email, token)) return res.status(401).json({ error: 'sign in first' });
     const p = await store.getProfile(email);
-    res.json({ games: p.games, wins: p.wins, loaded: p.loaded });
+    res.json({ games: p.games, wins: p.wins, loaded: p.loaded, xp: p.xp || 0 });
   });
 
   // ---- business conversions: quote requests + confirmed bookings from the booking site ----
@@ -283,8 +310,8 @@ export function signupRoutes(app, express, store) {
     const rows = await store.listSignups();
     const q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
     res.type('text/csv').attachment('starside-signups.csv').send([
-      'name,email,marketing_ok,confirmed,unsubscribed,signed_up_at,last_seen',
-      ...rows.map(r => [r.name, r.email, r.marketing && !r.unsubscribed ? 'yes' : 'no', r.confirmed === null ? 'n/a' : r.confirmed ? 'yes' : 'no', r.unsubscribed ? 'yes' : 'no', r.created_at, r.last_seen].map(q).join(',')),
+      'name,email,marketing_ok,confirmed,unsubscribed,signed_up_at,last_seen,consent_at,consent_source,onboarding_version,referral',
+      ...rows.map(r => [r.name, r.email, r.marketing && !r.unsubscribed ? 'yes' : 'no', r.confirmed === null ? 'n/a' : r.confirmed ? 'yes' : 'no', r.unsubscribed ? 'yes' : 'no', r.created_at, r.last_seen, r.consent_at, r.consent_source, r.variant, r.ref].map(q).join(',')),
     ].join('\n'));
   });
 
@@ -314,10 +341,10 @@ export function signupRoutes(app, express, store) {
     const days = [...new Set(funnel.map(f => f.day))].sort().reverse();
     const cols = ['visit', 'signup', 'optin', 'round_start', 'round_end', 'book_click_home', 'book_click_results', 'quote', 'booking', 'tutorial_done', 'quickplay_click', 'share_click', 'feedback_up', 'feedback_down'];
     const n = (day, name) => funnel.find(f => f.day === day && f.name === name)?.n || 0;
-    res.send(page('Let’s Move It admin', `<h1>Let’s Move It admin</h1>
+    res.send(page('Just Move It! admin', `<h1>Just Move It! admin</h1>
       <p><b>${signups.length}</b> sign-ups · <b>${marketing}</b> OK to email · <b>${signups.filter(s => s.confirmed).length}</b> confirmed · <b>${signups.filter(s => s.unsubscribed).length}</b> unsubscribed</p>
       <form method="post" action="/admin/logout" style="float:right"><button class="btn" type="submit">Sign out</button></form>
-      <p><a class="btn" href="/api/signups.csv">Download sign-ups (CSV)</a> · email confirmations: ${mailerEnabled() ? 'on' : 'off (set RESEND_API_KEY + MAIL_FROM)'} · storage: ${process.env.DATABASE_URL ? 'Postgres' : 'disk file'}</p>
+      <p><a class="btn" href="/admin/rewards">Rewards, leads &amp; Ops/Wix sync</a> <a class="btn" href="/api/signups.csv">Download sign-ups (CSV)</a> · email confirmations: ${mailerEnabled() ? 'on' : 'off (set RESEND_API_KEY + MAIL_FROM)'} · storage: ${process.env.DATABASE_URL ? 'Postgres' : 'disk file'}</p>
       <h2>Is the game bringing in business? (last 30 days)</h2>
       <table><tr><th>Step</th><th class="n">Count</th><th class="n">From previous step</th></tr>
       ${steps.map((st, i) => `<tr><td>${st.label}</td><td class="n">${st.n}</td><td class="n">${i ? pct(st.n, steps[i - 1].n) : ''}</td></tr>`).join('')}

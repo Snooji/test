@@ -40,6 +40,10 @@ export function sfx(name) {
   else if (name === 'alarm') { for (let i = 0; i < 3; i++) { tone(740, 0.18, 'square', 0.07, 0, i * 0.4); tone(520, 0.18, 'square', 0.07, 0, i * 0.4 + 0.2); } }
   else if (name === 'buzz') tone(140, 0.4, 'sawtooth', 0.1, -40);
   else if (name === 'fanfare') [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'triangle', 0.1, 0, i * 0.12));
+  // moving-company sounds for the menus: a rubber stamp, a strip of packing tape, a barcode scanner
+  else if (name === 'stamp') { noise(0.06, 0.35); tone(95, 0.12, 'square', 0.09, -30); }
+  else if (name === 'tape') noise(0.22, 0.12);
+  else if (name === 'scan') { tone(1900, 0.05, 'square', 0.04); tone(2400, 0.06, 'square', 0.04, 0, 0.06); }
 }
 
 // ---------- background music: a tiny procedural loop (no files) ----------

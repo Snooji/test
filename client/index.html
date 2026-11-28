@@ -3,22 +3,22 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#171310" />
-  <title>Let’s Move It · by Starside Movers</title>
-  <meta name="description" content="Let’s Move It: a 3D moving-day party game by Starside Movers. Stack the truck, don’t crush the fragile box, vote out the saboteur. Free in your browser." />
+  <meta name="theme-color" content="#252826" />
+  <title>Just Move It! · by Starside Movers</title>
+  <meta name="description" content="Just Move It!: a 3D moving-day party game by Starside Movers. Stack the truck, don’t crush the fragile box, vote out the saboteur. Free in your browser." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Let’s Move It: the moving-day party game by Starside Movers" />
+  <meta property="og:title" content="Just Move It!: the moving-day party game by Starside Movers" />
   <meta property="og:description" content="A 3D moving-day party game for 1–4 players. Stack the truck, don't crush the fragile box, and vote out the saboteur. Plays in your browser." />
   <meta property="og:image" content="https://starside-movers-game.onrender.com/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Let’s Move It" />
+  <meta name="twitter:title" content="Just Move It!" />
   <meta name="twitter:description" content="Stack the truck, don't crush the fragile box, vote out the saboteur. Free in your browser." />
   <meta name="twitter:image" content="https://starside-movers-game.onrender.com/og.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Lilita+One&family=Rubik:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Bungee&family=Lilita+One&family=Rubik:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="/src/style.css" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -82,91 +82,165 @@
   </div>
 
   <!-- Email gate -->
-  <section id="gate" class="screen menu-screen">
-    <div class="menu-shell">
-      <header class="brand"><div class="wordmark">Let’s <span>Move It</span></div><div class="byline">a moving-day party game by <b>Starside Movers</b></div></header>
-      <p class="pitch">Stack the truck like a pro. Don’t crush the fragile box. Catch the crewmate who did.</p>
-      <div class="crew-row" id="gate-crew"></div>
-      <form id="gate-form" novalidate>
-        <label class="field"><span>Mover name</span><input id="gate-name" maxlength="16" placeholder="e.g. Rocket Rita" autocomplete="nickname" required /></label>
-        <label class="field"><span>Email</span><input id="gate-email" type="email" placeholder="you@example.com" autocomplete="email" required /></label>
-        <div id="gate-code-row" class="hidden"><p class="fine" id="gate-code-note"></p>
-          <label class="field"><span>6-digit code</span><input id="gate-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" /></label>
-          <button type="button" class="linkish" id="gate-resend">Send a new code</button> · <button type="button" class="linkish" id="gate-back">Use a different email</button></div>
-        <button class="cta-main" type="submit" id="gate-submit">Clock in &amp; play</button>
-        <p class="fine agree">Playing this game signs you up for newsletters and updates from <b>Starside Movers</b>. You can opt out from Settings or unsubscribe through email. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p>
-        <p class="err" id="gate-err"></p>
-      </form>
+  <!-- Main menu: a shipping label on the left, the live voxel house behind (the demo room). Open to everyone. -->
+  <section id="home" class="screen menu-screen">
+    <div class="ship-label">
+      <div class="tape tape-tl" aria-hidden="true"></div><div class="tape tape-br" aria-hidden="true"></div>
+      <header class="sl-head">
+        <div class="sl-from"><span>From</span><b>Starside Intergalactic Moving Co.</b></div>
+        <h1 class="sl-logo">Just <span>Move</span> It!</h1>
+        <div class="sl-meta"><span class="barcode" aria-hidden="true"></span><span class="sl-tag">a moving-day party game by <b>Starside Movers</b></span></div>
+      </header>
+      <div class="badge" id="home-badge">
+        <span class="badge-photo" id="badge-photo" aria-hidden="true"></span>
+        <div class="badge-id"><small>Employee</small><b id="home-hi">Not clocked in yet</b><span id="home-rank">Look around, then clock in to play</span></div>
+        <button class="badge-btn" id="btn-clockin">Clock in</button>
+      </div>
+      <button class="qp" id="btn-quick"><span class="qp-word">Quick Play</span><small id="qp-summary">Standard Move · Normal · 3 min</small></button>
+      <nav class="sl-nav" aria-label="Main menu">
+        <button class="nv" id="btn-jobs" data-sheet="jobs"><b>Select a Job</b><small>Contract board</small></button>
+        <button class="nv" id="btn-friends" data-sheet="friends"><b>Play with Friends</b><small>Crew codes &amp; invites</small></button>
+        <button class="nv" id="btn-train"><b>Training</b><small>Employee orientation</small></button>
+        <button class="nv" id="btn-locker" data-sheet="locker"><b>Locker</b><small>Mover &amp; suit</small></button>
+        <button class="nv" id="btn-record" data-sheet="record"><b>Employee Record</b><small>Stats &amp; daily board</small></button>
+        <button class="nv" id="btn-rewards" data-sheet="rewards"><b>Rewards</b><small>Employee benefits</small></button>
+        <button class="nv" id="btn-settings" data-sheet="settings"><b>Settings</b><small>Sound, controls, account</small></button>
+      </nav>
+      <p class="err" id="home-err" role="alert"></p>
+      <footer class="sl-foot"><a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/credits.html">Art credits</a> · <a class="book-cta" data-where="home" href="https://www.starsidemovers.com/book-online?utm_source=justmoveit&amp;utm_medium=game&amp;utm_campaign=just-move-it&amp;utm_content=home" target="_blank" rel="noopener"><span>Starside Movers</span></a></footer>
     </div>
-    <aside class="promo">
-      <span class="promo-badge">15% OFF</span>
-      <p class="promo-line"><b>Mention this game</b> and get 15% off your move.</p>
-      <a class="book-cta" data-where="gate" href="https://www.starsidemovers.com/book-online?utm_source=letsmoveit&amp;utm_medium=game&amp;utm_campaign=lets-move-it&amp;utm_content=gate" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 9h4.5l3.5 3.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Book a move with Starside Movers</span></a>
-      <small class="promo-area">Central Florida only</small>
-    </aside>
-    <footer class="powered">Powered by &amp; created by <b>Starside Movers</b> · <a href="/credits.html">Art credits</a></footer>
-  </section>
 
-  <!-- Home -->
-  <section id="home" class="screen menu-screen hidden">
-    <div class="menu-shell">
-      <header class="brand"><div class="wordmark">Let’s <span>Move It</span></div><div class="byline">by <b>Starside Movers</b></div></header>
-      <p class="hello" id="home-hi">Welcome back, mover!</p>
-      <div class="stats" id="home-stats"></div>
-      <nav class="menu-list" aria-label="Main menu">
-        <button class="mi mi-train hidden" id="btn-train" style="--c:#6fd4a8"><span class="ico"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3.5 2.5 8.5 2.5 12 0v-5M22 9v6"/></svg></span><span class="txt"><b>New here? Start training</b><small>Two minutes with a coach</small></span><span class="chev">›</span></button>
-        <button class="mi mi-primary" id="btn-quick" style="--c:#ff8a3d"><span class="ico"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="txt"><b>Quick Play</b><small>Jump into an open game</small></span><span class="chev">›</span></button>
-        <div class="mi-group">
-          <button class="mi" id="btn-solo" style="--c:#d6c4aa"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M8.5 12h.01M15.5 12h.01M9 16h6"/></svg></span><span class="txt"><b>Solo vs 3 AI</b><small>Pick how tough they are</small></span><span class="chev">›</span></button>
-          <div class="seg" id="home-diff" role="group" aria-label="AI difficulty"><button data-level="easy">Easy</button><button data-level="normal">Normal</button><button data-level="hard">Hard</button></div>
+    <!-- one sheet at a time, beside the label (desktop) or over it (phone) -->
+    <div class="sheet hidden" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-paper">
+        <header class="sheet-head"><h2 id="sheet-title"></h2><button class="sheet-x" id="sheet-close" aria-label="Close">✕</button></header>
+
+        <div class="pane hidden" data-pane="hire">
+          <p class="form-no">Form SIM-7 · New hire</p>
+          <p class="hire-lede">Save your employee record, track your progress and receive the moving rewards you earn.</p>
+          <form id="gate-form" novalidate>
+            <label class="field"><span>Employee nickname</span><input id="gate-name" maxlength="16" placeholder="e.g. Rocket Rita" autocomplete="nickname" required /></label>
+            <label class="field"><span>Email</span><input id="gate-email" type="email" placeholder="you@example.com" autocomplete="email" required /></label>
+            <p class="fine">We use your email for your employee record and to send your sign-in code. That's it, unless you tick the box below.</p>
+            <label class="check"><input type="checkbox" id="gate-news" /> <span>Send me Starside moving tips, special offers and company news. <small>Optional. Unsubscribe any time.</small></span></label>
+            <div id="gate-code-row" class="hidden"><p class="fine" id="gate-code-note"></p>
+              <label class="field"><span>6-digit code</span><input id="gate-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" /></label>
+              <button type="button" class="linkish" id="gate-resend">Send a new code</button> · <button type="button" class="linkish" id="gate-back">Use a different email</button></div>
+            <button class="stamp-btn" type="submit" id="gate-submit">Clock in</button>
+            <p class="fine"><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></p>
+            <p class="err" id="gate-err" role="alert"></p>
+          </form>
         </div>
-        <div class="mi-group">
-          <button class="mi" id="btn-daily" style="--c:#ffd166"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="txt"><b>Daily House</b><small id="daily-label"></small></span><span class="chev">›</span></button>
+
+        <div class="pane hidden" data-pane="jobs">
+          <div class="board-row"><span class="lbl">AI skill</span><div class="seg" id="home-diff" role="group" aria-label="AI difficulty"><button data-level="easy">Easy</button><button data-level="normal">Normal</button><button data-level="hard">Hard</button></div></div>
+          <div class="contracts" id="contracts"></div>
+        </div>
+
+        <div class="pane hidden" data-pane="friends">
+          <div class="slip">
+            <h3>Start a crew</h3>
+            <p class="fine">You get a short crew code and an invite link to send. You're the crew chief: pick the job, the house and the rules.</p>
+            <button class="stamp-btn" id="btn-create">Create a crew</button>
+          </div>
+          <div class="slip">
+            <h3>Join a crew</h3>
+            <div class="join-row"><input id="join-code" placeholder="Crew code or invite link" aria-label="Invite link or crew code" /><button id="btn-join">Join</button></div>
+          </div>
+        </div>
+
+        <div class="pane hidden" data-pane="locker">
+          <h3 class="pane-sub">Mover</h3>
+          <div class="locker-chars" id="locker-chars"></div>
+          <h3 class="pane-sub">Suit</h3>
+          <div class="locker-suits" id="locker-suits"></div>
+          <p class="fine">Saved automatically. Looks only: no mover or suit plays any differently.</p>
+        </div>
+
+        <div class="pane hidden" data-pane="record">
+          <div class="record" id="home-stats"></div>
+          <h3 class="pane-sub">Daily contract <small id="daily-label"></small></h3>
           <div class="board" id="daily-board"></div>
         </div>
-        <div class="mi-group">
-          <button class="mi" id="btn-create" style="--c:#e9a87c"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3 20c.6-3.6 3-5.5 6-5.5s5.4 1.9 6 5.5M15.5 15.2c2.6-.3 4.8 1.3 5.5 4.8"/></svg></span><span class="txt"><b>Play with friends</b><small>Start a crew and share the link</small></span><span class="chev">›</span></button>
-          <div class="join-row"><input id="join-code" placeholder="Have an invite? Paste it here" aria-label="Invite link or crew code" /><button id="btn-join">Join</button></div>
+
+        <div class="pane hidden" data-pane="rewards">
+          <div id="rw-list" class="rw-list"></div>
+          <div class="benefit" id="rw-how">
+            <span class="stamp">Employee benefit</span>
+            <p class="benefit-big" id="rw-pct">15% off</p>
+            <p class="benefit-line" id="rw-offer">Starside moving services. Finish a moving contract while clocked in to earn your own reward code.</p>
+            <p class="fine" id="rw-area">Central Florida service area.</p>
+            <a class="stamp-btn book-cta" data-where="rewards" href="https://www.starsidemovers.com/book-online?utm_source=justmoveit&amp;utm_medium=game&amp;utm_campaign=just-move-it&amp;utm_content=rewards" target="_blank" rel="noopener">Request an estimate</a>
+          </div>
+          <form class="slip hidden" id="interest" novalidate>
+            <h3>When are you planning your next move?</h3>
+            <p class="fine">Optional. It helps Starside send you the right offers. Skip it and keep playing.</p>
+            <div class="chips" id="int-when" role="radiogroup" aria-label="When are you moving">
+              <label><input type="radio" name="when" value="30d"><span>Within 30 days</span></label><label><input type="radio" name="when" value="90d"><span>Within 90 days</span></label>
+              <label><input type="radio" name="when" value="year"><span>Later this year</span></label><label><input type="radio" name="when" value="unsure"><span>Not sure yet</span></label>
+              <label><input type="radio" name="when" value="playing"><span>Just playing</span></label>
+            </div>
+            <div id="int-more" class="hidden int-more">
+              <label class="field"><span>Moving date (if you know it)</span><input type="date" id="int-date"></label>
+              <label class="field"><span>Service ZIP code</span><input id="int-zip" inputmode="numeric" maxlength="5" placeholder="32801" autocomplete="postal-code"></label>
+              <fieldset class="chips"><legend>What do you need?</legend>
+                <label><input type="checkbox" value="loading"><span>Loading</span></label><label><input type="checkbox" value="unloading"><span>Unloading</span></label>
+                <label><input type="checkbox" value="both"><span>Loading &amp; unloading</span></label><label><input type="checkbox" value="assembly"><span>Furniture assembly</span></label>
+                <label><input type="checkbox" value="handyman"><span>Handyman</span></label><label><input type="checkbox" value="junk"><span>Junk removal</span></label><label><input type="checkbox" value="other"><span>Other labor</span></label>
+              </fieldset>
+              <label class="field"><span>Best way to reach you</span><select id="int-contact"><option value="email">Email</option><option value="phone">Phone call</option><option value="text">Text</option></select></label>
+              <label class="field hidden" id="int-phone-row"><span>Phone</span><input id="int-phone" type="tel" autocomplete="tel" placeholder="407-555-0100"></label>
+            </div>
+            <div class="int-btns"><button class="stamp-btn" type="submit">Send</button><button class="link" type="button" id="int-skip">Skip</button></div>
+            <p class="err" id="int-err" role="alert"></p>
+          </form>
         </div>
-      </nav>
-      <p class="err" id="home-err"></p>
-      <div class="menu-links">
-        <details class="how"><summary>How to play</summary>
-        <ul>
-          <li>Find the pieces in the house and carry them to the <b>load zone</b> by the truck's ramp. Walls hide the next room, so explore.</li>
-          <li>In the truck, aim where the piece goes, then <b>place</b> it. <b>Rotate</b> turns it, <b>Flip</b> tips it onto another side.</li>
-          <li>Boxes look alike: a <b>broken glass</b> mark means fragile, an <b>anvil</b> means heavy. Heavy on the bottom, fragile on top.</li>
-          <li><b>Hold the action</b> to pad-wrap a couch or lamp, or to take a desk or table apart.</li>
-          <li>Couches, beds, desks and tables are <b>two-mover lifts</b>. Call for help, or use the <b>furniture dolly</b> (downstairs only): one piece of furniture, or four boxes, but push a full load gently or a box slides off. The <b>two-wheel dolly</b> stacks three boxes and can go up and down stairs.</li>
-          <li>Bigger houses have <b>stairs</b>: walk up a flight to the next floor. The minimap shows the floor you're on.</li>
-          <li>Carrying uses <b>energy</b>. Rush and you run out, get hurt and slow down; stand still to catch your breath.</li>
-          <li>Tap a box or lift someone else is carrying, or a dolly someone is pushing, to start a 5-second <b>tap battle</b> for it. Taps count by how much energy you have left.</li>
-          <li>Heard a crunch? <b>Call out</b> the culprit. Right call: they get a strike. Wrong call: you do.</li>
-        </ul>
-      </details>
-        <button class="link" id="btn-train2">Replay training</button>
-        <button class="link hidden" id="btn-install">Install the app</button>
-        <button class="link" id="btn-settings">Settings</button>
-        <button class="link" id="btn-signout">Switch mover</button>
-      </div>
-      <div class="settings hidden" id="settings">
-        <label class="switch"><input type="checkbox" id="set-news" /> <span>Starside Movers newsletters &amp; offers</span></label>
-        <p class="fine" id="set-note"></p>
+
+        <div class="pane hidden" data-pane="settings">
+          <h3 class="pane-sub">Audio</h3>
+          <ul class="gm-list">
+            <li><span>Sound effects</span><div class="gm-seg" data-set="sound" role="group" aria-label="Sound effects"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
+            <li><span>Music</span><div class="gm-seg" data-set="music" role="group" aria-label="Music"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
+          </ul>
+          <h3 class="pane-sub">Graphics &amp; comfort</h3>
+          <ul class="gm-list">
+            <li><span>Graphics</span><div class="gm-seg" data-set="gfx" role="group" aria-label="Graphics quality"><button data-v="auto">Auto</button><button data-v="high">Sharp</button><button data-v="low">Fast</button></div></li>
+            <li><span>Camera</span><div class="gm-seg" data-set="cam" role="group" aria-label="Camera distance"><button data-v="close">Close</button><button data-v="normal">Normal</button><button data-v="far">Far</button></div></li>
+            <li><span>Reduced motion <small class="gm-sub">Calmer menus, no screen shake</small></span><div class="gm-seg" data-set="motion" role="group" aria-label="Reduced motion"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
+            <li><span>Screen shake</span><div class="gm-seg" data-set="shake" role="group" aria-label="Screen shake"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
+            <li><span>Guidance arrow</span><div class="gm-seg" data-set="arrow" role="group" aria-label="Guidance arrow"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
+          </ul>
+          <h3 class="pane-sub">Controls</h3>
+          <div id="settings-keys"></div>
+          <h3 class="pane-sub">Communication</h3>
+          <div class="settings" id="settings">
+            <label class="switch"><input type="checkbox" id="set-news" /> <span>Starside moving tips, offers &amp; company news</span></label>
+            <p class="fine" id="set-note"></p>
+          </div>
+          <h3 class="pane-sub">Account</h3>
+          <p class="fine" id="acct-line"></p>
+          <div class="acct-row"><button class="link" id="btn-signout">Switch employee</button><button class="link hidden" id="btn-install">Install the app</button></div>
+        </div>
       </div>
     </div>
-    <aside class="promo">
-      <span class="promo-badge">15% OFF</span>
-      <p class="promo-line"><b>Mention this game</b> and get 15% off your move.</p>
-      <a class="book-cta" data-where="home" href="https://www.starsidemovers.com/book-online?utm_source=letsmoveit&amp;utm_medium=game&amp;utm_campaign=lets-move-it&amp;utm_content=home" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 9h4.5l3.5 3.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Book a move with Starside Movers</span></a>
-      <small class="promo-area">Central Florida only</small>
-    </aside>
-    <footer class="powered">Powered by &amp; created by <b>Starside Movers</b> · <a href="/credits.html">Art credits</a></footer>
   </section>
+
+  <!-- Quick Play dispatch: matchmaking as sending out a crew -->
+  <div id="dispatch" class="hidden" role="dialog" aria-labelledby="dispatch-title" aria-live="polite">
+    <div class="dispatch-slip">
+      <p class="form-no">Dispatch · Quick Play</p>
+      <h2 id="dispatch-title">Finding available movers…</h2>
+      <p class="dispatch-job" id="dispatch-job"></p>
+      <p class="dispatch-crew" id="dispatch-crew"></p>
+      <p class="dispatch-count" id="dispatch-count"></p>
+      <div class="dispatch-btns"><button class="stamp-btn" id="dispatch-ai">Start now with AI movers</button><button class="ghost" id="dispatch-cancel">Cancel</button></div>
+    </div>
+  </div>
 
   <!-- In-game menu (the round keeps going: it's a crew game) -->
   <div id="game-menu" class="gm hidden" role="dialog" aria-modal="true" aria-labelledby="gm-title">
     <div class="gm-sheet">
-      <div class="gm-head"><h2 id="gm-title">Menu</h2><p>The round keeps going while this is open. Your mover stands still.</p></div>
+      <div class="gm-head"><p class="form-no">Notice · Temporary work stoppage</p><h2 id="gm-title">Paused (just you)</h2><p>The job keeps going for your crew while this is open. Your mover stands still.</p></div>
       <button class="gm-btn gm-primary" id="gm-resume">Back to the game <kbd>Esc</kbd></button>
       <div class="gm-tabs" role="tablist"><button role="tab" data-pane="set" class="on">Settings</button><button role="tab" data-pane="how">How to play</button><button role="tab" data-pane="keys">Keys</button></div>
       <div class="gm-pane" data-pane="set">
@@ -198,9 +272,9 @@
       <p class="gm-note" id="gm-keynote" aria-live="polite"></p>
       <button class="gm-btn" id="gm-keys-reset">Reset keys to default</button>
       </div>
-      <button class="gm-btn gm-quit" id="gm-quit">Quit to main menu</button>
+      <button class="gm-btn gm-quit" id="gm-quit">Leave match</button>
       <div class="gm-confirm hidden" id="gm-confirm" role="alertdialog" aria-labelledby="gm-confirm-text">
-        <p id="gm-confirm-text">Leave this game? Your crew keeps playing without you, and this round won't count for you.</p>
+        <p id="gm-confirm-text">Leave this match? Your crew keeps playing without you (an AI mover may take your place), and this job won't count on your employee record.</p>
         <div class="gm-confirm-row"><button class="gm-btn gm-quit" id="gm-quit-yes">Leave game</button><button class="gm-btn" id="gm-quit-no">Stay</button></div>
       </div>
     </div>
@@ -299,6 +373,7 @@
   <!-- Results -->
   <section id="results" class="screen hidden">
     <div class="card wide results-card">
+      <p class="form-no invoice-no" id="res-invoice">Moving invoice</p>
       <div class="logo small" id="res-reason">Time's up!</div>
       <div id="res-winner"></div>
       <div id="res-sab"></div>
@@ -307,17 +382,21 @@
       <div id="res-awards"></div>
       <div id="res-truth"></div>
       <div id="res-board"></div>
+      <div class="res-reward hidden" id="res-reward"></div>
+      <div class="res-guest hidden" id="res-guest"><p><b>This round wasn't saved.</b> Clock in to start your employee record, keep your progress and claim the rewards you earn.</p><button class="big" id="btn-res-clockin">Clock in</button></div>
       <div class="res-buttons">
         <button class="big" id="btn-ready">Play again</button>
+        <button class="big alt hidden" id="btn-tocrew">Change the job</button>
         <button class="big alt" id="btn-newgame">Main menu</button>
       </div>
+      <div class="res-links"><button class="link" id="btn-share-res">Share results</button><button class="link" id="btn-res-rewards">Rewards</button></div>
       <button class="big hidden" id="btn-again">Play again</button>
       <p class="fine" id="res-wait"></p>
     </div>
     <div class="res-promo"><aside class="promo">
       <span class="promo-badge">15% OFF</span>
       <p class="promo-line"><b>Mention this game</b> and get 15% off your move.</p>
-      <a class="book-cta" data-where="results" href="https://www.starsidemovers.com/book-online?utm_source=letsmoveit&amp;utm_medium=game&amp;utm_campaign=lets-move-it&amp;utm_content=results" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 9h4.5l3.5 3.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Book a move with Starside Movers</span></a>
+      <a class="book-cta" data-where="results" href="https://www.starsidemovers.com/book-online?utm_source=justmoveit&amp;utm_medium=game&amp;utm_campaign=just-move-it&amp;utm_content=results" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 9h4.5l3.5 3.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Book a move with Starside Movers</span></a>
       <small class="promo-area">Central Florida only</small>
     </aside></div>
   </section>

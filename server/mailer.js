@@ -19,8 +19,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 
 /** the sign-in code: proves the person typing the email can read it */
 export function codeEmail({ name, code, playUrl }) {
-  const subject = `${code} is your Let’s Move It code`;
-  const text = `Hi ${name},\n\nYour Let’s Move It sign-in code is ${code}. It works for 15 minutes.\n\nDidn't try to sign in? Ignore this email; nobody can play as you without the code.\n\n${playUrl}\n`;
+  const subject = `${code} is your Just Move It! code`;
+  const text = `Hi ${name},\n\nYour Just Move It! sign-in code is ${code}. It works for 15 minutes.\n\nDidn't try to sign in? Ignore this email; nobody can play as you without the code.\n\n${playUrl}\n`;
   const html = `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:auto;color:#1b1640">
   <h1 style="font-size:22px">Let’s <span style="color:#ff8a3d">Move It</span></h1><p style="margin-top:-8px;color:#666">by Starside Movers</p>
   <p>Hi ${esc(name)}, here's your sign-in code:</p>
@@ -31,8 +31,8 @@ export function codeEmail({ name, code, playUrl }) {
 }
 
 export function confirmEmail({ name, confirmUrl, unsubscribeUrl, playUrl }) {
-  const subject = 'Confirm your Let’s Move It news from Starside Movers';
-  const text = `Hi ${name},\n\nThanks for clocking in at Let’s Move It! Confirm you'd like game news and offers:\n${confirmUrl}\n\nJump back in any time: ${playUrl}\n\nDon't want these emails? Unsubscribe: ${unsubscribeUrl}\n`;
+  const subject = 'Confirm your Just Move It! news from Starside Movers';
+  const text = `Hi ${name},\n\nThanks for clocking in at Just Move It! Confirm you'd like game news and offers:\n${confirmUrl}\n\nJump back in any time: ${playUrl}\n\nDon't want these emails? Unsubscribe: ${unsubscribeUrl}\n`;
   const html = `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:auto;color:#1b1640">
   <h1 style="font-size:22px">Let’s <span style="color:#ff8a3d">Move It</span></h1><p style="margin-top:-8px;color:#666">by Starside Movers</p>
   <p>Hi ${esc(name)}, thanks for clocking in!</p>

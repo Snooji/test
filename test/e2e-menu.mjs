@@ -7,8 +7,8 @@ const errors = []; const wait = (ms) => new Promise(r => setTimeout(r, ms));
 async function play(name, email, ctx) {
   const page = await (await browser.newContext(ctx)).newPage();
   page.on('pageerror', e => errors.push(name + ': ' + e.message));
-  await page.goto(base); await page.fill('#gate-name', name); await page.fill('#gate-email', email); await page.click('#gate-submit');
-  await page.click('#btn-solo');
+  await page.goto(base); await page.click('#btn-clockin').catch(() => {}); await page.fill('#gate-name', name); await page.fill('#gate-email', email); await page.click('#gate-submit');
+  await page.evaluate(() => { if (document.querySelector('#sheet').classList.contains('hidden') || document.querySelector('[data-pane="jobs"]').classList.contains('hidden')) document.querySelector('#btn-jobs').click(); }); await page.click('[data-job="standard"][data-how="solo"]');
   await page.waitForFunction(() => window.__sm.snap?.players?.filter(p => p.bot).length === 3);
   await page.click('#btn-start');
   await page.waitForFunction(() => window.__sm.snap?.phase === 'playing', null, { timeout: 9000 });
@@ -29,8 +29,8 @@ for (const [label, ctx] of [['desktop', { viewport: { width: 1280, height: 800 }
   const me = () => p.evaluate(() => window.__sm.snap.players.find(x => x.id === window.__sm.myId));
   const a = await me(); await wait(400); const b = await me();
   if (Math.hypot(a.x - b.x, a.z - b.z) > 0.05) errors.push(label + ': mover moved with the menu open');
-  await p.click('.gm-seg[data-set="cam"] button[data-v="far"]');
-  if (await p.getAttribute('.gm-seg[data-set="cam"] button[data-v="far"]', 'aria-pressed') !== 'true') errors.push(label + ': camera setting not shown as picked');
+  await p.click('#game-menu .gm-seg[data-set="cam"] button[data-v="far"]');
+  if (await p.getAttribute('#game-menu .gm-seg[data-set="cam"] button[data-v="far"]', 'aria-pressed') !== 'true') errors.push(label + ': camera setting not shown as picked');
   const zoom = await p.evaluate(() => window.__sm.scene.camZoom);
   if (!(zoom > 1)) errors.push(label + ': camera setting not applied');
   await p.click('#gm-resume');

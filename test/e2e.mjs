@@ -17,18 +17,18 @@ const snap = (p) => p.evaluate(() => window.__sm.snap);
 
 const a = await newPlayer('A');
 await a.goto(base);
-await a.fill('#gate-name', 'Ada');
+await a.click('#btn-clockin').catch(() => {}); await a.fill('#gate-name', 'Ada');
 await a.fill('#gate-email', 'ada@example.com');
 await a.screenshot({ path: `${out}/01-gate.png` });
 await a.click('#gate-submit');
-await a.click('#btn-create');
+await a.evaluate(() => { if (document.querySelector('#sheet').classList.contains('hidden') || document.querySelector('[data-pane="friends"]').classList.contains('hidden')) document.querySelector('#btn-friends').click(); }); await a.click('#btn-create');
 await a.waitForFunction(() => window.__sm.snap?.phase === 'lobby');
 const link = await a.inputValue('#share-link');
 console.log('invite:', link);
 
 const b = await newPlayer('B', { ...(await import('playwright')).devices['iPhone 13'] });
 await b.goto(link);
-await b.fill('#gate-name', 'Bo');
+await b.click('#btn-clockin').catch(() => {}); await b.fill('#gate-name', 'Bo');
 await b.fill('#gate-email', 'bo@example.com');
 await b.click('#gate-submit');
 await b.waitForFunction(() => window.__sm.snap?.players?.length === 2);

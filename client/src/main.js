@@ -10,6 +10,7 @@ import { charUnlocked, unlockText, unlockProgress } from '../../shared/roster.js
 import { ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, suitUnlocked } from '../../shared/logic.js';
 import { inRamp } from '../../shared/world.js';
 import { FLOOR_DZ } from '../../shared/level.js';
+import { rankFor } from '../../shared/ranks.js';
 import { sfx, setMuted, isMuted, setMusic, isMusicOn, musicMood } from './audio.js';
 import { drawMinimap } from './minimap.js';
 { // the voxel crew's rendered portraits for the four classic movers
@@ -32,17 +33,26 @@ const client = new Client(wsUrl);
 let gate = null;
 try { gate = JSON.parse(localStorage.getItem('sm_gate') || 'null'); } catch { gate = null; }
 let room = null, snap = null, myId = null, lastPhase = null, myVote = null;
-let prefChar = null, prefDiff = 'normal';
-try { prefChar = localStorage.getItem('sm_char'); prefDiff = localStorage.getItem('sm_diff') || 'normal'; } catch {}
+let prefChar = null, prefDiff = 'normal', prefSuit = 'classic';
+try { prefChar = localStorage.getItem('sm_char'); prefDiff = localStorage.getItem('sm_diff') || 'normal'; prefSuit = localStorage.getItem('sm_suit') || 'classic'; } catch {}
+let guest = null, rewardJustEarned = null; // onboarding version B: a guest pass for one introductory round
 let reconnecting = false;
 let myRole = null; // sabotage: true = saboteur, false = crew; told privately by the server
 let myRoleName = null, myPartners = [], myJobs = [], meetingInfo = null, myHold = null; // pack the house: my role, my partner(s), my job list, the last meeting's evidence
-let myProfile = { games: 0, wins: 0, loaded: 0 };
+let myProfile = { games: 0, wins: 0, loaded: 0, xp: 0 };
 let autoStartSent = false;
 const todayUTC = () => new Date().toISOString().slice(0, 10);
 
 // ---- funnel + error reporting (anonymous counters; no personal data) ----
 /** who you are, sent in headers (never in the URL, which lands in server logs) */
+/** anonymous per-device id for the funnel (random; never an email or a name) and the invite that brought this device */
+const sid = (() => { try { let v = localStorage.getItem('sm_sid'); if (!v) { v = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join(''); localStorage.setItem('sm_sid', v); } return v; } catch { return null; } })();
+try { const r = new URLSearchParams(location.search).get('ref'); if (r && !localStorage.getItem('sm_ref')) localStorage.setItem('sm_ref', r.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40)); } catch {}
+/** this device's short anonymous referral tag (first 10 characters of its funnel id) */
+const refTag = (sid || '').slice(0, 10);
+const stored = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+/** onboarding version: A = hire form before the first match, B = one guest match first (server setting, A/B per device) */
+let variant = stored('sm_variant') || 'A';
 const authHeaders = () => (gate ? { 'x-sm-email': gate.email, 'x-sm-token': gate.token, ...(gate.account ? { 'x-sm-account': gate.account } : {}) } : {});
 const track = (name) => { try { navigator.sendBeacon?.(httpBase + '/api/event', new Blob([JSON.stringify({ name })], { type: 'application/json' })) || fetch(httpBase + '/api/event', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }), keepalive: true }); } catch {} };
 let errorsSent = 0;
@@ -62,7 +72,6 @@ const input = new Input({
 });
 
 // ---------- gate ----------
-$('gate-crew').innerHTML = Object.keys(PORTRAITS).map(k => portrait(k)).join('');
 // emails this device has already proved (so signing back in doesn't need a new code)
 const knownAccounts = () => { try { return JSON.parse(localStorage.getItem('sm_accts') || '{}'); } catch { return {}; } };
 const rememberAccount = (email, account) => { if (!account) return; const a = knownAccounts(); a[email.toLowerCase()] = account; try { localStorage.setItem('sm_accts', JSON.stringify(a)); } catch {} };
@@ -71,16 +80,23 @@ const codeStep = (email) => {
   codeFor = email;
   show('gate-code-row', !!email);
   $('gate-name').disabled = $('gate-email').disabled = !!email;
-  $('gate-submit').textContent = email ? 'Check code & play' : 'Clock in & play';
+  $('gate-submit').textContent = email ? 'Check code & clock in' : 'Clock in';
   if (email) { $('gate-code-note').innerHTML = `We emailed a 6-digit code to <b>${esc(email)}</b>. Check spam too.`; $('gate-code').value = ''; $('gate-code').focus(); }
 };
-const signedIn = (j) => { rememberAccount(j.email, j.account); gate = j; try { localStorage.setItem('sm_gate', JSON.stringify(j)); } catch {} codeStep(null); sfx('blip'); route(); };
+const signedIn = (j) => {
+  rememberAccount(j.email, j.account); gate = j; guest = null;
+  try { localStorage.setItem('sm_gate', JSON.stringify(j)); } catch {}
+  track('registration_completed'); if ($('gate-news').checked) track('newsletter_opted_in'); if (stored('sm_ref')) track('referral_joined');
+  const next = pendingAction; pendingAction = null; // (closing the hire form forgets it, so take it first)
+  codeStep(null); sfx('stamp'); closeSheet(); route();
+  if (next) next();
+};
 async function askCode() {
   const name = $('gate-name').value.trim(), email = $('gate-email').value.trim();
   if (!name) { $('gate-err').textContent = 'Pick a mover name first (up to 16 letters).'; $('gate-name').focus(); return; }
   if (!email) { $('gate-err').textContent = 'Enter your email. We send you a code to sign in.'; $('gate-email').focus(); return; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('gate-err').textContent = 'That email doesn’t look right. Check for typos.'; $('gate-email').focus(); return; }
-  const r = await fetch(httpBase + '/api/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, email, account: knownAccounts()[email.toLowerCase()] }) });
+  const r = await fetch(httpBase + '/api/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, email, account: knownAccounts()[email.toLowerCase()], marketing: $('gate-news').checked, variant, sid, ref: stored('sm_ref') || undefined }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Could not sign you in. Try again in a minute.');
   if (j.verify) codeStep(j.email); else signedIn(j);
@@ -104,7 +120,7 @@ $('gate-form').addEventListener('submit', async (e) => {
 });
 $('gate-resend').addEventListener('click', async () => { $('gate-err').textContent = ''; codeStep(null); try { await askCode(); toast('📧 New code sent'); } catch (err) { $('gate-err').textContent = err.message; } });
 $('gate-back').addEventListener('click', () => { $('gate-err').textContent = ''; codeStep(null); });
-$('btn-signout').onclick = () => { try { localStorage.removeItem('sm_gate'); } catch {} gate = null; route(); };
+$('btn-signout').onclick = () => { try { localStorage.removeItem('sm_gate'); } catch {} gate = null; closeSheet(); route(); openSheet('hire'); };
 
 // ---------- home ----------
 const roomFromUrl = () => new URLSearchParams(location.search).get('room');
@@ -112,34 +128,193 @@ function parseCode(v) {
   v = v.trim();
   try { const u = new URL(v); return u.searchParams.get('room') || ''; } catch { return v; }
 }
-$('btn-create').onclick = () => { track('create_click'); connect(null); };
-$('btn-solo').onclick = () => { track('solo_click'); connect(null, { solo: true, difficulty: prefDiff }); };
-$('btn-quick').onclick = () => { track('quickplay_click'); connect(null, { quick: true }); };
-const startTraining = () => { track('tutorial_start'); connect(null, { tutorial: true }); };
-$('btn-train').onclick = startTraining;
-$('btn-train2').onclick = startTraining;
-$('btn-daily').onclick = () => connect(null, { daily: todayUTC(), difficulty: 'normal' });
+/** anything that plays: signed in → go; a guest round still available (version B) → go as a guest; else the hire form first */
+let pendingAction = null;
+async function play(action) {
+  if (gate?.token) return action();
+  if (variant === 'B' && stored('sm_guest_used') !== '1') {
+    try {
+      const r = await fetch(httpBase + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      if (r.ok) { guest = await r.json(); return action(); }
+    } catch {}
+  }
+  pendingAction = action; openSheet('hire'); track('registration_started');
+}
+const quickPlay = () => { track('quickplay_click'); track('matchmaking_started'); connect(null, { quick: true, difficulty: prefDiff }); };
+$('btn-quick').onclick = () => play(quickPlay);
+$('btn-create').onclick = () => play(() => { track('create_click'); track('crew_created'); connect(null); });
+const startTraining = () => { track('tutorial_start'); track('training_started'); connect(null, { tutorial: true }); };
+$('btn-train').onclick = () => play(startTraining);
+$('btn-clockin').onclick = () => (gate?.token ? openSheet('settings') : openSheet('hire'));
+
+// ---------- the contract board (Select a Job): only modes the game really plays ----------
+const DIFF_NAME = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+const CONTRACTS = () => [
+  { id: 'standard', name: 'Standard Move', tag: 'Competitive', rule: 'Load more of the house than your crewmates in 3 minutes. Heavy low, fragile high, nothing crushed.', level: 2, opts: { mode: '3min' }, how: ['solo', 'public', 'private'] },
+  { id: 'full', name: 'Full Load', tag: 'Everything goes', rule: 'The whole house goes in the truck, no clock. Pack it tight and safe.', level: 3, opts: { mode: 'load' }, how: ['solo', 'private'] },
+  { id: 'sabotage', name: 'Sabotage', tag: '4–6 movers', rule: 'Pack the house as a crew while a saboteur wrecks it. Catch them before the truck leaves.', level: 3, opts: { game: 'sabotage', crew: 6 }, how: ['solo', 'private'] },
+  { id: 'daily', name: 'Daily Contract', tag: todayUTC(), rule: 'Today\'s house, the same for every mover. Post a score on the daily board.', level: 2, opts: { daily: todayUTC(), difficulty: 'normal' }, how: ['solo'] },
+  { id: 'custom', name: 'Custom Contract', tag: 'Your rules', rule: 'A private crew with every setting: mode, house code, floors, twists, teams, AI.', level: 1, opts: {}, how: ['private'] },
+];
+const HOW = { solo: 'Solo vs AI', public: 'Public', private: 'Private crew' };
+function renderContracts() {
+  $('contracts').innerHTML = CONTRACTS().map(c => `<article class="contract c-${c.id}">
+    <header><span class="c-tag">${esc(c.tag)}</span><h3>${esc(c.name)}</h3><span class="c-level" aria-label="Difficulty ${c.level} of 3">${'▮'.repeat(c.level)}${'▯'.repeat(3 - c.level)}</span></header>
+    <p>${esc(c.rule)}</p>
+    <div class="c-how">${c.how.map(h => `<button data-job="${c.id}" data-how="${h}">${HOW[h]}</button>`).join('')}</div>
+  </article>`).join('');
+}
+$('contracts').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-job]'); if (!b) return;
+  const c = CONTRACTS().find(x => x.id === b.dataset.job), how = b.dataset.how;
+  try { localStorage.setItem('sm_job', c.id); } catch {}
+  sfx('stamp');
+  play(() => {
+    if (how === 'public') return quickPlay();
+    if (how === 'solo') { track('solo_click'); return connect(null, { solo: true, difficulty: prefDiff, ...c.opts }); }
+    track('create_click'); track('crew_created'); connect(null, { ...c.opts });
+  });
+});
+function renderQuickSummary() { $('qp-summary').textContent = `Standard Move · ${DIFF_NAME[prefDiff] || 'Normal'} AI · 3 min · up to 4 movers`; }
+
+// ---------- the Locker: mover + suit (saved on this device, sent when joining; looks only) ----------
+function renderLocker() {
+  $('locker-chars').innerHTML = CREW_ORDER.map(k => {
+    const c = charInfo(k), open = charUnlocked(k, myProfile), on = (prefChar || 'nova') === k;
+    return `<button class="lk-char ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-char="${k}" aria-pressed="${on}">${portrait(k)}<b>${esc(c.name)}</b><small>${open ? esc(c.kind) : '🔒 ' + esc(unlockText(k))}</small></button>`;
+  }).join('');
+  $('locker-suits').innerHTML = SUITS.map(x => {
+    const open = suitUnlocked(x.id, myProfile), on = prefSuit === x.id;
+    const need = x.wins ? `${x.wins} wins` : x.games ? `${x.games} moves` : '';
+    return `<button class="lk-suit ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-suit="${x.id}" aria-pressed="${on}"><i style="--sc:#${(x.color ?? 0xf5f0e3).toString(16).padStart(6, '0')}"></i><b>${esc(x.label)}</b><small>${open ? (on ? 'Equipped' : 'Unlocked') : '🔒 ' + need}</small></button>`;
+  }).join('');
+}
+$('locker-chars').addEventListener('click', (e) => {
+  const b = e.target.closest('.lk-char'); if (!b) return;
+  if (b.classList.contains('locked')) { toast(`🔒 ${charInfo(b.dataset.char).name} unlocks when you ${unlockText(b.dataset.char).toLowerCase()}.`); return; }
+  prefChar = b.dataset.char; try { localStorage.setItem('sm_char', prefChar); } catch {}
+  sfx('blip'); renderLocker(); renderBadge();
+});
+$('locker-suits').addEventListener('click', (e) => {
+  const b = e.target.closest('.lk-suit'); if (!b) return;
+  if (b.classList.contains('locked')) { toast('🔒 Keep moving to unlock this suit.'); return; }
+  prefSuit = b.dataset.suit; try { localStorage.setItem('sm_suit', prefSuit); } catch {}
+  sfx('blip'); renderLocker();
+});
+
+// ---------- sheets: one menu page at a time ----------
+const SHEET_TITLE = { hire: 'Starside Intergalactic · New hire form', jobs: 'Select a Job', friends: 'Play with Friends', locker: 'Locker', record: 'Employee Record', rewards: 'Rewards', settings: 'Settings' };
+const SHEET_EVENT = { jobs: 'job_board_viewed', locker: 'locker_viewed', record: 'record_viewed', rewards: 'rewards_viewed', settings: 'settings_viewed' };
+let sheetOpen = null;
+const keysPane = () => document.querySelector('.gm-pane[data-pane="keys"]');
+function openSheet(name) {
+  if (sheetOpen === 'settings' && name !== 'settings') keysBack();
+  sheetOpen = name;
+  $('sheet-title').textContent = SHEET_TITLE[name] || '';
+  for (const p of document.querySelectorAll('#sheet .pane')) show(p, p.dataset.pane === name);
+  for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.setAttribute('aria-current', String(b.dataset.sheet === name));
+  if (name === 'jobs') renderContracts();
+  if (name === 'locker') renderLocker();
+  if (name === 'record') { renderRecord(); loadHome(); }
+  if (name === 'rewards') loadRewards();
+  if (name === 'settings') { syncSettings(); const k = keysPane(); if (k) $('settings-keys').append(...k.childNodes); renderKeyHelp?.(); }
+  if (name === 'hire' && gate) { $('gate-name').value ||= gate.name || ''; }
+  show('sheet', true); document.body.classList.add('sheet-on');
+  if (SHEET_EVENT[name]) track(SHEET_EVENT[name]);
+  (document.querySelector(`#sheet .pane[data-pane="${name}"] input, #sheet .pane[data-pane="${name}"] button`) || $('sheet-close')).focus({ preventScroll: true });
+}
+function keysBack() { const k = keysPane(); if (k && $('settings-keys').childNodes.length) k.append(...$('settings-keys').childNodes); }
+function closeSheet() {
+  if (!sheetOpen) return;
+  if (sheetOpen === 'settings') keysBack();
+  if (sheetOpen === 'hire') pendingAction = null;
+  sheetOpen = null; show('sheet', false); document.body.classList.remove('sheet-on');
+  for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.setAttribute('aria-current', 'false');
+}
+$('sheet-close').onclick = () => closeSheet();
+$('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
+for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.addEventListener('click', () => (sheetOpen === b.dataset.sheet ? closeSheet() : openSheet(b.dataset.sheet)));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen && !room) { e.preventDefault(); closeSheet(); } });
+function renderBadge() {
+  $('badge-photo').innerHTML = portrait(prefChar && charUnlocked(prefChar, myProfile) ? prefChar : 'nova');
+  $('home-hi').textContent = gate?.name || 'Not clocked in yet';
+  $('home-rank').textContent = gate ? `${rankFor(myProfile.xp || 0).name} · ${myProfile.xp || 0} XP` : 'Look around, then clock in to play';
+  $('btn-clockin').textContent = gate ? 'Account' : 'Clock in';
+  $('home-badge').classList.toggle('in', !!gate);
+}
+// ---------- Rewards: real-world employee benefits earned by finishing jobs (server-issued codes) ----------
+const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); } catch { return iso.slice(0, 10); } };
+async function loadRewards() {
+  $('rw-list').innerHTML = gate?.token ? '<p class="fine">Checking your benefits…</p>' : '<p class="fine">Clock in and finish a moving contract to earn your own reward code.</p>';
+  if (!gate?.token) return;
+  try {
+    const j = await (await fetch(`${httpBase}/api/rewards`, { headers: authHeaders() })).json();
+    if (j.campaign) { setText('rw-pct', `${j.campaign.offer.match(/\d+%/)?.[0] || ''} off`.trim()); setText('rw-area', `${j.campaign.area}.`); }
+    if (!j.signedIn) { $('rw-list').innerHTML = '<p class="fine">On a new device: sign in again with the code we email you to see your rewards here.</p>'; return; }
+    $('rw-list').innerHTML = j.rewards.length ? j.rewards.map(r => `<article class="reward ${r.claimed ? 'claimed' : ''} ${r.expired ? 'expired' : ''}">
+      <span class="stamp">${r.expired ? 'Expired' : r.claimed ? 'Claimed' : 'Earned'}</span>
+      <b class="rw-big">${esc(r.offer)}</b>
+      <p class="fine">${esc(r.area)} · valid until ${esc(fmtDate(r.expires_at))}. ${esc(r.terms)}</p>
+      ${r.code ? `<p class="rw-code">Your code <b>${esc(r.code)}</b></p>` : ''}
+      ${r.expired ? '' : `<button class="stamp-btn" data-claim="${esc(r.id)}">${r.claimed ? 'Book with this code' : 'Claim reward'}</button>`}
+    </article>`).join('') : '';
+    show('rw-how', !j.rewards.some(r => !r.expired));
+  } catch { $('rw-list').innerHTML = '<p class="err">Couldn’t load your rewards. Check your signal and try again.</p>'; }
+}
+$('rw-list').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-claim]'); if (!b) return;
+  b.disabled = true;
+  try {
+    const r = await fetch(`${httpBase}/api/rewards/claim`, { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify({ id: b.dataset.claim }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Could not claim it.');
+    track('reward_claimed'); sfx('stamp');
+    await loadRewards();
+    window.open(j.bookUrl, '_blank', 'noopener'); track('estimate_requested');
+    show('interest', true); $('interest').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } catch (err) { toast(err.message); b.disabled = false; }
+});
+// the optional "next move" form (never required to keep playing)
+$('int-when').addEventListener('change', () => { const v = $('interest').querySelector('[name=when]:checked')?.value; show('int-more', !!v && v !== 'playing' && v !== 'unsure'); });
+$('int-contact').addEventListener('change', () => show('int-phone-row', $('int-contact').value !== 'email'));
+$('int-skip').onclick = () => show('interest', false);
+$('interest').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('int-err').textContent = '';
+  const when = $('interest').querySelector('[name=when]:checked')?.value;
+  if (!when) { $('int-err').textContent = 'Pick one, or tap Skip.'; return; }
+  const zip = $('int-zip').value.trim();
+  if (zip && !/^\d{5}$/.test(zip)) { $('int-err').textContent = 'A ZIP code is 5 digits.'; $('int-zip').focus(); return; }
+  const body = { timeframe: when, date: $('int-date').value || undefined, zip: zip || undefined, services: [...$('interest').querySelectorAll('fieldset input:checked')].map(i => i.value), contact: $('int-contact').value, phone: $('int-phone').value || undefined };
+  try {
+    const r = await fetch(`${httpBase}/api/interest`, { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Could not send. Try again.');
+    if (when !== 'playing') track('moving_interest_submitted');
+    show('interest', false); toast(when === 'playing' ? '👍 Got it. Enjoy the game!' : '📋 Thanks! Starside has your moving plans.'); sfx('stamp');
+  } catch (err) { $('int-err').textContent = err.message; }
+});
+
+function renderRecord() {
+  const rk = rankFor(myProfile.xp || 0);
+  $('home-stats').innerHTML = gate ? `<div class="rankcard"><small>Employee rank</small><b>${esc(rk.name)}</b><div class="rankbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(rk.progress * 100)}"><i style="width:${Math.round(rk.progress * 100)}%"></i></div><span>${rk.next ? `${(rk.next.xp - (myProfile.xp || 0)).toLocaleString()} XP to ${esc(rk.next.name)}` : 'Top of the company. Galactic legend.'}</span></div><dl class="manifest"><div><dt>Experience</dt><dd>${(myProfile.xp || 0).toLocaleString()} XP</dd></div><div><dt>Moves completed</dt><dd>${myProfile.games}</dd></div><div><dt>Wins</dt><dd>${myProfile.wins}</dd></div><div><dt>Pieces loaded</dt><dd>${myProfile.loaded}</dd></div><div><dt>Movers unlocked</dt><dd>${CREW_ORDER.filter(k => charUnlocked(k, myProfile)).length}/${CREW_ORDER.length}</dd></div><div><dt>Suits unlocked</dt><dd>${SUITS.filter(x => suitUnlocked(x.id, myProfile)).length}/${SUITS.length}</dd></div></dl>`
+    : '<p class="fine">Clock in to start your employee record: moves, wins and the pieces you load are saved to it.</p>';
+}
 
 async function loadHome() {
   $('daily-label').textContent = `${todayUTC()} · same house for everyone`;
+  renderBoard($('daily-board'), todayUTC(), 5);
+  if (!gate?.token) { renderBadge(); renderRecord(); return; }
   try {
     const r = await fetch(`${httpBase}/api/profile`, { headers: authHeaders() });
     if (r.ok) myProfile = await r.json();
     else if (r.status === 401) { // an old sign-in from before emails were checked: clock in again (with a code)
       try { localStorage.removeItem('sm_gate'); } catch {}
-      const old = gate; gate = null; route();
+      const old = gate; gate = null; route(); openSheet('hire');
       if (old) { $('gate-name').value = old.name || ''; $('gate-email').value = old.email || ''; }
       $('gate-err').textContent = 'Please clock in again: we now check it’s really your email.';
       return;
     }
   } catch {}
-  const next = SUITS.find(x => !suitUnlocked(x.id, myProfile));
-  $('home-stats').innerHTML = myProfile.games
-    ? `<b>${myProfile.games}</b> moves · <b>${myProfile.wins}</b> wins · <b>${myProfile.loaded}</b> items loaded${next ? ` · next suit: ${next.label} (${next.games ? `${next.games} moves` : `${next.wins} wins`})` : ' · every suit unlocked ✨'}`
-    : '';
-  let trained = false; try { trained = localStorage.getItem('sm_trained') === '1'; } catch {}
-  show('btn-train', !myProfile.games && !trained);
-  renderBoard($('daily-board'), todayUTC(), 5);
+  renderBadge(); if (sheetOpen === 'record') renderRecord(); if (sheetOpen === 'locker') renderLocker();
 }
 async function renderBoard(el, day, n) {
   try {
@@ -153,9 +328,17 @@ $('home-diff').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   prefDiff = b.dataset.level; markDiff($('home-diff'), prefDiff);
   try { localStorage.setItem('sm_diff', prefDiff); } catch {}
-  sfx('blip');
+  renderQuickSummary(); sfx('blip');
 });
-$('btn-join').onclick = () => { const c = parseCode($('join-code').value); if (c) { track('join_click'); connect(c); } };
+// which onboarding version this device gets (server setting; A/B assigned once per device), then count the visit
+track('game_opened');
+fetch(httpBase + '/api/config').then(r => r.json()).then(c => {
+  const had = stored('sm_variant');
+  variant = c.onboarding === 'after-first' ? 'B' : c.onboarding === 'ab' ? (had || (Math.random() < 0.5 ? 'A' : 'B')) : 'A';
+  try { localStorage.setItem('sm_variant', variant); } catch {}
+  if (variant !== had) track('variant_' + variant.toLowerCase());
+}).catch(() => {});
+$('btn-join').onclick = () => { const c = parseCode($('join-code').value); if (c) play(() => { track('join_click'); connect(c); }); };
 
 // ---------- live demo game behind the menu ----------
 let demoRoom = null, demoConnecting = false;
@@ -219,16 +402,15 @@ function stopDemo() {
 document.addEventListener('click', (e) => { const a = e.target.closest('.book-cta'); if (a) track('book_click_' + (a.dataset.where || 'home')); });
 
 function route() {
-  show('joining', false);
-  for (const s of ['gate', 'home', 'lobby', 'meeting', 'results']) show(s, false);
+  show('joining', false); show('dispatch', false);
+  for (const sc of ['home', 'lobby', 'meeting', 'results']) show(sc, false);
   startDemo();
-  if (!gate?.token) { show('gate'); track('gate_view'); return; }
   const r = roomFromUrl();
-  if (r && !room) { connect(r); return; }
-  $('home-hi').textContent = `Welcome, ${gate.name}! Ready to load some trucks?`;
+  if (r && !room) { if (gate?.token) { connect(r); return; } history.replaceState(null, '', location.pathname); show('home'); play(() => connect(r)); return; } // an invite: the hire form first, then straight to that crew
   show('home');
+  renderBadge(); renderQuickSummary();
   loadHome();
-  track('home_view');
+  track('main_menu_viewed'); track('home_view');
 }
 
 /** connection problems in plain words (never a raw MatchMakeError) */
@@ -265,10 +447,13 @@ let serverRestarting = false;
 async function connect(roomId, extra = {}) {
   $('home-err').textContent = '';
   stopDemo();
-  show('home', false); show('gate', false);
+  show('home', false); closeSheet();
   $('joining-text').textContent = roomId ? 'Joining your crew…' : extra.quick ? 'Finding an open game…' : 'Setting up the house…';
   show('joining'); // loading state until the room answers (attach) or fails (route)
-  const opts = { name: gate.name, email: gate.email, token: gate.token, char: prefChar, ...extra };
+  const who = gate?.token ? { name: gate.name, email: gate.email, token: gate.token } : guest ? { guest: guest.guest, token: guest.token, name: 'New hire' } : null;
+  if (!who) { route(); return; }
+  if (!gate?.token) { try { localStorage.setItem('sm_guest_used', '1'); } catch {} track('guest_match_started'); }
+  const opts = { ...who, char: prefChar, suit: prefSuit, ...extra };
   try {
     // a page reload mid-round can rejoin the same mover
     let saved = null;
@@ -278,7 +463,7 @@ async function connect(roomId, extra = {}) {
   } catch (err) {
     room = null;
     const msg = String(err?.message || err);
-    if (/gate/i.test(msg) || err?.code === 401) { try { localStorage.removeItem('sm_gate'); } catch {} gate = null; route(); $('gate-err').textContent = 'Please clock in again.'; return; }
+    if (/gate|sign in/i.test(msg) || err?.code === 401) { try { localStorage.removeItem('sm_gate'); } catch {} gate = null; guest = null; route(); openSheet('hire'); $('gate-err').textContent = 'Please clock in again.'; return; }
     history.replaceState(null, '', location.pathname);
     route();
     $('home-err').textContent = friendlyConnectError(msg);
@@ -296,8 +481,8 @@ function attach(r) {
   myId = r.sessionId;
   try { sessionStorage.setItem('sm_rt', JSON.stringify({ roomId: r.roomId, token: r.reconnectionToken })); } catch {}
   const itemCache = {}; // this connection's items: updates only carry what changed
-  r.onMessage('snap', (s) => { mergeItems(s, itemCache); if (!s.itemsDelta) onSnap(s); });
-  r.onMessage('evt', onEvent);
+  r.onMessage('snap', (s) => { if (r !== room) return; mergeItems(s, itemCache); if (!s.itemsDelta) onSnap(s); }); // (a late snapshot from a room we just left: ignore)
+  r.onMessage('evt', (e) => { if (r === room) onEvent(e); });
   r.onMessage('chat', onChat);
   // a dropped socket (phones switching apps, a signal blip): the SDK reconnects on its own into the same mover
   r.onDrop(() => { if (room !== r) return; reconnecting = true; netBox(serverRestarting ? '🔧 The game is updating to a new version. Hang on…' : '📡 Connection lost. Reconnecting…', true); });
@@ -342,6 +527,7 @@ function onSnap(s) {
   musicMood(s.phase === 'meeting' ? 'tense' : s.phase === 'playing' && s.mode !== 'load' && s.timeLeft <= 20 && !s.level?.tutorial ? 'rush' : 'calm');
   if (s.phase === 'lobby' || s.phase === 'meeting') renderQuickChat(s);
   if (s.phase === 'lobby') renderLobby(s, me);
+  renderDispatch(s);
   if (s.phase === 'playing' || s.phase === 'meeting' || s.phase === 'countdown' || s.phase === 'driveoff') renderHud(s, me);
   if (s.phase === 'countdown') { $('countdown').innerHTML = `${s.countdown}<small>${esc(s.level?.name || '')}</small>`; }
   if (s.phase === 'meeting') renderMeeting(s, me);
@@ -349,7 +535,24 @@ function onSnap(s) {
   else if (s.phase === 'results') renderResults(s, me);
 }
 
+// ---------- Quick Play dispatch: honest matchmaking (who's real, who's AI, when it starts) ----------
+const DISPATCH_LINES = ['Finding available movers…', 'Locating your next contract…', 'Convincing the crew to show up…', 'Preparing questionable moving equipment…', 'Warming up the hand truck…'];
+let dispatchHidden = false;
+function renderDispatch(s) {
+  const on = !!s.quick && s.phase === 'lobby' && !dispatchHidden;
+  show('dispatch', on); if (!on) return;
+  const movers = s.players.filter(p => !p.spectator), humans = movers.filter(p => !p.bot).length, ai = movers.length - humans;
+  setText('dispatch-title', DISPATCH_LINES[Math.floor(Date.now() / 2600) % DISPATCH_LINES.length]);
+  setText('dispatch-job', `Standard Move · ${DIFF_NAME[s.difficulty] || 'Normal'} AI · 3 min`);
+  setText('dispatch-crew', `Crew: ${humans} mover${humans === 1 ? '' : 's'}${ai ? ` + ${ai} AI` : ''} of ${s.crewSize || 4}`);
+  setText('dispatch-count', s.autoStart ? `Leaving in ${s.autoStart} s · open seats go to AI movers (marked AI)` : 'Waiting for the crew chief…');
+  show('dispatch-ai', s.hostId === myId);
+}
+$('dispatch-ai').onclick = () => { track('matchmaking_ai_fallback'); room?.send('start'); sfx('stamp'); };
+$('dispatch-cancel').onclick = () => { track('matchmaking_cancelled'); show('dispatch', false); leaveToMenu(false); };
+
 function onPhase(phase, prev) {
+  if (phase === 'countdown' || phase === 'playing') show('res-reward', false);
   const playing = phase === 'playing' || phase === 'meeting' || phase === 'countdown' || phase === 'driveoff';
   show('countdown', phase === 'countdown');
   if (phase !== 'driveoff') show('drive', false);
@@ -410,7 +613,7 @@ function renderLobby(s, me) {
   if (s.level?.tutorial && s.hostId === myId && !autoStartSent) { autoStartSent = true; room.send('start'); return; } // training starts right away
   $('lobby-code').textContent = room.roomId;
   $('quick-note').textContent = s.quick && s.autoStart ? `⚡ Quick Play: starting in ${s.autoStart}s. Friends who join take an AI's seat.` : s.daily ? `📅 Daily House ${s.daily}: best score today goes on the leaderboard.` : '';
-  const link = `${location.origin}${location.pathname}?room=${room.roomId}`;
+  const link = `${location.origin}${location.pathname}?room=${room.roomId}${refTag ? `&ref=${refTag}` : ''}`; // the ref says which invite brought a new mover (anonymous)
   if ($('share-link').value !== link) $('share-link').value = link;
   const host = s.hostId === myId;
   const lv = s.level;
@@ -568,10 +771,10 @@ $('hud-sound').onclick = () => { setMuted(!isMuted()); syncSound(); };
 syncSound();
 $('hud-callout').onclick = () => room?.send('callout');
 $('btn-copy').onclick = async () => {
-  track('share_click');
+  track('share_click'); track('friend_invited');
   const link = $('share-link').value;
   try {
-    if (navigator.share && isTouch) await navigator.share({ title: 'Let’s Move It', text: 'Join my moving crew in Let’s Move It!', url: link });
+    if (navigator.share && isTouch) await navigator.share({ title: 'Just Move It!', text: 'Join my moving crew in Just Move It!', url: link });
     else { await navigator.clipboard.writeText(link); $('btn-copy').textContent = 'Copied!'; setTimeout(() => ($('btn-copy').textContent = 'Copy invite'), 1500); }
   } catch { $('share-link').select(); }
 };
@@ -834,6 +1037,7 @@ function onEvent(e) {
     setTimeout(() => show(r, false), 7000);
   }
   else if (e.kind === 'jobs') { myJobs = e.jobs || []; }
+  else if (e.kind === 'reward') { track('reward_earned'); sfx('fanfare'); rewardJustEarned = e; const el = $('res-reward'); if (el) { el.innerHTML = `<span class="stamp">Real-world employee benefit unlocked</span><b>${esc(e.offer)}</b><small>${esc(e.area)}</small><button class="stamp-btn" id="btn-claim-res">Claim reward</button>`; show(el, true); } }
   else if (e.kind === 'hold') { myHold = e.secs > 0 ? { secs: e.secs, done: 0, last: performance.now() } : null; }
   else if (e.kind === 'proof') { toast(e.text, 'help'); buzz([60, 40, 60]); sfx('coin'); }
   else if (e.kind === 'inspect') { toast(`🔎 ${e.label === 'pile' ? 'Spilled box' : (ITEM_TYPES[e.label]?.label || 'It')}: ${e.tampered ? `TAMPERED (${{ cut: 'cut tape', weak: 'weakened box', mislabel: 'switched label, put right', loose: 'loosened wheel', snag: 'snagged pads' }[e.what] || e.what})` : 'looks fine'}${e.lastHandlers.length ? ` · last handled by ${e.lastHandlers.join(', ')}` : ''}`, e.tampered ? 'crunch' : ''); }
@@ -948,6 +1152,9 @@ function renderResults(s, me) {
   if ($('results').dataset.key === key) return;
   $('results').dataset.key = key;
   $('res-reason').textContent = r.reason;
+  setText('res-invoice', `Moving invoice · Job ${s.level?.code || (s.level?.daily ? 'Daily ' + s.level.daily : 'Training')} · ${s.level?.name || ''}`);
+  show('res-guest', !gate?.token);
+  show('btn-tocrew', s.hostId === myId && !s.quick && !s.daily);
   if (r.game === 'sabotage') myRole = null; myHold = null;
   const w = r.players.find(p => p.id === r.winnerId), live0 = new Map(s.players.map(p => [p.id, p]));
   setHTML('res-sab', '');
@@ -979,7 +1186,7 @@ function renderResults(s, me) {
     return `<li class="${p.id === myId ? 'me' : ''} ${p.out ? 'out' : ''} ${p.id === r.winnerId ? 'win' : ''}">
       <span class="rk">${ordinal(i + 1)}</span><span class="rk-pic">${portrait(p.char)}</span>
       <span class="rk-who"><b>${esc(p.name)}${p.id === myId ? ' <small>(you)</small>' : ''}${p.bot ? ' <small>AI</small>' : ''} ${teamChip(live.get(p.id)?.team)}</b>${what ? `<small>${what}</small>` : ''}</span>
-      <span class="rk-pts"><b>${p.score}</b><small>points</small></span></li>`;
+      <span class="rk-pts"><b>${p.score}</b><small>points${r.xp?.[p.id] != null && p.id === myId ? ` · +${r.xp[p.id]} XP` : ''}</small></span></li>`;
   }).join('') + '</ol>';
   const humans = s.players.filter(p => !p.bot);
   const readyN = humans.filter(p => p.ready).length;
@@ -1007,17 +1214,20 @@ $('btn-again').onclick = async () => {
   if (snap?.level?.tutorial) { const r = room; room = null; await r?.leave(true); connect(null, { solo: true, difficulty: 'easy' }); return; }
   room?.send('start');
 };
-$('btn-ready').onclick = () => { room?.send('ready'); sfx('blip'); };
+$('btn-ready').onclick = () => { room?.send('ready'); track('rematch_selected'); sfx('blip'); };
 $('btn-ready-lobby').onclick = () => { room?.send('ready'); sfx('blip'); };
-// settings: newsletter on/off
-$('btn-settings').onclick = async () => {
-  const el = $('settings'); show(el, el.classList.contains('hidden'));
-  if (el.classList.contains('hidden') || !gate?.token) return;
+// settings: newsletter on/off (opt-in) and the account line
+async function syncSettings() {
+  syncGameMenu();
+  $('acct-line').textContent = gate ? `Clocked in as ${gate.name} (${gate.email}).` : 'Not clocked in on this device.';
+  show('settings', !!gate?.token); show('btn-signout', !!gate);
+  $('btn-signout').textContent = gate ? 'Switch employee' : '';
+  if (!gate?.token) return;
   let known = true;
   try { const j = await (await fetch(`${httpBase}/api/prefs`, { headers: authHeaders() })).json(); known = j.marketing !== null; $('set-news').checked = !!j.marketing; } catch {}
-  $('set-note').textContent = known ? 'Turning this off stops all Starside Movers emails. You can still play.'
+  $('set-note').textContent = known ? 'Optional. Moving tips, special offers and company news from Starside. Your employee record works either way.'
     : 'Signed in on a new device: you can turn emails off here; turning them on sends a confirm link to your inbox.';
-};
+}
 $('set-news').onchange = async () => {
   const on = $('set-news').checked;
   try {
@@ -1025,10 +1235,23 @@ $('set-news').onchange = async () => {
     const j = await r.json().catch(() => ({}));
     if (r.status === 202) { $('set-news').checked = false; $('set-note').textContent = '📬 Check your inbox: tap the confirm link to turn emails back on.'; return; }
     if (!r.ok && j.error) { $('set-news').checked = !on; $('set-note').textContent = j.error; return; }
-    $('set-note').textContent = r.ok ? (on ? '✅ You’ll get newsletters and offers.' : '✅ Unsubscribed. No more emails.') : 'Could not save. Try again.';
+    if (r.ok && on) track('newsletter_opted_in');
+    $('set-note').textContent = r.ok ? (on ? '✅ You’ll get moving tips and offers.' : '✅ Unsubscribed. No more emails.') : 'Could not save. Try again.';
   } catch { $('set-note').textContent = 'Could not save. Try again.'; }
 };
 $('btn-newgame').onclick = () => leaveToMenu(true);
+$('btn-tocrew').onclick = () => { track('rematch_selected'); room?.send('lobby'); sfx('blip'); }; // the crew stays together: back to the lobby to change the job
+$('btn-res-clockin').onclick = () => leaveToMenu(false).then(() => openSheet('hire'));
+$('btn-res-rewards').onclick = () => leaveToMenu(false).then(() => openSheet('rewards'));
+document.addEventListener('click', (e) => { if (e.target.closest('#btn-claim-res')) leaveToMenu(false).then(() => openSheet('rewards')); });
+$('btn-share-res').onclick = async () => {
+  const r = snap?.results, me = r?.players.find(p => p.id === myId);
+  const place = r ? r.players.findIndex(p => p.id === myId) + 1 : 0;
+  const text = me ? `I scored ${me.score} points${place ? ` (#${place} of ${r.players.length})` : ''} on a Just Move It! moving contract. Think you can beat it?` : 'Come move with me in Just Move It!';
+  const url = `${location.origin}/${refTag ? `?ref=${refTag}` : ''}`;
+  track('share_click');
+  try { if (navigator.share) await navigator.share({ title: 'Just Move It!', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('📋 Copied: paste it anywhere'); } } catch {}
+};
 async function leaveToMenu(askFeedback) {
   closeGameMenu();
   const r = room; room = null;
@@ -1051,12 +1274,14 @@ const pref = (k, d) => { try { return localStorage.getItem('sm_' + k) ?? d; } ca
 const savePref = (k, v) => { try { localStorage.setItem('sm_' + k, v); } catch {} };
 function applyPrefs() {
   scene.camZoom = { close: 0.8, normal: 1, far: 1.45 }[pref('cam', 'normal')] || 1;
-  scene.noShake = pref('shake', matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on') === 'off'; // reduced motion: no shake unless asked
+  const calm = pref('motion', matchMedia('(prefers-reduced-motion: reduce)').matches ? 'on' : 'off') === 'on';
+  document.documentElement.classList.toggle('calm', calm); // reduced motion: short fades instead of slides and wobbles
+  scene.noShake = calm || pref('shake', 'on') === 'off';
   scene.showArrow = pref('arrow', 'on') !== 'off';
   if (scene.quality !== pref('gfx', 'auto')) scene.setQuality(pref('gfx', 'auto'));
 }
 function syncGameMenu() {
-  const val = { sound: isMuted() ? 'off' : 'on', music: isMusicOn() ? 'on' : 'off', cam: pref('cam', 'normal'), shake: pref('shake', matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on'), gfx: pref('gfx', 'auto'), arrow: pref('arrow', 'on') };
+  const val = { sound: isMuted() ? 'off' : 'on', music: isMusicOn() ? 'on' : 'off', cam: pref('cam', 'normal'), shake: pref('shake', 'on'), gfx: pref('gfx', 'auto'), arrow: pref('arrow', 'on'), motion: pref('motion', matchMedia('(prefers-reduced-motion: reduce)').matches ? 'on' : 'off') };
   for (const seg of document.querySelectorAll('.gm-seg')) for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.v === val[seg.dataset.set]));
 }
 function openGameMenu() {

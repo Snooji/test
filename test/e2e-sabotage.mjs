@@ -6,9 +6,9 @@ const errors = [], wait = (ms) => new Promise(r => setTimeout(r, ms)), log = (..
 const p = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 p.on('pageerror', e => errors.push(e.message));
 await p.goto(base); await p.waitForFunction(() => window.__sm);
-await p.fill('#gate-name', 'Sab'); await p.fill('#gate-email', `qa-sab-${Date.now()}@example.com`); await p.click('#gate-submit');
+await p.click('#btn-clockin').catch(() => {}); await p.fill('#gate-name', 'Sab'); await p.fill('#gate-email', `qa-sab-${Date.now()}@example.com`); await p.click('#gate-submit');
 await p.waitForSelector('#home:not(.hidden)');
-await p.click('#btn-solo'); await p.waitForFunction(() => window.__sm.snap?.players?.length >= 2);
+await p.evaluate(() => { if (document.querySelector('#sheet').classList.contains('hidden') || document.querySelector('[data-pane="jobs"]').classList.contains('hidden')) document.querySelector('#btn-jobs').click(); }); await p.click('[data-job="standard"][data-how="solo"]'); await p.waitForFunction(() => window.__sm.snap?.players?.length >= 2);
 await p.$eval('#games button[data-game="sabotage"]', b => b.click());
 await p.waitForFunction(() => window.__sm.snap?.game === 'sabotage');
 await p.$eval('#crew button[data-crew="6"]', b => b.click());

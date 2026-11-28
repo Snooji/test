@@ -1,6 +1,6 @@
 {
-  "name": "Let’s Move It by Starside Movers",
-  "short_name": "Let’s Move It",
+  "name": "Just Move It! by Starside Movers",
+  "short_name": "Just Move It!",
   "description": "A 3D moving-day party game: stack the truck, don't crush the fragile box, vote out the saboteur.",
   "start_url": "/",
   "display": "standalone",

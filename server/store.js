@@ -12,7 +12,7 @@ export class FileStore {
     this.dir = dir;
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     this.file = path.join(dir, 'store.json');
-    this.d = { signups: {}, events: {}, scores: {}, profiles: {}, errors: [], conversions: [] };
+    this.d = { signups: {}, events: {}, scores: {}, profiles: {}, errors: [], conversions: [], settings: {}, rewards: [], leads: {}, outbox: [] };
     if (fs.existsSync(this.file)) {
       try { Object.assign(this.d, JSON.parse(fs.readFileSync(this.file, 'utf8'))); } catch { /* corrupt: start fresh, keep the file */ fs.copyFileSync(this.file, this.file + '.bad'); }
     } else {
@@ -34,10 +34,16 @@ export class FileStore {
   }
   async flush() { this.save(true); }
 
-  async upsertSignup({ name, email, marketing }) {
+  /** one record per email. marketing only ever turns on with an explicit yes (and records when/where); the onboarding
+   *  version, anonymous session and referral are kept from the first visit */
+  async upsertSignup({ name, email, marketing, variant = null, sid = null, ref = null, source = 'hire_form' }) {
     const r = this.d.signups[email];
-    if (r) Object.assign(r, { name, last_seen: now(), marketing: r.unsubscribed ? !!marketing : (r.marketing || !!marketing), unsubscribed: r.unsubscribed && !marketing });
-    else this.d.signups[email] = { email, name, marketing: !!marketing, confirmed: null, unsubscribed: false, created_at: now(), last_seen: now() };
+    const consent = marketing ? { consent_at: now(), consent_source: source } : {};
+    if (r) {
+      const m = r.unsubscribed ? !!marketing : (r.marketing || !!marketing);
+      Object.assign(r, { name, last_seen: now(), marketing: m, unsubscribed: r.unsubscribed && !marketing, ...(marketing && !r.marketing ? consent : {}) });
+      r.variant ??= variant; r.sid ??= sid; r.ref ??= ref;
+    } else this.d.signups[email] = { email, name, marketing: !!marketing, confirmed: null, unsubscribed: false, created_at: now(), last_seen: now(), consent_at: null, consent_source: null, ...consent, variant, sid, ref };
     this.save();
     return { isNew: !r };
   }
@@ -57,10 +63,10 @@ export class FileStore {
     this.save();
   }
   async topScores(day, limit) { return Object.values(this.d.scores[day] || {}).sort((a, b) => b.score - a.score).slice(0, limit); }
-  async getProfile(email) { return { email, games: 0, wins: 0, loaded: 0, ...(this.d.profiles[email] || {}) }; }
-  async recordGame(email, { won, loaded }) {
-    const p = (this.d.profiles[email] ||= { games: 0, wins: 0, loaded: 0 });
-    p.games++; if (won) p.wins++; p.loaded += loaded || 0;
+  async getProfile(email) { return { email, games: 0, wins: 0, loaded: 0, xp: 0, ...(this.d.profiles[email] || {}) }; }
+  async recordGame(email, { won, loaded, xp = 0 }) {
+    const p = (this.d.profiles[email] ||= { games: 0, wins: 0, loaded: 0, xp: 0 });
+    p.games++; if (won) p.wins++; p.loaded += loaded || 0; p.xp = (p.xp || 0) + (xp || 0);
     this.save();
   }
   async logError(e) { this.d.errors.unshift({ ...e, at: now() }); this.d.errors.length = Math.min(this.d.errors.length, MAX_ERRORS); this.save(); }
@@ -73,6 +79,20 @@ export class FileStore {
     return (this.d.conversions || []).slice(0, limit).map(c => ({ ...c, player: !!(c.email && this.d.signups[c.email]) }));
   }
   async recentErrors(limit) { return this.d.errors.slice(0, limit); }
+
+  // ---- settings (admin-controlled campaign etc.), rewards, leads, integration outbox ----
+  async getSetting(k) { return this.d.settings?.[k] ?? null; }
+  async setSetting(k, v) { (this.d.settings ||= {})[k] = v; this.save(); }
+  async addReward(r) { (this.d.rewards ||= []).push(r); this.save(); }
+  async listRewards(email = null) { return (this.d.rewards || []).filter(r => !email || r.email === email).map(r => ({ ...r })); }
+  async findReward(where) { return (this.d.rewards || []).find(r => Object.entries(where).every(([k, v]) => r[k] === v)) || null; }
+  async updateReward(id, patch) { const r = (this.d.rewards || []).find(x => x.id === id); if (r) { Object.assign(r, patch); this.save(); } return r ? { ...r } : null; }
+  async upsertLead(email, data) { const cur = (this.d.leads ||= {})[email]; this.d.leads[email] = { ...(cur || { email, created_at: now() }), ...data, updated_at: now() }; this.save(); return { ...this.d.leads[email] }; }
+  async getLead(email) { return this.d.leads?.[email] ? { ...this.d.leads[email] } : null; }
+  async listLeads() { return Object.values(this.d.leads || {}).map(l => ({ ...l })); }
+  async addOutbox(m) { (this.d.outbox ||= []).push(m); if (this.d.outbox.length > 2000) this.d.outbox = this.d.outbox.filter(x => !x.sent_at).concat(this.d.outbox.filter(x => x.sent_at).slice(-500)); this.save(); }
+  async listOutbox() { return (this.d.outbox || []).map(m => ({ ...m, data: m.data })); }
+  async updateOutbox(id, patch) { const m = (this.d.outbox || []).find(x => x.id === id); if (m) { Object.assign(m, patch); this.save(); } }
 }
 
 export class PgStore {
@@ -85,17 +105,28 @@ export class PgStore {
     await this.q(`create table if not exists profiles (email text primary key, games integer, wins integer, loaded integer)`);
     await this.q(`create table if not exists errors (id serial primary key, at text, where_ text, message text, stack text, ua text)`);
     await this.q(`create table if not exists conversions (id serial primary key, at text, type text, email text, name text, value integer, source text, note text)`);
+    for (const col of ['consent_at', 'consent_source', 'variant', 'sid', 'ref']) await this.q(`alter table signups add column if not exists ${col} text`);
+    await this.q('alter table profiles add column if not exists xp integer default 0');
+    await this.q(`create table if not exists settings (k text primary key, v jsonb)`);
+    await this.q(`create table if not exists rewards (id text primary key, email text, campaign_id text, code text unique, data jsonb)`);
+    await this.q(`create table if not exists leads (email text primary key, data jsonb)`);
+    await this.q(`create table if not exists outbox (id text primary key, data jsonb)`);
   }
   async flush() {}
-  async upsertSignup({ name, email, marketing }) {
+  async upsertSignup({ name, email, marketing, variant = null, sid = null, ref = null, source = 'hire_form' }) {
     const { rows } = await this.q('select marketing, unsubscribed from signups where email = $1', [email]);
     if (rows.length) {
       const r = rows[0];
       const m = r.unsubscribed ? !!marketing : (r.marketing || !!marketing);
-      await this.q('update signups set name = $2, last_seen = $3, marketing = $4, unsubscribed = $5 where email = $1', [email, name, now(), m, r.unsubscribed && !marketing]);
+      const newConsent = marketing && !r.marketing;
+      await this.q(`update signups set name = $2, last_seen = $3, marketing = $4, unsubscribed = $5,
+        consent_at = case when $6 then $3 else consent_at end, consent_source = case when $6 then $7 else consent_source end,
+        variant = coalesce(variant, $8), sid = coalesce(sid, $9), ref = coalesce(ref, $10) where email = $1`,
+      [email, name, now(), m, r.unsubscribed && !marketing, newConsent, source, variant, sid, ref]);
       return { isNew: false };
     }
-    await this.q('insert into signups (email, name, marketing, confirmed, unsubscribed, created_at, last_seen) values ($1, $2, $3, null, false, $4, $4)', [email, name, !!marketing, now()]);
+    await this.q(`insert into signups (email, name, marketing, confirmed, unsubscribed, created_at, last_seen, consent_at, consent_source, variant, sid, ref)
+      values ($1, $2, $3, null, false, $4, $4, $5, $6, $7, $8, $9)`, [email, name, !!marketing, now(), marketing ? now() : null, marketing ? source : null, variant, sid, ref]);
     return { isNew: true };
   }
   async listSignups() { return (await this.q('select * from signups order by created_at')).rows; }
@@ -118,12 +149,12 @@ export class PgStore {
   }
   async topScores(day, limit) { return (await this.q('select name, score, detail, email from scores where day = $1 order by score desc limit $2', [day, limit])).rows; }
   async getProfile(email) {
-    const { rows } = await this.q('select games, wins, loaded from profiles where email = $1', [email]);
-    return { email, games: 0, wins: 0, loaded: 0, ...(rows[0] || {}) };
+    const { rows } = await this.q('select games, wins, loaded, coalesce(xp, 0) as xp from profiles where email = $1', [email]);
+    return { email, games: 0, wins: 0, loaded: 0, xp: 0, ...(rows[0] || {}) };
   }
-  async recordGame(email, { won, loaded }) {
-    const { rowCount } = await this.q('update profiles set games = games + 1, wins = wins + $2, loaded = loaded + $3 where email = $1', [email, won ? 1 : 0, loaded || 0]);
-    if (!rowCount) await this.q('insert into profiles (email, games, wins, loaded) values ($1, 1, $2, $3)', [email, won ? 1 : 0, loaded || 0]);
+  async recordGame(email, { won, loaded, xp = 0 }) {
+    const { rowCount } = await this.q('update profiles set games = games + 1, wins = wins + $2, loaded = loaded + $3, xp = coalesce(xp, 0) + $4 where email = $1', [email, won ? 1 : 0, loaded || 0, xp || 0]);
+    if (!rowCount) await this.q('insert into profiles (email, games, wins, loaded, xp) values ($1, 1, $2, $3, $4)', [email, won ? 1 : 0, loaded || 0, xp || 0]);
   }
   async logError({ where, message, stack, ua }) {
     await this.q('insert into errors (at, where_, message, stack, ua) values ($1, $2, $3, $4, $5)', [now(), where, String(message).slice(0, 500), String(stack || '').slice(0, 2000), String(ua || '').slice(0, 300)]);
@@ -139,6 +170,22 @@ export class PgStore {
     for (const r of rows) if (r.email) { const x = await this.q('select 1 from signups where email = $1', [r.email]); if (x.rows.length) known.add(r.email); }
     return rows.map(r => ({ ...r, player: known.has(r.email) }));
   }
+  async getSetting(k) { const { rows } = await this.q('select v from settings where k = $1', [k]); return rows[0]?.v ?? null; }
+  async setSetting(k, v) { await this.q('insert into settings (k, v) values ($1, $2) on conflict (k) do update set v = $2', [k, JSON.stringify(v)]); }
+  async addReward(r) { await this.q('insert into rewards (id, email, campaign_id, code, data) values ($1, $2, $3, $4, $5)', [r.id, r.email, r.campaign_id, r.code, JSON.stringify(r)]); }
+  async listRewards(email = null) { const { rows } = email ? await this.q('select data from rewards where email = $1', [email]) : await this.q('select data from rewards'); return rows.map(r => r.data); }
+  async findReward(where) { const all = await this.listRewards(where.email || null); return all.find(r => Object.entries(where).every(([k, v]) => r[k] === v)) || null; }
+  async updateReward(id, patch) { const { rows } = await this.q("update rewards set data = data || $2::jsonb where id = $1 returning data", [id, JSON.stringify(patch)]); return rows[0]?.data || null; }
+  async upsertLead(email, data) {
+    const cur = await this.getLead(email), next = { ...(cur || { email, created_at: now() }), ...data, updated_at: now() };
+    await this.q('insert into leads (email, data) values ($1, $2) on conflict (email) do update set data = $2', [email, JSON.stringify(next)]);
+    return next;
+  }
+  async getLead(email) { const { rows } = await this.q('select data from leads where email = $1', [email]); return rows[0]?.data || null; }
+  async listLeads() { return (await this.q('select data from leads')).rows.map(r => r.data); }
+  async addOutbox(m) { await this.q('insert into outbox (id, data) values ($1, $2)', [m.id, JSON.stringify(m)]); }
+  async listOutbox() { return (await this.q("select data from outbox order by data->>'created_at' desc limit 500")).rows.map(r => r.data); }
+  async updateOutbox(id, patch) { await this.q('update outbox set data = data || $2::jsonb where id = $1', [id, JSON.stringify(patch)]); }
 }
 
 /** Pick the store for this deployment. */

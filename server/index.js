@@ -6,7 +6,9 @@ import { Server, matchMaker } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { MoveRoom } from './MoveRoom.js';
 import { DemoRoom } from './DemoRoom.js';
-import { signupRoutes, mail } from './signups.js';
+import { signupRoutes, mail, signupHooks } from './signups.js';
+import { rewardRoutes } from './rewards.js';
+import { Outbox } from './integrations.js';
 import { openStore } from './store.js';
 import { securityHeaders, rateLimit, checkEnv, debugHooksOn } from './security.js';
 
@@ -14,6 +16,10 @@ const PORT = Number(process.env.PORT) || 2567;
 checkEnv();
 const store = await openStore();
 MoveRoom.store = store;
+// Starside Ops / Wix: off until OPS_WEBHOOK_* / WIX_WEBHOOK_* are set (server/integrations.js)
+const outbox = new Outbox(store).start();
+MoveRoom.outbox = outbox;
+signupHooks.onSignin = (row) => outbox.push('contact', row).catch(() => {});
 
 process.on('uncaughtException', (err) => { console.error(err); store.logError({ where: 'server', message: err.message, stack: err.stack, ua: '' }).catch(() => {}); });
 process.on('unhandledRejection', (err) => { console.error(err); store.logError({ where: 'server', message: String(err?.message || err), stack: err?.stack || '', ua: '' }).catch(() => {}); });
@@ -35,6 +41,7 @@ if (debugHooksOn() && process.env.FAKE_MAIL === '1') {
   app.get('/debug/outbox', (_req, res) => res.json(outbox));
 }
 signupRoutes(app, express, store);
+rewardRoutes(app, express, store, outbox);
 
 const dist = path.resolve('dist');
 if (fs.existsSync(dist)) {

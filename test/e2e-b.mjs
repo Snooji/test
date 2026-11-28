@@ -8,7 +8,7 @@ async function player(name, email, opts = { viewport: { width: 1280, height: 800
   const page = await (await browser.newContext(opts)).newPage();
   page.on('pageerror', e => errors.push(name + ': ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(name + ' console: ' + m.text()); });
-  await page.goto(base); await page.fill('#gate-name', name); await page.fill('#gate-email', email); await page.click('#gate-submit');
+  await page.goto(base); await page.click('#btn-clockin').catch(() => {}); await page.fill('#gate-name', name); await page.fill('#gate-email', email); await page.click('#gate-submit');
   await page.waitForSelector('#home:not(.hidden)');
   return page;
 }
@@ -49,7 +49,7 @@ await q2.screenshot({ path: `${out}/b04-quick-phone.png` });
 // done with those: close them so four software-rendered pages don't starve the daily round (its socket can time out)
 for (const pg of [a, q1, q2]) await pg.context().close();
 const d = await player('Daily', `qa-daily-${stamp}@example.com`);
-await d.click('#btn-daily');
+await d.evaluate(() => { if (document.querySelector('#sheet').classList.contains('hidden') || document.querySelector('[data-pane="jobs"]').classList.contains('hidden')) document.querySelector('#btn-jobs').click(); }); await d.click('[data-job="daily"][data-how="solo"]');
 await d.waitForFunction(() => !!window.__sm.snap?.daily);
 log('daily lobby note:', await d.textContent('#quick-note'));
 if ((await d.locator('.suit.locked').count()) < 3) errors.push('locked suits not shown');

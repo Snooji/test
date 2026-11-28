@@ -14,10 +14,10 @@ async function scan(p, label, include) {
 for (const [dev, ctx] of [['desk', { viewport: { width: 1280, height: 800 } }], ['phone', { ...devices['iPhone 13'] }]]) {
   const p = await (await browser.newContext(ctx)).newPage();
   await p.goto('http://localhost:2567'); await wait(1200);
-  await scan(p, dev + ' gate', '#gate');
-  await p.fill('#gate-name', 'Axe'); await p.fill('#gate-email', `qa-axe-${dev}-${Date.now()}@example.com`); await p.click('#gate-submit'); await wait(1200);
+  await p.click('#btn-clockin'); await wait(300); await scan(p, dev + ' hire form', '#sheet');
+  await p.click('#btn-clockin').catch(() => {}); await p.fill('#gate-name', 'Axe'); await p.fill('#gate-email', `qa-axe-${dev}-${Date.now()}@example.com`); await p.click('#gate-submit'); await wait(1200);
   await scan(p, dev + ' home', '#home');
-  await p.click('#btn-solo'); await p.waitForFunction(() => window.__sm.snap?.players?.filter(x => x.bot).length === 3); await wait(800);
+  await p.evaluate(() => { if (document.querySelector('#sheet').classList.contains('hidden') || document.querySelector('[data-pane="jobs"]').classList.contains('hidden')) document.querySelector('#btn-jobs').click(); }); await p.click('[data-job="standard"][data-how="solo"]'); await p.waitForFunction(() => window.__sm.snap?.players?.filter(x => x.bot).length === 3); await wait(800);
   await scan(p, dev + ' lobby', '#lobby');
   await p.click('#btn-start'); await p.waitForFunction(() => window.__sm.snap?.phase === 'playing', null, { timeout: 9000 }); await wait(1200);
   await scan(p, dev + ' hud', '#hud');

@@ -11,8 +11,8 @@ await ctx.addInitScript(() => {
 });
 const p = await ctx.newPage();
 p.on('pageerror', e => errors.push(e.message));
-await p.goto(base); await p.fill('#gate-name', 'Keys'); await p.fill('#gate-email', 'qa-keys@example.com'); await p.click('#gate-submit');
-await p.click('#btn-solo');
+await p.goto(base); await p.click('#btn-clockin').catch(() => {}); await p.fill('#gate-name', 'Keys'); await p.fill('#gate-email', 'qa-keys@example.com'); await p.click('#gate-submit');
+await p.evaluate(() => { if (document.querySelector('#sheet').classList.contains('hidden') || document.querySelector('[data-pane="jobs"]').classList.contains('hidden')) document.querySelector('#btn-jobs').click(); }); await p.click('[data-job="standard"][data-how="solo"]');
 await p.waitForFunction(() => window.__sm.snap?.players?.filter(x => x.bot).length === 3);
 // house code
 const code = await p.textContent('#house-code');

@@ -66,10 +66,11 @@ test('admin: sign in once (no key in the URL afterwards), a signed session cooki
   assert.match(old.headers.get('set-cookie'), /HttpOnly/); assert.match(old.headers.get('set-cookie'), /SameSite=Strict/);
   const cookie = await s.login();
   const dash = await fetch(`${s.base}/admin`, { headers: { cookie } });
-  assert.match(await dash.text(), /Let’s Move It admin/);
+  assert.match(await dash.text(), /Just Move It! admin/);
   assert.ok(!(await (await fetch(`${s.base}/admin`, { headers: { cookie } })).text()).includes(KEY), 'the key never appears in the page');
   const csv = await (await fetch(`${s.base}/api/signups.csv`, { headers: { cookie } })).text();
-  assert.match(csv, /"Cy","cy@x.io","yes"/, 'playing = agreeing to the newsletter');
+  assert.match(csv, /"Cy","cy@x.io","no"/, 'no box ticked: not on the mailing list');
+  assert.match(csv.split('\n')[0], /consent_at,consent_source,onboarding_version,referral/, 'consent and attribution columns');
   assert.equal((await fetch(`${s.base}/api/signups.csv`, { headers: { 'x-admin-key': KEY } })).status, 200, 'scripts can send the key in a header');
   // a forged or expired cookie is refused
   const [n, v] = cookie.split('='), [exp] = v.split('.');
@@ -104,6 +105,9 @@ test('events: only known names, only from our own pages, and a script hammering 
   assert.equal(n('visit'), 1);
   assert.ok(!f.some(r => r.name === 'drop table'));
   assert.ok(n('solo_click') <= 10, `${n('solo_click')} of 50 hammered clicks counted`);
+  for (const name of ['main_menu_viewed', 'registration_started', 'matchmaking_started', 'matchmaking_cancelled', 'reward_claimed', 'friend_invited']) await ev(name, '10.9.0.5');
+  const f2 = await s.store.funnel(1);
+  assert.ok(f2.some(r => r.name === 'matchmaking_cancelled'), 'the funnel events from the redesign brief are counted');
   s.close();
 });
 
@@ -149,7 +153,7 @@ test('opting in to emails is counted as an opt-in event', async () => {
   await s.post('/api/signup', { name: 'Oo', email: 'oo@x.io', marketing: true });
   await s.post('/api/signup', { name: 'Pp', email: 'pp@x.io', marketing: false });
   const f = await s.store.funnel(1);
-  assert.equal(f.find(r => r.name === 'optin')?.n, 2, 'everyone who plays is opted in');
+  assert.equal(f.find(r => r.name === 'optin')?.n, 1, 'only the player who ticked the box');
   s.close();
 });
 
@@ -166,12 +170,16 @@ test('admin can log a booking by hand (customer mentioned the game)', async () =
   s.close();
 });
 
-test('sign-up: everyone agrees to the newsletter by playing; throwaway inboxes are refused; settings can opt out', async () => {
+test('sign-up: the newsletter is opt-in (an unticked box means no emails); throwaway inboxes are refused; settings can opt out', async () => {
   const s = await serve();
   assert.equal((await s.post('/api/signup', { name: 'T', email: 'x@mailinator.com' })).status, 400);
-  const j = await (await s.post('/api/signup', { name: 'Kay', email: 'kay@x.io' })).json();
-  let [row] = (await s.store.listSignups()).filter(r => r.email === 'kay@x.io');
-  assert.equal(row.marketing, true, 'agreed by playing');
+  await s.post('/api/signup', { name: 'Lou', email: 'lou@x.io' });
+  let [row] = (await s.store.listSignups()).filter(r => r.email === 'lou@x.io');
+  assert.equal(row.marketing, false, 'playing alone never subscribes anyone');
+  const j = await (await s.post('/api/signup', { name: 'Kay', email: 'kay@x.io', marketing: true })).json();
+  [row] = (await s.store.listSignups()).filter(r => r.email === 'kay@x.io');
+  assert.equal(row.marketing, true, 'ticked the box');
+  assert.ok(row.consent_at, 'when they agreed'); assert.equal(row.consent_source, 'hire_form');
   const prefs = (body, h) => fetch(`${s.base}/api/prefs`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-sm-email': 'kay@x.io', ...h }, body: JSON.stringify(body) });
   assert.equal((await prefs({ marketing: false }, { 'x-sm-token': 'nope' })).status, 401);
   const ok = await prefs({ marketing: false }, { 'x-sm-token': j.token });
@@ -179,6 +187,50 @@ test('sign-up: everyone agrees to the newsletter by playing; throwaway inboxes a
   [row] = (await s.store.listSignups()).filter(r => r.email === 'kay@x.io');
   assert.equal(row.marketing, false);
   assert.equal(row.unsubscribed, true);
+  s.close();
+});
+
+test('sign-up keeps the onboarding version, the anonymous session and the referral (cleaned), never more', async () => {
+  const s = await serve();
+  await s.post('/api/signup', { name: 'Vi', email: 'vi@x.io', variant: 'B', sid: 'abc123DEF456ghi7', ref: 'friend-42<script>' });
+  const [row] = (await s.store.listSignups()).filter(r => r.email === 'vi@x.io');
+  assert.equal(row.variant, 'B'); assert.equal(row.sid, 'abc123DEF456ghi7'); assert.equal(row.ref, 'friend-42script');
+  await s.post('/api/signup', { name: 'Vi', email: 'vi@x.io', variant: 'zzz', ref: '' });
+  const [again] = (await s.store.listSignups()).filter(r => r.email === 'vi@x.io');
+  assert.equal(again.variant, 'B', 'the first visit\'s version stays'); assert.equal(again.ref, 'friend-42script');
+  s.close();
+});
+
+test('opt-in survives the email-code step: the box ticked before the code is what gets saved', async () => {
+  const s = await serve();
+  const sent = []; const real = { ...mail };
+  mail.enabled = () => true; mail.send = async (m) => { sent.push(m); return true; };
+  try {
+    await s.post('/api/signup', { name: 'Mo', email: 'mo@v.io', marketing: true });
+    await s.post('/api/signup', { name: 'No', email: 'no@v.io' });
+    for (const [email, m] of [['mo@v.io', 0], ['no@v.io', 1]]) {
+      const code = sent[m].subject.match(/\d{6}/)[0];
+      await s.post('/api/verify', { email, code });
+    }
+    const rows = await s.store.listSignups();
+    assert.equal(rows.find(r => r.email === 'mo@v.io').marketing, true);
+    assert.equal(rows.find(r => r.email === 'no@v.io').marketing, false);
+  } finally { Object.assign(mail, real); s.close(); }
+});
+
+test('guests (onboarding version B): a signed guest pass when the server allows guest rounds, none otherwise', async () => {
+  const { guestToken, verifyGuest } = await import('../server/signups.js');
+  const s = await serve();
+  process.env.ONBOARDING = 'required';
+  assert.equal((await s.post('/api/guest', {})).status, 403);
+  process.env.ONBOARDING = 'after-first';
+  const g = await (await s.post('/api/guest', {})).json();
+  assert.match(g.guest, /^g_[a-z0-9]{12}$/); assert.equal(g.token, guestToken(g.guest));
+  assert.equal(verifyGuest(g.guest, g.token), true); assert.equal(verifyGuest(g.guest, 'nope'), false);
+  process.env.ONBOARDING = 'ab';
+  const cfg = await (await fetch(s.base + '/api/config')).json();
+  assert.equal(cfg.onboarding, 'ab');
+  delete process.env.ONBOARDING;
   s.close();
 });
 

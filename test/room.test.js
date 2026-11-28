@@ -530,7 +530,7 @@ test('results carry MVP awards', () => {
   room.endRound('test');
   driveAway(room);
   assert.ok(Array.isArray(room.results.awards));
-  assert.ok(room.results.awards.some(w => w.id === 'A' && /loaded/i.test(w.title)));
+  assert.ok(room.results.awards.some(w => w.id === 'A' && /Professional Stacker/.test(w.title)));
 });
 
 test('daily house: same seed for everyone that day', () => {

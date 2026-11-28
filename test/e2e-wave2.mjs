@@ -7,7 +7,7 @@ async function player(name, email) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   page.on('pageerror', e => errors.push(name + ': ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(name + ' console: ' + m.text()); });
-  await page.goto(base); await page.fill('#gate-name', name); await page.fill('#gate-email', email); await page.click('#gate-submit');
+  await page.goto(base); await page.click('#btn-clockin').catch(() => {}); await page.fill('#gate-name', name); await page.fill('#gate-email', email); await page.click('#gate-submit');
   return page;
 }
 const snap = (p) => p.evaluate(() => window.__sm.snap);
@@ -15,8 +15,8 @@ const me = async (p) => { const s = await snap(p); const id = await p.evaluate((
 
 // ---- Full load ----
 const a = await player('Ada', 'qa-ada@example.com');
-await a.click('#home-diff button[data-level="hard"]');
-await a.click('#btn-solo');
+await a.evaluate(() => { if (document.querySelector('#sheet').classList.contains('hidden') || document.querySelector('[data-pane="jobs"]').classList.contains('hidden')) document.querySelector('#btn-jobs').click(); }); await a.click('#home-diff button[data-level="hard"]');
+await a.evaluate(() => { if (document.querySelector('#sheet').classList.contains('hidden') || document.querySelector('[data-pane="jobs"]').classList.contains('hidden')) document.querySelector('#btn-jobs').click(); }); await a.click('[data-job="standard"][data-how="solo"]');
 await a.waitForFunction(() => window.__sm.snap?.players?.filter(p => p.bot).length === 3);
 await a.$eval('#modes button[data-mode="load"]', b => b.click());
 await a.waitForFunction(() => window.__sm.snap?.level?.exact === true);
@@ -72,7 +72,7 @@ await a.close?.();
 
 // ---- Sabotage ----
 const b = await player('Bo', 'qa-bo@example.com');
-await b.click('#btn-solo');
+await b.evaluate(() => { if (document.querySelector('#sheet').classList.contains('hidden') || document.querySelector('[data-pane="jobs"]').classList.contains('hidden')) document.querySelector('#btn-jobs').click(); }); await b.click('[data-job="standard"][data-how="solo"]');
 await b.waitForFunction(() => window.__sm.snap?.players?.filter(p => p.bot).length === 3);
 await b.$eval('#games button[data-game="sabotage"]', b => b.click());
 await b.waitForFunction(() => window.__sm.snap?.game === 'sabotage');

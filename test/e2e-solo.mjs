@@ -8,7 +8,7 @@ async function player(name, email, ctxOpts) {
   const page = await (await browser.newContext(ctxOpts)).newPage();
   page.on('pageerror', e => errors.push(name + ': ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(name + ' console: ' + m.text()); });
-  await page.goto(base); await page.fill('#gate-name', name); await page.fill('#gate-email', email); await page.click('#gate-submit');
+  await page.goto(base); await page.click('#btn-clockin').catch(() => {}); await page.fill('#gate-name', name); await page.fill('#gate-email', email); await page.click('#gate-submit');
   return page;
 }
 const snap = (p) => p.evaluate(() => window.__sm.snap);
@@ -16,9 +16,9 @@ const meOf = async (p) => { const s = await snap(p); const id = await p.evaluate
 
 // ---- desktop: solo vs 3 hard AI ----
 const a = await player('Ada', 'qa-ada@example.com', { viewport: { width: 1280, height: 800 } });
-await a.click('#home-diff button[data-level="hard"]');
+await a.evaluate(() => { if (document.querySelector('#sheet').classList.contains('hidden') || document.querySelector('[data-pane="jobs"]').classList.contains('hidden')) document.querySelector('#btn-jobs').click(); }); await a.click('#home-diff button[data-level="hard"]');
 await a.screenshot({ path: `${out}/s01-home.png` });
-await a.click('#btn-solo');
+await a.evaluate(() => { if (document.querySelector('#sheet').classList.contains('hidden') || document.querySelector('[data-pane="jobs"]').classList.contains('hidden')) document.querySelector('#btn-jobs').click(); }); await a.click('[data-job="standard"][data-how="solo"]');
 await a.waitForFunction(() => window.__sm.snap?.players?.filter(p => p.bot).length === 3);
 let s = await snap(a);
 log('solo lobby:', s.players.map(p => p.name + (p.bot ? '(AI)' : '')).join(', '), '| difficulty', s.difficulty, '| house', s.level.name);
@@ -43,7 +43,7 @@ await a.screenshot({ path: `${out}/s05-ai-loading.png` });
 
 // ---- phone: invisible stick, word buttons, swipe to rotate, drag to aim, drop ----
 const b = await player('Bo', 'qa-bo@example.com', { ...devices['iPhone 13'] });
-await b.click('#btn-solo');
+await b.evaluate(() => { if (document.querySelector('#sheet').classList.contains('hidden') || document.querySelector('[data-pane="jobs"]').classList.contains('hidden')) document.querySelector('#btn-jobs').click(); }); await b.click('[data-job="standard"][data-how="solo"]');
 await b.waitForFunction(() => window.__sm.snap?.players?.filter(p => p.bot).length === 3);
 await b.screenshot({ path: `${out}/s06-phone-lobby.png` });
 await b.click('#btn-start');

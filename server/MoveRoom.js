@@ -6,7 +6,9 @@ import { Bot, BOT_NAMES, DIFFICULTY } from './bot.js';
 import { PLAYER_SPAWNS, inRamp, TRUCK } from '../shared/world.js';
 import { generateLevel, classicLevel, newSeed, freeSpot, tutorialLevel, houseCode, seedFromCode } from '../shared/level.js';
 import { createNav } from './nav.js';
-import { verifyToken, cleanName, cleanEmail } from './signups.js';
+import { verifyToken, cleanName, cleanEmail, guestsAllowed, verifyGuest } from './signups.js';
+import { xpForRound } from '../shared/ranks.js';
+import { rewardsAfterRound } from './rewards.js';
 
 import { CLASSIC_IDS, ALL_CHAR_IDS, charUnlocked, rosterEntry, unlockText } from '../shared/roster.js';
 const joinLimit = limiter(40, 60_000); // room joins per visitor per minute (see onAuth)
@@ -44,6 +46,11 @@ export class MoveRoom extends Room {
     const ip = (isProd() && context?.headers?.['cf-connecting-ip']) || context?.ip || 'unknown';
     if (!joinLimit.hit(String(ip))) throw new ServerError(429, 'Too many joins. Wait a minute and try again.');
     if (this.players && this.players.size >= (this.crewSize || DEFAULT_CREW) + 2) throw new ServerError(409, 'That crew is full.');
+    // a guest pass (onboarding version B: one round before clocking in); no email, so nothing about them is recorded
+    if (options?.guest) {
+      if (!guestsAllowed() || !verifyGuest(options.guest, options.token)) throw new ServerError(401, 'Sign in at the gate first.');
+      return { email: '', guest: true, name: cleanName(options?.name) || 'New hire' };
+    }
     const email = cleanEmail(options?.email);
     if (!verifyToken(email, options?.token)) throw new ServerError(401, 'Sign in at the gate first.');
     return { email, name: cleanName(options?.name) || 'Mover' };
@@ -57,7 +64,7 @@ export class MoveRoom extends Room {
     this.phase = 'lobby';
     this.crewSize = Math.max(2, Math.min(MAX_CREW, Math.round(Number(options.crew) || DEFAULT_CREW)));
     this.teamN = 0; // 0 = everyone for themselves; 2 or 3 teams sharing the truck, scored as a team
-    this.mode = '3min';
+    this.mode = ['3min', '5min', 'load'].includes(options.mode) ? options.mode : '3min'; // a contract from the job board brings its round length
     this.game = options.game === 'sabotage' ? 'sabotage' : 'classic';
     this.sab = null;
     this.difficulty = DIFFICULTY[options.difficulty] ? options.difficulty : 'normal';
@@ -317,6 +324,7 @@ export class MoveRoom extends Room {
     const wish = asked && asked !== want ? asked : null; // an unlockable mover: confirm once their profile has loaded
     if (MoveRoom.store && auth.email) MoveRoom.store.getProfile(auth.email).then(pr => {
       p.profile = pr;
+      if (options?.suit && suitUnlocked(options.suit, pr)) p.suit = options.suit; // the Locker's suit, once the record shows it's earned
       if (wish && charUnlocked(wish, pr) && ![...this.players.values()].some(o => o !== p && o.char === wish) && this.phase !== 'playing') p.char = wish;
     }).catch(() => {});
   }
@@ -1792,8 +1800,10 @@ export class MoveRoom extends Room {
     }));
     const movers = [...this.players.values()].filter(p => !p.spectator);
     const best = (key) => movers.reduce((b, p) => ((p[key] || 0) > (b?.[key] || 0) ? p : b), null);
+    // performance awards: funny titles, earned from what each mover actually did (none for a zero)
     const awards = [
-      ['loaded', '📦 Most loaded'], ['helps', '💪 Best lifting buddy'], ['wraps', '🧣 Wrap master'], ['unloads', '🧩 Repack hero'],
+      ['loaded', '📦 Professional Stacker'], ['helps', '💪 Certified Couch Wrestler'], ['wraps', '🧣 Furniture Whisperer'], ['unloads', '🧩 Certified Box Goblin'],
+      ['packed', '🩹 Packing Tape Enthusiast'], ['breaks', '💥 Fragile’s Worst Enemy'], ['strikes', '🚨 Walking Insurance Claim'],
     ].map(([k, title]) => { const p = best(k); return p ? { id: p.id, name: p.name, title, value: p[k] } : null; }).filter(Boolean);
     this.results = { reason, awards, players, winnerId: winner?.id || null, teamTotal, unresolved, loadedCount: loaded.length, totalItems: this.items.size, broken: this.breaks.length, difficulty: this.bots.size ? this.difficulty : null, tally: this.tally || null,
       driveoff: this.driveoff ? { safety: this.driveoff.safety, damaged: this.driveoff.damaged.map(d => ({ name: d.name, reason: d.reason, by: d.by })), lost: this.driveoff.lost } : null,
@@ -1811,14 +1821,23 @@ export class MoveRoom extends Room {
   recordResults() {
     const store = MoveRoom.store, r = this.results;
     if (!store || !r || this.demo) return;
+    r.xp = {};
+    const saves = [], earners = [];
     store.event('round_end').catch(() => {});
     for (const p of this.players.values()) {
       if (p.bot || p.spectator || !p.email) continue;
       if (!this.tookPart(p)) continue; // AFK: standing around all round doesn't count as a move (unlocks are earned)
       const won = r.sabotage ? (r.winners === 'saboteur' ? !!p.saboteur : r.winners === 'crew' && !p.saboteur) : r.teams ? !!r.winTeam && p.team === r.winTeam : r.game === 'sabotage' ? (r.winners === 'saboteur' ? p.id === r.saboteurId : p.id !== r.saboteurId && r.winners === 'crew') : r.winnerId === p.id;
-      store.recordGame(p.email, { won, loaded: p.loaded }).catch(() => {});
+      const xp = xpForRound({ loaded: p.loaded, wraps: p.wraps, helps: p.helps, packed: p.packed, breaks: p.breaks, won, daily: !!this.level?.daily });
+      if (r.xp) r.xp[p.id] = xp; // shown on the results invoice
+      saves.push(store.recordGame(p.email, { won, loaded: p.loaded, xp }).catch(() => {}));
+      earners.push(p);
       if (this.level?.daily) store.addScore({ day: this.level.daily, email: p.email, name: p.name, score: p.score, detail: `${this.level.name} · ${this.mode === 'load' ? 'Full load' : this.mode}` }).catch(() => {});
     }
+    // a real-world employee benefit for qualifying movers (once the round is saved): told only to them
+    if (store.getSetting) Promise.all(saves).then(() => rewardsAfterRound(store, earners)).then(list => {
+      for (const { id, reward } of list) this.clients.find(c => c.sessionId === id)?.send('evt', { kind: 'reward', offer: reward.offer, pct: reward.pct, area: reward.area });
+    }).catch(() => {});
   }
 
   /** The server is about to restart (a new version going live): tell everyone first, so it isn't a mystery freeze. */
