@@ -31,15 +31,26 @@ test('a crew AI with no evidence never votes anyone out (300 votes); with proof 
   assert.equal(bot.meetingVote(), sab.id);
 });
 
+test('a tampered box with two names on it: a crew AI sometimes guesses one of the two, never anyone else', () => {
+  const room = aiRoom();
+  const bot = [...room.bots.values()].find(b => !b.p.saboteur), others = [...room.players.values()].filter(p => p !== bot.p);
+  const [a, b] = others;
+  room.meeting = { callerId: bot.p.id, votes: {}, botAt: {}, timeLeft: 25, info: { proof: null, inspected: [{ tampered: true, what: 'cut', lastHandlers: [a.name, b.name] }], log: [] } };
+  const picks = {}; for (let i = 0; i < 400; i++) { const v = bot.meetingVote(); picks[v] = (picks[v] || 0) + 1; }
+  assert.deepEqual(Object.keys(picks).filter(k => ![a.id, b.id, 'skip'].includes(k)), []);
+  assert.ok((picks[a.id] || 0) > 20 && (picks[b.id] || 0) > 20, JSON.stringify(picks));
+  assert.ok((picks.skip || 0) > 20, 'not always');
+});
+
 test('AI saboteurs only ever start a sabotage when no crew mover could see them', () => {
   const room = aiRoom(777);
   const started = [], orig = room.sab.onSabotage.bind(room.sab);
-  room.sab.onSabotage = (p) => {
-    if (p.saboteur) {
-      const seenBy = room.movers().filter(o => !o.saboteur && room.isActive(o) && !o.ghost && canSee(room.level, o, p, room.sab));
-      started.push(seenBy.map(o => o.name));
-    }
-    return orig(p);
+  room.sab.onSabotage = (p) => { // a press that starts a hold (pressing again mid-hold calls it off: not a start)
+    const holding = room.sab.sabHolds.has(p.id);
+    const seenBy = room.movers().filter(o => !o.saboteur && room.isActive(o) && !o.ghost && canSee(room.level, o, p, room.sab));
+    const r = orig(p);
+    if (p.saboteur && !holding && room.sab.sabHolds.has(p.id)) started.push(seenBy.map(o => o.name));
+    return r;
   };
   for (let i = 0; i < 20 * 60 * 4 && room.phase !== 'results'; i++) room.tick(DT); // 4 minutes, meetings included
   assert.ok(started.length > 0, 'the AI saboteurs did sabotage something');

@@ -164,3 +164,14 @@ test('re-strap (Driver only): a wobbly top piece in the truck no longer topples 
   drv.x = 11.2; drv.z = 0; drv.in.hold = true; tick(r.room, HOLD.restrap + 0.2);
   assert.ok(r.room.sab.liveSafety() > before, `${before} → ${r.room.sab.liveSafety()}`);
 });
+
+test('pressing Sabotage again mid-hold calls it off: nothing tampered, no cooldown, nobody gets proof', () => {
+  const r = setup(), c = yard(), box = packed(r.room, 'standard', c.x, c.z), w = r.crew[0];
+  r.sab.x = c.x + 0.5; r.sab.z = c.z;
+  r.send(r.sab.id, 'sab'); tick(r.room, HOLD.cutTape / 2);
+  w.x = c.x - 4; w.z = c.z; // someone walks into view
+  r.send(r.sab.id, 'sab'); tick(r.room, HOLD.cutTape);
+  assert.equal(box.tampered ?? null, null);
+  assert.equal(r.room.sab.proof.has(w.id), false);
+  assert.ok(!(r.room.sab.cooldown.get(r.sab.id) > 0), 'free to try again later');
+});

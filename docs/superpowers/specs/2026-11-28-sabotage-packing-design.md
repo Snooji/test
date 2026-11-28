@@ -92,8 +92,10 @@ Owner picked 1.
   - Fragile box: contents are **lost** (one quota slot gone for good).
   - Standard or heavy box: contents spill into a **pile** on the floor. Hold ACTION over the pile with a flat box to repack
     it: **5 s alone / 2.5 s with a partner**. The new box is **marked fragile** (it scores and stacks as fragile).
-  - **Comeback**: a pile repacked within **10 s** keeps full value; after that its value falls linearly to **50% at 40 s**,
-    then stays at 50%. Lost value counts toward the saboteurs' damage total.
+  - **Comeback**: some of the contents broke in the fall, so a repack saves at most **60%** of the box's value. A pile
+    repacked within **3 s** saves that; after that it falls linearly to **30% at 20 s**, then stays at 30%. Lost value
+    counts toward the saboteurs' damage total. *(Tuned in the balance pass: was full value within 10 s, 50% by 40 s,
+    which made cut tape cost nothing.)*
 - **Furniture**:
   - Falling off a dolly (either kind) = **damaged**: worth **50%**, and counts against drive-off safety.
   - An unwrapped wrap-needing piece is still scuffed at loading, as today.
@@ -101,7 +103,7 @@ Owner picked 1.
 ## Sabotage actions
 
 The saboteur gets a **Sabotage** button (phone: a separate button that only saboteurs see; keyboard: its own key, default
-`G`). It acts on what's in reach, like the action button. **One sabotage every 20 s** (shared cooldown per saboteur).
+`G`). It acts on what's in reach, like the action button. **One sabotage every 12 s** per saboteur (tuned from 20 s).
 Each action takes a short hold, during which the saboteur stands still.
 
 | Action | Target | Hold | Effect | Tell | Fix / answer |
@@ -170,6 +172,10 @@ House value **V** = sum of all furniture values + all quota boxes' values (at ge
 - **Drive-off**: when no unpacked quota, no piles, no packed boxes and no furniture remain outside the truck, the truck
   closes up and drives off **even if the truck has empty slots** (things that broke are gone; nothing is left to load).
   Safety is checked as today (shifting, crushing, wobbly towers). Below 70% → "Failed inspection: the saboteurs win."
+- **The truck is full**: when nothing still outside can fit anywhere in the truck (an unpacked box counts as a one-cell
+  box), the truck leaves at once; what's outside, packed or not, is left behind and counts as lost.
+- **No stalls**: 150 s with nothing packed, repacked or newly loaded (a piece pulled out and put back again isn't new) and
+  the truck leaves the same way. This covers rooms still to pack, too.
 - No timer anywhere. Overtime drain from the old Sabotage is removed.
 
 ## AI (fair play)
@@ -179,9 +185,16 @@ House value **V** = sum of all furniture values + all quota boxes' values (at ge
 - AI saboteurs: do real work most of the time (cover), sabotage only when **no crew mover is within its own sight**
   (same 9 m / walls / lights rule), prefer actions near other movers' work, never sabotage in front of a witness on purpose,
   call fake reports rarely. They know their partner (as a human would).
+- AI notice a **tell** (a dangling tape strip, a sagging side, a wobbly wheel) only within **3 m**: it's a small thing.
+- The AI Inspector inspects tells and burst piles it notices, and calls a meeting when an inspection names someone on a
+  tampered item. With two names on a tampered item, AI crew sometimes guess one (that's how an innocent mover can be
+  ghosted, and how the saboteurs can come to outnumber the crew).
+- AI saboteurs go looking for a target (a box, a dolly, the flat-box stack, the truck) when a strike is due, and call off
+  a sabotage (press again) the moment someone comes into view. Pressing Sabotage again mid-hold calls it off for players
+  too, with no cooldown. An AI saboteur pulls from the truck at most once every 90 s (no camping at the truck).
 - AI never reads hidden state: not the role of others, not tampered flags (except an AI Inspector's own inspect results),
   not box types before packing.
-- Difficulty (Easy/Normal/Hard) scales AI speed, how often AI saboteurs strike (every 45 s / 30 s / 20 s on average) and
+- Difficulty (Easy/Normal/Hard) scales AI speed, how often AI saboteurs strike (every 20 s / 10 s / 6 s on average once the cooldown allows; tuned from 45/30/20) and
   how carefully AI crew watch others.
 
 ## Balance targets (the builder tunes these)

@@ -1,6 +1,6 @@
 // Sabotage, "pack the house" (docs/superpowers/specs/2026-11-28-sabotage-packing-design.md).
 // MoveRoom creates one of these when game === 'sabotage' and calls its hooks; every other mode never touches this file.
-import { ITEM_TYPES } from '../../shared/logic.js';
+import { ITEM_TYPES, GRID, orientations, spotCheck } from '../../shared/logic.js';
 import { FLOOR_DZ, mulberry32 } from '../../shared/level.js';
 import { TRUCK } from '../../shared/world.js';
 import { roomQuotas, mixBag, SAB, HOLD, pileValueFactor, sabotageOutcome } from '../../shared/sabotage.js';
@@ -258,7 +258,8 @@ export class SabotageGame {
   /** the Sabotage button: start the best sabotage in reach (it finishes after its hold if the saboteur stays put) */
   onSabotage(p) {
     if (p.role === 'inspector' && !p.ghost && this.room.isActive(p)) return this.startInspect(p);
-    if (!p.saboteur || !this.room.isActive(p) || p.ghost || this.sabHolds.has(p.id)) return;
+    if (!p.saboteur || !this.room.isActive(p) || p.ghost) return;
+    if (this.sabHolds.has(p.id)) { this.sabHolds.delete(p.id); return; } // pressed again: called off, no cooldown
     if ((this.cooldown.get(p.id) || 0) > 0) return this.hint(p, `🤫 Lie low: ${Math.ceil(this.cooldown.get(p.id))} s until you can sabotage again.`);
     const job = pickSabotage(this, p);
     if (!job) return this.hint(p, '🤫 Nothing to sabotage right here.');
@@ -377,25 +378,45 @@ export class SabotageGame {
     const damaged = loaded.filter(i => i.damaged).length;
     return Math.max(0, Math.round(base - (100 * damaged) / Math.max(1, total || loaded.length)));
   }
-  /** no stalls: once every room is packed, 150 s with nothing packed, repacked or loaded sends the truck off; whatever
-   *  is still outside is left behind (lost) */
+  /** no stalls: 150 s with nothing packed, repacked or loaded sends the truck off; whatever is still outside, packed
+   *  or not, is left behind (lost) */
   progressMark() {
-    const loaded = [...this.room.items.values()].filter(i => i.state === 'loaded').length;
+    // the most ever loaded at once: a piece pulled out and put back again isn't progress
+    this.loadedMost = Math.max(this.loadedMost || 0, [...this.room.items.values()].filter(i => i.state === 'loaded').length);
     const left = [...this.quota.values()].reduce((a, b) => a + b, 0), piles = [...this.room.items.values()].filter(i => i.type === 'pile').length;
-    const key = `${loaded}|${left}|${piles}`;
+    const key = `${this.loadedMost}|${left}|${piles}`;
     if (key !== this.progressKey) { this.progressKey = key; this.progressAt = this.room.elapsed || 0; }
-    return left === 0 && (this.room.elapsed || 0) - this.progressAt >= SAB.STALL_S;
+    return (this.room.elapsed || 0) - this.progressAt >= SAB.STALL_S;
   }
-  leaveBehind() {
+  leaveBehind(why = '🚚 Nothing has moved for a while: the truck leaves with what\'s on it. The rest is left behind.') {
     for (const it of [...this.room.items.values()]) {
       if (it.type === 'pile') { this.lose(ITEM_TYPES[it.contents].pts * (it.value ?? 1)); this.room.items.delete(it.id); continue; }
       if (ITEM_TYPES[it.type].tool || it.state === 'loaded') continue;
       for (const id of it.carriers || []) { const o = this.room.players.get(id); if (o) { o.carry = null; o.loadMode = false; } }
       this.lose(this.worth(it)); this.room.items.delete(it.id);
     }
-    this.room.event({ kind: 'toast', text: '🚚 Nothing has moved for a while: the truck leaves with what\'s on it. The rest is left behind.' });
+    // boxes nobody packed stay in the house too
+    for (const [ri, bag] of this.bags) { for (const t of bag.splice(0, this.quota.get(ri) || 0)) this.lose(ITEM_TYPES[t].pts); this.quota.set(ri, 0); }
+    this.room.event({ kind: 'toast', text: why });
+  }
+  /** nothing left outside fits anywhere in the truck (an unpacked box counts as a one-cell box) */
+  truckFull() {
+    const fits = (type) => { const rots = orientations(type).length;
+      for (let rot = 0; rot < rots; rot++) for (let gz = 0; gz < GRID.D; gz++) for (let gx = 0; gx < GRID.W; gx++) if (spotCheck(this.room.grid, type, gx, gz, rot).y >= 0) return true;
+      return false; };
+    const left = new Set();
+    if ([...this.quota.values()].some(n => n > 0)) left.add('standard');
+    for (const it of this.room.items.values()) {
+      if (it.type === 'pile') left.add('fragile');
+      else if (!ITEM_TYPES[it.type].tool && it.state !== 'loaded') left.add(it.type);
+    }
+    return left.size > 0 && ![...left].some(fits);
   }
   checkEnd() {
+    if ((this.fullCheckT = (this.fullCheckT || 0) - 1) <= 0) { // a few times a second is plenty
+      this.fullCheckT = 5;
+      if (this.truckFull()) this.leaveBehind('🚚 The truck is full: it leaves with what\'s on it. The rest is left behind.');
+    }
     if (this.progressMark()) this.leaveBehind();
     const movers = this.room.movers();
     const sabs = movers.filter(p => p.saboteur), live = (p) => this.room.isActive(p) && !p.ghost;

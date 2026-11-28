@@ -5,14 +5,16 @@ export const SAB = {
   PACK_SOLO: 7, PACK_PAIR: 3,             // seconds to pack a flat box in a room: alone / with a partner holding alongside
   REPACK_SOLO: 5, REPACK_PAIR: 2.5,       // seconds to repack a burst box's pile
   PAIR_RADIUS: 1.5,                       // a partner within this many metres speeds a two-person job up
-  PILE_FULL_S: 10, PILE_HALF_S: 40,       // a pile keeps full value for 10 s, then fades to half by 40 s
-  SAB_COOLDOWN: 20,                       // seconds between one saboteur's sabotages
+  PILE_BEST: 0.6,                         // the most of a burst box's contents a repack can save (the rest broke in the fall)
+  PILE_FULL_S: 3, PILE_HALF_S: 20,        // a pile keeps that for 3 s, then fades to half of it by 20 s
+  SAB_COOLDOWN: 12,                       // seconds between one saboteur's sabotages
   WEAK_BATCH: 3, WEAK_BURST_ON_LIFT: 0.35, WEAK_BURST_PER_S: 0.02,
   LIGHTS_OUT_S: 40, PADS_OUT_S: 30, INSPECT_COOLDOWN: 20, MEETING_COOLDOWN: 30,
   LOSS_LINE: 0.35,                        // saboteurs win once this share of the house's value is lost
   SAFETY_LINE: 70,                        // the crew must drive off at this safety % or better
   STALL_S: 150,                           // no stalls: nothing packed or loaded this long (with every room packed) and the truck leaves
   GHOST_SPEED: 0.5, DAMAGED_VALUE: 0.5, SIGHT_M: 9, DARK_SIGHT_M: 2,
+  TELL_SIGHT_M: 3,                        // a tell (a dangling tape strip, a sagging side, a wobbly wheel) is a small thing: AI notice it this close
 };
 
 /** seconds each hold takes */
@@ -63,9 +65,10 @@ export function mixBag(role, n, rng = Math.random) {
 
 /** how much of a burst box's contents a repack still saves, by how long the pile has been lying there */
 export function pileValueFactor(ageSec) {
-  if (ageSec <= SAB.PILE_FULL_S) return 1;
-  if (ageSec >= SAB.PILE_HALF_S) return 0.5;
-  return 1 - 0.5 * (ageSec - SAB.PILE_FULL_S) / (SAB.PILE_HALF_S - SAB.PILE_FULL_S);
+  const best = SAB.PILE_BEST;
+  if (ageSec <= SAB.PILE_FULL_S) return best;
+  if (ageSec >= SAB.PILE_HALF_S) return best / 2;
+  return best * (1 - 0.5 * (ageSec - SAB.PILE_FULL_S) / (SAB.PILE_HALF_S - SAB.PILE_FULL_S));
 }
 
 /** who has won, if anyone (no timer: the round runs until one of these) */

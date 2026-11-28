@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sabRoom } from './sabotage-setup.test.js';
 import { ITEM_TYPES } from '../shared/logic.js';
+import { SAB, pileValueFactor } from '../shared/sabotage.js';
 
 const DT = 0.05;
 const tick = (room, secs) => { for (let t = 0; t < secs - 1e-6; t += DT) room.tick(DT); };
@@ -51,21 +52,23 @@ function repackAt(room, P, ageSecs) {
   return [...room.items.values()].find(i => i.repacked);
 }
 
-test('repacked within 10 s: a fragile-marked box worth the full standard value', () => {
+test('repacked straight away: a fragile-marked box worth PILE_BEST of the standard box; the rest is lost', () => {
   const { room, P } = sabRoom();
   const b = repackAt(room, P, 0);
   assert.ok(b, 'repacked');
   assert.equal(b.type, 'fragile');
-  assert.equal(ITEM_TYPES.fragile.pts * b.value, ITEM_TYPES.standard.pts);
-  assert.equal(room.sab.lostValue, 0);
+  const f = pileValueFactor(SAB.REPACK_SOLO); // a solo repack finishes 5 s after the burst
+  assert.ok(Math.abs(ITEM_TYPES.fragile.pts * b.value - f * ITEM_TYPES.standard.pts) < 0.2, `worth ${ITEM_TYPES.fragile.pts * b.value}`);
+  assert.ok(Math.abs(room.sab.lostValue - (1 - f) * ITEM_TYPES.standard.pts) < 0.2, `lost ${room.sab.lostValue}`);
   assert.ok(![...room.items.values()].some(i => i.type === 'pile'), 'the pile is gone');
 });
 
-test('repacked at 25 s: worth three quarters, the rest is lost', () => {
+test('repacked late (25 s): worth half of PILE_BEST, the rest is lost', () => {
   const { room, P } = sabRoom();
   const b = repackAt(room, P, 25 - 5.1);
-  assert.ok(Math.abs(ITEM_TYPES.fragile.pts * b.value - 0.75 * ITEM_TYPES.standard.pts) < 0.2, `worth ${ITEM_TYPES.fragile.pts * b.value}`);
-  assert.ok(Math.abs(room.sab.lostValue - 0.25 * ITEM_TYPES.standard.pts) < 0.2, `lost ${room.sab.lostValue}`);
+  const f = SAB.PILE_BEST / 2;
+  assert.ok(Math.abs(ITEM_TYPES.fragile.pts * b.value - f * ITEM_TYPES.standard.pts) < 0.2, `worth ${ITEM_TYPES.fragile.pts * b.value}`);
+  assert.ok(Math.abs(room.sab.lostValue - (1 - f) * ITEM_TYPES.standard.pts) < 0.2, `lost ${room.sab.lostValue}`);
 });
 
 test('furniture that slides off the furniture dolly is damaged: half value, and it counts as lost', () => {

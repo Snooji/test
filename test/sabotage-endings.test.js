@@ -89,3 +89,41 @@ test('no stalls: every room packed but a piece nobody can get to — after 150 s
   assert.equal(room.items.has(left.id), false, 'left behind');
   assert.ok(room.sab.lostValue >= ITEM_TYPES[left.type].pts * (left.value ?? 1) - 1e-6);
 });
+
+test('no stalls: pieces pulled out of the truck and put back don\'t count as progress', () => {
+  const { room } = setup();
+  for (const [ri] of room.sab.quota) room.sab.quota.set(ri, 0);
+  const pieces = [...room.items.values()].filter(i => !ITEM_TYPES[i.type].tool);
+  for (const it of pieces.slice(1)) it.state = 'loaded';
+  const shuttled = pieces[1];
+  for (let s = 0; s < 160; s += 10) { shuttled.state = 'floor'; tick(room, 5); shuttled.state = 'loaded'; tick(room, 5); } // out and back, forever
+  assert.notEqual(room.phase, 'playing', 'the truck left');
+});
+
+test('no stalls, rooms still to pack: 150 s with nothing packed or loaded and the truck leaves; the unpacked boxes are lost', () => {
+  const { room } = setup(); // everyone is out in the yard, doing nothing
+  const before = room.sab.lostValue;
+  tick(room, 100);
+  assert.equal(room.phase, 'playing', 'not yet');
+  tick(room, 60);
+  assert.notEqual(room.phase, 'playing', 'the truck left');
+  assert.equal([...room.sab.quota.values()].reduce((a, b) => a + b, 0), 0);
+  assert.ok(room.sab.lostValue > before);
+});
+
+test('the truck is full and what\'s left can\'t fit anywhere: it leaves now, and the rest is left behind', async () => {
+  const { GRID } = await import('../shared/logic.js');
+  const { room } = setup();
+  for (const [ri] of room.sab.quota) room.sab.quota.set(ri, 0);
+  const pieces = [...room.items.values()].filter(i => !ITEM_TYPES[i.type].tool);
+  for (const it of pieces.slice(1)) it.state = 'loaded';
+  const left = pieces[0];
+  for (let x = 0; x < GRID.W; x++) for (let z = 0; z < GRID.D; z++) for (let y = 0; y < GRID.H; y++) { // a truck packed to the roof
+    const id = `full${x}${z}${y}`;
+    room.grid.items.set(id, { id, type: 'standard', x, y, z, w: 1, d: 1, h: 1, rot: 0, cells: [[0, 0, 0]], wrapped: false, loaderIds: [] });
+    room.grid.cells[x][z][y] = id;
+  }
+  room.tick(DT); room.tick(DT);
+  assert.notEqual(room.phase, 'playing', 'no waiting 150 s');
+  assert.equal(room.items.has(left.id), false, 'left behind');
+});

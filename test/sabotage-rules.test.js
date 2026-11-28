@@ -8,7 +8,7 @@ const room = (role, w, d) => ({ role, x0: 0, x1: w, z0: 0, z1: d });
 
 test('numbers match the design', () => {
   assert.equal(SAB.PACK_SOLO, 7); assert.equal(SAB.PACK_PAIR, 3); assert.equal(SAB.LOSS_LINE, 0.35); assert.equal(SAB.SAFETY_LINE, 70);
-  assert.equal(SAB.SAB_COOLDOWN, 20); assert.equal(HOLD.fixWheel, 3); assert.equal(HOLD.cutTape, 1.5);
+  assert.equal(SAB.SAB_COOLDOWN, 12); assert.equal(SAB.PILE_BEST, 0.6); assert.equal(SAB.TELL_SIGHT_M, 3); assert.equal(HOLD.fixWheel, 3); assert.equal(HOLD.cutTape, 1.5);
   assert.deepEqual(BOX_MIX.bathroom, [0, 0, 1]); assert.deepEqual(BOX_MIX.kitchen, [0.25, 0.15, 0.6]);
   assert.deepEqual(BOX_MIX.kids, BOX_MIX.play);
   assert.equal(BOX_MIX.hall, undefined);
@@ -34,9 +34,12 @@ test('box mixes per room', () => {
   assert.equal(mixBag('unknownroom', 4, rng).length, 4, 'a room not in the table packs standard boxes');
 });
 
-test('a burst box pile keeps full value for 10 s, then fades to half by 40 s', () => {
-  assert.equal(pileValueFactor(0), 1); assert.equal(pileValueFactor(10), 1);
-  assert.equal(pileValueFactor(25), 0.75); assert.equal(pileValueFactor(40), 0.5); assert.equal(pileValueFactor(90), 0.5);
+test('a burst box pile: a repack saves at most PILE_BEST of it (some broke in the fall), fading to half that', () => {
+  const { PILE_BEST: B, PILE_FULL_S: F, PILE_HALF_S: H } = SAB;
+  assert.ok(B > 0 && B < 1, 'bursting always costs something');
+  assert.equal(pileValueFactor(0), B); assert.equal(pileValueFactor(F), B);
+  assert.ok(Math.abs(pileValueFactor((F + H) / 2) - 0.75 * B) < 1e-9);
+  assert.equal(pileValueFactor(H), B / 2); assert.equal(pileValueFactor(H + 60), B / 2);
 });
 
 test('endings: damage line, outnumbering, all saboteurs out, the drive-off safety bar', () => {

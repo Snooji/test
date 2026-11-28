@@ -5,7 +5,26 @@ import { FLOOR_DZ } from '../../shared/level.js';
 import { pickSabotage } from './actions.js';
 import { canSee } from './evidence.js';
 
-const STRIKE_EVERY = { easy: 45, normal: 30, hard: 20 }; // seconds between an AI saboteur's sabotages, on average
+const TRUCK_SPOT = { x: 9.6, z: 0 }; // the foot of the ramp: in reach of the truck's stacks
+/** a target an AI saboteur can see, from public information only (shown labels, visible tells): boxes on the floor
+ *  (fragile-looking first), dollies, or the truck when there's a load in it */
+function pickHunt(bot) {
+  const room = bot.room, sab = room.sab, p = bot.p, out = [];
+  for (const it of room.items.values()) {
+    if (it.state !== 'floor' || it.tell || !canSee(room.level, p, it, sab)) continue;
+    const shown = it.shownType || it.type, d = Math.hypot(it.x - p.x, it.z - p.z);
+    if (['standard', 'heavy', 'fragile'].includes(it.type)) out.push({ id: it.id, score: d - (shown === 'fragile' ? 4 : 0) });
+    else if (it.type === 'dolly' || it.type === 'flatdolly') out.push({ id: it.id, score: d + 2 });
+    else if (it.type === 'flatstack' && !(bot.weakAt > bot.sabT - 60)) out.push({ id: it.id, score: d - 2 }); // not again so soon (its own memory)
+  }
+  if (!(bot.truckNext > bot.sabT) && [...room.items.values()].filter(i => i.state === 'loaded').length >= 3) out.push({ ...TRUCK_SPOT, score: Math.hypot(TRUCK_SPOT.x - p.x, TRUCK_SPOT.z - p.z) - 3 });
+  out.sort((a, b) => a.score - b.score);
+  const pick = out[Math.min(out.length - 1, Math.floor(bot.rng() * 2))];
+  return pick ? { ...pick, until: bot.sabT + 25 } : null;
+}
+
+const near = (p, it) => Math.hypot(it.x - p.x, it.z - p.z) <= SAB.TELL_SIGHT_M; // close enough to notice a tell
+const STRIKE_EVERY = { easy: 20, normal: 10, hard: 6 }; // seconds between an AI saboteur's sabotages, on average
 
 const roomCentre = (L, ri) => { const r = L.rooms[ri]; return { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 + FLOOR_DZ * (r.storey || 0) }; };
 
@@ -24,15 +43,32 @@ export function sabThink(bot, dt) {
     if (seen) { (seen.aiTried ||= new Set()).add(p.id); if (rng() < 0.5) { room.callMeeting(p.id); return true; } }
   }
 
-  // an AI saboteur in the middle of a sabotage stands still
-  if (sab.sabHolds.has(p.id)) { bot.idle(); return true; }
+  // anyone (but a partner) who could see me right now; the same check a player makes by looking round
+  const watched = () => room.movers().some(o => o !== p && !p.partners?.includes(o.id) && room.isActive(o) && !o.ghost && canSee(room.level, o, p, sab));
+  // mid-sabotage it stands still, and calls it off (presses again) the moment someone comes into view
+  if (sab.sabHolds.has(p.id)) {
+    if (p.saboteur && sab.sabHolds.get(p.id).action !== 'inspect' && watched()) { room.sab.onSabotage(p); bot.nextStrike = bot.sabT + 6 + rng() * 6; return false; }
+    bot.idle(); return true;
+  }
   // an AI saboteur strikes now and then, only when no crew mover could see it
   if (p.saboteur && !p.ghost && bot.sabT >= bot.nextStrike && !(sab.cooldown.get(p.id) > 0)) {
-    const watched = room.movers().some(o => o !== p && !p.partners?.includes(o.id) && room.isActive(o) && !o.ghost && canSee(room.level, o, p, sab));
-    const job = !watched && !p.carry ? pickSabotage(sab, p) : null;
+    const seen = watched();
+    const job = !seen && !p.carry ? pickSabotage(sab, p) : null;
     if (job) {
       bot.idle(); room.sab.onSabotage(p);
-      if (sab.sabHolds.has(p.id)) { bot.nextStrike = bot.sabT + (STRIKE_EVERY[bot.difficulty] || 30) * (0.6 + rng() * 0.8); return true; }
+      if (sab.sabHolds.has(p.id)) { bot.hunt = null; const act = sab.sabHolds.get(p.id).action; if (act === 'pullTruck') bot.truckNext = bot.sabT + 90; if (act === 'weaken') bot.weakAt = bot.sabT; bot.nextStrike = bot.sabT + (STRIKE_EVERY[bot.difficulty] || 30) * (0.6 + rng() * 0.8); return true; }
+    }
+    // nothing in reach: go after something it can see (a box, a dolly, the truck), the way a player would
+    if (!p.carry) {
+      if (!bot.hunt || bot.sabT > bot.hunt.until || (bot.hunt.id && !room.items.has(bot.hunt.id))) bot.hunt = pickHunt(bot);
+      const tg = bot.hunt && (bot.hunt.id ? room.items.get(bot.hunt.id) : bot.hunt);
+      if (tg && Math.hypot(tg.x - p.x, tg.z - p.z) > 0.9) {
+        bot.branch = 'hunt'; bot.goTo(tg, dt, false);
+        if (bot.noHeadway) { bot.noHeadway = false; bot.hunt = null; bot.nextStrike = bot.sabT + 8; }
+        return true;
+      }
+      if (tg && seen) { bot.idle(); return true; } // there, but watched: loiter a moment (until the hunt times out)
+      if (!tg) bot.nextStrike = bot.sabT + 5;
     }
   }
 
@@ -43,11 +79,23 @@ export function sabThink(bot, dt) {
   // a burst box's pile I can see: fetch a flat box to repack it (crew; a saboteur's cover too)
   // (only the mover closest to it goes; one that couldn't get there leaves it alone for a while)
   const pile = [...room.items.values()].find(i => i.type === 'pile' && canSee(room.level, p, i, sab) && !(bot.skipUntil.get(i.id) > bot.t) && bot.fixerOf(i));
+  // the Inspector: a tell or a burst box it notices gets inspected; a tampered one with names on it is worth a meeting
+  if (p.role === 'inspector' && !p.ghost) {
+    const mine = sab.inspected.filter(r => r.by === p.name && r.at >= (bot.inspectSeen || 0));
+    if (mine.length) { bot.inspectSeen = Math.round(room.elapsed || 0) + 1; if (mine.some(r => r.tampered && r.lastHandlers.length) && !room.meeting) { room.callMeeting(p.id); return true; } }
+    const sus = !p.carry && !(sab.cooldown.get(p.id) > 0) && [...room.items.values()].find(i => (i.tell || i.type === 'pile') && i.state === 'floor'
+      && near(p, i) && !(bot.inspectedIds?.has(i.id)) && canSee(room.level, p, i, sab));
+    if (sus) {
+      bot.branch = 'inspect';
+      if (Math.hypot(sus.x - p.x, sus.z - p.z) > 1.1) { p.in.hold = false; bot.goTo(sus, dt, false); if (bot.noHeadway) { bot.noHeadway = false; (bot.inspectedIds ||= new Set()).add(sus.id); } return true; }
+      (bot.inspectedIds ||= new Set()).add(sus.id); bot.idle(); room.sab.onSabotage(p); return true;
+    }
+  }
   // a box with a dangling tape strip I can see: re-tape it
-  const taped = [...room.items.values()].find(i => i.tell === 'tape' && i.state === 'floor' && canSee(room.level, p, i, sab));
-  if (taped && !p.saboteur) { bot.branch = 'retape'; return holdAt(bot, taped, dt); }
+  const taped = [...room.items.values()].find(i => i.tell === 'tape' && i.state === 'floor' && near(p, i) && canSee(room.level, p, i, sab) && !(bot.skipUntil.get(i.id) > bot.t) && bot.fixerOf(i));
+  if (taped && !p.saboteur) { bot.branch = 'retape'; return holdAt(bot, taped, dt, 1.2); }
   // a wobbly wheel next to another mover: help fix it (two-mover job)
-  const wheel = [...room.items.values()].find(i => i.tell === 'wheel' && canSee(room.level, p, i, sab));
+  const wheel = [...room.items.values()].find(i => i.tell === 'wheel' && near(p, i) && canSee(room.level, p, i, sab) && !(bot.skipUntil.get(i.id) > bot.t));
   if (wheel && !p.saboteur && room.movers().some(o => o !== p && Math.hypot(o.x - wheel.x, o.z - wheel.z) < 1.6)) { bot.branch = 'wheel'; return holdAt(bot, wheel, dt); }
   // the lights are out somewhere / the pads are gone: someone has to go to the breaker
   const br = room.items.get('breaker');
@@ -105,7 +153,11 @@ function packWith(bot, dt) {
 /** walk to something and hold the action there */
 function holdAt(bot, target, dt, reach = 1.0) {
   const p = bot.p;
-  if (Math.hypot(target.x - p.x, target.z - p.z) > reach) { p.in.hold = false; bot.goTo(target, dt, false); return true; }
+  if (Math.hypot(target.x - p.x, target.z - p.z) > reach) {
+    p.in.hold = false; bot.goTo(target, dt, false);
+    if (bot.noHeadway && target.id) { bot.noHeadway = false; bot.skipUntil.set(target.id, bot.t + 20); } // can't get to it: leave it a while
+    return true;
+  }
   bot.idle(); p.in.hold = true; return true;
 }
 
@@ -126,6 +178,8 @@ export function sabVote(bot) {
     if (!r.tampered) continue;
     const suspects = r.lastHandlers.map(byName).filter(Boolean).filter(o => o !== p);
     if (suspects.length === 1 && bot.rng() < bot.cfg.accuracy) return suspects[0].id;
+    // two names on a tampered box: one of them did it (or neither, if a partner moved it). A coin-flip guess, sometimes
+    if (suspects.length === 2 && bot.rng() < bot.cfg.accuracy * 0.5) return suspects[bot.rng() < 0.5 ? 0 : 1].id;
   }
   const ranked = Object.entries(bot.sus).filter(([id]) => others.some(o => o.id === id)).sort((a, b) => b[1] - a[1]);
   if (ranked.length && ranked[0][1] >= 1 && bot.rng() < bot.cfg.accuracy) return ranked[0][0];

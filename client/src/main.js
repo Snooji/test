@@ -781,7 +781,7 @@ function onEvent(e) {
     scene.partners = new Set(myPartners);
     const partnerNames = myPartners.map(id => snap?.players.find(p => p.id === id)?.name).filter(Boolean);
     const CARD = {
-      saboteur: ['🤫', 'You are a SABOTEUR', `Wreck the move without getting caught.${partnerNames.length ? ` Your partner: <b>${partnerNames.map(esc).join(', ')}</b>.` : ''} Press ${input.pad.connected ? 'RT' : keyName(input.binds.sabotage)} (or the Sabotage button) next to the flat boxes, a box, a dolly, a piece of furniture, the pad crate, a light switch or the truck. Anyone who sees you do it gets proof. You win at 35% lost, or when you match the crew.`],
+      saboteur: ['🤫', 'You are a SABOTEUR', `Wreck the move without getting caught.${partnerNames.length ? ` Your partner: <b>${partnerNames.map(esc).join(', ')}</b>.` : ''} Press ${input.pad.connected ? 'RT' : keyName(input.binds.sabotage)} (or the Sabotage button) next to the flat boxes, a box, a dolly, a piece of furniture, the pad crate, a light switch or the truck. Anyone who sees you do it gets proof (press again to call it off). You win at 35% lost, or when you match the crew.`],
       foreman: ['📋', 'You are the FOREMAN', 'You see every room\'s meter and have two emergency meetings. Pack the house, load the truck, and find the saboteurs.'],
       inspector: ['🔎', 'You are the INSPECTOR', `Press ${input.pad.connected ? 'RT' : keyName(input.binds.sabotage)} (or Inspect) next to a box, pile, dolly or piece of furniture: you'll see if it was tampered with and who last handled it.`],
       driver: ['🚚', 'You are the DRIVER', 'You see how safe the load is. Hold the action on the ramp to strap a wobbly stack down. The truck must leave at 70% safe or better.'],
