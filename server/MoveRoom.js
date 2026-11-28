@@ -172,6 +172,13 @@ export class MoveRoom extends Room {
         x.task = y.task = null; x.x = it.x - 1.2; x.z = it.z; y.x = it.x + 1.2; y.z = it.z; p.x = it.x + 1.4; p.z = it.z + 0.6;
         this.startDuel(p, it);
       });
+      this.onMessage('debug_sab', (c, m) => { // tests: make a sabotage effect happen right now (dark room, a tell on the nearest box)
+        const p = this.players.get(c.sessionId), sab = this.sab; if (!p || !sab) return;
+        if (m?.dark) { const ri = [...sab.total.keys()][0]; sab.dark.set(ri, 40); }
+        if (m?.tape) { const it = [...this.items.values()].find(i => ['standard', 'heavy', 'fragile'].includes(i.type)); if (it) Object.assign(it, { tampered: 'cut', tell: 'tape' }); }
+        if (m?.pads) sab.padsOutT = 30;
+        if (m?.pack) { const st = this.items.get('flatstack'); p.x = st.x + 0.4; p.z = st.z; } // stand by the stack
+      });
       this.onMessage('debug_drop', (c) => { const ws = c.ref; (ws?.terminate || ws?.close)?.call(ws); }); // cut the socket, no goodbye (= a phone losing signal)
       this.onMessage('debug_long_meeting', () => { if (this.meeting) this.meeting.timeLeft = 120; }); // slow test browsers
       this.onMessage('debug_break', (c) => {
@@ -1836,7 +1843,7 @@ export class MoveRoom extends Room {
     const players = [...this.players.values()].map(p => ({
       id: p.id, name: p.name, char: p.char, x: +p.x.toFixed(2), z: +p.z.toFixed(2), face: +p.face.toFixed(2),
       carry: p.carry, loadMode: p.loadMode, cursor: p.loadMode ? p.cursor : null, score: p.score, strikes: p.strikes,
-      out: p.out, spectator: p.spectator, task: p.task, team: p.team || 0, unloading: !!p.unloading, dolly: p.dolly || null, flatDolly: p.flatDolly || null, dashCd: +p.dashCd.toFixed(1), dashing: p.dashT > 0, energy: +(p.energy ?? 1).toFixed(2), injured: +(p.injuredT || 0).toFixed(1),
+      out: p.out, spectator: p.spectator, task: p.task, team: p.team || 0, ...(p.ghost ? { ghost: true } : {}), unloading: !!p.unloading, dolly: p.dolly || null, flatDolly: p.flatDolly || null, dashCd: +p.dashCd.toFixed(1), dashing: p.dashT > 0, energy: +(p.energy ?? 1).toFixed(2), injured: +(p.injuredT || 0).toFixed(1),
       room: this.level.roomAt(p.x, p.z), setup: p.setup || null, bot: !!p.bot, away: !!p.away, suit: p.suit || 'classic', ready: !!p.ready,
     }));
     const items = [...this.items.values()].filter(i => i.state !== 'broken').map(i => ({

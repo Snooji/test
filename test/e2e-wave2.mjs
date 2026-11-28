@@ -30,7 +30,11 @@ await wait(800);
 await a.screenshot({ path: `${out}/w02-lamp-ghost.png` });
 // the aim may start on any orientation (the starting aim picks one that follows the packing rules): each R must turn it
 const rots = [(await me(a)).cursor.rot];
-for (let i = 0; i < 3; i++) { await a.keyboard.press('r'); await wait(250); rots.push((await me(a)).cursor.rot); }
+for (let i = 0; i < 3; i++) { // wait for the server's answer, not a fixed pause (slow software rendering can lag a frame or two)
+  const before = rots[rots.length - 1]; await a.keyboard.press('r');
+  await a.waitForFunction((b) => window.__sm.snap.players.find(p => p.id === window.__sm.myId)?.cursor?.rot !== b, before, { timeout: 3000 }).catch(() => {});
+  rots.push((await me(a)).cursor.rot);
+}
 await a.screenshot({ path: `${out}/w03-lamp-rotated.png` });
 log('lamp rotation indexes:', rots.join(' → '));
 if (rots.some((r, i) => i && r === rots[i - 1])) errors.push('R did not cycle lamp orientations');

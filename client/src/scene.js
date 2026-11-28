@@ -233,7 +233,8 @@ export class GameScene {
         if (v.energyKey !== bucket) { v.energyKey = bucket; v.energy.material.map?.dispose(); v.energy.material.map = energyTexture(en, p.injured); v.energy.material.needsUpdate = true; }
       }
       if (v.energy) v.energy.visible = showE;
-      v.root.traverse(o => { if (o.userData.isXray) { o.visible = !p.out; return; } if (o.userData.blob) return; /* the blob shadow stays soft */ if (o.material && o !== v.label) { o.material.transparent = p.out; o.material.opacity = p.out ? 0.35 : 1; } });
+      const faded = p.out || p.ghost; // knocked out, or (sabotage) a ghost mover who was wrongly voted out
+      v.root.traverse(o => { if (o.userData.isXray) { o.visible = !p.out; return; } if (o.userData.blob) return; /* the blob shadow stays soft */ if (o.material && o !== v.label) { o.material.transparent = faded; o.material.opacity = p.out ? 0.35 : p.ghost ? 0.45 : 1; } });
     }
     for (const [id, v] of this.players) if (!seen.has(id)) { this.scene.remove(v.root); this.players.delete(id); }
 
@@ -242,7 +243,7 @@ export class GameScene {
     for (const it of snap.items) {
       seenI.add(it.id);
       const prevData = this.items.get(it.id)?.data; // before any rebuild below (for the before/after swap)
-      const key = `${it.state === 'loaded'}|${it.wrapped}|${it.assembled}`;
+      const key = `${it.state === 'loaded'}|${it.wrapped}|${it.assembled}|${it.type}|${it.tell || ''}`; // a relabelled box or a new tell redraws it
       let v = this.items.get(it.id);
       if (!v || v.key !== key) {
         // before → after under a dust cloud: keep the old look until the cloud is thick, then swap
@@ -250,6 +251,7 @@ export class GameScene {
         if (v && !transform) this.scene.remove(v.obj);
         if (v?.oldObj) this.scene.remove(v.oldObj);
         const obj = makeItem(it.type, { wrapped: it.wrapped, assembled: it.assembled, loaded: it.state === 'loaded', dims: it.g });
+        if (it.tell) addTell(obj, it.tell);
         obj.position.set(it.x, 0, it.z);
         this.scene.add(obj);
         const bar = sprite('', {}, [1.4, 0.22]); bar.visible = false; bar.position.y = 1.9; obj.add(bar);
@@ -291,6 +293,7 @@ export class GameScene {
       } else v.bar.visible = false;
     }
     for (const [id, v] of this.items) if (!seenI.has(id)) { this.scene.remove(v.obj); this.items.delete(id); }
+    this.applySabotage(snap);
   }
 
   setGhostCells(cells) {
@@ -405,6 +408,51 @@ export class GameScene {
     g.position.set(x, y, z);
     this.scene.add(g);
     this.pings.push({ g, ring, t: 0, fl });
+  }
+
+  /** Sabotage (pack the house): dark rooms, a packed/total meter on each room's floor, light switches, the pad crate. */
+  applySabotage(snap) {
+    const sab = snap.sab, L = this.level;
+    if (!sab || !L) { if (this.sabGroup) { this.scene.remove(this.sabGroup); this.sabGroup = null; this.sabCache = null; } return; }
+    if (!this.sabGroup || this.sabGroup.userData.seed !== L.seed) {
+      if (this.sabGroup) this.scene.remove(this.sabGroup);
+      this.sabGroup = new THREE.Group(); this.sabGroup.userData.seed = L.seed; this.scene.add(this.sabGroup);
+      this.sabCache = { dark: new Map(), meters: new Map() };
+      // a light switch just inside each room's corner (the saboteurs' "lights out")
+      const plate = new THREE.BoxGeometry(0.08, 0.26, 0.16), pm = new THREE.MeshLambertMaterial({ color: 0xf4ead8 }), tm = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+      for (const [ri] of sab.total) {
+        const r = L.rooms[ri], y0 = (r.storey || 0) * STOREY_H;
+        const sw = new THREE.Mesh(plate, pm); sw.position.set(r.x0 + 0.22, y0 + 1.15, r.z0 + 0.5);
+        const tg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.05), tm); tg.position.set(0.05, 0, 0); sw.add(tg);
+        this.sabGroup.add(sw);
+      }
+    }
+    const C = this.sabCache;
+    // dark rooms: a deep shadow over the room
+    const darkNow = new Set(sab.dark || []);
+    for (const [ri, m] of C.dark) if (!darkNow.has(ri)) { this.sabGroup.remove(m); C.dark.delete(ri); }
+    for (const ri of darkNow) if (!C.dark.has(ri)) {
+      const r = L.rooms[ri]; if (!r) continue;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(r.x1 - r.x0, 2.5, r.z1 - r.z0), new THREE.MeshBasicMaterial({ color: 0x05040a, transparent: true, opacity: 0.68, depthWrite: false }));
+      m.position.set((r.x0 + r.x1) / 2, (r.storey || 0) * STOREY_H + 1.25, (r.z0 + r.z1) / 2); m.renderOrder = 5;
+      this.sabGroup.add(m); C.dark.set(ri, m);
+    }
+    // room meters: "Kitchen 3/7" on the floor
+    const left = new Map(sab.quota);
+    for (const [ri, total] of sab.total) {
+      const r = L.rooms[ri], packed = total - (left.get(ri) || 0), txt = `${r.name} ${packed}/${total}${packed === total ? ' ✓' : ''}`;
+      let m = C.meters.get(ri);
+      if (!m) {
+        m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.6), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+        m.rotation.x = -Math.PI / 2; m.position.set((r.x0 + r.x1) / 2, (r.storey || 0) * STOREY_H + 0.16, (r.z0 + r.z1) / 2 + 0.9); m.renderOrder = 4; // above rugs
+        this.sabGroup.add(m); C.meters.set(ri, m);
+      }
+      if (m.userData.txt !== txt) { m.userData.txt = txt; m.material.map?.dispose(); m.material.map = labelTexture(txt, { fg: packed === total ? '#55ffcc' : '#ffd166', stroke: '#171310', font: 'bold 44px system-ui', w: 520, h: 96 }); m.material.needsUpdate = true; }
+    }
+    // the pad crate shows empty while the pads are stashed; a loosened wheel wobbles
+    const crate = this.items.get('padcrate'); const pads = crate?.obj.getObjectByName('pads'); if (pads) pads.visible = !sab.padsOut;
+    const t = performance.now() / 1000;
+    for (const it of snap.items || []) if (it.tell === 'wheel') { const v = this.items.get(it.id); if (v) v.obj.rotation.z = Math.sin(t * 22) * 0.05; }
   }
 
   /** Screen point → truck grid cell (for drag-to-aim). null when not over the truck. */
@@ -830,4 +878,17 @@ function progressTexture(p, kind) {
   g.fillStyle = '#fff'; g.font = 'bold 22px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(kind === 'wrap' ? 'PAD-WRAPPING…' : 'DISASSEMBLING…', 128, 21);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/** the little signs that something has been tampered with: a sagging box, a dangling tape strip, frayed pads */
+function addTell(obj, tell) {
+  if (tell === 'sag') { obj.scale.set(1.04, 0.86, 1.04); return; }
+  if (tell === 'tape') {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.5, 0.02), new THREE.MeshLambertMaterial({ color: 0xe6c690 }));
+    strip.position.set(0.12, 0.62, 0.47); strip.rotation.z = 0.5; obj.add(strip); return;
+  }
+  if (tell === 'frayed') {
+    const m = new THREE.MeshLambertMaterial({ color: 0x5b86ff });
+    for (const [x, z] of [[0.4, 0.3], [-0.35, 0.4], [0.1, -0.45]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.22), m); b.position.set(x, 0.03, z); b.rotation.y = x * 3; obj.add(b); }
+  }
 }

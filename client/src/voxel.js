@@ -373,6 +373,38 @@ function dolly() {
   const g = new THREE.Group(); g.add(v.mesh()); return g;
 }
 
+/** Sabotage (pack the house) props, in the same voxel style: the flat-box stack, a flat box, a burst box's pile, the
+ *  moving-pad crate and the breaker box (with the garage shelf it hangs over). Returns null for anything else. */
+function sabotageProp(type) {
+  const g = new THREE.Group(), C = 0xc8955a, C2 = 0xb8834a, TP = 0xe6c690;
+  if (type === 'flatstack') { // a pallet of flattened boxes, strapped
+    const v = new Vox().box(0, 0.06, 0, 1.2, 0.12, 0.9, 0x8a6446);
+    for (let i = 0; i < 7; i++) v.box(((i % 2) - 0.5) * 0.04, 0.14 + i * 0.07, 0, 1.1, 0.06, 0.8, i % 2 ? C : C2);
+    for (const x of [-0.3, 0.3]) v.box(x, 0.4, 0, 0.06, 0.56, 0.84, 0x2b241e);
+    g.add(v.mesh()); return g;
+  }
+  if (type === 'flatbox') { const v = new Vox().box(0, 0.05, 0, 0.9, 0.08, 0.7, C).box(0, 0.1, 0, 0.9, 0.02, 0.12, TP); g.add(v.mesh()); return g; }
+  if (type === 'pile') { // burst cardboard and what was inside
+    const v = new Vox().box(-0.2, 0.04, 0.1, 0.6, 0.06, 0.5, C2).box(0.25, 0.04, -0.15, 0.45, 0.06, 0.4, C);
+    const bits = [[0xe8e2d8, -0.1, -0.2], [0x6fae9e, 0.2, 0.2], [0xd98a6a, 0.05, 0.05], [0xffd166, -0.3, 0.25], [0x5c3a22, 0.3, -0.3]];
+    for (const [c, x, z] of bits) v.box(x, 0.13, z, 0.16, 0.14, 0.16, c);
+    g.add(v.mesh()); return g;
+  }
+  if (type === 'padcrate') { // a crate of folded blue moving pads (the pads are their own mesh so they can vanish)
+    const v = new Vox().box(0, 0.25, 0, 1.0, 0.5, 0.7, 0x8a6446).box(0, 0.25, 0, 0.9, 0.46, 0.6, 0x5d3f2b);
+    g.add(v.mesh());
+    const pads = new Vox(); for (let i = 0; i < 3; i++) pads.box(0, 0.45 + i * 0.09, 0, 0.84, 0.08, 0.54, i % 2 ? 0x2f5fd0 : 0x5b86ff);
+    const pm = pads.mesh(); pm.name = 'pads'; g.add(pm); return g;
+  }
+  if (type === 'breaker') { // the garage shelf with the breaker box on the wall above it
+    const v = new Vox().box(0, 0.45, 0, 1.0, 0.06, 0.45, 0x8a6446).box(0, 0.9, 0, 1.0, 0.06, 0.45, 0x8a6446);
+    for (const x of [-0.46, 0.46]) v.box(x, 0.6, 0, 0.06, 1.2, 0.45, 0x5d3f2b);
+    v.box(0, 1.55, -0.18, 0.5, 0.6, 0.1, 0x8a8f96).box(-0.1, 1.55, -0.12, 0.08, 0.2, 0.04, 0xe63946).box(0.1, 1.55, -0.12, 0.08, 0.2, 0.04, 0x55ffcc);
+    g.add(v.mesh()); return g;
+  }
+  return null;
+}
+
 export function makeItem(type, { wrapped = false, assembled = false, loaded = false, dims = null } = {}) {
   const t = ITEM_TYPES[type];
   if (type === 'dolly') return dolly();
@@ -384,6 +416,8 @@ export function makeItem(type, { wrapped = false, assembled = false, loaded = fa
     for (const sx of [-0.5, 0.5]) for (const sz of [-0.42, 0.42]) v.cyl(sx, 0.1, sz, 0.12, 0.12, 0x1a1a24, 'z');
     const g = new THREE.Group(); g.add(v.mesh()); return g;
   }
+  const sabProp = sabotageProp(type);
+  if (sabProp) return sabProp;
   if (loaded && dims) return loadedPiece(type, wrapped, dims);
   const g = new THREE.Group();
   // downloaded models (see /credits.html) for the pieces you carry around the house

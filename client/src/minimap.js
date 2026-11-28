@@ -17,6 +17,21 @@ export function drawMinimap(canvas, level, snap, myId, pings, objective = null) 
   const me = snap.players.find(p => p.id === myId), fl = me?.fl || 0, n = level.floors || 1, dz = 40 * fl;
   const onFl = (o) => (o.fl || 0) === fl;
   for (const r of level.rooms.filter(r => (r.storey || 0) === fl).map(r => ({ ...r, z0: r.z0 - dz, z1: r.z1 - dz }))) { g.fillStyle = '#' + r.floor.toString(16).padStart(6, '0'); g.fillRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * sc, (r.z1 - r.z0) * sc); }
+  // sabotage: each room's packed/total meter (the Foreman sees every room; everyone else the room they're in)
+  if (snap.sab) {
+    const left = new Map(snap.sab.quota), foreman = snap.sab.roles?.[myId] === 'foreman';
+    g.font = 'bold 9px system-ui'; g.textAlign = 'center';
+    for (const [ri, total] of snap.sab.total) {
+      const r0 = level.rooms[ri]; if (!r0 || (r0.storey || 0) !== fl) continue;
+      const r = { ...r0, z0: r0.z0 - dz, z1: r0.z1 - dz };
+      const inside = me && me.x >= r.x0 && me.x <= r.x1 && me.z >= r.z0 && me.z <= r.z1;
+      if (!foreman && !inside) continue;
+      const packed = total - (left.get(ri) || 0);
+      g.fillStyle = packed === total ? '#55ffcc' : '#ffd166';
+      g.fillText(`${packed}/${total}`, X((r.x0 + r.x1) / 2), Z((r.z0 + r.z1) / 2) + 3);
+    }
+    g.textAlign = 'left';
+  }
   g.fillStyle = '#f4ead8';
   for (const w0 of level.houseWalls.filter(w => (level.floorOf?.((w.z0 + w.z1) / 2) || 0) === fl)) { const w = { ...w0, z0: w0.z0 - dz, z1: w0.z1 - dz }; g.fillRect(X(w.x0), Z(w.z0), Math.max(1, (w.x1 - w.x0) * sc), Math.max(1, (w.z1 - w.z0) * sc)); }
   g.fillStyle = '#ffd166'; // stairs
