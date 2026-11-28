@@ -245,14 +245,14 @@ export class GameScene {
     for (const it of snap.items) {
       seenI.add(it.id);
       const prevData = this.items.get(it.id)?.data; // before any rebuild below (for the before/after swap)
-      const key = `${it.state === 'loaded'}|${it.wrapped}|${it.assembled}|${it.type}|${it.tell || ''}`; // a relabelled box or a new tell redraws it
+      const key = `${it.state === 'loaded'}|${it.wrapped}|${it.assembled}|${it.type}|${it.tell || ''}|${it.count ?? ''}`; // a relabelled box or a new tell redraws it
       let v = this.items.get(it.id);
       if (!v || v.key !== key) {
         // before → after under a dust cloud: keep the old look until the cloud is thick, then swap
         const transform = v && prevData?.state === 'floor' && it.state === 'floor' && (prevData.assembled !== it.assembled || prevData.wrapped !== it.wrapped);
         if (v && !transform) this.scene.remove(v.obj);
         if (v?.oldObj) this.scene.remove(v.oldObj);
-        const obj = makeItem(it.type, { wrapped: it.wrapped, assembled: it.assembled, loaded: it.state === 'loaded', dims: it.g });
+        const obj = makeItem(it.type, { wrapped: it.wrapped, assembled: it.assembled, loaded: it.state === 'loaded', dims: it.g, count: it.count, look: it.look });
         if (it.tell) addTell(obj, it.tell);
         obj.position.set(it.x, 0, it.z);
         this.scene.add(obj);
@@ -677,6 +677,11 @@ export class GameScene {
       const fl = me.fl || 0, down = fl > 0 && this.level?.stairs?.find(st => st.b === fl - 1); // upstairs: the way down is the stairs
       if (op) { if (Math.hypot(op.x - me.x, op.z - me.z) > 1.8) { tx = op.x; tz = op.z; } }
       else if (this.showArrow === false) { /* guidance arrow turned off in settings */ }
+      else if (snap.sab && snap.items.find(i => i.id === me.carry)?.type === 'flatbox') { // flat boxes: to a room's belongings, not the truck
+        let bd = Infinity;
+        for (const it of snap.items) if (it.type === 'stuff' && (it.fl || 0) === fl) { const d = Math.hypot(it.x - me.x, it.z - me.z); if (d < bd) { bd = d; tx = it.x; tz = it.z; } }
+        if (bd < 2.2) tx = null;
+      }
       else if (me.carry || (me.dolly && snap.items.find(i => i.id === me.dolly)?.stack?.length >= 3)) {
         if (down) { tx = (down.x0 + down.x1) / 2; tz = down.dir > 0 ? down.zh + 0.6 : down.zl - 0.6; } else { tx = 11.2; tz = 0; }
       }
@@ -684,6 +689,7 @@ export class GameScene {
         let bd = Infinity;
         for (const it of snap.items) {
           if ((it.fl || 0) !== fl) continue; // only what's on your floor
+          if (ITEM_TYPES[it.type]?.tool && it.type !== 'stuff' && it.type !== 'pile') continue; // props aren't a destination
           if (it.state !== 'floor' && !(it.state === 'carried' && it.n === 1 && !it.carriers?.includes?.(me.id) && ITEM_TYPES[it.type].teamCarry)) continue;
           const d = Math.hypot(it.x - me.x, it.z - me.z);
           if (d < bd) { bd = d; tx = it.x; tz = it.z; }

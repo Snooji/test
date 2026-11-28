@@ -59,8 +59,32 @@ export class SabotageGame {
     const rooms = this.level.rooms.map((r, i) => [r, i]).filter(([r]) => !r.storey);
     const [br] = rooms.find(([r]) => r.role === 'garage') || rooms.find(([r]) => r.role === 'laundry') || rooms.find(([r]) => !['hall', 'passage', 'stairs'].includes(r.role)) || rooms[0];
     prop('breaker', 'breaker', br.x0 + 0.6, (br.z0 + br.z1) / 2);
+    for (const [ri, n] of q) this.placeBelongings(ri, n, rng);
     for (const it of items.values()) if (!ITEM_TYPES[it.type].tool) this.houseValue += ITEM_TYPES[it.type].pts;
     for (const bag of this.bags.values()) for (const t of bag) this.houseValue += ITEM_TYPES[t].pts;
+  }
+
+  /** a room's boxes start as piles of belongings on its floor, one per box, spread round the room (clear of walls and furniture) */
+  placeBelongings(ri, n, rng) {
+    const r = this.level.rooms[ri], dz = FLOOR_DZ * (r.storey || 0), items = this.room.items;
+    const furniture = [...items.values()].filter(i => !ITEM_TYPES[i.type].tool || ['breaker', 'padcrate', 'flatstack'].includes(i.type));
+    const sw = this.switchOf(ri), props = [...items.values()].filter(i => ['breaker', 'padcrate', 'flatstack'].includes(i.type));
+    const spots = [];
+    for (let x = r.x0 + 0.7; x <= r.x1 - 0.7 + 1e-6; x += 0.9) for (let z = r.z0 + 0.7; z <= r.z1 - 0.7 + 1e-6; z += 0.9) {
+      const px = +x.toFixed(2), pz = +(z + dz).toFixed(2);
+      if (this.level.hitsWall(px, pz, 0.45) || inRamp(px, pz) || Math.hypot(sw.x - px, sw.z - pz) < 1.2 || props.some(o => Math.hypot(o.x - px, o.z - pz) < 1.5)) continue;
+      spots.push({ x: px, z: pz, clear: Math.min(9, ...furniture.map(f => Math.hypot(f.x - px, f.z - pz))) });
+    }
+    for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+    spots.sort((a, b) => (b.clear >= 1 ? 1 : 0) - (a.clear >= 1 ? 1 : 0)); // clear of furniture first
+    const placed = [];
+    for (const minGap of [1.6, 1.2, 0.8]) for (const sp of spots) {
+      if (placed.length >= n) break;
+      if (placed.some(o => Math.hypot(o.x - sp.x, o.z - sp.z) < minGap)) continue;
+      placed.push(sp);
+    }
+    while (placed.length < n) { const c = this.walkable((r.x0 + r.x1) / 2 + placed.length * 0.8, (r.z0 + r.z1) / 2 + dz); placed.push(c); } // a tiny room: squeeze in
+    placed.slice(0, n).forEach((sp, k) => this.newItem('stuff', sp.x, sp.z, { room: ri, look: k % 4 }));
   }
 
   worth(it) { return ITEM_TYPES[it.type].pts * (it.value ?? 1); }
@@ -146,10 +170,18 @@ export class SabotageGame {
       this.jobsT = 2;
       for (const p of this.room.movers()) this.room.clients.find(c => c.sessionId === p.id)?.send('evt', { kind: 'jobs', jobs: this.jobsFor(p).map(j => j.text) });
     }
-    // a pack job stops (and starts over) the moment its packer lets go or puts the flat box down
+    // everything packed: leftover flat boxes are put away (hands free for loading the truck)
+    if (![...this.quota.values()].some(n => n > 0) && ![...this.room.items.values()].some(i => i.type === 'pile')) {
+      for (const it of [...this.room.items.values()]) {
+        if (it.type !== 'flatbox' && it.type !== 'roomflats') continue;
+        for (const id of it.carriers || []) { const o = this.room.players.get(id); if (o && o.carry === it.id) o.carry = null; }
+        this.room.items.delete(it.id);
+      }
+    }
+    // a pack job stops (and starts over) the moment its packer lets go or the pile is gone
     for (const [id, job] of this.packing) {
       const p = this.room.players.get(id);
-      if (!p || !p.in.hold || !this.carrying(p, 'flatbox') || job.seen !== this.room.elapsed) this.packing.delete(id);
+      if (!p || !p.in.hold || job.seen !== this.room.elapsed || !this.room.items.has(job.targetId)) this.packing.delete(id);
     }
   }
 
@@ -166,22 +198,72 @@ export class SabotageGame {
 
   /** taps on the Sabotage props: the stack hands you a flat box; the crate, breaker and piles are worked by holding */
   onTap(p, item) {
-    if (item || p.dolly || p.flatDolly) return false;
-    const st = this.room.items.get('flatstack');
+    if (p.dolly || p.flatDolly) return false;
+    const items = this.room.items, st = items.get('flatstack'), bundle = this.carrying(p, 'flatbox');
+    if (bundle) {
+      if (st && this.near(p, st)) { // another one off the stack, up to a bundle
+        if (bundle.count >= SAB.FLAT_BUNDLE) this.hint(p, `📦 That's all you can carry (${SAB.FLAT_BUNDLE}). Take them to a room that needs packing.`);
+        else { bundle.count++; if (this.weakLeft > 0) { this.weakLeft--; bundle.weakN++; } }
+        return true;
+      }
+      const ri = this.roomAt(p.x, p.z);
+      if (ri >= 0 && this.quota.get(ri) > 0) { // set them down: this room's flat boxes
+        let stack = [...items.values()].find(i => i.type === 'roomflats' && i.room === ri);
+        if (!stack) { const at = this.walkable(p.x + Math.sin(p.face) * 0.6, p.z + Math.cos(p.face) * 0.6); stack = this.newItem('roomflats', at.x, at.z, { room: ri, count: 0, weakN: 0 }); }
+        stack.count += bundle.count; stack.weakN += bundle.weakN;
+        items.delete(bundle.id); p.carry = null;
+        this.room.event({ kind: 'emote', id: p.id, e: '📦' });
+        return true;
+      }
+      this.hint(p, ri >= 0 && this.total.has(ri) ? `✅ The ${this.level.rooms[ri].name.toLowerCase()} is all packed. Take these to another room.` : '📦 Set flat boxes down inside a room that still needs packing.');
+      return true;
+    }
+    if (item) return false;
     const target = this.room.nearestItem(p);
     if (st && (target?.id === 'flatstack' || this.near(p, st))) { // right by the stack: a flat box, whatever else is near
-      const fb = this.newItem('flatbox', p.x, p.z, { state: 'carried', carriers: [p.id] });
-      if (this.weakLeft > 0) { this.weakLeft--; fb.weak = true; }
+      const fb = this.newItem('flatbox', p.x, p.z, { state: 'carried', carriers: [p.id], count: 1, weakN: 0 });
+      if (this.weakLeft > 0) { this.weakLeft--; fb.weakN = 1; }
       p.carry = fb.id;
       this.room.event({ kind: 'emote', id: p.id, e: '📦' });
       return true;
     }
-    return !!target && ['padcrate', 'breaker', 'pile'].includes(target.type); // not things you pick up
+    const stack = [...items.values()].find(i => i.type === 'roomflats' && this.near(p, i, 1.2));
+    if (stack) { // pick a bundle back up (to take to another room)
+      const n = Math.min(SAB.FLAT_BUNDLE, stack.count), w = Math.min(n, stack.weakN);
+      const fb = this.newItem('flatbox', p.x, p.z, { state: 'carried', carriers: [p.id], count: n, weakN: w });
+      stack.count -= n; stack.weakN -= w; if (stack.count <= 0) items.delete(stack.id);
+      p.carry = fb.id;
+      return true;
+    }
+    return !!target && ['padcrate', 'breaker', 'pile', 'stuff'].includes(target.type); // not things you pick up
   }
 
-  /** holding ACTION: pack a flat box in this room (faster with a partner holding alongside) */
+  /** the pile of belongings (or a burst box's spill) a mover is standing at */
+  packTarget(p) {
+    let best = null, bd = 1.3;
+    for (const it of this.room.items.values()) {
+      if (it.type !== 'stuff' && it.type !== 'pile') continue;
+      const d = Math.hypot(it.x - p.x, it.z - p.z);
+      if (d >= 1.3) continue;
+      const score = d - (it.type === 'pile' ? 1.3 : 0); // a burst box's spill first: it loses value by the second
+      if (score < bd) { bd = score; best = it; }
+    }
+    return best;
+  }
+
+  /** holding ACTION: pack the pile of belongings you're at (a flat box from your hands or the room's), repairs, or partner */
   onHold(p, dt) {
-    if (this.carrying(p, 'flatbox')) return this.pack(p, dt);
+    let target = (!p.carry || this.carrying(p, 'flatbox')) && this.packTarget(p);
+    // nothing to pack with here and a repair in reach (the breaker, a taped box...): the repair
+    if (target && !this.flatFor(p, target) && !p.carry && !p.ghost && pickRepair(this, p)) target = null;
+    if (target) {
+      // someone is already packing this one: you're their partner (their job does the counting)
+      for (const [id, job] of this.packing) {
+        const q = this.room.players.get(id);
+        if (id !== p.id && job.targetId === target.id && q && Math.hypot(q.x - p.x, q.z - p.z) <= SAB.PAIR_RADIUS + 0.5) { p.task = { id: target.id, kind: 'pack', p: +Math.min(1, job.t).toFixed(2) }; return true; }
+      }
+      return this.pack(p, target, dt);
+    }
     if (!p.carry && !p.ghost) {
       const job = pickRepair(this, p);
       if (job) {
@@ -195,62 +277,56 @@ export class SabotageGame {
         return true;
       }
     }
-    // an empty-handed mover holding next to a packer is their partner (the packer's job does the counting)
-    if (!p.carry) for (const [id, job] of this.packing) {
-      const q = this.room.players.get(id);
-      if (q && q !== p && Math.hypot(q.x - p.x, q.z - p.z) <= SAB.PAIR_RADIUS) { p.task = { id: q.carry, kind: 'pack' }; return true; }
-    }
     return false;
   }
 
-  pack(p, dt) {
-    const pile = [...this.room.items.values()].find(i => i.type === 'pile' && this.near(p, i, 1.3));
-    if (pile) return this.repack(p, pile, dt);
-    const ri = this.roomAt(p.x, p.z), r = this.level.rooms[ri];
-    if (ri < 0 || !this.total.has(ri)) { this.hint(p, '📦 Pack boxes inside a room, not in a hallway.'); return true; }
-    if (!(this.quota.get(ri) > 0)) { this.hint(p, `✅ The ${r.name.toLowerCase()} is all packed. Take this box to another room.`); return true; }
-    const job = this.packing.get(p.id) || { roomIndex: ri, t: 0, partnerId: null };
-    if (job.roomIndex !== ri) { job.roomIndex = ri; job.t = 0; }
-    const partner = [...this.room.players.values()].find(o => o !== p && this.room.isActive(o) && !o.carry && o.in.hold && Math.hypot(o.x - p.x, o.z - p.z) <= SAB.PAIR_RADIUS);
+  /** where the flat box for packing at this target comes from: your hands first, else the room's stack */
+  flatFor(p, target) {
+    const bundle = this.carrying(p, 'flatbox');
+    if (bundle) return bundle;
+    const ri = target.room ?? this.roomAt(target.x, target.z);
+    return [...this.room.items.values()].find(i => i.type === 'roomflats' && i.room === ri && i.count > 0) || null;
+  }
+  /** use one flat box from a bundle or a room's stack; true if it was a weakened one */
+  useFlat(p, src) {
+    const weak = src.weakN > 0; if (weak) src.weakN--;
+    if (--src.count <= 0) { this.room.items.delete(src.id); if (p.carry === src.id) p.carry = null; }
+    return weak;
+  }
+
+  pack(p, target, dt) {
+    const src = this.flatFor(p, target);
+    if (!src) { this.hint(p, '📦 No flat boxes here yet. Bring some from the stack by the truck and set them down in this room.'); return true; }
+    const job = this.packing.get(p.id)?.targetId === target.id ? this.packing.get(p.id) : { targetId: target.id, t: 0, partnerId: null };
+    const partner = this.partnerOf(p);
+    const repack = target.type === 'pile';
     job.partnerId = partner?.id || null;
-    job.t += dt / (partner ? SAB.PACK_PAIR : SAB.PACK_SOLO);
+    job.t += dt / (repack ? (partner ? SAB.REPACK_PAIR : SAB.REPACK_SOLO) : (partner ? SAB.PACK_PAIR : SAB.PACK_SOLO));
     job.seen = this.room.elapsed;
     this.packing.set(p.id, job);
-    p.task = { id: p.carry, kind: 'pack', p: +Math.min(1, job.t).toFixed(2) };
+    p.task = { id: target.id, kind: 'pack', p: +Math.min(1, job.t).toFixed(2) };
     if (job.t < 1 - 1e-6) return true;
-    // done: the flat box becomes the room's next box, at the packer's feet
-    const fb = this.carrying(p, 'flatbox');
-    this.room.items.delete(fb.id); p.carry = null; this.packing.delete(p.id);
-    const weak = fb.weak ? { tampered: 'weak', tell: 'sag' } : {};
-    const type = this.bags.get(ri).shift() || 'standard';
+    this.packing.delete(p.id);
+    const weak = this.useFlat(p, src) ? { tampered: 'weak', tell: 'sag' } : {};
+    const who = [p.id, partner?.id].filter(Boolean), names = partner ? `${p.name} + ${partner.name}` : p.name;
+    this.room.items.delete(target.id);
+    if (repack) {
+      const contents = ITEM_TYPES[target.contents].pts * (target.value ?? 1), f = pileValueFactor((this.room.elapsed || 0) - target.bornAt);
+      this.lose(contents * (1 - f));
+      this.newItem('fragile', target.x, target.z, { value: (contents * f) / ITEM_TYPES.fragile.pts, repacked: target.contents, shownType: 'fragile', room: target.room, lastHandlers: who, ...weak });
+      this.note(`${names} repacked a burst box (${Math.round(f * 100)}% saved)`);
+      return true;
+    }
+    const ri = target.room, type = this.bags.get(ri).shift() || 'standard';
     this.quota.set(ri, this.quota.get(ri) - 1);
-    this.newItem(type, p.x + Math.sin(p.face) * 0.7, p.z + Math.cos(p.face) * 0.7, { room: ri, shownType: type, lastHandlers: [p.id, partner?.id].filter(Boolean), ...weak });
+    this.newItem(type, target.x, target.z, { room: ri, shownType: type, lastHandlers: who, ...weak });
     p.packed = (p.packed || 0) + 1; if (partner) partner.packed = (partner.packed || 0) + 1;
-    this.note(`${partner ? `${p.name} + ${partner.name}` : p.name} packed a box in the ${r.name}`);
+    this.note(`${names} packed a box in the ${this.level.rooms[ri].name}`);
     this.room.event({ kind: 'emote', id: p.id, e: '📦' });
     return true;
   }
 
   partnerOf(p) { return [...this.room.players.values()].find(o => o !== p && this.room.isActive(o) && !o.carry && o.in.hold && Math.hypot(o.x - p.x, o.z - p.z) <= SAB.PAIR_RADIUS) || null; }
-
-  /** repack a burst box's pile into a new box (marked fragile); the sooner, the more of it is saved */
-  repack(p, pile, dt) {
-    const job = this.packing.get(p.id)?.pileId === pile.id ? this.packing.get(p.id) : { pileId: pile.id, t: 0, partnerId: null };
-    const partner = this.partnerOf(p);
-    job.partnerId = partner?.id || null;
-    job.t += dt / (partner ? SAB.REPACK_PAIR : SAB.REPACK_SOLO);
-    job.seen = this.room.elapsed;
-    this.packing.set(p.id, job);
-    p.task = { id: p.carry, kind: 'pack', p: +Math.min(1, job.t).toFixed(2) };
-    if (job.t < 1 - 1e-6) return true;
-    const fb = this.carrying(p, 'flatbox');
-    this.room.items.delete(fb.id); this.room.items.delete(pile.id); p.carry = null; this.packing.delete(p.id);
-    const contents = ITEM_TYPES[pile.contents].pts * (pile.value ?? 1), f = pileValueFactor((this.room.elapsed || 0) - pile.bornAt);
-    this.lose(contents * (1 - f));
-    this.newItem('fragile', pile.x, pile.z, { value: (contents * f) / ITEM_TYPES.fragile.pts, repacked: pile.contents, shownType: 'fragile', room: pile.room, lastHandlers: [p.id, partner?.id].filter(Boolean) });
-    this.note(`${partner ? `${p.name} + ${partner.name}` : p.name} repacked a burst box (${Math.round(f * 100)}% saved)`);
-    return true;
-  }
 
   /** a room's light switch: just inside its corner */
   switchOf(ri) { const r = this.level.rooms[ri]; return { x: r.x0 + 0.5, z: r.z0 + 0.5 + FLOOR_DZ * (r.storey || 0) }; }
@@ -396,6 +472,7 @@ export class SabotageGame {
       for (const id of it.carriers || []) { const o = this.room.players.get(id); if (o) { o.carry = null; o.loadMode = false; } }
       this.lose(this.worth(it)); this.room.items.delete(it.id);
     }
+    for (const it of [...this.room.items.values()]) if (it.type === 'stuff' || it.type === 'roomflats') this.room.items.delete(it.id);
     // boxes nobody packed stay in the house too
     for (const [ri, bag] of this.bags) { for (const t of bag.splice(0, this.quota.get(ri) || 0)) this.lose(ITEM_TYPES[t].pts); this.quota.set(ri, 0); }
     this.room.event({ kind: 'toast', text: why });

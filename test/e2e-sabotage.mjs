@@ -24,6 +24,31 @@ log('rooms with boxes:', s.sab?.total?.length, 'house value', s.sab?.houseValue)
 // the flat-box stack
 await p.evaluate(() => window.__sm.send('debug_sab', { pack: true })); await wait(1500);
 await p.screenshot({ path: `${out}/sab01-stack.png` });
+// ---- packing by hand: 3 flat boxes off the stack, into a room, set down, hold at a pile of belongings ----
+const me = () => p.evaluate(() => { const s = window.__sm.snap, m = s.players.find(x => x.id === window.__sm.myId); return { m, carry: s.items.find(i => i.id === m?.carry) }; });
+for (let k = 0; k < 3; k++) { await p.keyboard.press('KeyE'); await wait(450); }
+await p.waitForFunction(() => { const s = window.__sm.snap, m = s.players.find(x => x.id === window.__sm.myId); return s.items.find(i => i.id === m?.carry)?.count === 3; }, null, { timeout: 3000 }).catch(() => {});
+let c = await me();
+log('carrying:', c.carry?.type, c.carry?.count);
+if (c.carry?.type !== 'flatbox' || c.carry?.count !== 3) errors.push('three taps at the stack: a bundle of 3 flat boxes');
+const prompt1 = (await p.textContent('#prompt').catch(() => '')) || '';
+if (/LOAD ZONE/i.test(prompt1)) errors.push('flat boxes are not sent to the load zone: ' + prompt1);
+const pileAt = await p.evaluate(() => { const s = window.__sm.snap; const st = s.items.find(i => i.type === 'stuff' && !(window.__sm.scene.level.rooms[i.room]?.storey)); return st && { id: st.id, x: st.x, z: st.z, room: st.room }; });
+await p.evaluate((q) => window.__sm.send('debug_tp', { x: q.x + 0.6, z: q.z }), pileAt); await wait(800);
+const prompt2 = (await p.textContent('#prompt').catch(() => '')) || '';
+log('by a pile:', prompt2.slice(0, 70));
+if (!/pack/i.test(prompt2)) errors.push('by a pile with flat boxes: the prompt says how to pack');
+await p.keyboard.press('KeyE'); await wait(600); // set them down here
+const flats = await p.evaluate((ri) => window.__sm.snap.items.find(i => i.type === 'roomflats' && i.room === ri)?.count, pileAt.room);
+log('flat boxes set down in the room:', flats);
+if (!(flats >= 3)) errors.push('tap in the room: the 3 flat boxes are set down there');
+await p.screenshot({ path: `${out}/sab01b-room.png` });
+await p.keyboard.down('KeyE'); await wait((7 + 1) * 1000); await p.keyboard.up('KeyE');
+await wait(1200); // (an AI mover may carry the new box off at once: the pile being gone is the proof)
+const packedHere = await p.evaluate((q) => !window.__sm.snap.items.some(i => i.id === q.id), pileAt);
+log('packed the pile:', packedHere);
+if (!packedHere) errors.push('holding at the pile packs it into a box on the spot');
+await p.screenshot({ path: `${out}/sab01c-packed.png` });
 // a room meter, then the same room in the dark
 const ri = s.sab.total[0][0];
 const room = await p.evaluate((ri) => { const r = window.__sm.scene.level.rooms[ri]; return { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 + 40 * (r.storey || 0) }; }, ri);

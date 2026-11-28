@@ -40,7 +40,7 @@ test('sabotage: no loose boxes, all the furniture, and box quotas that add up to
   assert.equal([...room.sab.quota.values()].reduce((a, b) => a + b, 0), refBoxes);
   for (const [ri] of room.sab.quota) assert.ok(!['hall', 'passage', 'stairs'].includes(room.level.rooms[ri].role));
 });
-const ITEM_TOOLS = new Set(['dolly', 'flatdolly', 'flatstack', 'padcrate', 'breaker']);
+const ITEM_TOOLS = new Set(['dolly', 'flatdolly', 'flatstack', 'padcrate', 'breaker', 'stuff', 'roomflats']);
 
 test('sabotage: a flat-box stack and a padding crate by the ramp, a breaker in the garage or laundry', () => {
   const { room } = sabRoom();

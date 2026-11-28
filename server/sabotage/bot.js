@@ -100,19 +100,31 @@ export function sabThink(bot, dt) {
   // the lights are out somewhere / the pads are gone: someone has to go to the breaker
   const br = room.items.get('breaker');
   if (br && !p.saboteur && (sab.dark.size || sab.padsOutT > 0) && bot.fixerOf(br)) { bot.branch = 'breaker'; return holdAt(bot, br, dt); }
-  // someone packing close by: be their partner
-  for (const [id] of sab.packing) {
-    const q = room.players.get(id);
-    if (!q || q === p || !canSee(room.level, p, q, sab) || Math.hypot(q.x - p.x, q.z - p.z) > 6) continue;
-    if ([...room.players.values()].some(o => o !== p && o !== q && o.in.hold && Math.hypot(o.x - q.x, o.z - q.z) <= SAB.PAIR_RADIUS)) continue;
-    bot.branch = 'partner'; return holdAt(bot, q, dt, 0.9);
+  // packing, from what anyone can see: piles of belongings, each room's flat boxes, who is packing what
+  const items = [...room.items.values()];
+  const flatsIn = (ri) => items.find(i => i.type === 'roomflats' && i.room === ri)?.count || 0;
+  const packingNow = new Set(room.movers().filter(o => o !== p && o.task?.kind === 'pack').map(o => o.task.id));
+  // already packing (or partnering) at a pile: stay with it until it's done (letting go starts it over)
+  const doing = p.in.hold && p.task?.kind === 'pack' && room.items.get(p.task.id);
+  if (doing) { bot.branch = 'pack'; return holdAt(bot, doing, dt, 0.9); }
+  // someone packing close by: be their partner (stand at the same pile)
+  for (const q of room.movers()) {
+    if (q === p || q.task?.kind !== 'pack' || !canSee(room.level, p, q, sab) || Math.hypot(q.x - p.x, q.z - p.z) > 6) continue;
+    const at = room.items.get(q.task.id);
+    if (!at || room.movers().some(o => o !== p && o !== q && o.in.hold && Math.hypot(o.x - at.x, o.z - at.z) <= 1.3)) continue;
+    bot.branch = 'partner'; return holdAt(bot, at, dt, 0.9);
   }
-  // rooms still to pack and not enough people packing: take a flat box
-  const jobs = sab.jobsFor(p);
-  const packers = room.movers().filter(o => sab.carrying(o, 'flatbox')).length;
-  const leftToPack = [...sab.quota.values()].reduce((a, b) => a + b, 0);
-  const wantPack = pile || (leftToPack > 0 && jobs.some(j => j.text.startsWith('Pack')) && packers < Math.max(1, Math.ceil(room.movers().length / 2)));
-  if (wantPack && (pile || bot.packTurn !== false)) {
+  // a burst box's spill I can see, in a room with flat boxes set down: repack it
+  if (pile && flatsIn(pile.room) > 0 && !packingNow.has(pile.id)) { bot.branch = 'repack'; return holdAt(bot, pile, dt, 0.9); }
+  // a pile of belongings I can see, in a room with flat boxes set down and nobody on it: pack it
+  const mine = items.filter(i => i.type === 'stuff' && flatsIn(i.room) > 0 && !packingNow.has(i.id) && !(bot.skipUntil.get(i.id) > bot.t) && canSee(room.level, p, i, sab))
+    .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+  if (mine && bot.packTurn !== false) { bot.branch = 'pack'; return holdAt(bot, mine, dt, 0.9); }
+  // rooms short of flat boxes (their piles minus the flat boxes there or on their way): fetch a bundle
+  let short = 0;
+  for (const [ri, n] of sab.quota) short += Math.max(0, n - flatsIn(ri));
+  for (const o of room.movers()) if (o !== p) short -= sab.carrying(o, 'flatbox')?.count || 0;
+  if ((short > 0 || pile) && (pile || bot.packTurn !== false)) {
     bot.branch = 'getflat'; const st = room.items.get('flatstack');
     if (Math.hypot(st.x - p.x, st.z - p.z) > 1.2) {
       bot.goTo(st, dt, false);
@@ -120,6 +132,7 @@ export function sabThink(bot, dt) {
       return true;
     }
     bot.idle(); p.pending.tapN = 1; bot.packRoom = null; bot.forPile = pile?.id || null;
+    bot.wantFlats = pile ? 1 : Math.max(1, Math.min(SAB.FLAT_BUNDLE, short));
     bot.waitT = bot.react() * 0.5;
     return true;
   }
@@ -127,32 +140,45 @@ export function sabThink(bot, dt) {
   bot.branch = 'normal'; return false;
 }
 
-/** carrying a flat box: go to a room with boxes left (or the pile I'm after) and hold to pack it */
+/** carrying flat boxes: take as many as wanted, then to the spill I'm after (repack it), or into a room short of them (set them down) */
 function packWith(bot, dt) {
-  const room = bot.room, sab = room.sab, p = bot.p;
+  const room = bot.room, sab = room.sab, p = bot.p, fb = sab.carrying(p, 'flatbox');
+  const st = room.items.get('flatstack');
+  if (fb.count < (bot.wantFlats || 1) && st && Math.hypot(st.x - p.x, st.z - p.z) < 1.3) { bot.idle(); p.pending.tapN = 1; return true; }
   const pile = bot.forPile && room.items.get(bot.forPile);
   if (pile) {
-    if (Math.hypot(pile.x - p.x, pile.z - p.z) > 1.0) {
+    if (Math.hypot(pile.x - p.x, pile.z - p.z) > 0.9) {
       p.in.hold = false; bot.goTo(pile, dt, false);
-      if (bot.noHeadway) { bot.noHeadway = false; bot.skipUntil.set(pile.id, bot.t + 30); bot.forPile = null; } // can't get there: pack a room instead
+      if (bot.noHeadway) { bot.noHeadway = false; bot.skipUntil.set(pile.id, bot.t + 30); bot.forPile = null; } // can't get there: a room instead
       return true;
     }
     bot.idle(); p.in.hold = true; return true;
   }
   bot.forPile = null;
-  if (bot.packRoom == null || !(sab.quota.get(bot.packRoom) > 0)) {
-    const jobs = sab.jobsFor(p).filter(j => j.text.startsWith('Pack') && j.roomIndex != null);
-    bot.packRoom = jobs.length ? jobs[Math.floor(bot.rng() * Math.min(2, jobs.length))].roomIndex : null;
-    if (bot.packRoom == null) { bot.idle(); p.pending.tapN = 1; return true; } // nothing left to pack: put it down
+  const items = [...room.items.values()];
+  const flatsIn = (ri) => items.find(i => i.type === 'roomflats' && i.room === ri)?.count || 0;
+  if (bot.packRoom == null || !(sab.quota.get(bot.packRoom) > 0) || bot.skipUntil.get('room' + bot.packRoom) > bot.t) {
+    const rooms = [...sab.quota.entries()].filter(([ri, n]) => n > 0 && !(bot.skipUntil.get('room' + ri) > bot.t))
+      .map(([ri, n]) => ({ ri, need: n - flatsIn(ri), d: Math.hypot(roomCentre(room.level, ri).x - p.x, roomCentre(room.level, ri).z - p.z) }))
+      .sort((a, b) => (b.need > 0) - (a.need > 0) || a.d - b.d);
+    bot.packRoom = rooms.length ? rooms[Math.min(rooms.length - 1, Math.floor(bot.rng() * 2))].ri : null;
+    if (bot.packRoom == null) { bot.idle(); return false; } // nothing left to pack
   }
-  const c = roomCentre(room.level, bot.packRoom);
-  if (sab.roomAt(p.x, p.z) !== bot.packRoom || Math.hypot(c.x - p.x, c.z - p.z) > 2.5) { p.in.hold = false; bot.goTo(c, dt, false); return true; }
-  bot.idle(); p.in.hold = true; return true;
+  // into the room, by one of its piles; then set the flat boxes down
+  const target = items.find(i => i.type === 'stuff' && i.room === bot.packRoom) || roomCentre(room.level, bot.packRoom);
+  if (sab.roomAt(p.x, p.z) !== bot.packRoom || Math.hypot(target.x - p.x, target.z - p.z) > 1.6) {
+    p.in.hold = false; bot.goTo(target, dt, false);
+    if (bot.noHeadway) { bot.noHeadway = false; bot.skipUntil.set('room' + bot.packRoom, bot.t + 30); bot.packRoom = null; }
+    return true;
+  }
+  bot.idle(); p.pending.tapN = 1; bot.packRoom = null; return true;
 }
 
 /** walk to something and hold the action there */
 function holdAt(bot, target, dt, reach = 1.0) {
   const p = bot.p;
+  if (p.in.hold && bot.holdingAt === target.id) reach += 0.35; // already at it: a nudge from the crowd doesn't make it let go
+  bot.holdingAt = target.id;
   if (Math.hypot(target.x - p.x, target.z - p.z) > reach) {
     p.in.hold = false; bot.goTo(target, dt, false);
     if (bot.noHeadway && target.id) { bot.noHeadway = false; bot.skipUntil.set(target.id, bot.t + 20); } // can't get to it: leave it a while

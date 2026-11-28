@@ -78,11 +78,20 @@ Owner picked 1.
 
 ## Packing
 
-- **Flat-box stack** by the ramp: unlimited. Tap it to pick up one flat box (light, carried like a standard box).
-- In a room with quota left, **hold ACTION** with a flat box to pack it:
-  - **Alone: 7 s.** **With a partner** (a second mover, empty-handed, holding ACTION within 1.5 m of the packer): **3 s.**
-    Both get credit and a work-log entry. Repairs marked "two movers" work the same way.
-  - Finishing turns the flat box into a packed box of the room's next type (mark on all four sides) and ticks the meter.
+*(Reworked after playtesting, owner's call: flat boxes go to the rooms, not the truck, and you pack piles of belongings.)*
+
+- Each room that holds boxes starts with **piles of belongings** on its floor, **one per box**, spread round the room
+  (clear of walls, furniture, the breaker, the light switch). What a pile packs into stays hidden until it's packed.
+- **Flat-box stack** by the ramp: unlimited. Tap it for a flat box; tap again for more, **up to 3** in a bundle.
+- Carry them into a room that needs packing and **tap to set them down**: that's the room's flat boxes (one stack per
+  room, it shows how many). Tap a room's stack empty-handed to pick a bundle back up.
+- **Hold ACTION at a pile of belongings** to pack it, using a flat box set down in its room (or one from your hands):
+  - **Alone: 7 s.** **With a partner** (a second mover, empty-handed, holding ACTION at the same pile): **3 s.**
+    Both get a work-log entry. Repairs marked "two movers" work the same way.
+  - Finishing turns the pile into a packed box of the room's next type, **on the spot**, and ticks the meter.
+- No flat boxes in the room: you're told to bring some. A burst box's spill is repacked the same way (and goes first if
+  you're at both).
+- Once nothing is left to pack, leftover flat boxes are put away (hands free for loading).
 - Packed boxes behave like today's boxes (carry, dolly, furniture dolly, stacking rules, crushing, the truck grid).
 
 ## Breakage (permanent)

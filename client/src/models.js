@@ -32,6 +32,6 @@ export function sprite(text, opts = {}, scale = [2.4, 0.6]) {
 export function makeMover(char, suit = null) { return VX.makeMover(char, suit); }
 
 // ---------- items ----------
-export function makeItem(type, { wrapped = false, assembled = false, loaded = false, dims = null } = {}) { return VX.makeItem(type, { wrapped, assembled, loaded, dims }); }
+export function makeItem(type, opts = {}) { return VX.makeItem(type, opts); }
 
 export function makeCat() { return VX.makeCat(); }

@@ -123,7 +123,7 @@ test('weakened flat boxes: the next 3 taken are weak and a box packed from one s
   s.x = st.x + 0.4; s.z = st.z; act(r, s, HOLD.weaken + 0.1);
   assert.equal(r.room.sab.weakLeft, SAB.WEAK_BATCH);
   const m = r.crew[0]; m.x = st.x + 0.4; m.z = st.z; m.pending.tapN = 1; r.room.tick(DT);
-  assert.equal(r.room.items.get(m.carry).weak, true);
+  assert.equal(r.room.items.get(m.carry).weakN, 1, 'a weak one in the bundle');
   assert.equal(r.room.sab.weakLeft, SAB.WEAK_BATCH - 1);
 });
 

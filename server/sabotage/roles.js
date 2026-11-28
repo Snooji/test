@@ -23,7 +23,10 @@ export function jobsFor(sab, p) {
   const rooms = [...sab.quota.entries()].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   // spread people out: start the list at a room that depends on who's asking
   const k = rooms.length ? [...String(p.id)].reduce((a, c) => a + c.charCodeAt(0), 0) % rooms.length : 0;
-  for (const [ri, n] of [...rooms.slice(k), ...rooms.slice(0, k)]) jobs.push({ text: `Pack the ${name(ri)}: ${n} box${n === 1 ? '' : 'es'} left`, roomIndex: ri });
+  const flats = (ri) => items.find(i => i.type === 'roomflats' && i.room === ri)?.count || 0;
+  for (const [ri, n] of [...rooms.slice(k), ...rooms.slice(0, k)]) jobs.push(flats(ri)
+    ? { text: `Pack the ${name(ri)}: ${n} box${n === 1 ? '' : 'es'} left`, roomIndex: ri }
+    : { text: `Bring flat boxes to the ${name(ri)} (${n} to pack)`, roomIndex: ri });
   const loose = items.filter(i => i.state === 'floor' && !ITEM_TYPES[i.type].tool).length;
   if (loose) jobs.push({ text: `Carry ${loose} packed piece${loose === 1 ? '' : 's'} to the truck`, roomIndex: null });
   while (jobs.length < 3) jobs.push({ text: 'Help load the truck', roomIndex: null });

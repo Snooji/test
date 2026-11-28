@@ -375,7 +375,7 @@ function dolly() {
 
 /** Sabotage (pack the house) props, in the same voxel style: the flat-box stack, a flat box, a burst box's pile, the
  *  moving-pad crate and the breaker box (with the garage shelf it hangs over). Returns null for anything else. */
-function sabotageProp(type) {
+function sabotageProp(type, { count = 1, look = 0 } = {}) {
   const g = new THREE.Group(), C = 0xc8955a, C2 = 0xb8834a, TP = 0xe6c690;
   if (type === 'flatstack') { // a pallet of flattened boxes, strapped
     const v = new Vox().box(0, 0.06, 0, 1.2, 0.12, 0.9, 0x8a6446);
@@ -383,7 +383,23 @@ function sabotageProp(type) {
     for (const x of [-0.3, 0.3]) v.box(x, 0.4, 0, 0.06, 0.56, 0.84, 0x2b241e);
     g.add(v.mesh()); return g;
   }
-  if (type === 'flatbox') { const v = new Vox().box(0, 0.05, 0, 0.9, 0.08, 0.7, C).box(0, 0.1, 0, 0.9, 0.02, 0.12, TP); g.add(v.mesh()); return g; }
+  if (type === 'flatbox' || type === 'roomflats') { // flattened boxes: one sheet per box (a carried bundle, or a room's stack)
+    const n = Math.max(1, Math.min(type === 'flatbox' ? 3 : 9, count)), v = new Vox();
+    for (let i = 0; i < n; i++) v.box(((i % 2) - 0.5) * 0.05, 0.05 + i * 0.07, 0, 0.9, 0.06, 0.7, i % 2 ? C2 : C);
+    v.box(0, 0.06 + (n - 1) * 0.07 + 0.04, 0, 0.9, 0.02, 0.12, TP);
+    g.add(v.mesh()); return g;
+  }
+  if (type === 'stuff') { // a room's belongings waiting to be packed: books, a lamp, folded clothes, a basket of bits
+    const v = new Vox().box(0, 0.02, 0, 0.9, 0.04, 0.7, 0xd9cbb4); // a sheet they sit on
+    const looks = [
+      [[0x6b4f9a, -0.22, -0.1, 0.3, 0.12, 0.22], [0x3f7a5a, -0.22, -0.1, 0.28, 0.1, 0.2, 0.12], [0xd98a6a, 0.2, 0.12, 0.26, 0.22, 0.2], [0xf2e2c4, 0.18, -0.18, 0.18, 0.3, 0.18]],
+      [[0x4c78a8, -0.18, 0.08, 0.38, 0.1, 0.3], [0xe0b04a, -0.18, 0.08, 0.34, 0.1, 0.26, 0.1], [0xc2404a, -0.18, 0.08, 0.3, 0.1, 0.22, 0.2], [0x8a6446, 0.22, -0.12, 0.24, 0.26, 0.24]],
+      [[0xe8e2d8, -0.2, -0.12, 0.22, 0.18, 0.22], [0x6fae9e, 0.12, -0.15, 0.2, 0.24, 0.2], [0xffd166, 0.0, 0.18, 0.34, 0.08, 0.24], [0x5c3a22, 0.25, 0.15, 0.14, 0.34, 0.14]],
+      [[0x9a5a8a, -0.15, 0, 0.5, 0.14, 0.36], [0x5b86ff, 0.22, -0.16, 0.22, 0.2, 0.22], [0x8fbf5a, 0.22, 0.17, 0.2, 0.16, 0.2], [0xf2e2c4, -0.15, 0, 0.3, 0.08, 0.2, 0.14]],
+    ][look % 4];
+    for (const [c, x, z, w, h, d, y = 0] of looks) v.box(x, 0.04 + y + h / 2, z, w, h, d, c);
+    g.add(v.mesh()); return g;
+  }
   if (type === 'pile') { // burst cardboard and what was inside
     const v = new Vox().box(-0.2, 0.04, 0.1, 0.6, 0.06, 0.5, C2).box(0.25, 0.04, -0.15, 0.45, 0.06, 0.4, C);
     const bits = [[0xe8e2d8, -0.1, -0.2], [0x6fae9e, 0.2, 0.2], [0xd98a6a, 0.05, 0.05], [0xffd166, -0.3, 0.25], [0x5c3a22, 0.3, -0.3]];
@@ -405,7 +421,7 @@ function sabotageProp(type) {
   return null;
 }
 
-export function makeItem(type, { wrapped = false, assembled = false, loaded = false, dims = null } = {}) {
+export function makeItem(type, { wrapped = false, assembled = false, loaded = false, dims = null, count = 1, look = 0 } = {}) {
   const t = ITEM_TYPES[type];
   if (type === 'dolly') return dolly();
   if (type === 'flatdolly') { // chunky and bright so it's easy to spot: orange deck, teal carpet, big casters
@@ -416,7 +432,7 @@ export function makeItem(type, { wrapped = false, assembled = false, loaded = fa
     for (const sx of [-0.5, 0.5]) for (const sz of [-0.42, 0.42]) v.cyl(sx, 0.1, sz, 0.12, 0.12, 0x1a1a24, 'z');
     const g = new THREE.Group(); g.add(v.mesh()); return g;
   }
-  const sabProp = sabotageProp(type);
+  const sabProp = sabotageProp(type, { count, look });
   if (sabProp) return sabProp;
   if (loaded && dims) return loadedPiece(type, wrapped, dims);
   const g = new THREE.Group();

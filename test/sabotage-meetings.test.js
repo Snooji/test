@@ -119,8 +119,9 @@ test('voted out: crew become ghosts (half speed, no vote, no meetings, no inspec
 test('meetings freeze everything: a half-done pack job resumes afterwards, and lights-out time stands still', () => {
   const r = setup(), m = r.crew[0];
   const st = r.room.items.get('flatstack'); m.x = st.x + 0.4; m.z = st.z; m.pending.tapN = 1; r.room.tick(DT);
-  const ri = [...r.room.sab.quota.entries()].find(([, n]) => n > 0)[0], q = r.room.level.rooms[ri];
-  m.x = (q.x0 + q.x1) / 2; m.z = (q.z0 + q.z1) / 2 + FLOOR_DZ * (q.storey || 0); m.in.hold = true;
+  const ri = [...r.room.sab.quota.entries()].find(([, n]) => n > 0)[0];
+  const pile = [...r.room.items.values()].find(i => i.type === 'stuff' && i.room === ri); // a pile of belongings, flat box in hand
+  m.x = pile.x + 0.6; m.z = pile.z; m.in.hold = true;
   tick(r.room, 4);
   const before = r.room.sab.packing.get(m.id).t;
   r.room.sab.dark.set(ri, 30);

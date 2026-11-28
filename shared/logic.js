@@ -24,6 +24,8 @@ export const ITEM_TYPES = {
   // Sabotage (pack the house) props: not cargo
   flatstack: { label: 'Flat Boxes',  w: 1, d: 1, pts: 0, heavy: false, fragile: false, furniture: false, needsWrap: false, needsDisassemble: false, teamCarry: false, tool: true, color: 0xc8955a },
   flatbox:   { label: 'Flat Box',    w: 1, d: 1, pts: 0, heavy: false, fragile: false, furniture: false, needsWrap: false, needsDisassemble: false, teamCarry: false, tool: true, color: 0xc8955a },
+  stuff:     { label: 'Belongings',  w: 1, d: 1, pts: 0, heavy: false, fragile: false, furniture: false, needsWrap: false, needsDisassemble: false, teamCarry: false, tool: true, color: 0x8a6a9a },
+  roomflats: { label: 'Flat Boxes',  w: 1, d: 1, pts: 0, heavy: false, fragile: false, furniture: false, needsWrap: false, needsDisassemble: false, teamCarry: false, tool: true, color: 0xc8955a },
   pile:      { label: 'Spilled Box', w: 1, d: 1, pts: 0, heavy: false, fragile: false, furniture: false, needsWrap: false, needsDisassemble: false, teamCarry: false, tool: true, color: 0xa87842 },
   padcrate:  { label: 'Moving Pads', w: 1, d: 1, pts: 0, heavy: false, fragile: false, furniture: false, needsWrap: false, needsDisassemble: false, teamCarry: false, tool: true, color: 0x2f5fd0 },
   breaker:   { label: 'Breaker Box', w: 1, d: 1, pts: 0, heavy: false, fragile: false, furniture: false, needsWrap: false, needsDisassemble: false, teamCarry: false, tool: true, color: 0x8a8f96 },

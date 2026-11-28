@@ -2,6 +2,7 @@
 // (docs/superpowers/specs/2026-11-28-sabotage-packing-design.md)
 
 export const SAB = {
+  FLAT_BUNDLE: 3,                         // flat boxes you can carry at once (tap the stack again for another)
   PACK_SOLO: 7, PACK_PAIR: 3,             // seconds to pack a flat box in a room: alone / with a partner holding alongside
   REPACK_SOLO: 5, REPACK_PAIR: 2.5,       // seconds to repack a burst box's pile
   PAIR_RADIUS: 1.5,                       // a partner within this many metres speeds a two-person job up

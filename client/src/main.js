@@ -9,6 +9,7 @@ import { renderClassicPortraits } from './voxel.js';
 import { charUnlocked, unlockText, unlockProgress } from '../../shared/roster.js';
 import { ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, suitUnlocked } from '../../shared/logic.js';
 import { inRamp } from '../../shared/world.js';
+import { FLOOR_DZ } from '../../shared/level.js';
 import { sfx, setMuted, isMuted, setMusic, isMusicOn, musicMood } from './audio.js';
 import { drawMinimap } from './minimap.js';
 { // the voxel crew's rendered portraits for the four classic movers
@@ -653,6 +654,18 @@ function nearest(s, me) {
 
 /** what to press for the main action on this device */
 const actKey = () => (isTouch ? 'the big button' : input.pad.connected ? 'A' : keyName(input.binds.action));
+/** which room (index) a point is in, floors included; -1 outside (as the server works it out) */
+function roomIdx(x, z) {
+  const L = scene.level; if (!L) return -1;
+  const k = L.floorOf ? L.floorOf(z) : 0, zz = z - FLOOR_DZ * k;
+  return L.rooms.findIndex(r => (r.storey || 0) === k && x >= r.x0 && x <= r.x1 && zz >= r.z0 && zz <= r.z1);
+}
+/** the belongings pile or flat-box stack in reach (pack the house) */
+function nearestSabProp(s, me) {
+  let best = null, bd = 1.3;
+  for (const i of s.items) if ((i.type === 'stuff' || i.type === 'roomflats' || i.type === 'pile') && Math.hypot(i.x - me.x, i.z - me.z) < bd) { bd = Math.hypot(i.x - me.x, i.z - me.z); best = i; }
+  return best;
+}
 function renderPrompt(s, me) {
   let text = '', action = 'ACTION';
   if (!me) return;
@@ -686,6 +699,23 @@ function renderPrompt(s, me) {
       : n ? `🛒 Dolly ${n}/3 · ${n < 3 ? `tap ${actKey()} by a box to add it · ` : ''}push it to the truck to unload, top box first`
       : `🛒 Dolly 0/3 · tap ${actKey()} next to boxes to stack them (boxes only)`;
     action = n < 3 ? 'STACK' : 'SET DOWN';
+  } else if (s.sab && s.items.find(i => i.id === me.carry)?.type === 'flatbox') { // pack the house: flat boxes go to the rooms
+    const fb = s.items.find(i => i.id === me.carry), n = fb.count || 1, st = s.items.find(i => i.type === 'flatstack');
+    const ri = roomIdx(me.x, me.z), left = ri >= 0 ? new Map(s.sab.quota).get(ri) || 0 : 0, nm = ri >= 0 ? scene.level.rooms[ri].name.toLowerCase() : '';
+    const stuff = s.items.find(i => i.type === 'stuff' && Math.hypot(i.x - me.x, i.z - me.z) < 1.3);
+    if (st && Math.hypot(st.x - me.x, st.z - me.z) < 1.6 && n < 3) { text = `📦 ${n} flat box${n > 1 ? 'es' : ''} · TAP for another (up to 3), then take them to a room that needs packing`; action = 'TAKE'; }
+    else if (stuff) { text = `📦 HOLD to pack these belongings (uses one of your flat boxes) · or TAP to set your ${n} down in the ${nm}`; action = 'PACK'; }
+    else if (left > 0) { text = `📦 TAP to set ${n} flat box${n > 1 ? 'es' : ''} down in the ${nm} · then HOLD at a pile of belongings to pack it`; action = 'SET DOWN'; }
+    else { const need = (s.sab.quota || []).filter(([, q]) => q > 0).map(([r]) => scene.level.rooms[r]?.name).filter(Boolean).slice(0, 3);
+      text = `📦 ${n} flat box${n > 1 ? 'es' : ''} · take them to a room that needs packing${need.length ? `: ${need.join(', ')}` : ''}`; action = 'CARRY'; }
+  } else if (s.sab && !me.carry && !me.dolly && !me.flatDolly && (() => { const t = nearestSabProp(s, me); return t && (t.type === 'stuff' || t.type === 'roomflats'); })()) {
+    const t = nearestSabProp(s, me);
+    if (t.type === 'roomflats') { text = `📦 ${t.count} flat box${t.count > 1 ? 'es' : ''} for this room · HOLD at a pile of belongings to pack · TAP to pick some up`; action = 'TAKE'; }
+    else {
+      const flats = s.items.find(i => i.type === 'roomflats' && i.room === t.room)?.count || 0;
+      text = flats ? `📦 HOLD to pack these belongings into a box (${flats} flat box${flats > 1 ? 'es' : ''} in this room) · faster with a partner` : '📦 No flat boxes in this room yet: bring some from the stack by the truck and set them down here';
+      action = flats ? 'PACK' : 'ACTION';
+    }
   } else if (me.carry) {
     const it = s.items.find(i => i.id === me.carry);
     const t = it && ITEM_TYPES[it.type];
@@ -720,7 +750,7 @@ function renderPrompt(s, me) {
   setText('prompt', text);
   show('prompt', !!text && !s.tutorial); // in training the Coach does the talking
   // the big button says what it will do right now
-  const WORD = { 'ACTION': ['Grab', ''], 'GRAB': ['Grab', ''], 'SET DOWN': ['Drop', ''], 'DROP': ['Place', ''], 'PULL': ['Pull out', ''],
+  const WORD = { 'PACK': ['Pack', 'hold'], 'TAKE': ['Take', 'tap'], 'CARRY': ['Carry', ''], 'ACTION': ['Grab', ''], 'GRAB': ['Grab', ''], 'SET DOWN': ['Drop', ''], 'DROP': ['Place', ''], 'PULL': ['Pull out', ''],
     'HOLD ↩️': ['Unload', 'hold'], 'STACK': ['Stack', ''], 'LOAD': ['Load', ''], 'LIFT': ['Lift', ''], 'STEAL': ['Steal', ''], 'TAP': ['Tap!', 'tap battle'],
     'WRAP/GRAB': ['Wrap', 'hold · tap grabs'], 'PUSH': ['Push', 'hold: take off'], 'HOLD 🔧': ['Take apart', 'hold'] };
   const [w, sub] = WORD[action] || [action, ''];
