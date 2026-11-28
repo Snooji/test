@@ -6,10 +6,10 @@ export const SAB = {
   PACK_SOLO: 7, PACK_PAIR: 3,             // seconds to pack a flat box in a room: alone / with a partner holding alongside
   REPACK_SOLO: 5, REPACK_PAIR: 2.5,       // seconds to repack a burst box's pile
   PAIR_RADIUS: 1.5,                       // a partner within this many metres speeds a two-person job up
-  PILE_BEST: 0.6,                         // the most of a burst box's contents a repack can save (the rest broke in the fall)
+  PILE_BEST: 0.5,                         // the most of a burst box's contents a repack can save (the rest broke in the fall)
   PILE_FULL_S: 3, PILE_HALF_S: 20,        // a pile keeps that for 3 s, then fades to half of it by 20 s
   SAB_COOLDOWN: 12,                       // seconds between one saboteur's sabotages
-  WEAK_BATCH: 3, WEAK_BURST_ON_LIFT: 0.35, WEAK_BURST_PER_S: 0.02,
+  WEAK_BATCH: 5, WEAK_BURST_ON_LIFT: 0.5, WEAK_BURST_PER_S: 0.02,
   LIGHTS_OUT_S: 40, PADS_OUT_S: 30, INSPECT_COOLDOWN: 20, MEETING_COOLDOWN: 30,
   LOSS_LINE: 0.35,                        // saboteurs win once this share of the house's value is lost
   SAFETY_LINE: 70,                        // the crew must drive off at this safety % or better

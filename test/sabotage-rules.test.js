@@ -8,7 +8,7 @@ const room = (role, w, d) => ({ role, x0: 0, x1: w, z0: 0, z1: d });
 
 test('numbers match the design', () => {
   assert.equal(SAB.PACK_SOLO, 7); assert.equal(SAB.PACK_PAIR, 3); assert.equal(SAB.LOSS_LINE, 0.35); assert.equal(SAB.SAFETY_LINE, 70);
-  assert.equal(SAB.SAB_COOLDOWN, 12); assert.equal(SAB.PILE_BEST, 0.6); assert.equal(SAB.TELL_SIGHT_M, 3); assert.equal(HOLD.fixWheel, 3); assert.equal(HOLD.cutTape, 1.5);
+  assert.equal(SAB.SAB_COOLDOWN, 12); assert.equal(SAB.PILE_BEST, 0.5); assert.equal(SAB.TELL_SIGHT_M, 3); assert.equal(HOLD.fixWheel, 3); assert.equal(HOLD.cutTape, 1.5);
   assert.deepEqual(BOX_MIX.bathroom, [0, 0, 1]); assert.deepEqual(BOX_MIX.kitchen, [0.25, 0.15, 0.6]);
   assert.deepEqual(BOX_MIX.kids, BOX_MIX.play);
   assert.equal(BOX_MIX.hall, undefined);

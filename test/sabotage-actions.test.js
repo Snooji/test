@@ -118,7 +118,7 @@ test('pull from the truck: takes the top piece out, refused when a crew mover is
   assert.equal(box.state, 'floor', 'pulled out');
 });
 
-test('weakened flat boxes: the next 3 taken are weak and a box packed from one sags', () => {
+test('weakened flat boxes: the next few taken (WEAK_BATCH) are weak and a box packed from one sags', () => {
   const r = setup(), s = r.sab, st = r.room.items.get('flatstack');
   s.x = st.x + 0.4; s.z = st.z; act(r, s, HOLD.weaken + 0.1);
   assert.equal(r.room.sab.weakLeft, SAB.WEAK_BATCH);

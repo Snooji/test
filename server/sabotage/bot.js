@@ -24,7 +24,15 @@ function pickHunt(bot) {
 }
 
 const near = (p, it) => Math.hypot(it.x - p.x, it.z - p.z) <= SAB.TELL_SIGHT_M; // close enough to notice a tell
-const STRIKE_EVERY = { easy: 20, normal: 10, hard: 6 }; // seconds between an AI saboteur's sabotages, on average
+const NOTICE = { easy: 0.35, normal: 0.5, hard: 0.65 }; // how often an AI spots a tell it walks past (people miss things)
+/** close enough and paying attention: decided once per tell, the first time this mover is close to it */
+function notices(bot, it) {
+  if (!it.tell || !near(bot.p, it)) return false;
+  const key = it.id + ':' + it.tell, seen = (bot.noticed ||= new Map());
+  if (!seen.has(key)) seen.set(key, bot.rng() < (NOTICE[bot.difficulty] ?? NOTICE.normal));
+  return seen.get(key);
+}
+const STRIKE_EVERY = { easy: 14, normal: 7, hard: 5 }; // seconds between an AI saboteur's sabotages, on average
 
 const roomCentre = (L, ri) => { const r = L.rooms[ri]; return { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 + FLOOR_DZ * (r.storey || 0) }; };
 
@@ -84,7 +92,7 @@ export function sabThink(bot, dt) {
     const mine = sab.inspected.filter(r => r.by === p.name && r.at >= (bot.inspectSeen || 0));
     if (mine.length) { bot.inspectSeen = Math.round(room.elapsed || 0) + 1; if (mine.some(r => r.tampered && r.lastHandlers.length) && !room.meeting) { room.callMeeting(p.id); return true; } }
     const sus = !p.carry && !(sab.cooldown.get(p.id) > 0) && [...room.items.values()].find(i => (i.tell || i.type === 'pile') && i.state === 'floor'
-      && near(p, i) && !(bot.inspectedIds?.has(i.id)) && canSee(room.level, p, i, sab));
+      && (i.type === 'pile' ? near(p, i) : notices(bot, i)) && !(bot.inspectedIds?.has(i.id)) && canSee(room.level, p, i, sab));
     if (sus) {
       bot.branch = 'inspect';
       if (Math.hypot(sus.x - p.x, sus.z - p.z) > 1.1) { p.in.hold = false; bot.goTo(sus, dt, false); if (bot.noHeadway) { bot.noHeadway = false; (bot.inspectedIds ||= new Set()).add(sus.id); } return true; }
@@ -92,10 +100,10 @@ export function sabThink(bot, dt) {
     }
   }
   // a box with a dangling tape strip I can see: re-tape it
-  const taped = [...room.items.values()].find(i => i.tell === 'tape' && i.state === 'floor' && near(p, i) && canSee(room.level, p, i, sab) && !(bot.skipUntil.get(i.id) > bot.t) && bot.fixerOf(i));
+  const taped = [...room.items.values()].find(i => i.tell === 'tape' && i.state === 'floor' && notices(bot, i) && canSee(room.level, p, i, sab) && !(bot.skipUntil.get(i.id) > bot.t) && bot.fixerOf(i));
   if (taped && !p.saboteur) { bot.branch = 'retape'; return holdAt(bot, taped, dt, 1.2); }
   // a wobbly wheel next to another mover: help fix it (two-mover job)
-  const wheel = [...room.items.values()].find(i => i.tell === 'wheel' && near(p, i) && canSee(room.level, p, i, sab) && !(bot.skipUntil.get(i.id) > bot.t));
+  const wheel = [...room.items.values()].find(i => i.tell === 'wheel' && notices(bot, i) && canSee(room.level, p, i, sab) && !(bot.skipUntil.get(i.id) > bot.t));
   if (wheel && !p.saboteur && room.movers().some(o => o !== p && Math.hypot(o.x - wheel.x, o.z - wheel.z) < 1.6)) { bot.branch = 'wheel'; return holdAt(bot, wheel, dt); }
   // the lights are out somewhere / the pads are gone: someone has to go to the breaker
   const br = room.items.get('breaker');
