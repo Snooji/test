@@ -1,6 +1,8 @@
 // AI movers. A Bot drives a normal player record by writing its inputs each tick,
 // so it obeys exactly the same movement, carry and loading rules as a human.
 import { ITEM_TYPES, GRID, footprint, cloneGrid, placeItem, shapeCells, shapeDrop, isRemovable, topItemAt, canFitAny } from '../shared/logic.js';
+import { sabThink, sabVote } from './sabotage/bot.js';
+import { canSee } from './sabotage/evidence.js';
 import { inRamp } from '../shared/world.js';
 
 // Bots walk a little slower than a person at full stick, see only what's near them (sight, in metres,
@@ -84,6 +86,7 @@ export class Bot {
   canSeePoint(x, z) {
     const p = this.p, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
     if (d > this.cfg.sight) return false;
+    if (this.room.sab) return canSee(this.room.level, p, { x, z }, this.room.sab); // sabotage: the same rule as witnesses (dark rooms too)
     return !this.room.level.lineBlocked(p.x, p.z, x, z); // walls block eyesight exactly (no peeking past corners)
   }
   canSee(it) { return !!it && this.canSeePoint(it.x, it.z); }
@@ -211,6 +214,11 @@ export class Bot {
   }
   react() { const [a, b] = this.cfg.react; return a + this.rng() * (b - a); }
   idle() { this.p.in.mx = 0; this.p.in.mz = 0; this.p.in.hold = false; }
+  /** am I the one who should go and see to this? (the closest mover, so not everyone runs) */
+  fixerOf(it) {
+    const room = this.room, me = Math.hypot(it.x - this.p.x, it.z - this.p.z);
+    return !room.movers().some(o => o !== this.p && room.isActive(o) && !o.ghost && Math.hypot(it.x - o.x, it.z - o.z) < me - 0.5) || me < 3;
+  }
 
   // ---------- per tick ----------
   think(dt) {
@@ -220,6 +228,7 @@ export class Bot {
     this.perceive(false, dt);
     if (this.calloutAt !== null && (this.calloutAt -= dt) <= 0) { this.calloutAt = null; room.callMeeting(p.id); }
     if (this.waitT > 0) { this.waitT -= dt; this.idle(); return; }
+    if (room.sab && sabThink(this, dt)) return; // pack the house: packing, repairs, partners, (saboteurs) sabotage
 
     const item = p.carry ? room.items.get(p.carry) : null;
     if (p.loadMode && item) return this.load(item);
@@ -462,6 +471,7 @@ export class Bot {
   }
 
   meetingVote() {
+    if (this.room.sab) return sabVote(this);
     const room = this.room, p = this.p;
     const others = room.activePlayers().filter(o => o.id !== p.id);
     if (!others.length) return 'skip';

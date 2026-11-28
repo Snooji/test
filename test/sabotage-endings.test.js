@@ -75,3 +75,17 @@ test('the results name every saboteur and what they did', () => {
   assert.equal(s.saboteurs.length, 2); assert.ok(s.log.some(l => /cut/.test(l.text)));
   assert.equal(s.lossLine, 35); assert.equal(s.safetyLine, 70);
 });
+
+test('no stalls: every room packed but a piece nobody can get to — after 150 s with nothing loaded the truck leaves without it', () => {
+  const { room } = setup();
+  for (const [ri] of room.sab.quota) room.sab.quota.set(ri, 0);
+  const stuck = [...room.items.values()].filter(i => !ITEM_TYPES[i.type].tool);
+  for (const it of stuck.slice(1)) it.state = 'loaded';
+  const left = stuck[0]; // nobody ever loads it
+  tick(room, 100);
+  assert.equal(room.phase, 'playing', 'not yet');
+  tick(room, 60);
+  assert.notEqual(room.phase, 'playing', 'the truck left');
+  assert.equal(room.items.has(left.id), false, 'left behind');
+  assert.ok(room.sab.lostValue >= ITEM_TYPES[left.type].pts * (left.value ?? 1) - 1e-6);
+});
