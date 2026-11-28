@@ -41,7 +41,7 @@ test('AI saboteurs only ever start a sabotage when no crew mover could see them'
     }
     return orig(p);
   };
-  for (let i = 0; i < 20 * 60 * 4 && room.phase === 'playing'; i++) room.tick(DT); // 4 minutes
+  for (let i = 0; i < 20 * 60 * 4 && room.phase !== 'results'; i++) room.tick(DT); // 4 minutes, meetings included
   assert.ok(started.length > 0, 'the AI saboteurs did sabotage something');
   assert.ok(started.every(w => w.length === 0), `seen while starting: ${JSON.stringify(started.filter(w => w.length))}`);
 });
@@ -54,7 +54,10 @@ test('AI never reads hidden state: tampered flags, other movers\' roles, the ord
     Object.defineProperty(obj, key, { configurable: true, get() { if (callerIsBot() && !spy.self(obj)) leaks.push(what); return v; }, set(x) { v = x; } });
   };
   let current = null; spy.self = (obj) => obj === current; // a mover may know its own role
-  for (const b of room.bots.values()) { const t = b.think.bind(b); b.think = (dt) => { current = b.p; try { return t(dt); } finally { current = null; } }; }
+  // every way into a bot's own code (its tick, the crunch it hears, its vote) knows which mover it is
+  for (const b of room.bots.values()) for (const m of ['think', 'onCrunch', 'meetingVote']) {
+    const f = b[m].bind(b); b[m] = (...a) => { const was = current; current = b.p; try { return f(...a); } finally { current = was; } };
+  }
   for (const p of room.players.values()) { spy(p, 'saboteur', 'another mover\'s saboteur flag'); spy(p, 'role', 'another mover\'s role'); }
   spy(room.sab, 'bags', 'the boxes waiting in a room');
   const watchItems = () => { for (const it of room.items.values()) if (!Object.getOwnPropertyDescriptor(it, 'tampered')?.get) spy(it, 'tampered', 'a tampered flag'); };

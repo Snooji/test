@@ -41,6 +41,7 @@
     <button id="btn-rot" class="hidden"><b>Rotate</b></button>
     <button id="btn-flip" class="hidden"><b>Flip</b></button>
     <button id="btn-callout" class="hidden"><b>Call out</b></button>
+    <button id="btn-sab" class="hidden"><b id="btn-sab-label">Sabotage</b></button>
     <button id="btn-help" class="hidden"><b>Need a hand</b></button>
     <button id="btn-dash"><b id="dash-label">Dash</b></button>
     <button id="btn-action"><b id="action-label">Grab</b><small id="action-sub"></small></button>
@@ -61,6 +62,9 @@
       <div class="pill" id="hud-strikes">♥♥</div>
       <div class="pill" id="hud-truck">🚚 0/29</div>
       <div class="pill crew hidden" id="hud-crew">🧰 Crew 0</div>
+      <div class="pill hidden" id="sab-lost" title="Lost so far: the saboteurs win at 35%">💥 Lost 0%</div>
+      <div class="pill hidden" id="sab-safety" title="How safe the load is right now: the crew needs 70%">🚚 Safety 100%</div>
+      <button class="pill sab hidden" id="hud-sab">🤫 SABOTAGE <kbd>G</kbd></button>
       <button class="pill danger hidden" id="hud-callout">📣 CALL OUT <kbd>Q</kbd></button>
       <button class="pill help hidden" id="hud-help">🆘 NEED A HAND <kbd>H</kbd></button>
       <button class="pill icon hidden" id="hud-sound" aria-label="Toggle sound">🔊</button>
@@ -68,6 +72,7 @@
     </div>
     <button class="gm-open" id="hud-menu" aria-haspopup="dialog" aria-controls="game-menu" aria-expanded="false"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><span>Menu</span></button>
     <canvas id="minimap" width="220" height="130" aria-label="Minimap"></canvas>
+    <div id="sab-jobs-box" class="hidden"><b>Jobs</b><ol id="sab-jobs"></ol></div>
     <div id="countdown" class="hidden"></div>
     <div id="scoreboard"></div>
     <div id="toasts"></div>
@@ -267,6 +272,7 @@
     <div class="card wide meeting">
       <header class="mt-head"><h2 class="siren">Crew meeting</h2><p class="timer-row"><b class="timer" id="meeting-timer">25</b> seconds to vote</p></header>
       <p id="meeting-sub"></p>
+      <div id="meeting-evidence"></div>
       <div class="vote-grid" id="vote-grid" role="group" aria-label="Vote"></div>
       <div class="mt-actions">
         <button id="btn-skip" class="ghost" aria-pressed="false">Skip</button>
@@ -295,6 +301,7 @@
     <div class="card wide results-card">
       <div class="logo small" id="res-reason">Time's up!</div>
       <div id="res-winner"></div>
+      <div id="res-sab"></div>
       <div class="podium" id="res-podium"></div>
       <div id="res-drive"></div>
       <div id="res-awards"></div>

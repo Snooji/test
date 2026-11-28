@@ -206,7 +206,8 @@ export class GameScene {
     for (const p of snap.players) {
       seen.add(p.id);
       let v = this.players.get(p.id);
-      if (!v || v.char !== p.char || v.suit !== p.suit || (v.team || 0) !== (p.team || 0)) {
+      const partner = !!this.partners?.has(p.id); // sabotage: my fellow saboteur (only I see this)
+      if (!v || v.char !== p.char || v.suit !== p.suit || (v.team || 0) !== (p.team || 0) || !!v.partner !== partner) {
         if (v) this.scene.remove(v.root);
         const root = makeMover(p.char, SUITS.find(x => x.id === p.suit)?.color ?? null);
         const label = sprite(p.name, { fg: p.team ? TEAM_COLORS[p.team - 1] : '#fff', stroke: '#000', font: 'bold 40px system-ui' }); // team games: names in team colours
@@ -219,7 +220,8 @@ export class GameScene {
           const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 28), new THREE.MeshBasicMaterial({ color: TEAM_COLORS[p.team - 1], transparent: true, opacity: 0.85, depthWrite: false }));
           ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; root.add(ring);
         }
-        v = { root, char: p.char, suit: p.suit, team: p.team || 0, label, ready, face: p.face };
+        if (partner) { const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.58, 28), new THREE.MeshBasicMaterial({ color: 0xe63946, transparent: true, opacity: 0.9, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; root.add(ring); }
+        v = { root, char: p.char, suit: p.suit, team: p.team || 0, partner, label, ready, face: p.face };
         this.players.set(p.id, v);
       }
       v.ready.visible = !!p.ready && (snap.phase === 'results' || snap.phase === 'lobby');

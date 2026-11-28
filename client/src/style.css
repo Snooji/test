@@ -263,7 +263,7 @@ h3 { margin: 16px 0 8px; font-size: 14px; color: var(--mute); text-transform: up
 /* =================== main menu over the live demo game =================== */
 .menu-screen { display: block; place-items: start; justify-items: start; padding: 0; overflow-y: auto; touch-action: pan-y;
   background: linear-gradient(90deg, rgba(23,19,16,.92) 0%, rgba(23,19,16,.72) 30%, rgba(23,19,16,.15) 60%, rgba(23,19,16,0) 75%); }
-.menu-shell { position: relative; width: min(440px, 100%); min-height: 100%; padding: max(28px, var(--sat)) max(20px, var(--sar)) 64px max(clamp(24px, 4vw, 56px), var(--sal)); display: grid; align-content: start; gap: 14px; }
+.menu-shell { position: relative; width: min(440px, 100%); min-height: 100%; padding: max(28px, var(--sat)) max(20px, var(--sar)) 52px max(clamp(24px, 4vw, 56px), var(--sal)); display: grid; align-content: start; gap: 14px; }
 .brand .wordmark { font-family: var(--display); font-size: clamp(38px, 6vw, 54px); line-height: .92; letter-spacing: .01em; color: var(--ink); text-shadow: 0 4px 0 rgba(0,0,0,.35); }
 .brand .wordmark span { display: block; color: var(--orange); }
 .brand .byline { margin-top: 8px; font-size: 13px; color: var(--mute); letter-spacing: .02em; }
@@ -1014,3 +1014,23 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 /* the action button greys out when there's nothing to grab */
 #btn-action.idle { filter: grayscale(1) brightness(.75); opacity: .55; }
 #btn-action.idle #action-label::after { content: ""; }
+
+/* ---- Sabotage (pack the house) ---- */
+.pill.sab { background: linear-gradient(180deg, #4a2733, #2e1820) !important; color: #ffd6dc !important; border: 2px solid #140d08; font-family: var(--ui-font); font-weight: 400; cursor: pointer; }
+.pill.danger#sab-lost, .pill.danger#sab-safety { background: #7d1520 !important; color: #fff !important; }
+#sab-jobs-box { position: fixed; left: max(12px, var(--sal)); bottom: calc(max(12px, var(--sab)) + 140px); z-index: 11; max-width: min(260px, 60vw);
+  background: var(--paper, #f3e3c2); color: #2a1d0e; border: 2px solid #3a2817; border-radius: 8px; box-shadow: 0 3px 0 #3a2817; padding: 6px 10px; font: 600 12.5px/1.3 Rubik, system-ui, sans-serif; }
+#sab-jobs-box b { font-family: var(--ui-font); font-weight: 400; font-size: 14px; }
+#sab-jobs { margin: 2px 0 0; padding-left: 18px; }
+#btn-sab { background: rgba(110,30,48,.92) !important; width: 66px; height: 66px; }
+#scoreboard .sb.partner { box-shadow: inset 0 0 0 2px #e63946; }
+#scoreboard .sb.ghost { opacity: .55; }
+#meeting-evidence { display: grid; gap: 6px; margin: 6px 0; }
+#meeting-evidence .ev { background: rgba(255,240,215,.07); border-radius: 10px; padding: 7px 10px; font-size: 14px; }
+#meeting-evidence .ev.proof { background: rgba(230,57,70,.18); border: 2px solid #e63946; }
+#meeting-evidence .log ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+#res-sab .sab-lines { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; margin: 6px 0; font-size: 15px; }
+#res-sab .sab-who { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; font-size: 14px; }
+#res-sab .sab-who svg { width: 28px; height: 28px; }
+#res-sab .sab-log { margin: 6px auto; max-width: 520px; font-size: 13px; }
+@media (pointer: coarse) { #sab-jobs-box { bottom: calc(max(12px, var(--sab)) + 150px); font-size: 11.5px; } }

@@ -141,6 +141,11 @@ export class SabotageGame {
     if (this.padsOutT > 0) this.padsOutT = Math.max(0, this.padsOutT - dt);
     this.tickSabotage(dt);
     this.tickTampered(dt);
+    // everyone's job list, privately, every 2 s (the same list a saboteur gets: it's their cover)
+    if ((this.jobsT = (this.jobsT || 0) - dt) <= 0) {
+      this.jobsT = 2;
+      for (const p of this.room.movers()) this.room.clients.find(c => c.sessionId === p.id)?.send('evt', { kind: 'jobs', jobs: this.jobsFor(p).map(j => j.text) });
+    }
     // a pack job stops (and starts over) the moment its packer lets go or puts the flat box down
     for (const [id, job] of this.packing) {
       const p = this.room.players.get(id);
@@ -417,7 +422,8 @@ export class SabotageGame {
     const roles = {};
     for (const p of this.room.players.values()) if (p.role) roles[p.id] = p.role === 'saboteur' ? 'mover' : p.role; // never who the saboteurs are
     return { quota: [...this.quota], total: [...this.total], roles, lost: Math.round(this.lostValue), houseValue: this.houseValue,
-      dark: [...this.dark.keys()], padsOut: this.padsOutT > 0 };
+      dark: [...this.dark.keys()], padsOut: this.padsOutT > 0, safety: this.liveSafety(),
+      lostPct: Math.round(100 * this.lostValue / Math.max(1, this.houseValue)), lossLine: Math.round(SAB.LOSS_LINE * 100), safetyLine: SAB.SAFETY_LINE };
   }
 }
 

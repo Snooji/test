@@ -126,8 +126,8 @@ export class MoveRoom extends Room {
         const waiting = [...this.players.values()].filter(o => !o.bot && !o.spectator && o.id !== this.hostId && !o.ready);
         if (waiting.length) { this.tell(this.players.get(c.sessionId), `Waiting for ${waiting.map(o => o.name).join(', ')} to ready up.`); return; }
       }
-      if (this.game === 'sabotage' && this.movers().length < 3) {
-        this.tell(this.players.get(c.sessionId), 'Sabotage needs at least 3 movers. Add AI movers or invite friends.');
+      if (this.game === 'sabotage' && this.movers().length < 4) {
+        this.tell(this.players.get(c.sessionId), 'Sabotage needs at least 4 movers. Add AI movers or invite friends.');
         return;
       }
       if (this.phase === 'results') this.newLevel(); // play again → fresh house
@@ -178,6 +178,16 @@ export class MoveRoom extends Room {
         if (m?.tape) { const it = [...this.items.values()].find(i => ['standard', 'heavy', 'fragile'].includes(i.type)); if (it) Object.assign(it, { tampered: 'cut', tell: 'tape' }); }
         if (m?.pads) sab.padsOutT = 30;
         if (m?.pack) { const st = this.items.get('flatstack'); p.x = st.x + 0.4; p.z = st.z; } // stand by the stack
+        if (m?.role) { // become this role (a saboteur gets the other saboteur as partner)
+          const sabs = this.movers().filter(o => o.saboteur && o !== p);
+          if (m.role === 'saboteur') { for (const o of sabs.slice(1)) { o.saboteur = false; o.role = 'mover'; } }
+          p.role = m.role; p.saboteur = m.role === 'saboteur';
+          const partners = p.saboteur ? this.movers().filter(o => o !== p && o.saboteur).map(o => o.id) : undefined;
+          p.partners = partners || [];
+          c.send('evt', { kind: 'role', role: p.role, saboteur: p.saboteur, ...(partners ? { partners } : {}) });
+        }
+        if (m?.proof) { const s0 = this.movers().find(o => o.saboteur && o !== p); if (s0) sab.proof.set(p.id, { saboteurId: s0.id, action: 'cutTape', at: 1 }); }
+        if (m?.lose) sab.lostValue = sab.houseValue;
       });
       this.onMessage('debug_drop', (c) => { const ws = c.ref; (ws?.terminate || ws?.close)?.call(ws); }); // cut the socket, no goodbye (= a phone losing signal)
       this.onMessage('debug_long_meeting', () => { if (this.meeting) this.meeting.timeLeft = 120; }); // slow test browsers
@@ -267,7 +277,7 @@ export class MoveRoom extends Room {
       if (!hostInLobby(c) || !['classic', 'sabotage'].includes(m?.game)) return;
       const wasExact = this.isExact();
       this.game = m.game;
-      if (this.game === 'sabotage') this.teamN = 0; // the crew against a saboteur already is a team game
+      if (this.game === 'sabotage') { this.teamN = 0; this.crewSize = 6; this.fitCrew(); } // the crew against the saboteurs is a team game, built for 6
       if (this.isExact() !== wasExact && !this.classic) { this.newLevel(false); this.resetWorld(); }
     });
     this.onMessage('removeBot', (c) => {

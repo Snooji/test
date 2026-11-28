@@ -469,26 +469,13 @@ test('sabotage: exactly one secret saboteur, told privately, never in the shared
   assert.ok(!JSON.stringify(room.snapshot()).includes('saboteur'), 'role not leaked in snapshot');
 });
 
-test('sabotage needs at least 3 movers', () => {
+test('sabotage needs at least 4 movers', () => {
   const r = makeRoom({});
-  r.join('A', 'A'); r.join('B', 'B');
+  r.join('A', 'A'); r.join('B', 'B'); r.join('C', 'C');
   r.send('A', 'game', { game: 'sabotage' });
   r.send('A', 'start');
   assert.equal(r.room.phase, 'lobby');
 });
-
-test('sabotage: the saboteur jams furniture, making disassembly take longer', () => {
-  const { room } = sabotageRoom(3);
-  const s = sab(room);
-  const desk = [...room.items.values()].find(i => i.assembled);
-  if (!desk) return; // some Full load houses have no desk/table
-  s.x = desk.x + 0.8; s.z = desk.z; s.in.hold = true;
-  for (let i = 0; i < 60; i++) room.tick(0.05);
-  assert.ok(desk.jam > 0, 'jammed');
-  assert.equal(desk.assembled, true, 'saboteur made no real progress');
-});
-
-
 
 // ---- deploy B ----
 import { SUITS, dailySeed } from '../shared/logic.js';

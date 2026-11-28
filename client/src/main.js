@@ -35,6 +35,7 @@ let prefChar = null, prefDiff = 'normal';
 try { prefChar = localStorage.getItem('sm_char'); prefDiff = localStorage.getItem('sm_diff') || 'normal'; } catch {}
 let reconnecting = false;
 let myRole = null; // sabotage: true = saboteur, false = crew; told privately by the server
+let myRoleName = null, myPartners = [], myJobs = [], meetingInfo = null; // pack the house: my role, my partner(s), my job list, the last meeting's evidence
 let myProfile = { games: 0, wins: 0, loaded: 0 };
 let autoStartSent = false;
 const todayUTC = () => new Date().toISOString().slice(0, 10);
@@ -54,7 +55,7 @@ track('visit');
 
 const scene = new GameScene($('app'));
 const input = new Input({
-  onCallout: () => room?.send('callout'), onChatKey: () => focusChat(), onHelp: () => room?.send('help'),
+  onCallout: () => room?.send('callout'), onSab: () => room?.send('sab'), onChatKey: () => focusChat(), onHelp: () => room?.send('help'),
   onMenu: () => { if (!$('hud').classList.contains('hidden')) (menuOpen ? closeGameMenu() : openGameMenu()); },
   onPad: (on) => { renderKeyHelp(); toast(on ? '🎮 Controller connected: left stick moves, A grab/drop (hold to wrap), B dash, X rotate, RB flip, Y help, LB call out, Start menu.' : '🎮 Controller disconnected.'); },
 });
@@ -441,7 +442,7 @@ function renderLobby(s, me) {
     return `<button class="suit ${x.id === mySuit ? 'on' : ''} ${open ? '' : 'locked'}" data-suit="${x.id}" style="background:${col}" title="${x.label}${open ? '' : ` · unlocks after ${need}`}" aria-label="${x.label} suit${open ? '' : ', locked'}">${open ? '' : '<span class="lk">🔒</span>'}</button>`;
   }).join('');
   $('game-desc').textContent = s.game === 'sabotage'
-    ? '🕵️ One mover is secretly a saboteur. Pack the truck perfectly before time runs out, or vote them out. Needs 3+ movers.'
+    ? '🤫 Pack the house, room by room, and load it all. Two secret saboteurs (one with 4–5 movers) wreck it from the inside. No clock: saboteurs win at 35% lost or by matching the crew; the crew wins by catching them, or driving off 70% safe. 4–6 movers.'
     : s.mode === 'load' ? '🧩 Full load: the house holds exactly one truckload. Pack it perfectly. Hold the action on the ramp to pull pieces back out.'
     : s.teamN ? `🤝 ${s.teamN} teams, one truck. Every point you score counts for your team. Steal from the other team, never your own.`
     : '🏆 Everyone for themselves. Most points still on the truck wins.';
@@ -612,6 +613,20 @@ function renderHud(s, me) {
   const canCall = s.phase === 'playing' && s.canCallOut && (s.openBreaks > 0 || s.game === 'sabotage') && me && !me.out && !me.spectator;
   show('hud-callout', canCall && !isTouch);
   show('btn-callout', canCall);
+  // pack the house: no clock; the lost % and (Driver, or everyone with 4) the live safety; the role button; the job list
+  const sabOn = !!s.sab && s.phase !== 'lobby';
+  show('hud-timer', !sabOn); show('hud-strikes', !sabOn && s.game !== 'sabotage');
+  show('sab-lost', sabOn); show('sab-safety', sabOn && (myRoleName === 'driver' || !Object.values(s.sab.roles || {}).includes('driver')));
+  if (sabOn) {
+    setText('sab-lost', `💥 Lost ${s.sab.lostPct}%`); $('sab-lost').classList.toggle('danger', s.sab.lostPct >= s.sab.lossLine - 8);
+    setText('sab-safety', `🚚 Safety ${s.sab.safety}%`); $('sab-safety').classList.toggle('danger', s.sab.safety < s.sab.safetyLine);
+  }
+  const roleBtn = sabOn && s.phase === 'playing' && me && !me.out && !me.ghost && (myRoleName === 'saboteur' || myRoleName === 'inspector');
+  const rbText = myRoleName === 'inspector' ? '🔎 INSPECT' : '🤫 SABOTAGE';
+  show('hud-sab', roleBtn && !isTouch); show('btn-sab', roleBtn && isTouch);
+  if (roleBtn) { $('hud-sab').innerHTML = `${rbText} <kbd>${input.pad.connected ? 'RT' : keyName(input.binds.sabotage)}</kbd>`; setText('btn-sab-label', myRoleName === 'inspector' ? 'Inspect' : 'Sabotage'); }
+  show('sab-jobs-box', sabOn && s.phase === 'playing' && myJobs.length > 0);
+  if (sabOn) setHTML('sab-jobs', myJobs.map(j => `<li>${esc(j)}</li>`).join(''));
   setText('dash-label', me?.loadMode ? 'Back' : 'Dash');
   // energy: one friendly tip per round the first time you run low
   if (me && s.phase === 'playing' && (me.energy ?? 1) < 0.3 && !(me.injured > 0) && energyTipRound !== s.level?.seed) { energyTipRound = s.level?.seed; toast('⚡ Running out of energy! Slow down, or stop for a second to catch your breath, before you get hurt.'); }
@@ -619,7 +634,7 @@ function renderHud(s, me) {
   // compact: a strip of avatar + score chips (names only where there's room); you're highlighted, leader gets a crown
   const teamRow = s.teams ? [...s.teams].sort((a, b) => b.score - a.score).map((t, i) => `<div class="sb team" style="--tc:${TEAM_COLORS[t.t - 1]}">${i === 0 && t.score > 0 ? '<i class="crown">👑</i>' : ''}<span class="nm">${t.name}${me?.team === t.t ? ' (you)' : ''}</span><b>${t.score}</b></div>`).join('') : '';
   setHTML('scoreboard', teamRow + [...s.players].filter(p => !p.spectator).sort((a, b) => b.score - a.score)
-    .map((p, i) => `<div class="sb ${p.out ? 'out' : ''} ${p.id === myId ? 'me' : ''} ${p.team ? 'tm' : ''}" ${p.team ? `style="--tc:${TEAM_COLORS[p.team - 1]}"` : ''} title="${esc(p.name)}">${i === 0 && p.score > 0 ? '<i class="crown">👑</i>' : ''}${portrait(p.char)}<span class="nm">${p.id === myId ? 'You' : esc(p.name)}</span><b>${p.score}</b>${p.strikes ? `<em>${'✖'.repeat(p.strikes)}</em>` : ''}</div>`).join(''));
+    .map((p, i) => `<div class="sb ${p.out ? 'out' : ''} ${p.ghost ? 'ghost' : ''} ${p.id === myId ? 'me' : ''} ${p.team ? 'tm' : ''} ${myPartners.includes(p.id) ? 'partner' : ''}" ${p.team ? `style="--tc:${TEAM_COLORS[p.team - 1]}"` : ''} title="${esc(p.name)}">${i === 0 && p.score > 0 ? '<i class="crown">👑</i>' : ''}${portrait(p.char)}<span class="nm">${p.id === myId ? 'You' : esc(p.name)}</span><b>${p.score}</b>${p.strikes ? `<em>${'✖'.repeat(p.strikes)}</em>` : ''}</div>`).join(''));
   renderPrompt(s, me);
 }
 
@@ -748,7 +763,7 @@ function onEvent(e) {
   else if (e.kind === 'crunch') {
     toast(e.text, 'crunch'); scene.shake(); sfx('crunch'); scene.crunchFx(); buzz(200);
     $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 80);
-  } else if (e.kind === 'meeting') { toast(`📣 ${e.caller} called a crew meeting!`); buzz([100, 60, 100]); }
+  } else if (e.kind === 'meeting') { meetingInfo = e.proof || e.report || e.inspected ? { proof: e.proof, report: e.report, inspected: e.inspected || [], log: e.log || [] } : null; show($('role'), false); toast(`📣 ${e.caller} called a crew meeting!`); buzz([100, 60, 100]); }
   else if (e.kind === 'verdict') {
     const v = $('verdict'); v.textContent = e.text; show(v);
     sfx(e.guilty ? 'coin' : 'buzz');
@@ -757,10 +772,30 @@ function onEvent(e) {
     sfx('fanfare');
     setTimeout(() => {
       const r = snap?.results, me = snap?.players.find(p => p.id === myId);
-      const won = r && (r.teams ? !!r.winTeam && me?.team === r.winTeam : r.winnerId === myId || (r.game === 'sabotage' && ((r.winners === 'crew' && r.saboteurId !== myId) || (r.winners === 'saboteur' && r.saboteurId === myId))));
+      const won = r && (r.sabotage ? (r.winners === 'saboteur') === !!myRole && !!r.winners : r.teams ? !!r.winTeam && me?.team === r.winTeam : r.winnerId === myId || (r.game === 'sabotage' && ((r.winners === 'crew' && r.saboteurId !== myId) || (r.winners === 'saboteur' && r.saboteurId === myId))));
       if (won || /Perfect load|Training complete/.test(r?.reason || '')) { scene.confetti(me?.x ?? 11, me?.z ?? 0); buzz([30, 30, 30, 30, 80]); }
     }, 300);
   }
+  else if (e.kind === 'role' && e.role) { // pack the house: one of five roles
+    myRole = !!e.saboteur; myRoleName = e.role; myPartners = e.partners || [];
+    scene.partners = new Set(myPartners);
+    const partnerNames = myPartners.map(id => snap?.players.find(p => p.id === id)?.name).filter(Boolean);
+    const CARD = {
+      saboteur: ['🤫', 'You are a SABOTEUR', `Wreck the move without getting caught.${partnerNames.length ? ` Your partner: <b>${partnerNames.map(esc).join(', ')}</b>.` : ''} Press ${input.pad.connected ? 'RT' : keyName(input.binds.sabotage)} (or the Sabotage button) next to the flat boxes, a box, a dolly, a piece of furniture, the pad crate, a light switch or the truck. Anyone who sees you do it gets proof. You win at 35% lost, or when you match the crew.`],
+      foreman: ['📋', 'You are the FOREMAN', 'You see every room\'s meter and have two emergency meetings. Pack the house, load the truck, and find the saboteurs.'],
+      inspector: ['🔎', 'You are the INSPECTOR', `Press ${input.pad.connected ? 'RT' : keyName(input.binds.sabotage)} (or Inspect) next to a box, pile, dolly or piece of furniture: you'll see if it was tampered with and who last handled it.`],
+      driver: ['🚚', 'You are the DRIVER', 'You see how safe the load is. Hold the action on the ramp to strap a wobbly stack down. The truck must leave at 70% safe or better.'],
+      mover: ['🧰', 'You are a MOVER', 'Pack the rooms (flat boxes by the truck), load everything, and watch for saboteurs. Pair up: it\'s faster, and it gives you an alibi.'],
+    }[e.role] || ['🧰', 'You are CREW', ''];
+    const r = $('role');
+    r.className = myRole ? 'sab' : 'crew';
+    r.innerHTML = `<div class="card"><div class="big-icon">${CARD[0]}</div><h2>${CARD[1]}</h2><p>${CARD[2]}</p></div>`;
+    show(r); sfx(myRole ? 'buzz' : 'coin');
+    setTimeout(() => show(r, false), 7000);
+  }
+  else if (e.kind === 'jobs') { myJobs = e.jobs || []; }
+  else if (e.kind === 'proof') { toast(e.text, 'help'); buzz([60, 40, 60]); sfx('coin'); }
+  else if (e.kind === 'inspect') { toast(`🔎 ${e.label === 'pile' ? 'Spilled box' : (ITEM_TYPES[e.label]?.label || 'It')}: ${e.tampered ? `TAMPERED (${{ cut: 'cut tape', weak: 'weakened box', mislabel: 'switched label, put right', loose: 'loosened wheel', snag: 'snagged pads' }[e.what] || e.what})` : 'looks fine'}${e.lastHandlers.length ? ` · last handled by ${e.lastHandlers.join(', ')}` : ''}`, e.tampered ? 'crunch' : ''); }
   else if (e.kind === 'role') {
     myRole = !!e.saboteur;
     const r = $('role');
@@ -805,10 +840,19 @@ function renderMeeting(s, me) {
   const caller = s.players.find(p => p.id === m.callerId);
   const locked = m.voted.includes(myId); // submitted: final
   const canVote = me && !me.out && !me.spectator && !locked;
-  $('meeting-sub').textContent = s.game === 'sabotage'
+  $('meeting-sub').textContent = s.sab
+    ? `${caller?.name || 'Someone'} called a meeting. Who is a saboteur? Pick a mover, then submit. Vote wrong and an innocent mover becomes a ghost (no votes, no meetings).`
+    : s.game === 'sabotage'
     ? `${caller?.name || 'Someone'} called a meeting. Who is the saboteur? Pick a mover, then submit. Vote wrong and an innocent mover leaves the truck.`
     : `${caller?.name || 'Someone'} heard a crunch. Who broke it? Talk it out, pick a mover, then submit. Wrong call = the caller takes the hit.`;
   $('meeting-timer').textContent = m.timeLeft;
+  const ev = meetingInfo, evHtml = !s.sab || !ev ? '' : [
+    ev.proof ? `<div class="ev proof">📸 <b>${esc(ev.proof.witness)}</b> saw <b>${esc(ev.proof.saboteur)}</b> ${esc({ weaken: 'weaken the flat boxes', cutTape: 'cut the tape on a box', mislabel: 'switch a box\'s label', loosen: 'loosen a dolly wheel', snag: 'snag the pads on a piece', stashPads: 'stash the moving pads', lightsOut: 'turn the lights out', pullTruck: 'pull a piece out of the truck' }[ev.proof.action] || ev.proof.action)}</div>` : '',
+    ev.report ? '<div class="ev">💥 A breakage was reported.</div>' : '',
+    ...(ev.inspected || []).map(r => `<div class="ev">🔎 ${esc(r.by)} inspected a ${esc(ITEM_TYPES[r.label]?.label?.toLowerCase() || r.label)}: ${r.tampered ? '<b>tampered</b>' : 'fine'}${r.lastHandlers.length ? ` · last handled by ${r.lastHandlers.map(esc).join(', ')}` : ''}</div>`),
+    ev.log?.length ? `<details class="ev log"><summary>Work log</summary><ul>${ev.log.map(l => `<li>${esc(l.text)}</li>`).join('')}</ul></details>` : '',
+  ].join('');
+  if ($('meeting-evidence').dataset.html !== evHtml) { $('meeting-evidence').dataset.html = evHtml; $('meeting-evidence').innerHTML = evHtml; }
   // narrow screens: an open chat sits over the bottom of the screen, so keep the vote buttons above it
   const chatH = innerWidth < 760 && getComputedStyle($('chat')).display !== 'none' ? $('chat').offsetHeight : 0;
   const pad = chatH ? `${chatH + 16}px` : '';
@@ -865,7 +909,14 @@ function renderResults(s, me) {
   $('res-reason').textContent = r.reason;
   if (r.game === 'sabotage') myRole = null;
   const w = r.players.find(p => p.id === r.winnerId), live0 = new Map(s.players.map(p => [p.id, p]));
-  if (r.game === 'sabotage') {
+  setHTML('res-sab', '');
+  if (r.sabotage) { // pack the house
+    const sb = r.sabotage, mineSab = sb.saboteurs.some(x => x.id === myId);
+    $('res-winner').innerHTML = `<div class="outcome ${r.winners}">${r.winners === 'crew' ? '🧰 CREW WINS' : '🤫 SABOTEURS WIN'}</div>`;
+    setHTML('res-sab', `<div class="sab-lines"><span>💥 Lost <b>${sb.lostPct}%</b> <small>(saboteurs win at ${sb.lossLine}%)</small></span><span>🚚 Safety <b>${sb.safety}%</b> <small>(needs ${sb.safetyLine}%)</small></span></div>`
+      + `<div class="sab-who">The saboteurs: ${sb.saboteurs.map(x => `${portrait(x.char)}<b>${esc(x.name)}${x.id === myId ? ' (you)' : ''}</b>`).join(' ')}${mineSab ? '' : ''}</div>`
+      + (sb.log.length ? `<details class="sab-log"><summary>What they did (${sb.log.length})</summary><ul>${sb.log.map(l => `<li>${Math.floor(l.at / 60)}:${String(l.at % 60).padStart(2, '0')} ${esc(l.text)}</li>`).join('')}</ul></details>` : ''));
+  } else if (r.game === 'sabotage') {
     const sp = r.players.find(p => p.id === r.saboteurId);
     $('res-winner').innerHTML = `<div class="outcome ${r.winners}">${r.winners === 'crew' ? '🧰 CREW WINS' : '🕵️ SABOTEUR WINS'}</div>`
       + (sp ? `${portrait(sp.char)}<div class="w">The saboteur was ${esc(sp.name)}${sp.id === myId ? ' (you!)' : ''}</div>` : '')

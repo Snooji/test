@@ -11,12 +11,13 @@ export const ACTIONS = [
   { id: 'flip',    label: 'Flip onto another side (in the truck)', def: 'KeyT' },
   { id: 'help',    label: 'Call for help',                        def: 'KeyH' },
   { id: 'callout', label: 'Call out a crunch',                    def: 'KeyQ' },
+  { id: 'sabotage', label: 'Sabotage / Inspect (your role button)', def: 'KeyG' },
   { id: 'chat',    label: 'Chat',                                 def: 'Enter' },
 ];
 const RESERVED = [...MOVE_CODES, 'Escape', 'Tab', 'MetaLeft', 'MetaRight'];
 /** controller (standard mapping) */
-export const PAD = { action: 0, dash: 1, rotate: 2, help: 3, callout: 4, flip: 5, menu: 9 };
-export const PAD_LABEL = { action: 'A', dash: 'B', rotate: 'X', flip: 'RB', help: 'Y', callout: 'LB', chat: '', menu: 'Start' };
+export const PAD = { action: 0, dash: 1, rotate: 2, help: 3, callout: 4, flip: 5, sabotage: 7, menu: 9 };
+export const PAD_LABEL = { action: 'A', dash: 'B', rotate: 'X', flip: 'RB', help: 'Y', callout: 'LB', sabotage: 'RT', chat: '', menu: 'Start' };
 
 /** "KeyE" → "E", "ShiftLeft" → "Shift", "Space" → "Space" */
 export function keyName(code) {
@@ -36,13 +37,13 @@ function loadBinds() {
 }
 
 export class Input {
-  constructor({ onCallout, onChatKey, onHelp, onMenu, onPad }) {
+  constructor({ onCallout, onChatKey, onHelp, onMenu, onPad, onSab }) {
     this.s = { mx: 0, mz: 0, hold: false, tapN: 0, dashN: 0, rotN: 0, flipN: 0 };
     this.keys = new Set();
     this.joy = { x: 0, z: 0 };
     this.pad = { x: 0, z: 0, prev: [], connected: false };
     this.enabled = true;
-    Object.assign(this, { onCallout, onChatKey, onHelp, onMenu, onPad });
+    Object.assign(this, { onCallout, onChatKey, onHelp, onMenu, onPad, onSab });
     this.actDown = 0; this.actTimer = null;
     this.binds = loadBinds();
     this.capture = null; // waiting for a key to bind (Menu → Controls)
@@ -60,6 +61,7 @@ export class Input {
       if (a === 'rotate') this.s.rotN++;
       if (a === 'flip') this.s.flipN++;
       if (a === 'callout') this.onCallout?.();
+      if (a === 'sabotage') this.onSab?.();
       if (a === 'help') this.onHelp?.();
     });
     addEventListener('keyup', (e) => {
@@ -122,6 +124,7 @@ export class Input {
         if (edge(PAD.flip)) this.s.flipN++;
         if (edge(PAD.help)) this.onHelp?.();
         if (edge(PAD.callout)) this.onCallout?.();
+        if (edge(PAD.sabotage)) this.onSab?.();
       } else if (was(PAD.action)) this.actionUp(true);
       this.pad.prev = gp.buttons.map(x => x.pressed);
       this.padLoop = requestAnimationFrame(step);
@@ -169,6 +172,7 @@ export class Input {
     btn('btn-action', () => (this.mash ? this.mash() : this.actionDown()), () => this.actionUp()); // in a tap battle it mashes too
     btn('btn-dash', () => this.s.dashN++);
     btn('btn-callout', () => this.onCallout?.());
+    btn('btn-sab', () => this.onSab?.());
     btn('btn-rot', () => this.s.rotN++);
     btn('btn-flip', () => this.s.flipN++);
   }
