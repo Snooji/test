@@ -203,6 +203,12 @@ House value **V** = sum of all furniture values + all quota boxes' values (at ge
 - Over 200 simulated all-AI games on Normal: crew win **45–60%**; saboteurs win by damage, by outnumbering and by failed
   inspection each happen in at least 10% of saboteur wins.
 - Starting values: everything in the tables above. Tune with a simulation tool like the existing `tools/aidiag.mjs`.
+- **Result of the balance pass** (`node tools/sabsim.mjs 200 normal`): crew win **57%** (drove off 88%, caught 12%);
+  saboteurs **44%** (damage 92%, outnumber 8%, failed inspection 0%); median game **8.6 min** (max 13.9). Win rate and length
+  are on target. Outnumbering is just under its 10% share and failed inspection never happens with AI crews: AI load the
+  truck sensibly, so safety stays high. Left as is: pushing it would mean making AI crews pack carelessly on purpose.
+  Final values: pile repack saves at most 60%, 3 s → 30% at 20 s; sabotage cooldown 12 s; AI strike every 20/10/6 s
+  (Easy/Normal/Hard); AI notice tells within 3 m; a full truck warns for 30 s, then leaves.
 
 ## UI (new bits)
 

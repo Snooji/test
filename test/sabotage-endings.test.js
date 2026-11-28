@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sabRoom } from './sabotage-setup.test.js';
 import { ITEM_TYPES } from '../shared/logic.js';
+import { SAB } from '../shared/sabotage.js';
 
 const DT = 0.05;
 const tick = (room, secs) => { for (let t = 0; t < secs - 1e-6; t += DT) room.tick(DT); };
@@ -124,6 +125,26 @@ test('the truck is full and what\'s left can\'t fit anywhere: it leaves now, and
     room.grid.cells[x][z][y] = id;
   }
   room.tick(DT); room.tick(DT);
-  assert.notEqual(room.phase, 'playing', 'no waiting 150 s');
+  assert.equal(room.phase, 'playing', 'a warning first: the crew can unload and repack to make room');
+  tick(room, SAB.FULL_GRACE_S + 1);
+  assert.notEqual(room.phase, 'playing', 'then it leaves (no waiting 150 s)');
   assert.equal(room.items.has(left.id), false, 'left behind');
+});
+
+test('a full truck that gets rearranged so the piece fits again: no leaving', async () => {
+  const { GRID } = await import('../shared/logic.js');
+  const { room } = setup();
+  for (const [ri] of room.sab.quota) room.sab.quota.set(ri, 0);
+  const pieces = [...room.items.values()].filter(i => !ITEM_TYPES[i.type].tool);
+  for (const it of pieces.slice(1)) it.state = 'loaded';
+  const ids = [];
+  for (let x = 0; x < GRID.W; x++) for (let z = 0; z < GRID.D; z++) for (let y = 0; y < GRID.H; y++) {
+    const id = `full${x}${z}${y}`; ids.push([id, x, z, y]);
+    room.grid.items.set(id, { id, type: 'standard', x, y, z, w: 1, d: 1, h: 1, rot: 0, cells: [[0, 0, 0]], wrapped: false, loaderIds: [] });
+    room.grid.cells[x][z][y] = id;
+  }
+  tick(room, SAB.FULL_GRACE_S / 2);
+  for (const [id, x, z, y] of ids) { room.grid.items.delete(id); room.grid.cells[x][z][y] = null; } // unloaded: room again
+  tick(room, SAB.FULL_GRACE_S);
+  assert.equal(room.phase, 'playing');
 });

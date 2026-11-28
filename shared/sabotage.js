@@ -12,6 +12,7 @@ export const SAB = {
   LIGHTS_OUT_S: 40, PADS_OUT_S: 30, INSPECT_COOLDOWN: 20, MEETING_COOLDOWN: 30,
   LOSS_LINE: 0.35,                        // saboteurs win once this share of the house's value is lost
   SAFETY_LINE: 70,                        // the crew must drive off at this safety % or better
+  FULL_GRACE_S: 30,                       // the truck is full and what's left won't fit: this long to unload and repack before it leaves
   STALL_S: 150,                           // no stalls: nothing packed or loaded this long (with every room packed) and the truck leaves
   GHOST_SPEED: 0.5, DAMAGED_VALUE: 0.5, SIGHT_M: 9, DARK_SIGHT_M: 2,
   TELL_SIGHT_M: 3,                        // a tell (a dangling tape strip, a sagging side, a wobbly wheel) is a small thing: AI notice it this close

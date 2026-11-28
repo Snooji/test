@@ -35,7 +35,7 @@ let prefChar = null, prefDiff = 'normal';
 try { prefChar = localStorage.getItem('sm_char'); prefDiff = localStorage.getItem('sm_diff') || 'normal'; } catch {}
 let reconnecting = false;
 let myRole = null; // sabotage: true = saboteur, false = crew; told privately by the server
-let myRoleName = null, myPartners = [], myJobs = [], meetingInfo = null; // pack the house: my role, my partner(s), my job list, the last meeting's evidence
+let myRoleName = null, myPartners = [], myJobs = [], meetingInfo = null, myHold = null; // pack the house: my role, my partner(s), my job list, the last meeting's evidence
 let myProfile = { games: 0, wins: 0, loaded: 0 };
 let autoStartSent = false;
 const todayUTC = () => new Date().toISOString().slice(0, 10);
@@ -480,9 +480,9 @@ function renderLobby(s, me) {
   if (host) $('btn-start').textContent = waitingOn.length ? `Waiting for ${waitingOn.length} to get ready` : 'Start the move';
   $('lobby-wait').textContent = !host ? (meReadyL ? 'You\'re ready. The crew chief 👑 starts when everyone is.' : 'Tap “I’m ready” when you are.')
     : waitingOn.length ? `Waiting on ${waitingOn.map(p => p.name).join(', ')}.`
-    : s.game === 'sabotage' && movers.length < 3 ? 'Sabotage needs 3+ movers. Add AI movers or invite friends.'
+    : s.game === 'sabotage' && movers.length < 4 ? 'Sabotage needs 4+ movers (6 is best). Add AI movers or invite friends.'
     : movers.length === 1 ? 'Add AI movers, or share the invite so friends can join.' : 'Everyone ready? Hit start!';
-  $('btn-start').disabled = host && (waitingOn.length > 0 || (s.game === 'sabotage' && movers.length < 3));
+  $('btn-start').disabled = host && (waitingOn.length > 0 || (s.game === 'sabotage' && movers.length < 4));
   if (me && !me.spectator) prefChar = me.char;
   stepperize();
 }
@@ -711,8 +711,8 @@ function renderPrompt(s, me) {
       else if (t.needsWrap && !it.wrapped) { text = `🧣 HOLD to pad-wrap the ${t.label.toLowerCase()} · TAP to grab as-is`; action = 'WRAP/GRAB'; }
       else { text = `TAP to pick up ${t.label}${t.teamCarry ? ' (2-mover lift)' : ''}`; action = 'GRAB'; }
       if (me.task) {
-        const pct = Math.round(100 * (s.items.find(i => i.id === me.task.id)?.task?.p || 0));
-        text = `${me.task.kind === 'wrap' ? '🧣 Wrapping' : '🔧 Taking it apart'}… keep holding! ${pct}% ${'▰'.repeat(Math.round(pct / 10))}${'▱'.repeat(10 - Math.round(pct / 10))}`;
+        const pct = Math.round(100 * holdP(s, me));
+        text = `${HOLD_WORD[me.task.kind] || '🔧 Working'}… keep holding! ${pct}% ${'▰'.repeat(Math.round(pct / 10))}${'▱'.repeat(10 - Math.round(pct / 10))}`;
       }
     }
   }
@@ -728,11 +728,21 @@ function renderPrompt(s, me) {
   // nothing in reach (a plant, a built-in bookshelf, an empty corner): the button greys out, so it's clear what can be picked up
   const idle = action === 'ACTION' && !myDuel && !me.carry && !me.dolly && !me.flatDolly;
   if ($('btn-action').classList.contains('idle') !== idle) $('btn-action').classList.toggle('idle', idle);
-  const taskP = me.task ? (s.items.find(i => i.id === me.task.id)?.task?.p || 0) : 0;
+  const taskP = me.task ? holdP(s, me) : 0;
   setText('action-sub', me.task ? `keep holding · ${Math.round(taskP * 100)}%` : sub);
   $('btn-action').style.setProperty('--hold', me.task ? `${Math.round(taskP * 360)}deg` : '0deg'); // a ring fills round the button
   $('btn-action').classList.toggle('holding', !!me.task);
+  // my own sabotage / inspection: only I am told about it (the server keeps it out of the shared snapshot)
+  if (myHold) {
+    const now = performance.now(); if (s.phase === 'playing') myHold.done += (now - myHold.last) / 1000; myHold.last = now;
+    const pct = Math.min(100, Math.round(100 * myHold.done / myHold.secs));
+    setText('prompt', `${myRoleName === 'inspector' ? '🔎 Inspecting' : '🤫 Sabotaging'}… stay put! ${pct}% ${'▰'.repeat(Math.round(pct / 10))}${'▱'.repeat(10 - Math.round(pct / 10))}`);
+  }
 }
+const HOLD_WORD = { wrap: '🧣 Wrapping', disassemble: '🔧 Taking it apart', pack: '📦 Packing', retape: '🩹 Re-taping', fixWheel: '🔧 Fixing the wheel',
+  breaker: '💡 Flipping the breaker', refillPads: '🧣 Refilling the pads', restrap: '🪢 Strapping the load', unstack: '📦 Unstacking' };
+/** how far along my hold is: a pack/repair keeps it on me, wrapping and taking apart on the piece */
+function holdP(s, me) { return me.task.p ?? s.items.find(i => i.id === me.task.id)?.task?.p ?? 0; }
 
 // ---------- events ----------
 /** Little box labels at the top of the screen. At most two at once (an important one bumps an ordinary one), the same
@@ -794,6 +804,7 @@ function onEvent(e) {
     setTimeout(() => show(r, false), 7000);
   }
   else if (e.kind === 'jobs') { myJobs = e.jobs || []; }
+  else if (e.kind === 'hold') { myHold = e.secs > 0 ? { secs: e.secs, done: 0, last: performance.now() } : null; }
   else if (e.kind === 'proof') { toast(e.text, 'help'); buzz([60, 40, 60]); sfx('coin'); }
   else if (e.kind === 'inspect') { toast(`🔎 ${e.label === 'pile' ? 'Spilled box' : (ITEM_TYPES[e.label]?.label || 'It')}: ${e.tampered ? `TAMPERED (${{ cut: 'cut tape', weak: 'weakened box', mislabel: 'switched label, put right', loose: 'loosened wheel', snag: 'snagged pads' }[e.what] || e.what})` : 'looks fine'}${e.lastHandlers.length ? ` · last handled by ${e.lastHandlers.join(', ')}` : ''}`, e.tampered ? 'crunch' : ''); }
   else if (e.kind === 'role') {
@@ -907,7 +918,7 @@ function renderResults(s, me) {
   if ($('results').dataset.key === key) return;
   $('results').dataset.key = key;
   $('res-reason').textContent = r.reason;
-  if (r.game === 'sabotage') myRole = null;
+  if (r.game === 'sabotage') myRole = null; myHold = null;
   const w = r.players.find(p => p.id === r.winnerId), live0 = new Map(s.players.map(p => [p.id, p]));
   setHTML('res-sab', '');
   if (r.sabotage) { // pack the house

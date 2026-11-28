@@ -175,3 +175,16 @@ test('pressing Sabotage again mid-hold calls it off: nothing tampered, no cooldo
   assert.equal(r.room.sab.proof.has(w.id), false);
   assert.ok(!(r.room.sab.cooldown.get(r.sab.id) > 0), 'free to try again later');
 });
+
+test('nobody can read a sabotage in progress from the shared snapshot; the saboteur alone hears about the hold', () => {
+  const r = setup(), c = yard(); packed(r.room, 'standard', c.x, c.z);
+  r.sab.x = c.x + 0.5; r.sab.z = c.z; r.events.length = 0;
+  r.send(r.sab.id, 'sab'); tick(r.room, HOLD.cutTape / 2);
+  const me = r.room.snapshot().players.find(p => p.id === r.sab.id);
+  assert.equal(me.task, null, 'looks like someone standing still');
+  assert.ok(!JSON.stringify(r.room.snapshot().players).includes('sabotage'), 'no sabotage anywhere in the players');
+  const hold = r.events.find(e => e.kind === 'hold');
+  assert.ok(hold && hold.to === r.sab.id && hold.secs === HOLD.cutTape, JSON.stringify(hold));
+  r.send(r.sab.id, 'sab'); r.room.tick(DT); // called off
+  assert.equal(r.events.filter(e => e.kind === 'hold').at(-1).secs, 0);
+});

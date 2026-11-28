@@ -259,14 +259,16 @@ export class SabotageGame {
   onSabotage(p) {
     if (p.role === 'inspector' && !p.ghost && this.room.isActive(p)) return this.startInspect(p);
     if (!p.saboteur || !this.room.isActive(p) || p.ghost) return;
-    if (this.sabHolds.has(p.id)) { this.sabHolds.delete(p.id); return; } // pressed again: called off, no cooldown
+    if (this.sabHolds.has(p.id)) { this.sabHolds.delete(p.id); this.holdEvt(p, 0); return; } // pressed again: called off, no cooldown
     if ((this.cooldown.get(p.id) || 0) > 0) return this.hint(p, `🤫 Lie low: ${Math.ceil(this.cooldown.get(p.id))} s until you can sabotage again.`);
     const job = pickSabotage(this, p);
     if (!job) return this.hint(p, '🤫 Nothing to sabotage right here.');
     const why = blocked(this, p, job);
     if (why) return this.hint(p, `🤫 ${why}`);
-    this.sabHolds.set(p.id, { ...job, t: 0, x: p.x, z: p.z });
+    this.sabHolds.set(p.id, { ...job, t: 0, x: p.x, z: p.z }); this.holdEvt(p, HOLD[job.action]);
   }
+  /** a sabotage or inspection in progress is told only to the mover doing it (never in the shared snapshot: anyone could read it) */
+  holdEvt(p, secs) { this.room.clients.find(c => c.sessionId === p.id)?.send('evt', { kind: 'hold', secs }); }
   /** the Inspector's role button: hold still 2 s next to a box, pile, dolly or piece of furniture */
   startInspect(p) {
     if ((this.cooldown.get(p.id) || 0) > 0) return this.hint(p, `🔎 ${Math.ceil(this.cooldown.get(p.id))} s until you can inspect again.`);
@@ -276,16 +278,15 @@ export class SabotageGame {
       const d = Math.hypot(it.x - p.x, it.z - p.z); if (d < bd) { bd = d; best = it; }
     }
     if (!best) return this.hint(p, '🔎 Stand next to a box, a pile, a dolly or a piece of furniture to inspect it.');
-    this.sabHolds.set(p.id, { action: 'inspect', id: best.id, t: 0, x: p.x, z: p.z });
+    this.sabHolds.set(p.id, { action: 'inspect', id: best.id, t: 0, x: p.x, z: p.z }); this.holdEvt(p, HOLD.inspect);
   }
   tickSabotage(dt) {
     for (const [id, job] of this.sabHolds) {
       const p = this.room.players.get(id);
       const gone = !p || !this.room.isActive(p) || Math.hypot(p.x - job.x, p.z - job.z) > 1.2 || (job.id && !this.room.items.has(job.id));
-      if (gone) { this.sabHolds.delete(id); continue; }
-      p.task = { id: job.id || null, kind: 'sabotage' };
+      if (gone) { this.sabHolds.delete(id); if (p) this.holdEvt(p, 0); continue; }
       if ((job.t += dt) < HOLD[job.action] - 1e-6) continue;
-      this.sabHolds.delete(id);
+      this.sabHolds.delete(id); this.holdEvt(p, 0);
       if (job.action === 'inspect') { inspect(this, p, this.room.items.get(job.id)); this.cooldown.set(id, SAB.INSPECT_COOLDOWN); continue; }
       if (blocked(this, p, job)) continue;
       applySabotage(this, p, job);
@@ -415,7 +416,12 @@ export class SabotageGame {
   checkEnd() {
     if ((this.fullCheckT = (this.fullCheckT || 0) - 1) <= 0) { // a few times a second is plenty
       this.fullCheckT = 5;
-      if (this.truckFull()) this.leaveBehind('🚚 The truck is full: it leaves with what\'s on it. The rest is left behind.');
+      const now = this.room.elapsed || 0;
+      if (!this.truckFull()) this.fullSince = null;
+      else if (this.fullSince == null) { // a warning first: unloading and repacking can make room (a badly packed truck isn't the end)
+        this.fullSince = now;
+        this.room.event({ kind: 'toast', text: `🚚 The truck is full and what's left won't fit! Unload and repack to make room: it leaves in ${SAB.FULL_GRACE_S} s.` });
+      } else if (now - this.fullSince >= SAB.FULL_GRACE_S) { this.fullSince = null; this.leaveBehind('🚚 The truck is full: it leaves with what\'s on it. The rest is left behind.'); }
     }
     if (this.progressMark()) this.leaveBehind();
     const movers = this.room.movers();
