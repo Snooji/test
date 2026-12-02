@@ -349,7 +349,14 @@ export class GameScene {
     this.emotes.push({ s, t: 0 });
   }
 
-  shake() { if (!this.noShake) this.shakeT = 0.4; }
+  /** camera shake: `t` seconds at `amp` metres (a crunch is the default; small knocks use less) */
+  shake(t = 0.4, amp = 0.5) { if (!this.noShake && t >= (this.shakeT || 0)) { this.shakeT = t; this.shakeAmp = amp; } }
+  /** a quick widening of the view (a dash feels fast); decays by itself */
+  kick(deg = 5) { if (!this.noShake) this.fovKick = Math.max(this.fovKick || 0, deg); }
+  /** a piece settles: it squashes in and pops back */
+  popItem(id) { const v = this.items.get(id); if (v?.obj && !v.obj.userData.pop) v.obj.userData.pop = 0.3; }
+  /** little dust where feet or a drop land */
+  scuff(x, z, scale = 0.45) { this.puff(x, 0.12, z, scale, 0xb39f80, 0.7, 0.35); }
 
   /** little physics particles: shards, dust, confetti */
   burst(x, y, z, colors, n = 18, speed = 4, life = 1.2, size = 1) {
@@ -959,8 +966,13 @@ export class GameScene {
     }
     if (this.shakeT > 0) {
       this.shakeT -= dt;
-      this.camera.position.x += (Math.random() - 0.5) * 0.5;
-      this.camera.position.y += (Math.random() - 0.5) * 0.5;
+      this.camera.position.x += (Math.random() - 0.5) * (this.shakeAmp || 0.5);
+      this.camera.position.y += (Math.random() - 0.5) * (this.shakeAmp || 0.5);
+    } else this.shakeAmp = 0;
+    if (this.fovKick > 0.05 || this.fovApplied) { // dash kick: widen, then settle
+      this.fovKick = (this.fovKick || 0) * Math.exp(-dt * 7);
+      this.camera.fov = (this.camera.aspect < 1 ? 58 : 42) + (this.fovKick > 0.05 ? this.fovKick : 0);
+      this.camera.updateProjectionMatrix(); this.fovApplied = this.fovKick > 0.05;
     }
     // keep the sun (and its shadow map) centred on what the camera looks at, snapped to whole metres so shadows don't shimmer
     const fx = Math.round(this.camTarget.x), fz = Math.round(this.camTarget.z);

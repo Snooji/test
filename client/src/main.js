@@ -11,7 +11,8 @@ import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUIT
 import { inRamp } from '../../shared/world.js';
 import { FLOOR_DZ } from '../../shared/level.js';
 import { rankFor } from '../../shared/ranks.js';
-import { sfx, setMuted, isMuted, setMusic, isMusicOn, musicMood } from './audio.js';
+import { sfx, setMuted, isMuted, setMusic, isMusicOn, musicMood, musicDuck, setVolume, getVolumes } from './audio.js';
+import { Feel, mixFor } from './feel.js';
 import { drawMinimap } from './minimap.js';
 import { Couch, PadSlot, listPads, padLabel, paneLayout, MAX_LOCAL } from './couch.js';
 { // the voxel crew's rendered portraits for the four classic movers
@@ -232,7 +233,7 @@ function openSheet(name) {
   if (name === 'couch') { couch.watch(true); renderCouchSheet(); }
   if (name === 'settings') { syncSettings(); const k = keysPane(); if (k) $('settings-keys').append(...k.childNodes); renderKeyHelp?.(); }
   if (name === 'hire' && gate) { $('gate-name').value ||= gate.name || ''; }
-  show('sheet', true); document.body.classList.add('sheet-on');
+  show('sheet', true); document.body.classList.add('sheet-on'); sfx('open');
   if (SHEET_EVENT[name]) track(SHEET_EVENT[name]);
   (document.querySelector(`#sheet .pane[data-pane="${name}"] input, #sheet .pane[data-pane="${name}"] button`) || $('sheet-close')).focus({ preventScroll: true });
 }
@@ -242,7 +243,7 @@ function closeSheet() {
   if (sheetOpen === 'couch' && !couchRun) couch.watch(false);
   if (sheetOpen === 'settings') keysBack();
   if (sheetOpen === 'hire') pendingAction = null;
-  sheetOpen = null; show('sheet', false); document.body.classList.remove('sheet-on');
+  sheetOpen = null; show('sheet', false); document.body.classList.remove('sheet-on'); sfx('close');
   for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.setAttribute('aria-current', 'false');
 }
 $('sheet-close').onclick = () => closeSheet();
@@ -744,10 +745,38 @@ setInterval(() => { // the extra players' movement, at the same rate as the main
 }, 50);
 
 // ---------- snapshots ----------
+const feel = new Feel();
+/** sound and effects for what just happened in the world (positional: far things are quieter and panned) */
+const feelStats = {};
+function playFeel(e, s, me) {
+  feelStats[e.k] = (feelStats[e.k] || 0) + 1;
+  const m = mixFor(e, me); if (m.vol < 0.08) return;
+  const o = { vol: m.vol * (e.k === 'step' ? 0.5 : 1), pan: m.pan, n: e.n };
+  const heavy = !!ITEM_TYPES[e.type]?.heavy || !!ITEM_TYPES[e.type]?.teamCarry;
+  switch (e.k) {
+    case 'pickup': sfx('pickup', o); break;
+    case 'drop': sfx(heavy ? 'thud' : 'drop', o); scene.dropFx(e.x, 0.15, e.z); if (e.id) scene.popItem(e.id); if (heavy) { scene.scuff(e.x, e.z, 0.8); if (e.mine) scene.shake(0.16, 0.12); } break;
+    case 'load': sfx('load', o); if (e.id) scene.popItem(e.id); if (e.mine) buzz(18); break;
+    case 'wrap': sfx('wrap', o); break;
+    case 'dash': sfx('dash', o); scene.scuff(e.x, e.z, 0.6); if (e.mine) scene.kick(5); break;
+    case 'hurt': sfx('hurt', o); if (e.mine) { scene.shake(0.25, 0.3); buzz(80); $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 90); } break;
+    case 'tired': if (e.mine) sfx('tired'); break;
+    case 'dolly': sfx('dolly', o); break;
+    case 'duel': sfx('duel', o); break;
+    case 'step': sfx('step', o); break;
+    case 'count': sfx('count'); break;
+    case 'warn': sfx('warn'); toast('⏱ 30 seconds left!'); break;
+    case 'tick': sfx('clock', o); pulse($('hud-timer')); break;
+    default: break;
+  }
+}
+/** restart a one-shot CSS pulse on an element */
+function pulse(el, cls = 'pulse') { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function onSnap(s) {
   snap = s;
   scene.apply(s, myId);
   const me = s.players.find(p => p.id === myId);
+  try { for (const e of feel.update(s, myId)) playFeel(e, s, me); } catch (err) { console.error('feel', err.message); }
   if (s.phase !== lastPhase) onPhase(s.phase, lastPhase);
   lastPhase = s.phase;
   musicMood(s.phase === 'meeting' ? 'tense' : s.phase === 'playing' && s.mode !== 'load' && s.timeLeft <= 20 && !s.level?.tutorial ? 'rush' : 'calm');
@@ -755,7 +784,7 @@ function onSnap(s) {
   if (s.phase === 'lobby') renderLobby(s, me);
   renderDispatch(s);
   if (s.phase === 'playing' || s.phase === 'meeting' || s.phase === 'countdown' || s.phase === 'driveoff') renderHud(s, me);
-  if (s.phase === 'countdown') { $('countdown').innerHTML = `${s.countdown}<small>${esc(s.level?.name || '')}</small>`; }
+  if (s.phase === 'countdown') { const h = `${s.countdown}<small>${esc(s.level?.name || '')}</small>`; if ($('countdown').innerHTML !== h) { $('countdown').innerHTML = h; pulse($('countdown'), 'beat'); } }
   if (s.phase === 'meeting') renderMeeting(s, me);
   if (s.phase === 'results' && s.level?.tutorial) renderTrainingDone(s);
   else if (s.phase === 'results') renderResults(s, me);
@@ -1016,6 +1045,10 @@ $('btn-copy').onclick = async () => {
 // ---------- HUD ----------
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function renderHud(s, me) {
+  const vg = $('vignette').classList; // screen edges: tired (blue-grey), hurt (red), the last 20 seconds (a slow red pulse)
+  vg.toggle('tired', !!me && (me.energy ?? 1) < 0.25 && !(me.injured > 0));
+  vg.toggle('hurt', !!me && me.injured > 0);
+  vg.toggle('urgent', s.phase === 'playing' && s.mode !== 'load' && !s.level?.tutorial && s.timeLeft <= 20);
   setText('hud-timer', s.level?.tutorial ? 'Training' : s.mode === 'load' ? `Full load · ${fmt(s.timeLeft)}` : fmt(s.timeLeft));
   const tut = s.tutorial;
   show('coach', !!tut && s.phase === 'playing');
@@ -1238,7 +1271,7 @@ function onEvent(e) {
   if (e.kind === 'toast') { if (!(e.private && snap?.tutorial)) toast(e.text, e.cls || '', { tip: !!e.private }); }
   else if (e.kind === 'emote') { scene.emote(e.id, e.e); if (e.e.startsWith('+')) sfx('coin'); else sfx('blip'); if (e.id === myId) buzz(e.e.startsWith('+') ? 25 : 12); }
   else if (e.kind === 'crunch') {
-    toast(e.text, 'crunch'); scene.shake(); sfx('crunch'); scene.crunchFx(); buzz(200);
+    toast(e.text, 'crunch'); scene.shake(); sfx('crunch'); sfx('glass'); scene.crunchFx(); buzz(200);
     $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 80);
   } else if (e.kind === 'meeting') { meetingInfo = e.proof || e.report || e.inspected ? { proof: e.proof, report: e.report, inspected: e.inspected || [], log: e.log || [] } : null; show($('role'), false); toast(`📣 ${e.caller} called a crew meeting!`); buzz([100, 60, 100]); }
   else if (e.kind === 'verdict') {
@@ -1246,10 +1279,10 @@ function onEvent(e) {
     sfx(e.guilty ? 'coin' : 'buzz');
     setTimeout(() => show(v, false), 4500);
   } else if (e.kind === 'end') {
-    sfx('fanfare');
     setTimeout(() => {
       const r = snap?.results, me = snap?.players.find(p => p.id === myId);
       const won = r && (r.sabotage ? (r.winners === 'saboteur') === !!myRole && !!r.winners : r.teams ? !!r.winTeam && me?.team === r.winTeam : r.winnerId === myId || (r.game === 'sabotage' && ((r.winners === 'crew' && r.saboteurId !== myId) || (r.winners === 'saboteur' && r.saboteurId === myId))));
+      if (!(won || /Perfect load|Training complete/.test(r?.reason || ''))) sfx('lose'); else sfx('fanfare');
       if (won || /Perfect load|Training complete/.test(r?.reason || '')) { scene.confetti(me?.x ?? 11, me?.z ?? 0); buzz([30, 30, 30, 30, 80]); }
     }, 300);
   }
@@ -1295,7 +1328,7 @@ function onEvent(e) {
     if (e.done) { try { localStorage.setItem('sm_trained', '1'); } catch {} track('tutorial_done'); }
   }
   else if (e.kind === 'driveoff') {
-    scene.startDriveOff(e.damaged.map(d => d.id));
+    scene.startDriveOff(e.damaged.map(d => d.id)); sfx('shutter'); setTimeout(() => sfx('engine'), 1900);
     const d = $('drive');
     $('drive-body').innerHTML = '<span class="fine">Closing the shutter…</span>';
     show(d);
@@ -1306,7 +1339,7 @@ function onEvent(e) {
       if (e.damaged.length) { scene.shake(); try { navigator.vibrate?.(200); } catch {} }
     }, 2600);
   }
-  else if (e.kind === 'go') { $('countdown').innerHTML = 'GO!'; show('countdown'); setTimeout(() => show('countdown', false), 600); sfx('fanfare'); }
+  else if (e.kind === 'go') { $('countdown').innerHTML = 'GO!'; pulse($('countdown'), 'beat'); show('countdown'); setTimeout(() => show('countdown', false), 600); sfx('go'); }
   else if (e.kind === 'help') {
     const at = scene.project({ x: e.x, z: e.z }); // upstairs: drawn over the ground floor, at that floor's height
     scene.ping(at.x, at.z, at.y || 0, at.fl || 0);
@@ -1525,7 +1558,7 @@ function syncGameMenu() {
 }
 function openGameMenu() {
   if (menuOpen) return;
-  menuOpen = true; input.enabled = false;
+  menuOpen = true; input.enabled = false; musicDuck(true); sfx('open');
   syncGameMenu(); show('gm-confirm', false); show('game-menu');
   $('hud-menu').setAttribute('aria-expanded', 'true');
   $('gm-resume').focus();
@@ -1533,13 +1566,15 @@ function openGameMenu() {
 function closeGameMenu() {
   if (!menuOpen) return;
   input.capture = null;
-  menuOpen = false; input.enabled = snap?.phase !== 'meeting';
+  menuOpen = false; input.enabled = snap?.phase !== 'meeting'; musicDuck(false); sfx('close');
   show('game-menu', false);
   $('hud-menu').setAttribute('aria-expanded', 'false');
 }
 $('hud-menu').onclick = () => (menuOpen ? closeGameMenu() : openGameMenu());
 $('gm-resume').onclick = closeGameMenu;
 $('game-menu').addEventListener('click', (e) => { if (e.target.id === 'game-menu') closeGameMenu(); }); // tap outside the sheet
+function syncVolumes() { const v = getVolumes(); for (const r of document.querySelectorAll('input.vol')) r.value = Math.round(v[r.dataset.vol] * 100); }
+for (const r of document.querySelectorAll('input.vol')) { r.addEventListener('input', () => { setVolume(r.dataset.vol, r.value / 100); syncVolumes(); }); r.addEventListener('change', () => sfx('blip')); }
 for (const seg of document.querySelectorAll('.gm-seg')) seg.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const k = seg.dataset.set, v = b.dataset.v;
@@ -1557,7 +1592,7 @@ addEventListener('keydown', (e) => {
   e.preventDefault();
   menuOpen ? closeGameMenu() : openGameMenu();
 });
-applyPrefs(); syncGameMenu();
+applyPrefs(); syncGameMenu(); syncVolumes();
 
 // ---------- controls: keyboard keys (movement is always W A S D / arrows) + controller ----------
 function renderKeyHelp() {
@@ -1720,4 +1755,4 @@ requestAnimationFrame(loop);
 route();
 
 // expose for automated smoke checks
-window.__sm = { get couch() { return couch; }, get couchRun() { return couchRun; }, get social() { return social; }, get snap() { return snap; }, get myId() { return myId; }, get room() { return room; }, inRamp, send: (t, m) => room?.send(t, m), scene };
+window.__sm = { feelStats, get couch() { return couch; }, get couchRun() { return couchRun; }, get social() { return social; }, get snap() { return snap; }, get myId() { return myId; }, get room() { return room; }, inRamp, send: (t, m) => room?.send(t, m), scene };

@@ -80,6 +80,7 @@
     <div id="prompt" class="hidden"></div>
     <div id="keyhelp">WASD move · <kbd>E</kbd> tap = grab/drop, hold = wrap/disassemble · <kbd>Shift</kbd> dash/back · <kbd>R</kbd> rotate/flip · <kbd>H</kbd> call for help · <kbd>Q</kbd> call out · <kbd>Enter</kbd> chat · in the truck you can also click the grid</div>
     <div id="flash"></div>
+    <div id="vignette" aria-hidden="true"></div>
   </div>
 
   <!-- Email gate -->
@@ -231,6 +232,8 @@
           <ul class="gm-list">
             <li><span>Sound effects</span><div class="gm-seg" data-set="sound" role="group" aria-label="Sound effects"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
             <li><span>Music</span><div class="gm-seg" data-set="music" role="group" aria-label="Music"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
+            <li><span>Effects volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="sfx" aria-label="Sound effects volume" /></li>
+                        <li><span>Music volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="music" aria-label="Music volume" /></li>
           </ul>
           <h3 class="pane-sub">Graphics &amp; comfort</h3>
           <ul class="gm-list">
@@ -279,6 +282,8 @@
       <ul class="gm-list">
         <li><span>Sound effects</span><div class="gm-seg" data-set="sound" role="group" aria-label="Sound effects"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
         <li><span>Music</span><div class="gm-seg" data-set="music" role="group" aria-label="Music"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
+        <li><span>Effects volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="sfx" aria-label="Sound effects volume" /></li>
+                    <li><span>Music volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="music" aria-label="Music volume" /></li>
         <li><span>Camera</span><div class="gm-seg" data-set="cam" role="group" aria-label="Camera distance"><button data-v="close">Close</button><button data-v="normal">Normal</button><button data-v="far">Far</button></div></li>
         <li><span>Graphics <small class="gm-sub">Auto adjusts to keep it smooth</small></span><div class="gm-seg" data-set="gfx" role="group" aria-label="Graphics quality"><button data-v="auto">Auto</button><button data-v="high">Sharp</button><button data-v="low">Fast</button></div></li>
         <li><span>Guidance arrow</span><div class="gm-seg" data-set="arrow" role="group" aria-label="Guidance arrow"><button data-v="on">On</button><button data-v="off">Off</button></div></li>

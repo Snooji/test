@@ -121,3 +121,16 @@ beyond the existing conversion webhook/pixel, real-device testing.
   button next to them in the lobby / results (server message `name`: couch players only, lobby or results only).
 - **Menu overlap fixes:** the main label compacts on 768 px-high screens so the last row isn't clipped; the corner ribbon no
   longer covers "From", Quick Play's summary clears its yellow end; the chat sits beside (not over) the lobby card on wide screens.
+
+## Audio and game feel (2026-12)
+
+- **Sounds from snapshots** (`client/src/feel.js`, client-only): pickup, light/heavy drop, load into the truck, wrap, dash,
+  hurt, running low on stamina, dolly grab, tap battle, footsteps (one per 0.8 m walked), the pre-round count, a warning at
+  30 s and a ticking clock for the last 10 s. Other movers' sounds are quieter with distance and panned left/right.
+- **Mix** (`client/src/audio.js`): everything goes through a compressor; pitch varies a little on repeated sounds; new
+  sounds for glass, tape wrap, the shutter and truck engine, menu open/close, win/lose stings; Effects and Music volume
+  sliders (Settings and the pause menu, saved on the device); the music gains a pad, a little melody, and drums in the last
+  20 s; the pause menu muffles and lowers it.
+- **Feel:** dash widens the view briefly, heavy drops shake the camera slightly and kick up dust, pieces squash when they land
+  or load, taking a hit flashes and shakes, tired / hurt / last-20-seconds screen-edge vignettes, the timer pulses each second
+  of the last ten, the countdown numbers punch in. Reduced motion and the shake setting turn the motion effects off.
