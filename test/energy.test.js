@@ -18,11 +18,11 @@ const give = (room, p, type) => { const it = [...room.items.values()].find(i => 
 // walk back and forth in the open yard so walls never stop us
 function walk(room, p, secs, stick = 1) { let dir = 1; for (let t = 0; t < secs; t += DT) { if (p.x > 6) dir = -1; if (p.x < 0) dir = 1; p.z = 0; p.in.mx = dir * stick; p.in.mz = 0; room.tick(DT); } p.in.mx = 0; }
 
-test('energy: carrying a heavy box flat out drains it in a few seconds; careful walking drains far less', () => {
+test('energy: carrying a heavy box flat out takes about a third of it in 2 s (it used to take over half); careful walking drains far less', () => {
   const { room, a } = setup(); give(room, a, 'heavy'); a.x = 1;
   walk(room, a, 2);
   const fast = 1 - a.energy;
-  assert.ok(fast > 0.45 && fast < 0.75, `full speed for 2 s used ${fast.toFixed(2)}`);
+  assert.ok(fast > 0.25 && fast < 0.42, `full speed for 2 s used ${fast.toFixed(2)}`);
   a.energy = 1; walk(room, a, 2, 0.5);
   const slow = 1 - a.energy;
   assert.ok(slow < fast / 3, `half speed used ${slow.toFixed(2)} vs ${fast.toFixed(2)}`);
@@ -70,4 +70,19 @@ test('energy: walking empty-handed never drains it (it slowly refills)', () => {
   assert.ok(a.energy > 0.6, `empty-handed went to ${a.energy.toFixed(2)}`);
   a.energy = 1; walk(room, a, 3);
   assert.equal(a.energy, 1);
+});
+
+test('five injuries in one job and you are kicked off the truck (a warning at four); the count starts again next job', () => {
+  const { room, a, events } = setup();
+  for (let k = 1; k <= 5; k++) {
+    a.energy = 0.001; a.injuredT = 0; give(room, a, 'standard'); a.x = 1; walk(room, a, 0.6);
+    assert.equal(a.injuries, k, `injury ${k} counted`);
+    if (k < 5) assert.equal(a.out, false, `still on the truck after ${k}`);
+  }
+  assert.equal(a.out, true, 'kicked off the truck');
+  assert.equal(a.carry, null, 'whatever they were carrying is set down');
+  assert.ok(events.some(e => e.kind === 'toast' && /Ada .*OFF THE TRUCK.*injur/i.test(e.text)), 'told why');
+  assert.ok(events.some(e => e.kind === 'toast' && /one more/i.test(e.text)), 'warned at four');
+  room.phase = 'results'; room.startRound();
+  assert.equal(a.injuries, 0); assert.equal(a.out, false);
 });

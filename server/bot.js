@@ -283,7 +283,7 @@ export class Bot {
       this.waitT = this.react();
       return;
     }
-    if (t.teamCarry && item.carriers.length === 1 && this.room.activePlayers().length > 1) {
+    if (this.room.needsTwo(item.type) && item.carriers.length === 1 && this.room.activePlayers().length > 1) {
       // waiting for a buddy; don't deadlock forever
       this.idle();
       if (this.waitAlone === 0 || this.waitAlone > 5) this.room.helpPing?.(this.p); // call for a buddy
@@ -339,9 +339,9 @@ export class Bot {
 
   stillValid(it) {
     if (!this.canSee(it)) return this.known.has(it.id); // out of sight: assume it's still where we saw it
-    if (it.state !== 'floor' && !(it.state === 'carried' && ITEM_TYPES[it.type].teamCarry && it.carriers.length === 1)) { this.known.delete(it.id); return false; }
+    if (it.state !== 'floor' && !(it.state === 'carried' && this.room.needsTwo(it.type) && it.carriers.length === 1)) { this.known.delete(it.id); return false; }
     if (it.state === 'floor') return true;
-    return it.state === 'carried' && ITEM_TYPES[it.type].teamCarry && it.carriers.length === 1 && !it.carriers.includes(this.p.id);
+    return it.state === 'carried' && this.room.needsTwo(it.type) && it.carriers.length === 1 && !it.carriers.includes(this.p.id);
   }
 
   claimed(it) {
@@ -353,16 +353,16 @@ export class Bot {
   chooseTarget() {
     const room = this.room, p = this.p, cfg = this.cfg;
     if (this.coach) { // training Coach: only ever answers a 🆘 on a two-mover lift
-      for (const it of room.items.values()) if (it.state === 'carried' && ITEM_TYPES[it.type].teamCarry && it.carriers.length === 1 && !it.carriers.includes(p.id)) return it;
+      for (const it of room.items.values()) if (it.state === 'carried' && room.needsTwo(it.type) && it.carriers.length === 1 && !it.carriers.includes(p.id)) return it;
       return null;
     }
     const alone = room.activePlayers().length === 1;
     const knownItems = [...this.known.keys()].map(id => room.items.get(id)).filter(Boolean);
     // 1) someone is holding one end of a two-mover lift (seen, or heard the 🆘): help them
     for (const it of knownItems) {
-      if (it.state === 'carried' && ITEM_TYPES[it.type].teamCarry && it.carriers.length === 1 && !it.carriers.includes(p.id) && !room.players.get(it.carriers[0])?.loadMode && !this.claimed(it) && this.rng() < cfg.help) return it;
+      if (it.state === 'carried' && room.needsTwo(it.type) && it.carriers.length === 1 && !it.carriers.includes(p.id) && !room.players.get(it.carriers[0])?.loadMode && !this.claimed(it) && this.rng() < cfg.help) return it;
     }
-    const someoneWaiting = knownItems.some(it => it.state === 'carried' && ITEM_TYPES[it.type].teamCarry && it.carriers.length === 1);
+    const someoneWaiting = knownItems.some(it => it.state === 'carried' && room.needsTwo(it.type) && it.carriers.length === 1);
     const loaded = room.grid.items.size; // anyone can see the truck
     // multi-floor: until my floor has been looked over, that's where I go (whatever I spotted on the way stays for the others)
     const L = room.level, home = this.homeFloor();
@@ -374,7 +374,7 @@ export class Bot {
       if (!seen || (this.canSee(it) && it.state !== 'floor') || ITEM_TYPES[it.type].tool || this.skipping(it.id) || this.claimed(it)) continue;
       const t = ITEM_TYPES[it.type];
       const box = BOX_TYPES.includes(it.type); // a closed box: what's inside is a surprise until you lift it
-      if (t.teamCarry && !alone && someoneWaiting) continue;
+      if (room.needsTwo(it.type) && !alone && someoneWaiting) continue;
       let score = -this.travel(p, seen) - this.travel(seen, RAMP_TARGET) * 0.4;
       if (this.difficulty === 'hard') {
         if (t.furniture) score += loaded < 12 ? 14 : 4;   // big pieces first: they build the floor

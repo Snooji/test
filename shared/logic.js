@@ -421,6 +421,9 @@ export function tallyVotes(votes, callerId) {
 }
 
 // Suit colours you unlock by playing (profile = { games, wins }).
+/** does this piece need two movers? Couches and beds do, except in Zero-G where they're weightless */
+export function needsTwo(type, zeroG = false) { return !!ITEM_TYPES[type]?.teamCarry && !zeroG; }
+
 export const SUITS = [
   { id: 'classic', label: 'Classic', color: null, games: 0, wins: 0 },
   { id: 'gold', label: 'Gold', color: 0xffc43d, games: 3, wins: 0 },

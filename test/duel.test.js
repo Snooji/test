@@ -163,6 +163,7 @@ test('steal: fight for a dolly someone is pushing; the winner gets the dolly and
   room.startRound(); while (room.phase !== 'playing') room.tick(DT);
   const A = room.players.get('A'), C = room.players.get('C'), send = (id, t, m) => handlers[t]({ sessionId: id }, m);
   for (const kind of ['dolly', 'flatdolly']) {
+    for (let t = 0; t < 5.2; t += DT) room.tick(DT); // (C can only steal from the same person every 5 s)
     const dl = room.items.get(kind), key = kind === 'dolly' ? 'dolly' : 'flatDolly';
     A.x = dl.x; A.z = dl.z; tap(room, A);
     assert.equal(A[key], kind, `A pushes the ${kind}`);

@@ -189,14 +189,14 @@ test('bedrooms, bathroom and office open onto a hallway; the hallway opens onto 
   }
 });
 
-test('hallways are narrow like a real home (about 1.5 movers wide) and nothing is left standing in them', async () => {
+test('hallways are wide enough to turn a four-wheel dolly (2 m clear) and nothing is left standing in them', async () => {
   const { generateLevel } = await import('../shared/level.js');
   const { ITEM_TYPES } = await import('../shared/logic.js');
   for (let seed = 1; seed <= 150; seed++) for (const opts of [{}, { mansion: true }, { exact: true }]) {
     const L = generateLevel(seed * 7919, opts);
     for (const h of L.rooms.filter(r => r.role === 'hall')) {
       const clear = Math.min(h.x1 - h.x0, h.z1 - h.z0) - 0.4; // across the hallway (it can run either way), wall centre to wall centre, minus one wall thickness
-      assert.ok(clear >= 1.35 && clear <= 1.6, `seed ${seed}: hallway clear width ${clear.toFixed(2)} m`);
+      assert.ok(clear >= 1.95 && clear <= 2.1, `seed ${seed}: hallway clear width ${clear.toFixed(2)} m`);
       for (const [t, x, z] of L.items) {
         const it = ITEM_TYPES[t], hw = Math.max(it.w, 1) / 2, hd = Math.max(it.d, 1) / 2;
         assert.ok(!(x + hw > h.x0 && x - hw < h.x1 && z + hd > h.z0 && z - hd < h.z1), `seed ${seed}: ${t} at ${x},${z} blocks the hallway`);

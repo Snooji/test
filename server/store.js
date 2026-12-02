@@ -12,7 +12,7 @@ export class FileStore {
     this.dir = dir;
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     this.file = path.join(dir, 'store.json');
-    this.d = { signups: {}, events: {}, scores: {}, profiles: {}, errors: [], conversions: [], settings: {}, rewards: [], leads: {}, outbox: [] };
+    this.d = { signups: {}, events: {}, scores: {}, profiles: {}, errors: [], conversions: [], settings: {}, rewards: [], leads: {}, outbox: [], social: {} };
     if (fs.existsSync(this.file)) {
       try { Object.assign(this.d, JSON.parse(fs.readFileSync(this.file, 'utf8'))); } catch { /* corrupt: start fresh, keep the file */ fs.copyFileSync(this.file, this.file + '.bad'); }
     } else {
@@ -81,6 +81,8 @@ export class FileStore {
   async recentErrors(limit) { return this.d.errors.slice(0, limit); }
 
   // ---- settings (admin-controlled campaign etc.), rewards, leads, integration outbox ----
+  async getSocial(email) { return this.d.social?.[email] ? JSON.parse(JSON.stringify(this.d.social[email])) : null; }
+  async setSocial(email, doc) { (this.d.social ||= {})[email] = doc; this.save(); }
   async getSetting(k) { return this.d.settings?.[k] ?? null; }
   async setSetting(k, v) { (this.d.settings ||= {})[k] = v; this.save(); }
   async addReward(r) { (this.d.rewards ||= []).push(r); this.save(); }
@@ -110,6 +112,7 @@ export class PgStore {
     await this.q(`create table if not exists settings (k text primary key, v jsonb)`);
     await this.q(`create table if not exists rewards (id text primary key, email text, campaign_id text, code text unique, data jsonb)`);
     await this.q(`create table if not exists leads (email text primary key, data jsonb)`);
+    await this.q(`create table if not exists social (email text primary key, data jsonb)`);
     await this.q(`create table if not exists outbox (id text primary key, data jsonb)`);
   }
   async flush() {}
@@ -170,6 +173,8 @@ export class PgStore {
     for (const r of rows) if (r.email) { const x = await this.q('select 1 from signups where email = $1', [r.email]); if (x.rows.length) known.add(r.email); }
     return rows.map(r => ({ ...r, player: known.has(r.email) }));
   }
+  async getSocial(email) { const { rows } = await this.q('select data from social where email = $1', [email]); return rows[0]?.data || null; }
+  async setSocial(email, doc) { await this.q('insert into social (email, data) values ($1, $2) on conflict (email) do update set data = $2', [email, JSON.stringify(doc)]); }
   async getSetting(k) { const { rows } = await this.q('select v from settings where k = $1', [k]); return rows[0]?.v ?? null; }
   async setSetting(k, v) { await this.q('insert into settings (k, v) values ($1, $2) on conflict (k) do update set v = $2', [k, JSON.stringify(v)]); }
   async addReward(r) { await this.q('insert into rewards (id, email, campaign_id, code, data) values ($1, $2, $3, $4, $5)', [r.id, r.email, r.campaign_id, r.code, JSON.stringify(r)]); }

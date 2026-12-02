@@ -1,0 +1,104 @@
+// Friends and invites. Players find each other by a short friend code (or from the same crew); both sides have to agree;
+// nobody's email is ever shown. A friend in your crew can be invited: the invite waits ten minutes for them.
+import crypto from 'node:crypto';
+import { verifyToken, verifyAccount, cleanEmail, friendSecret } from './signups.js';
+
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+/** a stable, short, public code for a player (derived from a secret + their email, so it can't be reversed to the email) */
+export function friendCode(email) {
+  const h = crypto.createHmac('sha256', friendSecret()).update('friend:' + cleanEmail(email)).digest();
+  const c = Array.from(h.subarray(0, 8), b => ALPHA[b % ALPHA.length]).join('');
+  return `${c.slice(0, 4)}-${c.slice(4)}`;
+}
+const entry = (u) => ({ code: friendCode(u.email), name: u.name, email: cleanEmail(u.email) });
+const pub = (e) => ({ code: e.code, name: e.name });
+const empty = () => ({ friends: [], incoming: [], outgoing: [] });
+
+export async function getSocial(store, email) {
+  const d = (await store.getSocial(cleanEmail(email))) || empty();
+  return { friends: d.friends.map(pub), incoming: d.incoming.map(pub), outgoing: d.outgoing.map(pub), _raw: d };
+}
+const raw = async (store, email) => (await store.getSocial(cleanEmail(email))) || empty();
+const has = (list, code) => list.some(e => e.code === code);
+
+/** from asks to be friends with to (or accepts a request to): 'sent' | 'friends' | 'already' | 'self' */
+export async function requestFriend(store, from, to) {
+  if (cleanEmail(from.email) === cleanEmail(to.email)) return 'self';
+  const f = await raw(store, from.email), t = await raw(store, to.email), fe = entry(from), te = entry(to);
+  if (has(f.friends, te.code)) return 'already';
+  if (has(t.incoming, fe.code) || has(f.outgoing, te.code)) return has(f.incoming, te.code) ? await befriend() : 'already';
+  if (has(f.incoming, te.code)) return await befriend();
+  f.outgoing.push(te); t.incoming.push(fe);
+  await store.setSocial(cleanEmail(from.email), f); await store.setSocial(cleanEmail(to.email), t);
+  return 'sent';
+  async function befriend() {
+    f.incoming = f.incoming.filter(e => e.code !== te.code); f.outgoing = f.outgoing.filter(e => e.code !== te.code);
+    t.incoming = t.incoming.filter(e => e.code !== fe.code); t.outgoing = t.outgoing.filter(e => e.code !== fe.code);
+    f.friends.push(te); t.friends.push(fe);
+    await store.setSocial(cleanEmail(from.email), f); await store.setSocial(cleanEmail(to.email), t);
+    return 'friends';
+  }
+}
+/** remove a friend (or cancel/decline a request) by their code, on both sides */
+export async function removeFriend(store, email, code) {
+  const me = await raw(store, email), other = [...me.friends, ...me.incoming, ...me.outgoing].find(e => e.code === code);
+  const mc = friendCode(email);
+  for (const l of ['friends', 'incoming', 'outgoing']) me[l] = me[l].filter(e => e.code !== code);
+  await store.setSocial(cleanEmail(email), me);
+  if (other) { const o = await raw(store, other.email); for (const l of ['friends', 'incoming', 'outgoing']) o[l] = o[l].filter(e => e.code !== mc); await store.setSocial(other.email, o); }
+}
+
+// ---- invites: in memory (they only matter for ten minutes) ----
+const INVITE_TTL = 10 * 60_000;
+const invites = new Map(); // email → [{ from, fromCode, room, at }]
+/** from invites a friend to their crew (a room id); false unless they really are friends */
+export async function pushInvite(store, from, toEmail, room, { now = Date.now() } = {}) {
+  const f = await raw(store, from.email);
+  if (!has(f.friends, friendCode(toEmail)) || !/^[\w-]{4,40}$/.test(String(room))) return false;
+  const k = cleanEmail(toEmail), list = (invites.get(k) || []).filter(i => now - i.at < INVITE_TTL && i.room !== room);
+  list.push({ from: from.name, fromCode: friendCode(from.email), room: String(room), at: now });
+  invites.set(k, list.slice(-5));
+  return true;
+}
+/** the invites waiting for someone (public fields only) */
+export function invitesFor(email, { now = Date.now() } = {}) {
+  const k = cleanEmail(email), list = (invites.get(k) || []).filter(i => now - i.at < INVITE_TTL);
+  if (list.length) invites.set(k, list); else invites.delete(k);
+  return list.map(({ from, fromCode, room, at }) => ({ from, fromCode, room, at }));
+}
+export const dismissInvite = (email, room) => { const k = cleanEmail(email); invites.set(k, (invites.get(k) || []).filter(i => i.room !== room)); };
+
+export function socialRoutes(app, express, store) {
+  const json = express.json({ limit: '2kb' });
+  const who = async (req) => {
+    const email = cleanEmail(req.get('x-sm-email')), token = String(req.get('x-sm-token') || ''), account = String(req.get('x-sm-account') || '');
+    if (!verifyToken(email, token) || !verifyAccount(email, account)) return null;
+    const [row] = (await store.listSignups()).filter(r => r.email === email);
+    return { email, name: row?.name || 'Mover' };
+  };
+  app.get('/api/friends', async (req, res) => {
+    const me = await who(req); if (!me) return res.status(401).json({ error: 'Clock in first.' });
+    const s = await getSocial(store, me.email);
+    res.json({ code: friendCode(me.email), friends: s.friends, incoming: s.incoming, outgoing: s.outgoing, invites: invitesFor(me.email) });
+  });
+  app.post('/api/friends/add', json, async (req, res) => {
+    const me = await who(req); if (!me) return res.status(401).json({ error: 'Clock in first.' });
+    const code = String(req.body?.code || '').trim().toUpperCase();
+    const target = code && (await store.findSocialByCode?.(code)) || (code && await findByCode(store, code));
+    if (!target) return res.status(404).json({ error: 'No mover has that friend code.' });
+    res.json({ result: await requestFriend(store, me, target) });
+  });
+  app.post('/api/friends/remove', json, async (req, res) => {
+    const me = await who(req); if (!me) return res.status(401).json({ error: 'Clock in first.' });
+    await removeFriend(store, me.email, String(req.body?.code || '').toUpperCase()); res.json({ ok: true });
+  });
+  app.post('/api/invites/dismiss', json, async (req, res) => {
+    const me = await who(req); if (!me) return res.status(401).json({ error: 'Clock in first.' });
+    dismissInvite(me.email, String(req.body?.room || '')); res.json({ ok: true });
+  });
+}
+/** find a signed-up player by friend code (codes are derived, so check each registered player) */
+async function findByCode(store, code) {
+  for (const s of await store.listSignups()) if (friendCode(s.email) === code) return { email: s.email, name: s.name };
+  return null;
+}

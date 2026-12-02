@@ -3,15 +3,15 @@
 // orientation, each within its own size range. Walls are then built from the rooms themselves: a wall wherever two rooms
 // (or a room and the outside) meet, a door cut wherever two rooms are connected, nothing where two hallways join. So
 // wherever a room lands and however it's turned, its door opens onto the hallway it touches.
-export const T = 0.4, DOOR = 3.2, HALL_W = 1.9;
+export const T = 0.4, DOOR = 3.2, HALL_W = 2.4; // wide enough to swing a furniture dolly (four wheels, 1.3 m long) round a corner
 
 /** Size limits per room type, metres: one side within `len` and the other within `dep` (rooms can be turned either way). */
 export const ROOM_SIZES = {
   living: { len: [7, 10], dep: [8, 10] }, dining: { len: [6, 8], dep: [8, 10] }, kitchen: { len: [5, 7], dep: [8, 10] },
   main: { len: [7, 9], dep: [6.5, 8] }, bedroom: { len: [6, 9], dep: [6.5, 8] }, kids: { len: [6, 7], dep: [6.5, 8] },
   office: { len: [5, 7], dep: [6.5, 8] }, bathroom: { len: [5, 5.5], dep: [6.5, 8] }, laundry: { len: [5, 6], dep: [6.5, 8] },
-  hall: { len: [4, 36], dep: [1.9, 1.9] }, passage: { len: [4, 6], dep: [6.5, 8] },
-  stairs: { len: [7, 7.5], dep: [6.5, 10] }, garage: { len: [6, 8], dep: [8, 10] }, den: { len: [6, 10], dep: [6.5, 10] }, play: { len: [5, 8], dep: [6.5, 10] }, storage: { len: [4, 6], dep: [6.5, 10] },
+  hall: { len: [4, 36], dep: [HALL_W, HALL_W] }, passage: { len: [4, 6], dep: [6.5, 8] },
+  stairs: { len: [7, 7.5], dep: [6.5, 10.5] }, garage: { len: [6, 8], dep: [8, 10] }, den: { len: [6, 10], dep: [6.5, 10] }, play: { len: [5, 8], dep: [6.5, 10] }, storage: { len: [4, 6], dep: [6.5, 10] },
 };
 const E = 1e-6;
 const inR = (v, [lo, hi]) => v >= lo - E && v <= hi + E;

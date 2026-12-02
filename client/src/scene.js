@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ITEM_TYPES, GRID, footprint, shapeCells, SUITS, spotCheck } from '../../shared/logic.js';
+import { needsTwo, ITEM_TYPES, GRID, footprint, shapeCells, SUITS, spotCheck } from '../../shared/logic.js';
 import { TRUCK, CELL, gridToWorld } from '../../shared/world.js';
 import { levelFromSnapshot, STOREY_H, FLOOR_DZ } from '../../shared/level.js';
 import { makeMover, makeItem, makeCat, sprite, labelTexture, mat } from './models.js';
@@ -35,8 +35,8 @@ function addXray(body) {
 export class GameScene {
   constructor(container) {
     const mobile = matchMedia('(pointer: coarse)').matches;
-    this.renderer = new THREE.WebGLRenderer({ antialias: !mobile, powerPreference: 'high-performance', stencil: true }); // stencil: movers show through walls
-    this.maxPR = Math.min(devicePixelRatio, mobile ? 1.5 : 2); this.minPR = mobile ? 0.75 : 1;
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: true }); // stencil: movers show through walls
+    this.maxPR = Math.min(devicePixelRatio, mobile ? 2 : 2.5); this.minPR = mobile ? 1 : 1; // sharp by default (phones render up to 2x); auto steps down only when frames are slow
     this.renderer.setPixelRatio(this.maxPR);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -55,7 +55,7 @@ export class GameScene {
     const sun = new THREE.DirectionalLight(0xfff1dd, 2.2);
     sun.position.set(12, 30, 14);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
+    sun.shadow.mapSize.set(2048, 2048);
     // the shadow map only covers the area round the camera (it follows the player): sharper shadows for the same cost
     Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 18, bottom: -18, near: 1, far: 80 });
     this.sun = sun; this.scene.add(sun); this.scene.add(sun.target);
@@ -132,8 +132,8 @@ export class GameScene {
     a.t += dt; a.n++; a.sum += dt;
     if (a.t < 2) return;
     const fps = a.n / a.sum, pr = this.renderer.getPixelRatio();
-    if (fps < 45 && pr > this.minPR) { this.setPR(pr - 0.25); a.good = 0; }
-    else if (fps > 57) { if (++a.good >= 3 && pr < this.maxPR) { this.setPR(pr + 0.25); a.good = 0; } }
+    if (fps < 38 && pr > this.minPR) { this.setPR(pr - 0.25); a.good = 0; }
+    else if (fps > 52) { if (++a.good >= 2 && pr < this.maxPR) { this.setPR(pr + 0.25); a.good = 0; } }
     else a.good = 0;
     a.t = 0; a.n = 0; a.sum = 0;
   }
@@ -593,12 +593,23 @@ export class GameScene {
         o.userData.warn.visible = it.strain > 0.25;
         if (it.strain > 0.25) o.userData.warn.material.opacity = 0.5 + Math.abs(Math.sin(t * (6 + it.strain * 10))) * 0.5;
       }
-      const solo = it.state === 'carried' && !ITEM_TYPES[it.type].teamCarry;
-      const team = it.state === 'carried' && ITEM_TYPES[it.type].teamCarry;
+      const zg = this.snap?.twist === 'zerog';
+      const solo = it.state === 'carried' && !needsTwo(it.type, zg);
+      const team = it.state === 'carried' && needsTwo(it.type, zg);
       const ty = (solo ? 1.85 : team ? (it.n > 1 ? 0.9 : 0.25) : 0) + (snap?.zeroG && it.state === 'floor' ? 0.6 + Math.sin(t * 2 + it.x) * 0.3 : 0);
+      // a bed is carried on its long edge: tall and narrow (2 m up, 1 m thick), along the line between the carriers
+      const tall = it.type === 'bed' && it.state === 'carried';
+      if (tall) {
+        const hs = snap.players.filter(q => q.carry === it.id);
+        const yaw = hs.length > 1 ? Math.atan2(hs[1].x - hs[0].x, hs[1].z - hs[0].z) : hs.length ? hs[0].face + Math.PI / 2 : o.userData.tallYaw || 0;
+        o.userData.tallYaw = yaw;
+        const cur = o.userData.tallA ?? yaw; let dA = ((yaw - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI; // shortest way round
+        o.userData.tallA = cur + dA * Math.min(1, dt * 10);
+        o.rotation.set(0, o.userData.tallA, 0); o.rotateZ(Math.PI / 2);
+      } else if (it.type === 'bed' && o.userData.tallA !== undefined) { o.rotation.set(0, 0, 0); o.userData.tallA = undefined; }
       o.position.x = damp(o.position.x, it.x, 14, dt);
       o.position.z = damp(o.position.z, it.z, 14, dt);
-      o.position.y = damp(o.position.y, ty + (it.y || 0), 12, dt);
+      o.position.y = damp(o.position.y, ty + (tall ? 1.15 : 0) + (it.y || 0), 12, dt);
       if (it.type !== 'flatdolly') o.visible = seen(it);
       if (!(o.userData.pop > 0)) { if (solo) o.scale.setScalar(0.75); else o.scale.setScalar(1); }
     }
@@ -690,7 +701,7 @@ export class GameScene {
         for (const it of snap.items) {
           if ((it.fl || 0) !== fl) continue; // only what's on your floor
           if (ITEM_TYPES[it.type]?.tool && it.type !== 'stuff' && it.type !== 'pile') continue; // props aren't a destination
-          if (it.state !== 'floor' && !(it.state === 'carried' && it.n === 1 && !it.carriers?.includes?.(me.id) && ITEM_TYPES[it.type].teamCarry)) continue;
+          if (it.state !== 'floor' && !(it.state === 'carried' && it.n === 1 && !it.carriers?.includes?.(me.id) && needsTwo(it.type, snap.twist === 'zerog'))) continue;
           const d = Math.hypot(it.x - me.x, it.z - me.z);
           if (d < bd) { bd = d; tx = it.x; tz = it.z; }
         }

@@ -7,7 +7,7 @@ import { mergeItems } from '../../shared/snap.js';
 import { PORTRAITS, CHARACTERS, portrait, charInfo, CREW_ORDER, setPortrait } from './portraits.js';
 import { renderClassicPortraits } from './voxel.js';
 import { charUnlocked, unlockText, unlockProgress } from '../../shared/roster.js';
-import { ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, suitUnlocked } from '../../shared/logic.js';
+import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, suitUnlocked } from '../../shared/logic.js';
 import { inRamp } from '../../shared/world.js';
 import { FLOOR_DZ } from '../../shared/level.js';
 import { rankFor } from '../../shared/ranks.js';
@@ -35,7 +35,8 @@ try { gate = JSON.parse(localStorage.getItem('sm_gate') || 'null'); } catch { ga
 let room = null, snap = null, myId = null, lastPhase = null, myVote = null;
 let prefChar = null, prefDiff = 'normal', prefSuit = 'classic';
 try { prefChar = localStorage.getItem('sm_char'); prefDiff = localStorage.getItem('sm_diff') || 'normal'; prefSuit = localStorage.getItem('sm_suit') || 'classic'; } catch {}
-let guest = null, rewardJustEarned = null; // onboarding version B: a guest pass for one introductory round
+let guest = null, rewardJustEarned = null, kickedNote = null;
+let social = { code: '', friends: [], incoming: [], outgoing: [], invites: [] }; // friends + invites (names and codes only: never emails) // onboarding version B: a guest pass for one introductory round
 let reconnecting = false;
 let myRole = null; // sabotage: true = saboteur, false = crew; told privately by the server
 let myRoleName = null, myPartners = [], myJobs = [], meetingInfo = null, myHold = null; // pack the house: my role, my partner(s), my job list, the last meeting's evidence
@@ -226,6 +227,7 @@ function openSheet(name) {
   if (name === 'locker') { renderLocker(); renderPatches(); }
   if (name === 'record') { renderRecord(); loadHome(); }
   if (name === 'rewards') loadRewards();
+  if (name === 'friends') { renderFriends(); loadSocial(); }
   if (name === 'settings') { syncSettings(); const k = keysPane(); if (k) $('settings-keys').append(...k.childNodes); renderKeyHelp?.(); }
   if (name === 'hire' && gate) { $('gate-name').value ||= gate.name || ''; }
   show('sheet', true); document.body.classList.add('sheet-on');
@@ -251,6 +253,74 @@ function renderBadge() {
   $('btn-clockin').textContent = gate ? 'Account' : 'Clock in';
   $('home-badge').classList.toggle('in', !!gate);
 }
+// ---------- friends and invites ----------
+async function loadSocial() {
+  if (!gate?.token || document.hidden) return;
+  try {
+    const r = await fetch(`${httpBase}/api/friends`, { headers: authHeaders() });
+    if (!r.ok) return;
+    social = await r.json();
+    renderFriends(); renderInviteBanner();
+    if (snap?.phase === 'lobby' && room) { try { renderLobby(snap, meNow()); } catch (e) { console.error('lobby redraw', e.message); } } // the crew list shows Friend / + Friend from this list
+  } catch {}
+}
+setInterval(() => { if (gate?.token && !(snap && (snap.phase === 'playing' || snap.phase === 'meeting' || snap.phase === 'countdown'))) loadSocial(); }, 12000);
+function renderFriends() {
+  $('fr-code').value = social.code || '';
+  show('fr-requests', social.incoming.length > 0);
+  $('fr-req-list').innerHTML = social.incoming.map(f => `<li><b>${esc(f.name)}</b><span><button class="rowbtn" data-fr-accept="${esc(f.code)}">Accept</button><button class="rowbtn" data-fr-remove="${esc(f.code)}">Decline</button></span></li>`).join('');
+  $('fr-list').innerHTML = social.friends.map(f => `<li><b>${esc(f.name)}</b><button class="rowbtn" data-fr-remove="${esc(f.code)}" aria-label="Remove ${esc(f.name)} from friends">Remove</button></li>`).join('')
+    + social.outgoing.map(f => `<li class="pending"><b>${esc(f.name)}</b><span class="rowtag">Request sent</span></li>`).join('');
+  show('fr-empty', social.friends.length + social.outgoing.length === 0);
+}
+function renderInviteList(s) { // lobby: invite a friend to this crew
+  const host = s?.players && s.players.some(p => p.id === myId);
+  const list = social.friends.filter(f => !s.players.some(p => p.name === f.name));
+  show('invite-sec', !!host && !!gate?.token && social.friends.length > 0 && s.phase === 'lobby');
+  $('invite-list').innerHTML = list.length ? list.map(f => `<button class="rowbtn" data-invite="${esc(f.code)}">Invite ${esc(f.name)}</button>`).join('') : '<p class="fine">Everyone you know is already here.</p>';
+}
+let bannerRoom = null;
+function renderInviteBanner() {
+  const inv = social.invites.find(i => i.room !== room?.roomId && i.room !== bannerDismissed);
+  if (!inv || (snap && (snap.phase === 'playing' || snap.phase === 'meeting' || snap.phase === 'countdown'))) { show('invite-banner', false); bannerRoom = null; return; }
+  if (bannerRoom !== inv.room) { bannerRoom = inv.room; sfx('coin'); }
+  setText('invite-text', `${inv.from} invited you to their crew`); show('invite-banner', true);
+}
+let bannerDismissed = null;
+$('invite-x').onclick = () => { bannerDismissed = bannerRoom; show('invite-banner', false); fetch(`${httpBase}/api/invites/dismiss`, { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify({ room: bannerRoom }) }).catch(() => {}); };
+$('invite-join').onclick = async () => {
+  const id = bannerRoom; if (!id) return;
+  show('invite-banner', false); track('referral_joined');
+  fetch(`${httpBase}/api/invites/dismiss`, { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify({ room: id }) }).catch(() => {});
+  if (room) await leaveToMenu(false);
+  play(() => connect(id));
+};
+$('fr-copy').onclick = async () => { try { await navigator.clipboard.writeText(social.code); $('fr-copy').textContent = 'Copied!'; setTimeout(() => ($('fr-copy').textContent = 'Copy'), 1500); } catch { $('fr-code').select(); } };
+$('fr-add').onclick = async () => {
+  const code = $('fr-add-code').value.trim(); $('fr-err').textContent = '';
+  if (!code) return;
+  if (!gate?.token) { pendingAction = null; openSheet('hire'); return; }
+  try {
+    const r = await fetch(`${httpBase}/api/friends/add`, { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify({ code }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Could not add them.');
+    $('fr-add-code').value = '';
+    toast(j.result === 'friends' ? '🤝 You are friends now!' : j.result === 'sent' ? '📨 Friend request sent' : j.result === 'self' ? 'That is your own code.' : 'Already on your list.');
+    track('friend_invited'); loadSocial();
+  } catch (err) { $('fr-err').textContent = err.message; }
+};
+document.addEventListener('click', async (e) => {
+  const acc = e.target.closest('[data-fr-accept]'), rem = e.target.closest('[data-fr-remove]');
+  if (acc) { await fetch(`${httpBase}/api/friends/add`, { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify({ code: acc.dataset.frAccept }) }); toast('🤝 You are friends now!'); loadSocial(); }
+  else if (rem) { await fetch(`${httpBase}/api/friends/remove`, { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify({ code: rem.dataset.frRemove }) }); loadSocial(); }
+  const fr = e.target.closest('[data-friend]'), kick = e.target.closest('[data-kick]'), unk = e.target.closest('[data-unkick]'), inv = e.target.closest('[data-invite]');
+  if (fr && room) { room.send('friendReq', { id: fr.dataset.friend }); fr.disabled = true; fr.textContent = 'Sent'; }
+  if (kick && room) { const name = kick.getAttribute('aria-label').replace(/^(Kick|Remove) | from the crew$/g, ''); if (confirm(`Remove ${name} from the crew? They won't be able to rejoin with this code until you clear the kicked list.`)) room.send('kick', { id: kick.dataset.kick }); }
+  if (unk && room) room.send('unkick', { id: unk.dataset.unkick });
+  if (inv && room) { room.send('inviteFriend', { code: inv.dataset.invite }); inv.disabled = true; inv.textContent = 'Invited ✓'; track('friend_invited'); }
+});
+$('btn-kick-clear').onclick = () => { room?.send('kickClear'); toast('✅ Kicked list cleared'); };
+
 // ---------- Rewards: real-world employee benefits earned by finishing jobs (server-issued codes) ----------
 const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); } catch { return iso.slice(0, 10); } };
 async function loadRewards() {
@@ -359,6 +429,7 @@ function renderDuel(s) {
   myDuel = d ? d.item : null;
   input.mash = myDuel ? duelTap : null; // controller A mashes too
   show('duel', !!d);
+  document.body.classList.toggle('duelling', !!d); // one tap target only: the bottom buttons hide during a battle
   $('joyzone').style.pointerEvents = d ? 'none' : ''; // nobody walks in a tap battle; don't let the stick eat taps
   if (!d) return;
   const pa = s.players.find(p => p.id === d.a), pb = s.players.find(p => p.id === d.b);
@@ -419,11 +490,12 @@ function route() {
   show('home');
   renderBadge(); renderQuickSummary();
   loadHome();
-  track('main_menu_viewed'); track('home_view');
+  track('main_menu_viewed'); track('home_view'); loadSocial();
 }
 
 /** connection problems in plain words (never a raw MatchMakeError) */
 function friendlyConnectError(msg) {
+  if (/removed you/i.test(msg)) return 'The crew chief removed you from that crew, so you can\'t rejoin it with this code.';
   if (/not found|locked|full|expired/i.test(msg)) return 'That crew is full or no longer exists. Start a new one!';
   if (/429|too many/i.test(msg)) return 'Too many tries in a row. Wait a minute, then try again.';
   return 'Can’t reach the game right now. It may be updating to a new version (about a minute). Check your signal and try again shortly.';
@@ -499,13 +571,14 @@ function attach(r) {
   r.onLeave((code) => { // gone for good: left on purpose, kicked, or reconnecting gave up
     reconnecting = false; netBox(null);
     if (room !== r) return; // we left on purpose (Main menu, Quit): not a disconnect
-    const intentional = code === 1000 || code === 4000;
+    const intentional = code === 1000 || code === 4000 || code === 4003;
     room = null; snap = null; lastPhase = null;
     try { sessionStorage.removeItem('sm_rt'); } catch {}
     history.replaceState(null, '', location.pathname);
     for (const s of ['hud', 'controls', 'joyzone', 'chat', 'chat-toggle', 'lobby', 'meeting', 'results']) show(s, false);
     route();
-    if (serverRestarting || code === 4001) $('home-err').textContent = 'The game just updated to a new version, so that round ended. Give it about a minute, then jump back in!';
+    if (code === 4003 || kickedNote) { $('home-err').textContent = kickedNote || 'The crew chief removed you from the crew.'; kickedNote = null; }
+    else if (serverRestarting || code === 4001) $('home-err').textContent = 'The game just updated to a new version, so that round ended. Give it about a minute, then jump back in!';
     else if (!intentional) $('home-err').textContent = 'Lost the connection to the crew. Check your signal, then pick a game to jump back in.';
     serverRestarting = false;
   });
@@ -626,7 +699,7 @@ function renderLobby(s, me) {
   if ($('share-link').value !== link) $('share-link').value = link;
   const host = s.hostId === myId;
   const lv = s.level;
-  const key = JSON.stringify([s.players.map(p => [p.id, p.name, p.char, p.bot, p.suit, p.ready, p.setup, p.team]), s.hostId, s.mode, s.difficulty, s.level?.seed, s.game, s.twist, s.floors, s.crewSize, s.teamN]);
+  const key = JSON.stringify([s.players.map(p => [p.id, p.name, p.char, p.bot, p.suit, p.ready, p.setup, p.team]), s.hostId, s.mode, s.difficulty, s.level?.seed, s.game, s.twist, s.floors, s.crewSize, s.teamN, (s.kicked || []).map(k => k.id), social.friends.map(f => f.name), social.friends.length]);
   if ($('lobby').dataset.key === key) return;
   $('lobby').dataset.key = key;
   renderCrewCarousel(s);
@@ -664,7 +737,12 @@ function renderLobby(s, me) {
   // the crew as a list; status is words, not icons
   const row = (p) => {
     const st = p.id === s.hostId ? 'Crew chief' : p.bot ? 'AI mover' : p.spectator ? 'Watching' : p.ready ? 'Ready' : 'Not ready yet';
-    return `<li class="${p.id === myId ? 'me' : ''}"><span class="cl-pic">${portrait(p.char)}</span><b>${esc(p.name)}${p.id === myId ? ' <small>(you)</small>' : ''}</b><span class="cl-st ${p.ready || p.id === s.hostId || p.bot ? 'ok' : ''} ${p.id === s.hostId ? 'host' : ''}">${st}</span></li>`;
+    const isFriend = social.friends.some(f => f.name === p.name);
+    const acts = (p.id !== myId ? [
+      gate?.token && !p.bot && !isFriend ? `<button class="rowbtn" data-friend="${esc(p.id)}" aria-label="Add ${esc(p.name)} as a friend">+ Friend</button>` : isFriend && !p.bot ? '<span class="rowtag">Friend</span>' : '',
+      host ? `<button class="rowbtn kick" data-kick="${esc(p.id)}" aria-label="${p.bot ? 'Remove' : 'Kick'} ${esc(p.name)} from the crew">${p.bot ? 'Remove' : 'Kick'}</button>` : '',
+    ] : []).join('');
+    return `<li class="${p.id === myId ? 'me' : ''}"><span class="cl-pic">${portrait(p.char)}</span><b>${esc(p.name)}${p.id === myId ? ' <small>(you)</small>' : ''}</b><span class="cl-st ${p.ready || p.id === s.hostId || p.bot ? 'ok' : ''} ${p.id === s.hostId ? 'host' : ''}">${st}</span>${acts ? `<span class="cl-acts">${acts}</span>` : ''}</li>`;
   };
   if (s.teamN) { // a column per team, with a button to switch to it
     const cols = Array.from({ length: s.teamN }, (_, i) => i + 1).map(t => {
@@ -675,6 +753,9 @@ function renderLobby(s, me) {
     const watching = s.players.filter(p => p.spectator);
     $('lobby-players').innerHTML = `<h2>Crew <small>${movers.length} of ${s.crewSize || 4} movers · ${s.teamN} teams</small></h2><div class="tcols">${cols}</div>` + (watching.length ? `<ul class="crew-list">${watching.map(row).join('')}</ul>` : '');
   } else $('lobby-players').innerHTML = `<h2>Crew <small>${movers.length} of ${s.crewSize || 4} movers</small></h2><ul class="crew-list">` + s.players.map(row).join('') + '</ul>';
+  show('kicked-sec', host && (s.kicked || []).length > 0);
+  $('kicked-list').innerHTML = (s.kicked || []).map(k => `<li><b>${esc(k.name)}</b><button class="rowbtn" data-unkick="${esc(k.id)}">Let back in</button></li>`).join('');
+  renderInviteList(s);
   const waitingOn = s.players.filter(p => !p.bot && !p.spectator && p.id !== s.hostId && !p.ready);
   const meReadyL = !!me?.ready;
   show('btn-ready-lobby', !host && !!me && !me.spectator);
@@ -813,7 +894,7 @@ function renderHud(s, me) {
   }
   setText('hud-truck', `${s.loadedCount}/${s.totalItems} ${isTouch ? 'in truck' : 'in the truck'}`);
   const held = me?.carry ? s.items.find(i => i.id === me.carry) : null;
-  const needHand = !!held && !me.loadMode && ITEM_TYPES[held.type].teamCarry && held.n === 1 && s.players.filter(p => !p.out && !p.spectator).length > 1 && s.phase === 'playing';
+  const needHand = !!held && !me.loadMode && needsTwo(held.type, s.twist === 'zerog') && held.n === 1 && s.players.filter(p => !p.out && !p.spectator).length > 1 && s.phase === 'playing';
   show('hud-help', needHand && !isTouch);
   show('btn-help', needHand && isTouch);
   // phones: the stick also moves the aim in the truck; drag on the truck aims, a quick swipe turns the piece
@@ -854,9 +935,9 @@ function renderHud(s, me) {
 function nearest(s, me) {
   let best = null, bd = 1.7;
   for (const it of s.items) {
-    const grab = !me.carry && ((it.state === 'carried' && !ITEM_TYPES[it.type].teamCarry && it.n === 1) || (it.state === 'pushed' && it.pusher && it.pusher !== myId)); // someone else's box or dolly
-    const stealable = grab || (it.state === 'carried' && ITEM_TYPES[it.type].teamCarry && it.n === 2 && !me.carry);
-    if (it.state !== 'floor' && !(it.state === 'carried' && ITEM_TYPES[it.type].teamCarry && it.n === 1) && !stealable) continue;
+    const grab = !me.carry && ((it.state === 'carried' && !needsTwo(it.type, s.twist === 'zerog') && it.n === 1) || (it.state === 'pushed' && it.pusher && it.pusher !== myId)); // someone else's box or dolly
+    const stealable = grab || (it.state === 'carried' && needsTwo(it.type, s.twist === 'zerog') && it.n === 2 && !me.carry);
+    if (it.state !== 'floor' && !(it.state === 'carried' && needsTwo(it.type, s.twist === 'zerog') && it.n === 1) && !stealable) continue;
     if ((it.fl || 0) !== (me.fl || 0)) continue; // right above or below you is not within reach
     const d = Math.hypot(it.x - me.x, it.z - me.z) - (ITEM_TYPES[it.type].w > 1 ? 0.6 : 0);
     if (d < bd) { bd = d; best = it; }
@@ -931,7 +1012,7 @@ function renderPrompt(s, me) {
   } else if (me.carry) {
     const it = s.items.find(i => i.id === me.carry);
     const t = it && ITEM_TYPES[it.type];
-    if (t?.teamCarry && it.n === 1 && s.players.filter(p => !p.out && !p.spectator).length > 1) text = `💪 Need a crewmate on the other end of the ${t.label.toLowerCase()} · ${isTouch ? 'Need a hand' : input.pad.connected ? 'Y' : keyName(input.binds.help)} calls for help`;
+    if (t && needsTwo(it.type, s.twist === 'zerog') && it.n === 1 && s.players.filter(p => !p.out && !p.spectator).length > 1) text = `💪 Need a crewmate on the other end of the ${t.label.toLowerCase()} · ${isTouch ? 'Need a hand' : input.pad.connected ? 'Y' : keyName(input.binds.help)} calls for help`;
     else if (t) text = `Carrying ${t.label}${t.heavy && !t.furniture ? ' (heavy = slow!)' : ''} → take it to the 🚚 LOAD ZONE`;
     action = 'SET DOWN';
     // a parked dolly with room right here: the tap puts it on
@@ -947,11 +1028,11 @@ function renderPrompt(s, me) {
       if (loadedDolly) { text = `TAP to push the ${it.type === 'dolly' ? 'dolly' : 'furniture dolly'} · HOLD to take the top ${it.piece ? 'piece' : 'box'} off`; action = 'PUSH'; }
       else if (it.assembled) { text = `🔧 HOLD to disassemble the ${t.label.toLowerCase()}`; action = 'HOLD 🔧'; }
       else if (it.state === 'pushed') { text = `⚔️ TAP to fight for the ${t.label.toLowerCase()}${it.stack?.length || it.piece ? ' and its load' : ''}: a 5-second tap battle!`; action = 'STEAL'; }
-      else if (it.state === 'carried' && !t.teamCarry) { text = `⚔️ TAP to fight for that ${t.label.toLowerCase()}: a 5-second tap battle!`; action = 'STEAL'; }
+      else if (it.state === 'carried' && !needsTwo(it.type, s.twist === 'zerog')) { text = `⚔️ TAP to fight for that ${t.label.toLowerCase()}: a 5-second tap battle!`; action = 'STEAL'; }
       else if (it.state === 'carried' && it.n === 2) { text = `⚔️ TAP to steal an end of the ${t.label.toLowerCase()}: a 5-second tap battle!`; action = 'STEAL'; }
       else if (it.state === 'carried') { text = `💪 TAP to grab the other end of the ${t.label.toLowerCase()}`; action = 'LIFT'; }
       else if (t.needsWrap && !it.wrapped) { text = `🧣 HOLD to pad-wrap the ${t.label.toLowerCase()} · TAP to grab as-is`; action = 'WRAP/GRAB'; }
-      else { text = `TAP to pick up ${t.label}${t.teamCarry ? ' (2-mover lift)' : ''}`; action = 'GRAB'; }
+      else { text = `TAP to pick up ${t.label}${needsTwo(it.type, s.twist === 'zerog') ? ' (2-mover lift)' : t.teamCarry ? ' (weightless: one mover is enough)' : ''}`; action = 'GRAB'; }
       if (me.task) {
         const pct = Math.round(100 * holdP(s, me));
         text = `${HOLD_WORD[me.task.kind] || '🔧 Working'}… keep holding! ${pct}% ${'▰'.repeat(Math.round(pct / 10))}${'▱'.repeat(10 - Math.round(pct / 10))}`;
@@ -1046,6 +1127,11 @@ function onEvent(e) {
     setTimeout(() => show(r, false), 7000);
   }
   else if (e.kind === 'jobs') { myJobs = e.jobs || []; }
+  else if (e.kind === 'kicked') { kickedNote = e.text; }
+  else if (e.kind === 'friend') {
+    const t = { sent: `📨 Friend request sent to ${e.name}`, friends: `🤝 You and ${e.name} are friends now!`, already: `${e.name} is already on your list`, invited: `📨 Invited ${e.name} to the crew`, noinvite: 'You can only invite friends', asked: e.text }[e.result];
+    if (t) toast(t); loadSocial();
+  }
   else if (e.kind === 'reward') { track('reward_earned'); sfx('fanfare'); rewardJustEarned = e; const el = $('res-reward'); if (el) { el.innerHTML = `<span class="stamp">Real-world employee benefit unlocked</span><b>${esc(e.offer)}</b><small>${esc(e.area)}</small><button class="stamp-btn" id="btn-claim-res">Claim reward</button>`; show(el, true); } }
   else if (e.kind === 'hold') { myHold = e.secs > 0 ? { secs: e.secs, done: 0, last: performance.now() } : null; }
   else if (e.kind === 'proof') { toast(e.text, 'help'); buzz([60, 40, 60]); sfx('coin'); }
@@ -1489,4 +1575,4 @@ requestAnimationFrame(loop);
 route();
 
 // expose for automated smoke checks
-window.__sm = { get snap() { return snap; }, get myId() { return myId; }, get room() { return room; }, inRamp, send: (t, m) => room?.send(t, m), scene };
+window.__sm = { get social() { return social; }, get snap() { return snap; }, get myId() { return myId; }, get room() { return room; }, inRamp, send: (t, m) => room?.send(t, m), scene };

@@ -356,11 +356,11 @@ export function generateLevel(seed, opts = {}) {
       if (t.furniture ? [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0], [0, 0]].some(([sx, sz]) => level.hitsWall(x + sx * hw, z + sz * hd, 0.45))
         : level.hitsWall(x, z, 0.7)) return false;
       if (halls.some(h => x + hw + 0.3 > h.x0 && x - hw - 0.3 < h.x1 && z + hd + 0.3 > h.z0 && z - hd - 0.3 < h.z1)) return false; // never in a hallway
-      const doorGap = t.furniture ? (tight ? 1.4 : 1.9) : 1.3;
+      const doorGap = tight === 2 ? (t.furniture ? 1.1 : 0.95) : t.furniture ? (tight ? 1.4 : 1.9) : 1.3;
       if (doorPts.some(p => Math.hypot(Math.max(0, Math.abs(p.x - x) - hw), Math.max(0, Math.abs(p.z - z) - hd)) < doorGap)) return false;
       return !placed.some(([pt, px, pz]) => {
         const o = ITEM_TYPES[pt];
-        const gap = tight || (type === 'coffeetable' && pt === 'couch') ? 0.25 : 0.5;
+        const gap = tight === 2 ? 0.05 : tight || (type === 'coffeetable' && pt === 'couch') ? 0.25 : 0.5;
         return Math.abs(px - x) < (Math.max(o.w, 1) + Math.max(t.w, 1)) / 2 + gap && Math.abs(pz - z) < (Math.max(o.d, 1) + Math.max(t.d, 1)) / 2 + gap;
       });
     };
@@ -383,8 +383,9 @@ export function generateLevel(seed, opts = {}) {
         if (fits(px, pz, tight, false)) { placed.push([type, px, pz]); return; }
       }
     }
-    // never drop a piece (a Full load needs every one): any room of the house, scanned finely and packed a little tighter
-    for (const tight of [false, true]) for (const r of open) for (let x = r.x0 + halfX; x <= r.x1 - halfX + 1e-6; x += 0.3) for (let z = r.z0 + halfZ; z <= r.z1 - halfZ + 1e-6; z += 0.3) {
+    // never drop a piece (a Full load needs every one): any room of the house, scanned finely and packed a little tighter,
+    // and as a last resort shoulder to shoulder (wider hallways leave the rooms a little less floor)
+    for (const tight of [false, true, 2]) for (const r of open) for (let x = r.x0 + halfX; x <= r.x1 - halfX + 1e-6; x += 0.3) for (let z = r.z0 + halfZ; z <= r.z1 - halfZ + 1e-6; z += 0.3) {
       const px = Math.round(x * 10) / 10, pz = Math.round(z * 10) / 10;
       if (fits(px, pz, tight, false)) { placed.push([type, px, pz]); return; }
     }

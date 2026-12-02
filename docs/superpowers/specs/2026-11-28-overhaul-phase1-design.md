@@ -77,3 +77,26 @@ Phase 1 (all items above) plus the first slices of the later phases:
 Still to do: walkable loading-dock lobby, matchmaking across public rooms by contract (Quick Play is Standard Move
 only), friend leaderboards, cosmetic patches for finishing training, a shorter 60–90 s orientation, booking attribution
 beyond the existing conversion webhook/pixel, real-device testing.
+
+## Playtest round (owner's list, 2026-12)
+
+- **Zero-G:** two-mover furniture is weightless, so one mover carries a couch or bed at a normal pace (server, AI and
+  client all use `needsTwo(type, zeroG)` in `shared/logic.js`).
+- **Steals:** the same mover can start a tap battle against the same person only once every 5 s (counted from when the
+  last battle ended); a different victim is fine.
+- **Hallways:** 1.9 m → 2.4 m (`HALL_W`), so a four-wheel dolly can swing round a corner. Exact-fill houses got a last-resort
+  tighter placement pass so a Full load still holds all 64 cells.
+- **Beds** are carried on their long edge: tall and narrow, along the line between the two carriers.
+- **Tap battle:** one TAP button only (the bottom control cluster hides during a battle).
+- **Stamina:** heavy-box drain 0.28 → 0.17 (team 0.26 → 0.2, solo lift 0.35 → 0.3).
+- **Injuries:** the 5th injury in a job takes you off the truck (a warning at four); the count resets each job.
+- **Crew chief controls:** kick any mover (AI movers are just removed); kicked players are turned away at the door by
+  email (guest id for guests) until the chief clears the list or lets one back in; the list lives with the room, so the
+  same crew keeps playing together between jobs.
+- **Friends:** a short friend code per player (derived, no emails exposed), `+ Friend` on movers in your crew, requests
+  accepted by asking back, a Friends page under Play with Friends, invites from the lobby (ten-minute banner with Join).
+  Friends and invites live in `server/social.js` (invites are in memory; friends are in the store, file or Postgres).
+- **Picture:** antialiasing now on for phones too, resolution up to 2× on phones (2.5× desktop), softer auto step-down,
+  2048 shadow map everywhere.
+- **Results on a phone** fit one screen: the long reports sit behind "Load report & details", the buttons and links are one
+  sticky block, the promo is a single bar.

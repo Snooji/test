@@ -1390,3 +1390,52 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 #game-menu #gm-quit-yes { background: var(--warnred) !important; color: #fff !important; }
 #game-menu .gm-btn:not(.gm-primary):not(.gm-quit) { background: var(--charcoal) !important; color: var(--cream) !important; border: 0 !important; box-shadow: none !important; }
 #game-menu .gm-change { background: transparent !important; border: 2px solid var(--charcoal) !important; color: var(--charcoal) !important; }
+/* tap battle: a single TAP button, so there is no double tapping (the bottom buttons hide) */
+body.duelling #controls, body.duelling #joyzone, body.duelling #dpad { display: none !important; }
+#duel-btn { width: 156px; height: 156px; font-size: 34px; }
+/* friends, kick buttons, invite banner */
+.cl-acts { display: inline-flex; gap: 6px; margin-left: 8px; align-items: center; }
+.rowbtn { background: var(--charcoal); color: var(--cream); font-family: var(--cond); font-weight: 700; text-transform: uppercase; font-size: 14px; letter-spacing: .04em; padding: 6px 10px; min-height: 36px; border-radius: 3px; border: 0; }
+.rowbtn:disabled { opacity: .55; }
+.rowbtn.kick { background: transparent; color: var(--warnred); border: 2px solid var(--warnred); }
+.rowtag { font-family: var(--cond); font-weight: 700; text-transform: uppercase; font-size: 13px; color: var(--ok); letter-spacing: .06em; }
+#lobby .crew-list li { flex-wrap: wrap; }
+.kicked-list, .fr-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.kicked-list li, .fr-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; background: #fffdf7; border: 1px solid rgba(37,40,38,.25); color: var(--charcoal); }
+.fr-list li.pending { opacity: .7; }
+.fr-list li span { display: inline-flex; gap: 6px; }
+.invite-list { display: flex; flex-wrap: wrap; gap: 8px; }
+#invite-banner { position: fixed; top: max(10px, var(--sat)); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 10px; background: var(--cream); color: var(--charcoal); padding: 8px 10px 8px 16px; border-radius: 3px; box-shadow: 0 10px 30px rgba(0,0,0,.45); border-top: 6px solid var(--tape); max-width: calc(100vw - 20px); }
+#invite-banner span { font-family: var(--cond); font-weight: 700; font-size: 18px; text-transform: uppercase; }
+#invite-banner .stamp-btn { min-height: 40px; padding: 6px 16px; font-size: 16px; }
+#invite-banner button[aria-label] { background: transparent; color: var(--charcoal); font-size: 18px; width: 40px; height: 40px; }
+/* results on a phone: everything that matters fits on one screen; the long reports sit behind "Load report & details" */
+.res-more { margin: 8px 0 0; border-top: 1px dashed rgba(37,40,38,.35); }
+.res-more summary { cursor: pointer; padding: 10px 0; min-height: 44px; font-family: var(--cond); font-weight: 700; font-size: 17px; text-transform: uppercase; letter-spacing: .05em; color: var(--charcoal); list-style: none; }
+.res-more summary::-webkit-details-marker { display: none; }
+.res-more summary::after { content: ' ▾'; }
+.res-more[open] summary::after { content: ' ▴'; }
+#results .res-more, #results .res-more * { color: var(--charcoal) !important; }
+#res-awards { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+@media (max-width: 760px) {
+  #results { padding: 8px max(8px, var(--sar)) max(8px, var(--sab)) max(8px, var(--sal)); gap: 6px; align-content: stretch; grid-template-rows: minmax(0, 1fr) auto; }
+  #results .results-card { max-height: none !important; height: 100%; min-height: 0; padding: 14px 12px 0 !important; }
+  #results .results-card #res-reason { font-size: 19px; }
+  #results .rank-list li { min-height: 44px !important; gap: 8px; grid-template-columns: 2.1rem 32px minmax(0, 1fr) auto; }
+  #results .rank-list .rk-pic svg { width: 30px; height: 30px; }
+  #results .rank-list small { font-size: 11.5px; }
+  #results .award { font-size: 13.5px !important; padding: 3px 8px !important; }
+  #results .results-card .res-buttons { margin: 8px -12px 0 !important; padding: 10px 12px max(10px, var(--sab)) !important; gap: 8px; }
+  #results .res-buttons .big { min-height: 48px; font-size: 18px; }
+  .res-links { margin-top: 2px; }
+  #results .res-promo { width: 100%; }
+  #results .res-promo .promo { display: flex; align-items: center; gap: 8px; padding: 6px 8px !important; margin: 0 !important; width: 100% !important; }
+  #results .promo .promo-line, #results .promo .promo-area { display: none; }
+  #results .promo .promo-badge { position: static; transform: none; flex: none; font-size: 13px; padding: 4px 8px; }
+  #results .promo .book-cta { flex: 1; padding: 8px 10px !important; font-size: 14px !important; min-height: 44px; }
+}
+/* results actions: one sticky block (buttons + links) so nothing is clipped */
+#results .res-actions { position: sticky; bottom: 0; z-index: 3; background: var(--cream); border-top: 2px solid var(--charcoal); margin: 8px -16px 0; padding: 10px 16px max(8px, var(--sab)); }
+#results .results-card .res-buttons { position: static !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; grid-template-columns: 1.3fr 1fr 1fr !important; gap: 8px; }
+#results .res-buttons .big { padding: 8px 6px; font-size: 17px; line-height: 1.1; min-height: 52px; }
+@media (max-width: 760px) { #results .res-actions { margin: 8px -12px 0; padding: 8px 12px max(8px, var(--sab)); } #results .res-buttons .big { font-size: 15px; } }

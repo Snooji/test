@@ -138,6 +138,18 @@
         </div>
 
         <div class="pane hidden" data-pane="friends">
+          <div class="slip" id="fr-me">
+            <h3>Your friend code</h3>
+            <p class="fine">Share it so friends can add you. Nobody sees your email.</p>
+            <div class="join-row"><input id="fr-code" readonly aria-label="Your friend code" /><button id="fr-copy">Copy</button></div>
+          </div>
+          <div class="slip">
+            <h3>Add a friend</h3>
+            <div class="join-row"><input id="fr-add-code" placeholder="Their friend code" maxlength="9" autocapitalize="characters" autocomplete="off" aria-label="Friend code" /><button id="fr-add">Add</button></div>
+            <p class="err" id="fr-err" role="alert"></p>
+          </div>
+          <div class="slip hidden" id="fr-requests"><h3>Friend requests</h3><ul class="fr-list" id="fr-req-list"></ul></div>
+          <div class="slip"><h3>Friends</h3><ul class="fr-list" id="fr-list"></ul><p class="fine" id="fr-empty">No friends yet. Add one with their code, or tap + Friend on a mover in your crew.</p></div>
           <div class="slip">
             <h3>Start a crew</h3>
             <p class="fine">You get a short crew code and an invite link to send. You're the crew chief: pick the job, the house and the rules.</p>
@@ -226,6 +238,8 @@
       </div>
     </div>
   </section>
+
+  <div id="invite-banner" class="hidden" role="status" aria-live="polite"><span id="invite-text"></span><button id="invite-join" class="stamp-btn">Join</button><button id="invite-x" aria-label="Dismiss">✕</button></div>
 
   <!-- Quick Play dispatch: matchmaking as sending out a crew -->
   <div id="dispatch" class="hidden" role="dialog" aria-labelledby="dispatch-title" aria-live="polite">
@@ -333,6 +347,8 @@
       </section>
 
       <section class="lb-sec"><div class="lobby-players" id="lobby-players"></div></section>
+      <section class="lb-sec hidden" id="kicked-sec"><h2>Removed from this crew <small>they can't rejoin with this code</small></h2><ul class="kicked-list" id="kicked-list"></ul><button class="ghost small" id="btn-kick-clear">Clear the kicked list</button></section>
+      <section class="lb-sec hidden" id="invite-sec"><h2>Invite a friend</h2><div class="invite-list" id="invite-list"></div></section>
       <p class="fine" id="quick-note"></p>
       <footer class="lb-foot">
         <button class="big alt hidden" id="btn-ready-lobby">I'm ready</button>
@@ -380,18 +396,22 @@
       <div id="res-winner"></div>
       <div id="res-sab"></div>
       <div class="podium" id="res-podium"></div>
-      <div id="res-drive"></div>
       <div id="res-awards"></div>
-      <div id="res-truth"></div>
-      <div id="res-board"></div>
+      <details class="res-more" id="res-more"><summary>Load report &amp; details</summary>
+        <div id="res-drive"></div>
+        <div id="res-truth"></div>
+        <div id="res-board"></div>
+      </details>
       <div class="res-reward hidden" id="res-reward"></div>
       <div class="res-guest hidden" id="res-guest"><p><b>This round wasn't saved.</b> Clock in to start your employee record, keep your progress and claim the rewards you earn.</p><button class="big" id="btn-res-clockin">Clock in</button></div>
-      <div class="res-buttons">
-        <button class="big" id="btn-ready">Play again</button>
-        <button class="big alt hidden" id="btn-tocrew">Change the job</button>
-        <button class="big alt" id="btn-newgame">Main menu</button>
+      <div class="res-actions">
+        <div class="res-buttons">
+          <button class="big" id="btn-ready">Play again</button>
+          <button class="big alt hidden" id="btn-tocrew">Change the job</button>
+          <button class="big alt" id="btn-newgame">Main menu</button>
+        </div>
+        <div class="res-links"><button class="link" id="btn-share-res">Share results</button><button class="link" id="btn-res-rewards">Rewards</button></div>
       </div>
-      <div class="res-links"><button class="link" id="btn-share-res">Share results</button><button class="link" id="btn-res-rewards">Rewards</button></div>
       <button class="big hidden" id="btn-again">Play again</button>
       <p class="fine" id="res-wait"></p>
     </div>

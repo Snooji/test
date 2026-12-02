@@ -28,6 +28,8 @@ function loadSecret() {
   return s;
 }
 const SECRET = loadSecret();
+/** secret for friend codes (never leaves the server) */
+export const friendSecret = () => SECRET;
 
 export const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
 

@@ -7,7 +7,9 @@ import { PLAYER_SPAWNS, inRamp, TRUCK } from '../shared/world.js';
 import { generateLevel, classicLevel, newSeed, freeSpot, tutorialLevel, houseCode, seedFromCode } from '../shared/level.js';
 import { createNav } from './nav.js';
 import { verifyToken, cleanName, cleanEmail, guestsAllowed, verifyGuest } from './signups.js';
+import { needsTwo } from '../shared/logic.js';
 import { xpForRound } from '../shared/ranks.js';
+import { requestFriend, getSocial, pushInvite } from './social.js';
 import { rewardsAfterRound } from './rewards.js';
 
 import { CLASSIC_IDS, ALL_CHAR_IDS, charUnlocked, rosterEntry, unlockText } from '../shared/roster.js';
@@ -17,12 +19,14 @@ const SPEED = 5;
 const R = 0.45;           // player radius
 // Energy while carrying (round 9): drain per second at full speed for that load; scales with speed², so careful = cheap.
 export const ENERGY = {
-  drain: { standard: 0.14, fragile: 0.14, lamp: 0.18, heavy: 0.28, team: 0.26, soloLift: 0.35, dolly: 0.02, flatDolly: 0.03 },
+  drain: { standard: 0.14, fragile: 0.14, lamp: 0.18, heavy: 0.17, team: 0.2, soloLift: 0.3, dolly: 0.02, flatDolly: 0.03 },
+  maxInjuries: 5, // this many injuries in one job and you're kicked off the truck
   regenStill: 0.35, regenWalk: 0.1, injurySecs: 7, injuryMult: 0.55,
   injuries: ['twisted an ankle', 'pulled a back muscle', 'stubbed a toe', 'tweaked a knee'],
 };
 const FLAT_LEN = 1.3, FLAT_MAX_BOXES = 4; // the furniture dolly: short enough for a hallway, 2x2 boxes or one piece
 const BOX_TYPES = ['standard', 'heavy', 'fragile'];
+const STEAL_COOLDOWN = 5; // seconds before the same mover can try to steal from the same person again
 const DUEL_SECONDS = 5, DUEL_TAP_COST = 0.008; // ~40 taps (a full 5 s of mashing) = a third of your energy
 // tap allowance: refills at 15 taps/s and holds up to 4, so taps a phone network delivers bunched together all count,
 // while an autoclicker gets a 4-tap burst and then 15/s at most
@@ -46,14 +50,17 @@ export class MoveRoom extends Room {
     const ip = (isProd() && context?.headers?.['cf-connecting-ip']) || context?.ip || 'unknown';
     if (!joinLimit.hit(String(ip))) throw new ServerError(429, 'Too many joins. Wait a minute and try again.');
     if (this.players && this.players.size >= (this.crewSize || DEFAULT_CREW) + 2) throw new ServerError(409, 'That crew is full.');
+    const kickedOut = (key) => { if (this.kicked?.has(key)) throw new ServerError(403, 'The crew chief removed you from this crew.'); };
     // a guest pass (onboarding version B: one round before clocking in); no email, so nothing about them is recorded
     if (options?.guest) {
       if (!guestsAllowed() || !verifyGuest(options.guest, options.token)) throw new ServerError(401, 'Sign in at the gate first.');
-      return { email: '', guest: true, name: cleanName(options?.name) || 'New hire' };
+      kickedOut(String(options.guest));
+      return { email: '', guest: true, key: String(options.guest), name: cleanName(options?.name) || 'New hire' };
     }
     const email = cleanEmail(options?.email);
     if (!verifyToken(email, options?.token)) throw new ServerError(401, 'Sign in at the gate first.');
-    return { email, name: cleanName(options?.name) || 'Mover' };
+    kickedOut(email); // kicked from this crew: not back in with the same code until the chief clears the list
+    return { email, key: email, name: cleanName(options?.name) || 'Mover' };
   }
 
   onCreate(options = {}) {
@@ -70,6 +77,8 @@ export class MoveRoom extends Room {
     this.difficulty = DIFFICULTY[options.difficulty] ? options.difficulty : 'normal';
     this.bots = new Map();
     this.botSeq = 0;
+    this.kicked = new Map(); // key (email or guest id) → { id, name }: kicked from THIS crew, until the chief clears the list
+    this.kickSeq = 0;
     this.soloPending = !!options.solo;
     this.solo = !!options.solo;
     this.countdown = 0;
@@ -140,6 +149,46 @@ export class MoveRoom extends Room {
       if (this.phase === 'results') this.newLevel(); // play again → fresh house
       this.startRound();
     });
+    // crew chief: kick a mover (they can't rejoin this crew with the code until the chief clears the list)
+    this.onMessage('kick', (c, m) => {
+      if (c.sessionId !== this.hostId || this.phase === 'meeting') return;
+      const t = this.players.get(String(m?.id || ''));
+      if (!t || t.id === c.sessionId) return;
+      if (t.bot) { this.removeBot(t.id); return; }
+      this.kicked.set(t.key, { id: 'k' + (++this.kickSeq), name: t.name });
+      const cl = this.clients.find(x => x.sessionId === t.id);
+      cl?.send?.('evt', { kind: 'kicked', text: 'The crew chief removed you from this crew.' });
+      this.event({ kind: 'toast', text: `🚪 ${t.name} was removed from the crew.` });
+      if (cl?.leave) cl.leave(4003, 'kicked'); else this.onLeave({ sessionId: t.id });
+    });
+    // friends: ask another mover in this crew to be friends, or invite one of your friends to this crew
+    this.onMessage('friendReq', async (c, m) => {
+      const me = this.players.get(c.sessionId), t = this.players.get(String(m?.id || ''));
+      const store = MoveRoom.store;
+      if (!store || !me?.email || !t?.email || t.bot) return;
+      if ((me.friendAt || 0) > Date.now() - 1500) return; me.friendAt = Date.now();
+      try {
+        const result = await requestFriend(store, { email: me.email, name: me.name }, { email: t.email, name: t.name });
+        this.clients.find(x => x.sessionId === me.id)?.send?.('evt', { kind: 'friend', result, name: t.name });
+        if (result === 'sent') this.clients.find(x => x.sessionId === t.id)?.send?.('evt', { kind: 'friend', result: 'asked', name: me.name, text: `🤝 ${me.name} wants to be friends. Open Play with Friends to accept.` });
+        if (result === 'friends') this.clients.find(x => x.sessionId === t.id)?.send?.('evt', { kind: 'friend', result: 'friends', name: me.name });
+      } catch { /* friends are a nicety: never break the game */ }
+    });
+    this.onMessage('inviteFriend', async (c, m) => {
+      const me = this.players.get(c.sessionId), store = MoveRoom.store;
+      if (!store || !me?.email) return;
+      if ((me.inviteAt || 0) > Date.now() - 2000) return; me.inviteAt = Date.now();
+      try {
+        const friend = (await getSocial(store, me.email))._raw.friends.find(f => f.code === String(m?.code || '').toUpperCase());
+        const ok = friend && await pushInvite(store, { email: me.email, name: me.name }, friend.email, this.roomId);
+        this.clients.find(x => x.sessionId === me.id)?.send?.('evt', { kind: 'friend', result: ok ? 'invited' : 'noinvite', name: friend?.name || '' });
+      } catch { /* ignore */ }
+    });
+    this.onMessage('unkick', (c, m) => {
+      if (c.sessionId !== this.hostId) return;
+      for (const [k, v] of this.kicked) if (v.id === String(m?.id)) this.kicked.delete(k);
+    });
+    this.onMessage('kickClear', (c) => { if (c.sessionId === this.hostId) this.kicked.clear(); });
     this.onMessage('lobby', (c) => {
       if (c.sessionId === this.hostId && this.phase === 'results') { this.phase = 'lobby'; this.newLevel(); this.resetWorld(); }
     });
@@ -305,7 +354,7 @@ export class MoveRoom extends Room {
     const want = asked && charUnlocked(asked, null) ? asked : CHARS.find(c => !used.has(c)) || 'nova';
     const movers = [...this.players.values()].filter(p => !p.spectator).length;
     const p = {
-      id: client.sessionId, name: auth.name, email: auth.email, char: want,
+      id: client.sessionId, name: auth.name, email: auth.email, key: auth.key || auth.email || client.sessionId, char: want,
       x: 0, z: 0, face: 0, score: 0, strikes: 0, out: false,
       spectator: movers >= this.crewSize || this.inRound(),
       carry: null, loadMode: false, cursor: { gx: 1, gz: 0, rot: 0 }, cursorCd: 0,
@@ -448,11 +497,14 @@ export class MoveRoom extends Room {
     return Math.max(0, Math.round(v - (this.drain || 0)));
   }
 
+  /** two-mover piece? (Zero-G: weightless, one mover carries anything) */
+  needsTwo(type) { return needsTwo(type, this.twist === 'zerog'); }
+
   system(text) { this.broadcast('chat', { from: 'Starside', text, system: true }); }
 
   helpPing(p) {
     const item = p?.carry ? this.items.get(p.carry) : null;
-    if (!item || !ITEM_TYPES[item.type].teamCarry || item.carriers.length !== 1 || this.phase !== 'playing') return false;
+    if (!item || !this.needsTwo(item.type) || item.carriers.length !== 1 || this.phase !== 'playing') return false;
     const now = this.clock?.currentTime ?? Date.now();
     if (p.lastHelp && now - p.lastHelp < 5000) return false;
     p.lastHelp = now;
@@ -545,7 +597,7 @@ export class MoveRoom extends Room {
     this.resetWorld();
     let i = 0;
     for (const p of this.players.values()) {
-      Object.assign(p, { score: 0, strikes: 0, out: false, carry: null, loadMode: false, loaded: 0, breaks: 0, task: null, dashCd: 0, dashT: 0, energy: 1, injuredT: 0 });
+      Object.assign(p, { score: 0, strikes: 0, out: false, carry: null, loadMode: false, loaded: 0, breaks: 0, task: null, dashCd: 0, dashT: 0, energy: 1, injuredT: 0, injuries: 0 });
       p.spectator = i >= this.crewSize;
       this.placeAtSpawn(p, i++);
     }
@@ -730,7 +782,8 @@ export class MoveRoom extends Room {
       let mult = p.dashT > 0 ? 2 : 1;
       if (item) {
         const t = ITEM_TYPES[item.type];
-        if (t.teamCarry) mult *= this.activePlayers().length === 1 ? 0.4 : 0; // solo-lift only when alone; else wait for a buddy
+        if (this.needsTwo(item.type)) mult *= this.activePlayers().length === 1 ? 0.4 : 0; // solo-lift only when alone; else wait for a buddy
+        else if (t.teamCarry) mult *= 0.85; // Zero-G: weightless furniture, one mover is plenty
         else if (t.heavy) mult *= 0.6;
       }
       if (p.task) mult = 0; // working on furniture
@@ -820,7 +873,7 @@ export class MoveRoom extends Room {
     // an AI mover says what it walked to; use that if it's in reach, else the nearest thing (people)
     const want = p.tapWant ? this.items.get(p.tapWant) : null;
     p.tapWant = null;
-    const wantOk = want && (want.state === 'floor' || (want.state === 'carried' && ITEM_TYPES[want.type].teamCarry && want.carriers.length === 1 && !want.carriers.includes(p.id)))
+    const wantOk = want && (want.state === 'floor' || (want.state === 'carried' && this.needsTwo(want.type) && want.carriers.length === 1 && !want.carriers.includes(p.id)))
       && dist(p, want) - Math.max(ITEM_TYPES[want.type].w, ITEM_TYPES[want.type].d) * 0.35 < REACH + 0.3;
     const target = wantOk ? want : this.nearestItem(p);
     if (!target) return;
@@ -839,7 +892,7 @@ export class MoveRoom extends Room {
       return;
     }
     if (target.assembled) return this.tell(p, `Hold ACTION to disassemble the ${t.label.toLowerCase()} first`);
-    if (t.teamCarry) {
+    if (this.needsTwo(target.type)) {
       if (target.state === 'carried') {
         if (target.carriers.length >= 2) return this.startDuel(p, target);
         if (this.players.get(target.carriers[0])?.loadMode) return; // already being placed in the truck
@@ -862,8 +915,8 @@ export class MoveRoom extends Room {
     for (const it of this.items.values()) {
       const grab = !p.bot && this.holderOf(it) && this.holderOf(it) !== p && !p.carry && !(this.teamN && this.holderOf(it).team === p.team); // a box someone carries / a dolly someone pushes
       if ((it.type === 'dolly' || it.type === 'flatdolly') && (p.bot || it.state !== 'floor') && !grab) continue; // AI movers leave the dollies alone
-      const stealable = grab || (it.state === 'carried' && ITEM_TYPES[it.type].teamCarry && it.carriers.length === 2 && !p.carry && !it.carriers.includes(p.id));
-      if (it.state !== 'floor' && !(it.state === 'carried' && ITEM_TYPES[it.type].teamCarry && it.carriers.length === 1) && !stealable) continue;
+      const stealable = grab || (it.state === 'carried' && this.needsTwo(it.type) && it.carriers.length === 2 && !p.carry && !it.carriers.includes(p.id));
+      if (it.state !== 'floor' && !(it.state === 'carried' && this.needsTwo(it.type) && it.carriers.length === 1) && !stealable) continue;
       const t = ITEM_TYPES[it.type], len = Math.max(t.w, t.d);
       const d = dist(p, it) - (len > 1 ? len * 0.35 : 0);
       if (d < bd) { bd = d; best = it; }
@@ -876,7 +929,7 @@ export class MoveRoom extends Room {
   holderOf(it) {
     if ((it.type === 'dolly' || it.type === 'flatdolly') && it.state === 'pushed') return this.players.get(it.pusher) || null;
     if (ITEM_TYPES[it.type].tool) return null; // props (a flat box) aren't worth a fight
-    if (it.state === 'carried' && it.carriers.length === 1 && !ITEM_TYPES[it.type].teamCarry) return this.players.get(it.carriers[0]) || null;
+    if (it.state === 'carried' && it.carriers.length === 1 && !this.needsTwo(it.type)) return this.players.get(it.carriers[0]) || null;
     return null;
   }
   /** does this mover still have it (carrying it, or pushing the dolly)? */
@@ -897,6 +950,8 @@ export class MoveRoom extends Room {
     if (one && one.carry && one.carry !== item.id) return; // pushing a dolly but also holding a box (unloading it)
     const victim = holders.filter(h => !this.teamN || h.team !== p.team).sort((a, b) => dist(p, a) - dist(p, b))[0]; // never your own teammate
     if (!victim) return;
+    const since = (this.elapsed || 0) - (p.stoleFrom?.[victim.id] ?? -99);
+    if (since < STEAL_COOLDOWN) return this.tell(p, `🕒 You just tried that on ${victim.name}. Give it ${Math.ceil(STEAL_COOLDOWN - since)} s.`);
     const d = { item: item.id, a: p.id, b: victim.id, t: DUEL_SECONDS, ca: 0, cb: 0, tok: { [p.id]: DUEL_TAP_BURST, [victim.id]: DUEL_TAP_BURST } };
     this.duels.set(item.id, d);
     p.duel = item.id; victim.duel = item.id;
@@ -939,6 +994,7 @@ export class MoveRoom extends Room {
       if (!over) continue;
       this.duels.delete(id);
       if (a) a.duel = null; if (b) b.duel = null;
+      if (a && b) (a.stoleFrom ||= {})[b.id] = this.elapsed || 0; // the 5 s cooldown against this person starts now
       const label = item ? ITEM_TYPES[item.type].label.toLowerCase() : '';
       if (!a || !item || !held) { this.event({ kind: 'duelEnd', item: id, a: d.a, b: d.b, ca: d.ca, cb: d.cb }); continue; } // it got dropped or loaded mid-fight: nothing to win
       const free = !a.carry && !a.dolly && !a.flatDolly && this.isActive(a);
@@ -1256,7 +1312,8 @@ export class MoveRoom extends Room {
     if (!item) return this.dollyOf(p) ? ['dolly', 0.85] : null;
     const t = ITEM_TYPES[item.type];
     if (item.carriers.length > 1) return ['team', 0.7];
-    if (t.teamCarry) return ['soloLift', 0.4];
+    if (this.needsTwo(item.type)) return ['soloLift', 0.4];
+    if (t.teamCarry) return ['heavy', 0.85]; // Zero-G: weightless, but still bulky
     return [t.heavy ? 'heavy' : item.type === 'lamp' ? 'lamp' : item.type === 'fragile' ? 'fragile' : 'standard', t.heavy ? 0.6 : 1];
   }
 
@@ -1280,8 +1337,15 @@ export class MoveRoom extends Room {
         p.energy = 0.5;
         p.injuredT = ENERGY.injurySecs;
         const what = ENERGY.injuries[Math.floor(Math.random() * ENERGY.injuries.length)];
+        p.injuries = (p.injuries || 0) + 1;
         this.event({ kind: 'emote', id: p.id, e: '🤕' });
-        this.event({ kind: 'toast', text: `🤕 ${p.name} ${what}! Slowed down for ${ENERGY.injurySecs} s. Pace yourselves.` });
+        if (p.injuries >= ENERGY.maxInjuries) { // too many hurt backs: off the truck for the rest of the job
+          p.out = true; p.injuredT = 0;
+          this.releaseCarry(p);
+          this.event({ kind: 'toast', text: `🚑 ${p.name} is OFF THE TRUCK! ${p.injuries} injuries this job: that's the end of their shift.` });
+        } else {
+          this.event({ kind: 'toast', text: `🤕 ${p.name} ${what}! Slowed down for ${ENERGY.injurySecs} s. Pace yourselves.${p.injuries === ENERGY.maxInjuries - 1 ? ` ${p.injuries} injuries: one more and ${p.name} is off the truck!` : ` (${p.injuries} of ${ENERGY.maxInjuries})`}` });
+        }
         if (!this.demo && !p.bot) MoveRoom.store?.event('injury').catch(() => {});
       }
     }
@@ -1882,7 +1946,7 @@ export class MoveRoom extends Room {
       task: i.task ? { kind: i.task.kind, p: +i.task.progress.toFixed(2) } : null,
     }));
     return {
-      phase: this.phase, mode: this.mode, hostId: this.hostId, timeLeft: Math.max(0, Math.round(this.timeLeft)),
+      phase: this.phase, mode: this.mode, hostId: this.hostId, kicked: [...this.kicked.values()].map(({ id, name }) => ({ id, name })), timeLeft: Math.max(0, Math.round(this.timeLeft)),
       countdown: this.phase === 'countdown' ? Math.ceil(this.countdown) : 0, driveT: this.phase === 'driveoff' ? +this.driveT.toFixed(2) : 0,
       canCallOut: this.canCallOut(),
       game: this.game, overtime: !!this.overtime, sab: this.sab ? this.sab.snapshot() : null, crewScore: this.game === 'sabotage' ? this.crewScore() : null,

@@ -296,7 +296,7 @@ export class SabotageGame {
 
   pack(p, target, dt) {
     const src = this.flatFor(p, target);
-    if (!src) { this.hint(p, '📦 No flat boxes here yet. Bring some from the stack by the truck and set them down in this room.'); return true; }
+    if (!src) { this.hint(p, '📦 No flat boxes here yet. Bring some from the stack by the truck and set them down in this room.'); return false; } // (false: wrapping or taking apart a piece beside the pile still works)
     const job = this.packing.get(p.id)?.targetId === target.id ? this.packing.get(p.id) : { targetId: target.id, t: 0, partnerId: null };
     const partner = this.partnerOf(p);
     const repack = target.type === 'pile';

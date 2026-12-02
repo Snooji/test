@@ -8,6 +8,7 @@ import { MoveRoom } from './MoveRoom.js';
 import { DemoRoom } from './DemoRoom.js';
 import { signupRoutes, mail, signupHooks } from './signups.js';
 import { rewardRoutes } from './rewards.js';
+import { socialRoutes } from './social.js';
 import { Outbox } from './integrations.js';
 import { openStore } from './store.js';
 import { securityHeaders, rateLimit, checkEnv, debugHooksOn } from './security.js';
@@ -42,6 +43,7 @@ if (debugHooksOn() && process.env.FAKE_MAIL === '1') {
 }
 signupRoutes(app, express, store);
 rewardRoutes(app, express, store, outbox);
+socialRoutes(app, express, store);
 
 const dist = path.resolve('dist');
 if (fs.existsSync(dist)) {
