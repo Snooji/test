@@ -38,6 +38,7 @@ slots = await p.evaluate(() => window.__sm.couch.pads);
 if (slots.length !== 4) errors.push('four players on the couch: ' + JSON.stringify(slots));
 if (await p.isDisabled('#couch-play')) errors.push('start is enabled with four');
 await p.screenshot({ path: `${out}/couch-sheet.png` });
+await p.fill('.couch-name[data-slot="1"]', 'Zed'); // couch players pick their own names
 // pad 3 leaves, then comes back (so the order is 2,0,1,3), then three play
 await p.click('[data-leave="3"]'); await wait(100);
 // 3. three players
@@ -46,6 +47,8 @@ await p.waitForFunction(() => window.__sm.snap?.phase === 'lobby' && window.__sm
 await p.waitForFunction(() => window.__sm.snap.players.filter(x => !x.bot).length === 3, null, { timeout: 8000 }).catch(() => {});
 const humans = await p.evaluate(() => window.__sm.snap.players.filter(x => !x.bot).map(x => x.name));
 log('lobby humans:', humans);
+if (!humans.includes('Zed')) errors.push('a couch player\'s chosen name shows up: ' + humans);
+await p.waitForSelector('[data-rename]', { timeout: 5000 }).catch(() => errors.push('lobby has a Name button for couch players'));
 if (humans.length !== 3) errors.push('three movers in the crew: ' + humans);
 await p.screenshot({ path: `${out}/couch-lobby.png` });
 await p.evaluate(() => window.__sm.send('addBot'));
@@ -63,7 +66,7 @@ await p.evaluate(() => { window.__pads[0].axes[0] = 1; window.__pads[1].axes[1] 
 await p.evaluate(() => { window.__pads[0].axes[0] = 0; window.__pads[1].axes[1] = 0; });
 const after = await pos(); log('moved:', JSON.stringify(before), '→', JSON.stringify(after));
 const d = (n) => Math.hypot(after[n][0] - before[n][0], after[n][1] - before[n][1]);
-if (d('Couchy 2') < 0.8 && d('Couchy 3') < 0.8) errors.push('the extra controllers move their movers');
+if (d('Zed') < 0.8 && d('Couchy 3') < 0.8) errors.push('the extra controllers move their movers');
 if (d('Couchy') > 0.3) errors.push('player 1 stays put when only pads 0 and 1 move');
 await p.screenshot({ path: `${out}/couch-three.png` });
 // 4. Start pauses; a later press resumes; then leave

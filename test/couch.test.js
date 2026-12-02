@@ -48,3 +48,13 @@ test('Sabotage (meetings and votes on one screen) isn\'t offered while couch pla
   send('A', 'game', { game: 'sabotage' });
   assert.equal(r.game, 'classic');
 });
+
+test('a couch player can rename themselves (cleaned, short); account players can\'t from here', () => {
+  const { r, join, send } = roomWith();
+  join('A', 'Ada'); join('B', 'Bo', { email: '', local: true, key: 'a@x.io#1', name: 'Bo' });
+  send('B', 'name', { name: '  <b>Sammy Sosa The Great</b> ' });
+  assert.equal(r.players.get('B').name, 'bSammy Sosa The G'.slice(0, 16)); // tags stripped of < >, trimmed, 16 characters
+  send('B', 'name', { name: '   ' }); assert.notEqual(r.players.get('B').name, '', 'blank is ignored');
+  send('A', 'name', { name: 'Hacker' }); assert.equal(r.players.get('A').name, 'Ada');
+  r.phase = 'playing'; send('B', 'name', { name: 'Late' }); assert.notEqual(r.players.get('B').name, 'Late', 'not mid-round');
+});

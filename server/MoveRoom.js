@@ -129,6 +129,13 @@ export class MoveRoom extends Room {
         if (v > p.in[k]) { p.pending[k] += Math.min(3, v - p.in[k]); p.in[k] = v; }
       }
     });
+    // couch players pick their own names (the account holder's name comes from their account)
+    this.onMessage('name', (c, m) => {
+      const p = this.players.get(c.sessionId);
+      if (!p?.local || (this.phase !== 'lobby' && this.phase !== 'results')) return;
+      const n = cleanName(m?.name);
+      if (n) p.name = n;
+    });
     this.onMessage('sab', (c) => { const p = this.players.get(c.sessionId); if (p && this.phase === 'playing') this.sab?.onSabotage(p); });
     this.onMessage('duelTap', (c) => this.duelTap(this.players.get(c.sessionId)));
     this.onMessage('char', (c, m) => {

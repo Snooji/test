@@ -117,3 +117,7 @@ beyond the existing conversion webhook/pixel, real-device testing.
 - **Picture:** the scene renders one viewport per pane; with 3 or 4 panes graphics drop to the light setting to stay smooth.
 - **Not in couch mode:** Sabotage (its meeting and vote screens are full-screen for one player; the server declines it while couch players are in the crew), per-pane prompts and hints
   beyond the tag, saving local players' rounds.
+- **Couch names:** players 2–4 type their own name on the Couch Co-op page (remembered on the device), or use the *✎ Name*
+  button next to them in the lobby / results (server message `name`: couch players only, lobby or results only).
+- **Menu overlap fixes:** the main label compacts on 768 px-high screens so the last row isn't clipped; the corner ribbon no
+  longer covers "From", Quick Play's summary clears its yellow end; the chat sits beside (not over) the lobby card on wide screens.

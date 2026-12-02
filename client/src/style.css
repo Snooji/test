@@ -1466,3 +1466,25 @@ body.duelling #controls, body.duelling #joyzone, body.duelling #dpad { display: 
 .cp-msg:empty { display: none; }
 .cp0 { --pc: #e8bd45; } .cp1 { --pc: #6fd4a8; } .cp2 { --pc: #8fb4e8; } .cp3 { --pc: #ff8a8a; }
 body.couch #minimap, body.couch #keyhelp, body.couch #controls { display: none !important; } /* each pane carries its own tag; the shared strips would sit on top of a pane */
+.couch-slot span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.couch-name { font: inherit; padding: 4px 8px; border: 1px solid rgba(37,40,38,.4); background: #fff; color: var(--charcoal); max-width: 100%; }
+.couch-who { opacity: .7; }
+
+/* ---------- overlap fixes ---------- */
+.sl-from { padding-left: 38px; }                       /* clear of the tape corner */
+.qp small { padding-right: 60px; }                      /* clear of the yellow end */
+@media (max-height: 820px) and (min-width: 761px) {     /* laptops: the whole menu fits without clipping the last row */
+  .ship-label { gap: 8px; padding-top: 14px; }
+  .sl-logo { font-size: 38px; }
+  .nv { padding: 6px 6px 6px 12px; min-height: 38px; } .nv b { font-size: 19px; }
+  .qp { min-height: 62px; } .qp-word { font-size: 28px; }
+  .badge { padding: 6px 10px; } .sl-tag { display: none; }
+}
+@media (max-width: 760px) { .sl-from { padding-left: 44px; font-size: 12px; } }
+/* couch page: the empty slots are a plain line of text; only a joined slot stacks the name field under the controller */
+.couch-slot span { display: block; }
+.couch-slot.on span { display: flex; flex-direction: column; gap: 4px; }
+.couch-slot.empty kbd { display: inline; }
+/* chat sits left of the lobby card on wide screens instead of on top of its text */
+@media (min-width: 1100px) { body:has(#lobby:not(.hidden)) #lobby .lobby-card { width: min(1060px, calc(100vw - 420px)) !important; margin-left: 380px; } }
+@media (max-width: 1099px) { body:has(#lobby:not(.hidden)) #lobby .lobby-card { padding-bottom: 70px !important; } } /* room to scroll the last lines clear of the Chat button */

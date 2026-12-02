@@ -316,6 +316,8 @@ document.addEventListener('click', async (e) => {
   const acc = e.target.closest('[data-fr-accept]'), rem = e.target.closest('[data-fr-remove]');
   if (acc) { await fetch(`${httpBase}/api/friends/add`, { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify({ code: acc.dataset.frAccept }) }); toast('🤝 You are friends now!'); loadSocial(); }
   else if (rem) { await fetch(`${httpBase}/api/friends/remove`, { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify({ code: rem.dataset.frRemove }) }); loadSocial(); }
+  const ren = e.target.closest('[data-rename]');
+  if (ren) { const sl = couchRun?.slots.find(x => x.id === ren.dataset.rename); const nm = sl && prompt('Name for this player (16 letters at most):', snap?.players.find(p => p.id === sl.id)?.name || ''); if (nm && nm.trim()) { sl.room.send('name', { name: nm.trim() }); couchNameSave(sl.slot, nm.trim()); } return; }
   const fr = e.target.closest('[data-friend]'), kick = e.target.closest('[data-kick]'), unk = e.target.closest('[data-unkick]'), inv = e.target.closest('[data-invite]');
   if (fr && room) { room.send('friendReq', { id: fr.dataset.friend }); fr.disabled = true; fr.textContent = 'Sent'; }
   if (kick && room) { const name = kick.getAttribute('aria-label').replace(/^(Kick|Remove) | from the crew$/g, ''); if (confirm(`Remove ${name} from the crew? They won't be able to rejoin with this code until you clear the kicked list.`)) room.send('kick', { id: kick.dataset.kick }); }
@@ -613,14 +615,17 @@ function padMenu() { // Start on a controller: lobby → start the move; results
   if (couchRun && snap?.phase === 'results') { $('btn-ready').click(); return; }
   if (!$('hud').classList.contains('hidden')) (menuOpen ? closeGameMenu() : openGameMenu());
 }
+const couchNameLoad = () => { try { return JSON.parse(localStorage.getItem('sm_couch_names') || '{}') || {}; } catch { return {}; } };
+function couchNameSave(slot, name) { try { const n = couchNameLoad(); n[slot] = String(name).slice(0, 16); localStorage.setItem('sm_couch_names', JSON.stringify(n)); } catch {} }
 function renderCouchSheet() {
+  if (document.activeElement?.classList?.contains('couch-name')) return; // don't redraw under someone who is typing
   if (!$('couch-slots')) return;
   const live = listPads(), byIdx = new Map(live.map(p => [p.index, p]));
   $('couch-slots').innerHTML = Array.from({ length: MAX_LOCAL }, (_, i) => {
     const idx = couch.pads[i], pd = byIdx.get(idx);
     return idx === undefined
       ? `<div class="couch-slot empty"><b>P${i + 1}</b><span>Press <kbd>Start</kbd> on a controller</span></div>`
-      : `<div class="couch-slot on"><b>P${i + 1}</b><span>🎮 ${esc(pd ? pd.label : 'Controller unplugged')}</span><button data-leave="${idx}" aria-label="Remove player ${i + 1}">✕</button></div>`;
+      : `<div class="couch-slot on"><b>P${i + 1}</b><span>🎮 ${esc(pd ? pd.label : 'Controller unplugged')}${i ? `<input class="couch-name" data-slot="${i}" maxlength="16" placeholder="Player ${i + 1} name" value="${esc(couchNameLoad()[i] || '')}" aria-label="Name for player ${i + 1}" />` : `<small class="couch-who">${esc(gate?.name || 'Player 1')} (you)</small>`}</span><button data-leave="${idx}" aria-label="Remove player ${i + 1}">✕</button></div>`;
   }).join('');
   const free = live.filter(p => !couch.pads.includes(p.index));
   $('couch-list').innerHTML = free.map(p => `<li><span>🎮 ${esc(p.label)}</span><button data-join="${p.index}">Join</button></li>`).join('');
@@ -636,6 +641,7 @@ function couchScan() {
   renderCouchSheet();
 }
 $('couch-scan').onclick = () => { $('couch-found').textContent = 'Scanning…'; setTimeout(couchScan, 250); track('couch_scan'); };
+$('couch-slots').addEventListener('input', (e) => { const i = e.target.closest?.('.couch-name'); if (i) couchNameSave(Number(i.dataset.slot), i.value.trim()); });
 $('couch-slots').addEventListener('click', (e) => { const b = e.target.closest('[data-leave]'); if (b) couch.leave(Number(b.dataset.leave)); });
 $('couch-list').addEventListener('click', (e) => { const b = e.target.closest('[data-join]'); if (b && !couch.join(Number(b.dataset.join))) $('couch-err').textContent = 'The couch is full (four players).'; });
 $('couch-play').onclick = () => {
@@ -659,7 +665,7 @@ async function couchAddLocal(padIndex) {
   const entry = { slot, padIndex, room: null, id: null, pad: null };
   run.slots.push(entry); // reserve the seat while joining
   try {
-    const r = await client.joinById(room.roomId, { name: `${(gate.name || 'Mover').slice(0, 10)} ${slot + 1}`, email: gate.email, token: gate.token, local: slot, suit: prefSuit });
+    const r = await client.joinById(room.roomId, { name: couchNameLoad()[slot] || `${(gate.name || 'Mover').slice(0, 10)} ${slot + 1}`, email: gate.email, token: gate.token, local: slot, suit: prefSuit });
     if (couchRun !== run) { r.leave(true).catch(() => {}); return; }
     const say = (t) => () => r.send(t);
     entry.room = r; entry.id = r.sessionId;
@@ -879,7 +885,7 @@ function renderLobby(s, me) {
     const acts = (p.id !== myId ? [
       gate?.token && !p.bot && !isFriend ? `<button class="rowbtn" data-friend="${esc(p.id)}" aria-label="Add ${esc(p.name)} as a friend">+ Friend</button>` : isFriend && !p.bot ? '<span class="rowtag">Friend</span>' : '',
       host ? `<button class="rowbtn kick" data-kick="${esc(p.id)}" aria-label="${p.bot ? 'Remove' : 'Kick'} ${esc(p.name)} from the crew">${p.bot ? 'Remove' : 'Kick'}</button>` : '',
-    ] : []).join('');
+    ] : []).join('') + (p.local && couchRun?.slots.some(x => x.id === p.id) ? `<button class="rowbtn" data-rename="${esc(p.id)}" aria-label="Rename ${esc(p.name)}">✎ Name</button>` : '');
     return `<li class="${p.id === myId ? 'me' : ''}"><span class="cl-pic">${portrait(p.char)}</span><b>${esc(p.name)}${p.id === myId ? ' <small>(you)</small>' : ''}</b><span class="cl-st ${p.ready || p.id === s.hostId || p.bot || p.local ? 'ok' : ''} ${p.id === s.hostId ? 'host' : ''}">${st}</span>${acts ? `<span class="cl-acts">${acts}</span>` : ''}</li>`;
   };
   if (s.teamN) { // a column per team, with a button to switch to it
