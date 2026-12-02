@@ -255,7 +255,7 @@ function renderBadge() {
 }
 // ---------- friends and invites ----------
 async function loadSocial() {
-  if (!gate?.token || document.hidden) return;
+  if (!gate?.token || !gate.account || document.hidden) return; // (friends need an account proven on this device)
   try {
     const r = await fetch(`${httpBase}/api/friends`, { headers: authHeaders() });
     if (!r.ok) return;

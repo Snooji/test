@@ -34,6 +34,12 @@ async function battle(sel, label) {
   if (score < taps - 1 - 0.5) errors.push(`${label}: ${taps - 1} taps counted as ${score}`);
 }
 await battle('#duel-btn', 'TAP button');
-await battle('#btn-action', 'action button');
+// one tap target only: the bottom action/dash buttons are hidden during a battle (no double tapping)
+await page.waitForFunction(() => !window.__sm.snap.duels?.length, null, { timeout: 8000 }).catch(() => {});
+await new Promise(r => setTimeout(r, 7000)); // (the same mover can only steal from the same person every 5 s)
+await page.evaluate(() => window.__sm.send('debug_duel'));
+await page.waitForSelector('#duel:not(.hidden)', { timeout: 3000 });
+if (await page.isVisible('#controls')) errors.push('the bottom buttons should hide during a tap battle');
+console.log('controls hidden during the battle:', !(await page.isVisible('#controls')));
 console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'DUEL E2E PASS');
 await browser.close(); process.exit(errors.length ? 1 : 0);
