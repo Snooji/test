@@ -463,8 +463,9 @@ export function makeItem(type, { wrapped = false, assembled = false, loaded = fa
     for (const s of [-1, 1]) v.box(s * 1.4, 0.5, 0, 0.2, 0.6, 0.9, W(shade(t.color, 0.85)));
     if (!wrapped) { for (const s of [-0.75, 0.75]) v.box(s, 0.6, 0.06, 1.3, 0.14, 0.7, 0x7d97ff); for (const sx of [-1.35, 1.35]) for (const sz of [-0.35, 0.35]) v.box(sx, 0.06, sz, 0.1, 0.12, 0.1, 0x2a2640); }
   } else if (type === 'bed') {
-    v.box(0, 0.2, 0, 2.0, 0.3, 3.0, W(0x6b4f8a)).box(0, 0.48, 0, 1.9, 0.26, 2.9, W(0xf4f1ff)).box(0, 0.62, -1.5, 2.0, 0.9, 0.12, W(0x6b4f8a));
-    if (!wrapped) v.box(0, 0.64, 0.5, 1.7, 0.08, 1.8, 0xa78bfa).box(0, 0.68, -1.1, 1.5, 0.14, 0.5, 0xffffff);
+    if (wrapped) v.box(0, 0.32, 0, 2.0, 0.64, 3.0, QUILT); // wrapped for the move: one plain padded slab (no headboard frame, no pillow)
+    else v.box(0, 0.2, 0, 2.0, 0.3, 3.0, 0x6b4f8a).box(0, 0.48, 0, 1.9, 0.26, 2.9, 0xf4f1ff).box(0, 0.62, -1.5, 2.0, 0.9, 0.12, 0x6b4f8a)
+      .box(0, 0.64, 0.5, 1.7, 0.08, 1.8, 0xa78bfa).box(0, 0.68, -1.1, 1.5, 0.14, 0.5, 0xffffff);
   } else if (type === 'lamp') {
     v.cyl(-0.45, 0.06, 0, 0.3, 0.12, W(0x444466)).box(-0.45, 0.9, 0, 0.1, 1.7, 0.1, W(0xcccccc)).box(0.05, 1.72, 0, 1.0, 0.1, 0.1, W(0xcccccc));
     if (wrapped) v.cyl(0.55, 1.45, 0, 0.36, 0.42, QUILT, 'y', 0.18);
