@@ -13,6 +13,7 @@ import { FLOOR_DZ } from '../../shared/level.js';
 import { rankFor } from '../../shared/ranks.js';
 import { sfx, setMuted, isMuted, setMusic, isMusicOn, musicMood } from './audio.js';
 import { drawMinimap } from './minimap.js';
+import { Couch, PadSlot, listPads, padLabel, paneLayout, MAX_LOCAL } from './couch.js';
 { // the voxel crew's rendered portraits for the four classic movers
   document.body.classList.add('voxel');
   try { for (const [id, url] of Object.entries(renderClassicPortraits())) setPortrait(id, url); } catch (e) { console.warn('portraits', e); }
@@ -68,7 +69,7 @@ track('visit');
 const scene = new GameScene($('app'));
 const input = new Input({
   onCallout: () => room?.send('callout'), onSab: () => room?.send('sab'), onChatKey: () => focusChat(), onHelp: () => room?.send('help'),
-  onMenu: () => { if (!$('hud').classList.contains('hidden')) (menuOpen ? closeGameMenu() : openGameMenu()); },
+  onMenu: () => padMenu(),
   onPad: (on) => { renderKeyHelp(); toast(on ? '🎮 Controller connected: left stick moves, A grab/drop (hold to wrap), B dash, X rotate, RB flip, Y help, LB call out, Start menu.' : '🎮 Controller disconnected.'); },
 });
 
@@ -213,7 +214,7 @@ $('locker-suits').addEventListener('click', (e) => {
 });
 
 // ---------- sheets: one menu page at a time ----------
-const SHEET_TITLE = { hire: 'Starside Intergalactic · New hire form', jobs: 'Select a Job', friends: 'Play with Friends', locker: 'Locker', record: 'Employee Record', rewards: 'Rewards', settings: 'Settings' };
+const SHEET_TITLE = { hire: 'Starside Intergalactic · New hire form', jobs: 'Select a Job', friends: 'Play with Friends', locker: 'Locker', record: 'Employee Record', rewards: 'Rewards', settings: 'Settings', couch: 'Couch Co-op' };
 const SHEET_EVENT = { jobs: 'job_board_viewed', locker: 'locker_viewed', record: 'record_viewed', rewards: 'rewards_viewed', settings: 'settings_viewed' };
 let sheetOpen = null;
 const keysPane = () => document.querySelector('.gm-pane[data-pane="keys"]');
@@ -228,6 +229,7 @@ function openSheet(name) {
   if (name === 'record') { renderRecord(); loadHome(); }
   if (name === 'rewards') loadRewards();
   if (name === 'friends') { renderFriends(); loadSocial(); }
+  if (name === 'couch') { couch.watch(true); renderCouchSheet(); }
   if (name === 'settings') { syncSettings(); const k = keysPane(); if (k) $('settings-keys').append(...k.childNodes); renderKeyHelp?.(); }
   if (name === 'hire' && gate) { $('gate-name').value ||= gate.name || ''; }
   show('sheet', true); document.body.classList.add('sheet-on');
@@ -237,6 +239,7 @@ function openSheet(name) {
 function keysBack() { const k = keysPane(); if (k && $('settings-keys').childNodes.length) k.append(...$('settings-keys').childNodes); }
 function closeSheet() {
   if (!sheetOpen) return;
+  if (sheetOpen === 'couch' && !couchRun) couch.watch(false);
   if (sheetOpen === 'settings') keysBack();
   if (sheetOpen === 'hire') pendingAction = null;
   sheetOpen = null; show('sheet', false); document.body.classList.remove('sheet-on');
@@ -572,7 +575,7 @@ function attach(r) {
     reconnecting = false; netBox(null);
     if (room !== r) return; // we left on purpose (Main menu, Quit): not a disconnect
     const intentional = code === 1000 || code === 4000 || code === 4003;
-    room = null; snap = null; lastPhase = null;
+    room = null; snap = null; lastPhase = null; couchStop();
     try { sessionStorage.removeItem('sm_rt'); } catch {}
     history.replaceState(null, '', location.pathname);
     for (const s of ['hud', 'controls', 'joyzone', 'chat', 'chat-toggle', 'lobby', 'meeting', 'results']) show(s, false);
@@ -597,6 +600,141 @@ setInterval(() => {
     const c = Math.cos(yaw), sn = Math.sin(yaw);
     room.send('input', { ...r, mx: +(r.mx * c + r.mz * sn).toFixed(2), mz: +(-r.mx * sn + r.mz * c).toFixed(2) });
   } else room.send('input', r);
+}, 50);
+
+// ---------- couch co-op: up to four controllers on one screen ----------
+// Player 1 is this tab's own connection (keyboard works too); players 2–4 are extra connections to the same room, each with
+// its own controller. The scene draws one pane per player; the server sees four ordinary movers.
+const couch = new Couch({ onChange: () => { renderCouchSheet(); if (couchRun) couchHudBuild(); }, onJoin: (idx) => { if (couchRun) couchAddLocal(idx); } });
+let couchRun = null; // { slots: [{ slot, pad: PadSlot, room, id, padIndex }], prevQ } while a couch crew is on this screen
+const ZERO_IN = { mx: 0, mz: 0, hold: false, tapN: 0, dashN: 0, rotN: 0 };
+function padMenu() { // Start on a controller: lobby → start the move; results → play again; in a round → pause
+  if (couchRun && snap?.phase === 'lobby') { if (snap.hostId === myId) $('btn-start').click(); return; }
+  if (couchRun && snap?.phase === 'results') { $('btn-ready').click(); return; }
+  if (!$('hud').classList.contains('hidden')) (menuOpen ? closeGameMenu() : openGameMenu());
+}
+function renderCouchSheet() {
+  if (!$('couch-slots')) return;
+  const live = listPads(), byIdx = new Map(live.map(p => [p.index, p]));
+  $('couch-slots').innerHTML = Array.from({ length: MAX_LOCAL }, (_, i) => {
+    const idx = couch.pads[i], pd = byIdx.get(idx);
+    return idx === undefined
+      ? `<div class="couch-slot empty"><b>P${i + 1}</b><span>Press <kbd>Start</kbd> on a controller</span></div>`
+      : `<div class="couch-slot on"><b>P${i + 1}</b><span>🎮 ${esc(pd ? pd.label : 'Controller unplugged')}</span><button data-leave="${idx}" aria-label="Remove player ${i + 1}">✕</button></div>`;
+  }).join('');
+  const free = live.filter(p => !couch.pads.includes(p.index));
+  $('couch-list').innerHTML = free.map(p => `<li><span>🎮 ${esc(p.label)}</span><button data-join="${p.index}">Join</button></li>`).join('');
+  const ok = couch.count >= 2 && !couchRun;
+  $('couch-play').disabled = !ok;
+  $('couch-play').textContent = couch.count >= 2 ? `Start couch crew · ${couch.count} players` : 'Join at least two controllers';
+}
+function couchScan() {
+  const f = listPads(), out = $('couch-found');
+  out.textContent = f.length
+    ? `Found ${f.length} controller${f.length > 1 ? 's' : ''}: ${f.map(p => padLabel(p.id)).join(', ')}. Press Start on each one to join.`
+    : 'No controllers found yet. Plug one in, or pair it over Bluetooth, then press any button on it and scan again (a browser only sees a controller after a button press).';
+  renderCouchSheet();
+}
+$('couch-scan').onclick = () => { $('couch-found').textContent = 'Scanning…'; setTimeout(couchScan, 250); track('couch_scan'); };
+$('couch-slots').addEventListener('click', (e) => { const b = e.target.closest('[data-leave]'); if (b) couch.leave(Number(b.dataset.leave)); });
+$('couch-list').addEventListener('click', (e) => { const b = e.target.closest('[data-join]'); if (b && !couch.join(Number(b.dataset.join))) $('couch-err').textContent = 'The couch is full (four players).'; });
+$('couch-play').onclick = () => {
+  if (couch.count < 2) return;
+  if (!gate?.token) { pendingAction = startCouch; openSheet('hire'); track('registration_started'); return; } // couch players share this account's clock-in
+  startCouch();
+};
+async function startCouch() {
+  if (couch.count < 2 || couchRun) return;
+  track('couch_start'); $('couch-err').textContent = '';
+  couchRun = { slots: [], prevQ: scene.quality || 'auto' };
+  input.padIndex = couch.pads[0]; input.pad.connected = true; input.pollPad(); // player 1's controller drives the main player
+  closeSheet(); couch.watch(true);
+  await connect(null, { crew: 4 });
+  if (!room) { couchStop(); return; }
+  for (let i = 1; i < couch.count; i++) await couchAddLocal(couch.pads[i]);
+}
+async function couchAddLocal(padIndex) {
+  const run = couchRun; if (!run || !room || run.slots.length >= MAX_LOCAL - 1 || run.slots.some(s => s.padIndex === padIndex) || padIndex === couch.pads[0]) return;
+  const slot = [1, 2, 3].find(n => !run.slots.some(s => s.slot === n)); if (!slot) return;
+  const entry = { slot, padIndex, room: null, id: null, pad: null };
+  run.slots.push(entry); // reserve the seat while joining
+  try {
+    const r = await client.joinById(room.roomId, { name: `${(gate.name || 'Mover').slice(0, 10)} ${slot + 1}`, email: gate.email, token: gate.token, local: slot, suit: prefSuit });
+    if (couchRun !== run) { r.leave(true).catch(() => {}); return; }
+    const say = (t) => () => r.send(t);
+    entry.room = r; entry.id = r.sessionId;
+    entry.pad = new PadSlot(padIndex, { onHelp: say('help'), onCallout: say('callout'), onSab: say('sab'), onMenu: padMenu });
+    r.onMessage('*', () => {}); // only the main connection draws the world
+    r.onLeave(() => { if (couchRun !== run) return; run.slots = run.slots.filter(x => x !== entry); couch.leave(padIndex); toast(`🎮 Player ${slot + 1} left the couch crew`); couchPanes(); });
+    couchPanes(); track('couch_player_joined');
+  } catch (err) {
+    run.slots = run.slots.filter(x => x !== entry); couch.leave(padIndex);
+    toast(`🎮 Couldn't add player ${slot + 1}: ${friendlyConnectError(String(err?.message || err))}`);
+  }
+}
+function couchPanes() {
+  if (!couchRun) return;
+  const ids = [myId, ...couchRun.slots.filter(s => s.id).map(s => s.id)];
+  scene.setPanes(ids);
+  if (ids.length >= 3) scene.setQuality('low'); else if (scene.quality === 'low' && couchRun.prevQ !== 'low') scene.setQuality(couchRun.prevQ); // 3–4 panes: lighter drawing to keep it smooth
+  couchHudBuild();
+}
+function couchStop() {
+  const run = couchRun; if (!run) return;
+  couchRun = null;
+  for (const s of run.slots) s.room?.leave(true).catch(() => {});
+  scene.setPanes([]); input.padIndex = undefined;
+  if (scene.quality !== run.prevQ) scene.setQuality(run.prevQ);
+  if (sheetOpen !== 'couch') couch.watch(false);
+  show('couch-hud', false); $('couch-hud').innerHTML = ''; document.body.classList.remove('couch');
+}
+function couchHudBuild() {
+  const el = $('couch-hud'); if (!couchRun) return;
+  const n = 1 + couchRun.slots.filter(s => s.id).length;
+  el.className = `couch-${paneLayout(n)}`;
+  el.innerHTML = Array.from({ length: n === 3 ? 4 : n }, (_, i) => i < n
+    ? `<div class="cp cp${i}"><span class="cp-tag"><i class="cp-dot"></i><b>P${i + 1}</b><em></em></span><span class="cp-bar"><i></i></span><span class="cp-msg"></span></div>`
+    : '<div class="cp cp-empty"><span>Press <kbd>Start</kbd> on a controller<br>to join (before the round)</span></div>').join('');
+  show('couch-hud', true); document.body.classList.add('couch');
+}
+let couchHudAt = 0;
+function couchTick(dt, now) {
+  const run = couchRun; if (!run) return;
+  const duelOf = (id) => (snap?.duels || []).some(d => d.a === id || d.b === id);
+  run.slots.forEach((sl, i) => {
+    if (!sl.pad) return;
+    sl.pad.enabled = !menuOpen && snap?.phase !== 'meeting';
+    sl.pad.mash = duelOf(sl.id) ? () => sl.room.send('duelTap') : null; // A mashes in a tap battle
+    sl.pad.poll();
+    const pa = scene.panes?.[i + 1];
+    if (pa && sl.pad.cam && snap?.phase === 'playing' && !menuOpen) { // right stick turns that player's camera
+      if (snap.players.find(p => p.id === sl.id)?.loadMode) pa.tyaw = ((pa.tyaw || 0) - sl.pad.cam * dt * 2.4) % (Math.PI * 2);
+      else pa.yaw = ((pa.yaw || 0) - sl.pad.cam * dt * 2.4) % (Math.PI * 2);
+    }
+  });
+  if (now - couchHudAt < 100 || !snap) return; couchHudAt = now;
+  const ids = [myId, ...run.slots.filter(s => s.id).map(s => s.id)];
+  document.querySelectorAll('#couch-hud .cp:not(.cp-empty)').forEach((el, i) => {
+    const p = snap.players.find(x => x.id === ids[i]); if (!p) return;
+    const it = p.carry && snap.items.find(x => x.id === p.carry);
+    const msg = duelOf(p.id) ? '⚔ TAP A!' : p.out ? '🚑 Off the truck' : p.loadMode ? '🚚 Loading the truck' : it ? `📦 ${ITEM_TYPES[it.type]?.label || 'Carrying'}` : p.dolly ? '🛒 On a dolly' : '';
+    const nm = el.querySelector('em'), bar = el.querySelector('.cp-bar i'), mg = el.querySelector('.cp-msg');
+    if (nm.textContent !== p.name) nm.textContent = p.name;
+    const w = `${Math.round((p.energy ?? 1) * 100)}%`; if (bar.style.width !== w) bar.style.width = w;
+    if (mg.textContent !== msg) mg.textContent = msg;
+    el.classList.toggle('tired', (p.energy ?? 1) < 0.25);
+  });
+}
+setInterval(() => { // the extra players' movement, at the same rate as the main player's
+  const run = couchRun; if (!run || !room || !snap) return;
+  run.slots.forEach((sl, i) => {
+    if (!sl.pad || !sl.room) return;
+    const ws = sl.room.connection?.transport?.ws; if (ws && ws.readyState !== 1) return;
+    if (menuOpen) { sl.room.send('input', ZERO_IN); return; }
+    const r = sl.pad.read(), yaw = scene.panes?.[i + 1]?.yaw || 0, mine = snap.players.find(p => p.id === sl.id);
+    if (yaw && !mine?.loadMode) { const c = Math.cos(yaw), sn = Math.sin(yaw); sl.room.send('input', { ...r, mx: +(r.mx * c + r.mz * sn).toFixed(2), mz: +(-r.mx * sn + r.mz * c).toFixed(2) }); }
+    else sl.room.send('input', r);
+  });
 }, 50);
 
 // ---------- snapshots ----------
@@ -736,13 +874,13 @@ function renderLobby(s, me) {
   const bots = s.players.filter(p => p.bot);
   // the crew as a list; status is words, not icons
   const row = (p) => {
-    const st = p.id === s.hostId ? 'Crew chief' : p.bot ? 'AI mover' : p.spectator ? 'Watching' : p.ready ? 'Ready' : 'Not ready yet';
+    const st = p.id === s.hostId ? 'Crew chief' : p.bot ? 'AI mover' : p.spectator ? 'Watching' : p.local ? 'On the couch' : p.ready ? 'Ready' : 'Not ready yet';
     const isFriend = social.friends.some(f => f.name === p.name);
     const acts = (p.id !== myId ? [
       gate?.token && !p.bot && !isFriend ? `<button class="rowbtn" data-friend="${esc(p.id)}" aria-label="Add ${esc(p.name)} as a friend">+ Friend</button>` : isFriend && !p.bot ? '<span class="rowtag">Friend</span>' : '',
       host ? `<button class="rowbtn kick" data-kick="${esc(p.id)}" aria-label="${p.bot ? 'Remove' : 'Kick'} ${esc(p.name)} from the crew">${p.bot ? 'Remove' : 'Kick'}</button>` : '',
     ] : []).join('');
-    return `<li class="${p.id === myId ? 'me' : ''}"><span class="cl-pic">${portrait(p.char)}</span><b>${esc(p.name)}${p.id === myId ? ' <small>(you)</small>' : ''}</b><span class="cl-st ${p.ready || p.id === s.hostId || p.bot ? 'ok' : ''} ${p.id === s.hostId ? 'host' : ''}">${st}</span>${acts ? `<span class="cl-acts">${acts}</span>` : ''}</li>`;
+    return `<li class="${p.id === myId ? 'me' : ''}"><span class="cl-pic">${portrait(p.char)}</span><b>${esc(p.name)}${p.id === myId ? ' <small>(you)</small>' : ''}</b><span class="cl-st ${p.ready || p.id === s.hostId || p.bot || p.local ? 'ok' : ''} ${p.id === s.hostId ? 'host' : ''}">${st}</span>${acts ? `<span class="cl-acts">${acts}</span>` : ''}</li>`;
   };
   if (s.teamN) { // a column per team, with a button to switch to it
     const cols = Array.from({ length: s.teamN }, (_, i) => i + 1).map(t => {
@@ -756,7 +894,7 @@ function renderLobby(s, me) {
   show('kicked-sec', host && (s.kicked || []).length > 0);
   $('kicked-list').innerHTML = (s.kicked || []).map(k => `<li><b>${esc(k.name)}</b><button class="rowbtn" data-unkick="${esc(k.id)}">Let back in</button></li>`).join('');
   renderInviteList(s);
-  const waitingOn = s.players.filter(p => !p.bot && !p.spectator && p.id !== s.hostId && !p.ready);
+  const waitingOn = s.players.filter(p => !p.bot && !p.local && !p.spectator && p.id !== s.hostId && !p.ready);
   const meReadyL = !!me?.ready;
   show('btn-ready-lobby', !host && !!me && !me.spectator);
   $('btn-ready-lobby').classList.toggle('on', meReadyL);
@@ -1348,7 +1486,7 @@ $('btn-share-res').onclick = async () => {
   try { if (navigator.share) await navigator.share({ title: 'Just Move It!', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('📋 Copied: paste it anywhere'); } } catch {}
 };
 async function leaveToMenu(askFeedback) {
-  closeGameMenu();
+  closeGameMenu(); couchStop();
   const r = room; room = null;
   try { sessionStorage.removeItem('sm_rt'); } catch {}
   await r?.leave(true).catch(() => {});
@@ -1565,6 +1703,7 @@ function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (input.pad.cam && snap?.phase === 'playing' && !menuOpen) turnCam(-input.pad.cam * dt * 2.4);
+  couchTick(dt, now);
   scene.frame(dt);
   const inPlay = snap && !$('hud').classList.contains('hidden');
   if (inPlay) scene.adapt(dt);
@@ -1575,4 +1714,4 @@ requestAnimationFrame(loop);
 route();
 
 // expose for automated smoke checks
-window.__sm = { get social() { return social; }, get snap() { return snap; }, get myId() { return myId; }, get room() { return room; }, inRamp, send: (t, m) => room?.send(t, m), scene };
+window.__sm = { get couch() { return couch; }, get couchRun() { return couchRun; }, get social() { return social; }, get snap() { return snap; }, get myId() { return myId; }, get room() { return room; }, inRamp, send: (t, m) => room?.send(t, m), scene };

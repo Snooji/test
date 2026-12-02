@@ -60,6 +60,14 @@ export class MoveRoom extends Room {
     const email = cleanEmail(options?.email);
     if (!verifyToken(email, options?.token)) throw new ServerError(401, 'Sign in at the gate first.');
     kickedOut(email); // kicked from this crew: not back in with the same code until the chief clears the list
+    // couch co-op: a second, third or fourth controller on the same screen is its own mover under the account holder's
+    // token. Its rounds aren't recorded (no email), and a kick sticks to its own key
+    if (options?.local !== undefined) {
+      const n = Number(options.local);
+      if (![1, 2, 3].includes(n)) throw new ServerError(400, 'Bad local player slot.');
+      kickedOut(`${email}#${n}`);
+      return { email: '', local: true, key: `${email}#${n}`, name: cleanName(options?.name) || `Player ${n + 1}` };
+    }
     return { email, key: email, name: cleanName(options?.name) || 'Mover' };
   }
 
@@ -139,7 +147,7 @@ export class MoveRoom extends Room {
     this.onMessage('start', (c) => {
       if (c.sessionId !== this.hostId || this.inRound()) return;
       if (this.phase === 'lobby') {
-        const waiting = [...this.players.values()].filter(o => !o.bot && !o.spectator && o.id !== this.hostId && !o.ready);
+        const waiting = [...this.players.values()].filter(o => !o.bot && !o.local && !o.spectator && o.id !== this.hostId && !o.ready); // (couch players on the chief's screen don't need to ready up)
         if (waiting.length) { this.tell(this.players.get(c.sessionId), `Waiting for ${waiting.map(o => o.name).join(', ')} to ready up.`); return; }
       }
       if (this.game === 'sabotage' && this.movers().length < 4) {
@@ -258,6 +266,7 @@ export class MoveRoom extends Room {
       const p = this.players.get(c.sessionId);
       if (!p || (this.phase !== 'results' && this.phase !== 'lobby')) return;
       p.ready = !p.ready;
+      if (!p.local) for (const q of this.players.values()) if (q.local && q.key.startsWith(p.key + '#')) q.ready = p.ready; // their couch players follow
       if (this.phase === 'lobby') return; // in the lobby the crew chief starts once everyone is ready
       const humans = [...this.players.values()].filter(o => !o.bot);
       if (humans.length && humans.every(o => o.ready)) { this.newLevel(); this.startRound(); }
@@ -331,6 +340,7 @@ export class MoveRoom extends Room {
     });
     this.onMessage('game', (c, m) => {
       if (!hostInLobby(c) || !['classic', 'sabotage'].includes(m?.game)) return;
+      if (m.game === 'sabotage' && [...this.players.values()].some(q => q.local)) return this.tell(this.players.get(c.sessionId), 'Sabotage needs a screen each (meetings and votes), so it isn\'t available with couch players.');
       const wasExact = this.isExact();
       this.game = m.game;
       if (this.game === 'sabotage') { this.teamN = 0; this.crewSize = 6; this.fitCrew(); } // the crew against the saboteurs is a team game, built for 6
@@ -354,7 +364,7 @@ export class MoveRoom extends Room {
     const want = asked && charUnlocked(asked, null) ? asked : CHARS.find(c => !used.has(c)) || 'nova';
     const movers = [...this.players.values()].filter(p => !p.spectator).length;
     const p = {
-      id: client.sessionId, name: auth.name, email: auth.email, key: auth.key || auth.email || client.sessionId, char: want,
+      id: client.sessionId, name: auth.name, email: auth.email, key: auth.key || auth.email || client.sessionId, char: want, ...(auth.local ? { local: true } : {}),
       x: 0, z: 0, face: 0, score: 0, strikes: 0, out: false,
       spectator: movers >= this.crewSize || this.inRound(),
       carry: null, loadMode: false, cursor: { gx: 1, gz: 0, rot: 0 }, cursorCd: 0,
@@ -1937,7 +1947,7 @@ export class MoveRoom extends Room {
       id: p.id, name: p.name, char: p.char, x: +p.x.toFixed(2), z: +p.z.toFixed(2), face: +p.face.toFixed(2),
       carry: p.carry, loadMode: p.loadMode, cursor: p.loadMode ? p.cursor : null, score: p.score, strikes: p.strikes,
       out: p.out, spectator: p.spectator, task: p.task, team: p.team || 0, ...(p.ghost ? { ghost: true } : {}), unloading: !!p.unloading, dolly: p.dolly || null, flatDolly: p.flatDolly || null, dashCd: +p.dashCd.toFixed(1), dashing: p.dashT > 0, energy: +(p.energy ?? 1).toFixed(2), injured: +(p.injuredT || 0).toFixed(1),
-      room: this.level.roomAt(p.x, p.z), setup: p.setup || null, bot: !!p.bot, away: !!p.away, suit: p.suit || 'classic', ready: !!p.ready,
+      room: this.level.roomAt(p.x, p.z), setup: p.setup || null, bot: !!p.bot, away: !!p.away, suit: p.suit || 'classic', ready: !!p.ready, ...(p.local ? { local: true } : {}),
     }));
     const items = [...this.items.values()].filter(i => i.state !== 'broken').map(i => ({
       id: i.id, type: i.shownType || i.type, x: +i.x.toFixed(2), ...(i.tell ? { tell: i.tell } : {}), z: +i.z.toFixed(2), state: i.state, wrapped: i.wrapped,

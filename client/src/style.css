@@ -1439,3 +1439,30 @@ body.duelling #controls, body.duelling #joyzone, body.duelling #dpad { display: 
 #results .results-card .res-buttons { position: static !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; grid-template-columns: 1.3fr 1fr 1fr !important; gap: 8px; }
 #results .res-buttons .big { padding: 8px 6px; font-size: 17px; line-height: 1.1; min-height: 52px; }
 @media (max-width: 760px) { #results .res-actions { margin: 8px -12px 0; padding: 8px 12px max(8px, var(--sab)); } #results .res-buttons .big { font-size: 15px; } }
+
+/* ---------- couch co-op ---------- */
+.couch-slots { display: grid; gap: 6px; margin: 8px 0; }
+.couch-slot { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 2px dashed rgba(37,40,38,.35); background: #fffdf7; color: var(--charcoal); font-family: var(--cond); font-size: 1.05rem; }
+.couch-slot b { font-family: var(--display); font-size: .95rem; min-width: 2.2em; }
+.couch-slot span { flex: 1; }
+.couch-slot.on { border-style: solid; border-color: var(--ok); }
+.couch-slot.empty { opacity: .65; }
+.couch-slot button { min-width: 36px; min-height: 36px; }
+.couch-slot kbd, .cp-empty kbd { font: inherit; padding: 0 6px; border: 1px solid currentColor; border-radius: 4px; }
+#couch-hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; display: grid; }
+#couch-hud.hidden { display: none; }
+#couch-hud.couch-halves { grid-template-columns: 1fr 1fr; }
+#couch-hud.couch-quarters { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+#couch-hud .cp { position: relative; border: 1px solid rgba(0,0,0,.65); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+#couch-hud .cp-empty { display: grid; place-items: center; text-align: center; color: var(--cream); font-family: var(--cond); font-size: 1.1rem; background: rgba(20,16,12,.6); }
+.cp-tag { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; background: rgba(20,16,12,.78); color: var(--cream); font-family: var(--cond); font-size: 1rem; border-left: 4px solid var(--pc, var(--tape)); }
+.cp-tag b { font-family: var(--display); font-size: .8rem; color: var(--pc, var(--tape)); }
+.cp-tag em { font-style: normal; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-dot { display: none; }
+.cp-bar { position: absolute; left: 8px; right: 8px; bottom: 0; height: 5px; background: rgba(0,0,0,.5); }
+.cp-bar i { display: block; height: 100%; background: var(--ok-2, #36b24c); transition: width .15s; }
+.cp.tired .cp-bar i { background: var(--warnred); }
+.cp-msg { position: absolute; left: 8px; top: 8px; padding: 2px 8px; background: rgba(20,16,12,.78); color: var(--tape); font-family: var(--cond); font-size: 1rem; }
+.cp-msg:empty { display: none; }
+.cp0 { --pc: #e8bd45; } .cp1 { --pc: #6fd4a8; } .cp2 { --pc: #8fb4e8; } .cp3 { --pc: #ff8a8a; }
+body.couch #minimap, body.couch #keyhelp, body.couch #controls { display: none !important; } /* each pane carries its own tag; the shared strips would sit on top of a pane */

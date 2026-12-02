@@ -100,3 +100,20 @@ beyond the existing conversion webhook/pixel, real-device testing.
   2048 shadow map everywhere.
 - **Results on a phone** fit one screen: the long reports sit behind "Load report & details", the buttons and links are one
   sticky block, the promo is a single bar.
+
+## Couch co-op (2026-12)
+
+- **Bed:** a wrapped bed is one plain padded slab: no headboard frame, no pillow.
+- **Couch co-op** (main menu → *Couch Co-op*): up to four controllers on one screen. Press **Start** on each controller to
+  join (in press order: the first is Player 1), or use **Scan for controllers** and the Join buttons. A browser only sees a
+  controller after a button press, so the scan says so when it finds nothing; Bluetooth pads are paired in the device's own
+  settings first. 2 players split the screen side by side, 3 or 4 in a 2×2 grid (the spare quarter says how to join).
+- **How it works:** Player 1 is this tab's account connection (keyboard and mouse still work for them); players 2–4 are
+  extra connections to the same crew under the same verified token with `local: 1..3` (see `MoveRoom.onAuth`). They are
+  ordinary movers on the server, but nothing about them is recorded (no email), they never hold up the Start, and they follow
+  Player 1's *Play again* tick. Each player has their own camera (right stick turns it), controller input (`PadSlot`) and a
+  small tag with name, stamina and what they carry. On the controller, Start pauses; in the lobby Player 1's Start starts
+  the move; on the results screen it plays again.
+- **Picture:** the scene renders one viewport per pane; with 3 or 4 panes graphics drop to the light setting to stay smooth.
+- **Not in couch mode:** Sabotage (its meeting and vote screens are full-screen for one player; the server declines it while couch players are in the crew), per-pane prompts and hints
+  beyond the tag, saving local players' rounds.

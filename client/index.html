@@ -55,6 +55,7 @@
     <button id="duel-btn">TAP!</button>
     <div class="dl-hint">Tap as fast as you can (or mash the action key / Space). Each tap counts by how much energy you have left, and tapping tires you. Most points in 5 s wins the lift.</div>
   </div>
+  <div id="couch-hud" class="hidden" aria-hidden="true"></div>
   <div id="hud" class="hidden">
     <div class="topbar">
       <div class="pill" id="hud-timer">3:00</div>
@@ -100,6 +101,7 @@
       <nav class="sl-nav" aria-label="Main menu">
         <button class="nv" id="btn-jobs" data-sheet="jobs"><b>Select a Job</b><small>Contract board</small></button>
         <button class="nv" id="btn-friends" data-sheet="friends"><b>Play with Friends</b><small>Crew codes &amp; invites</small></button>
+        <button class="nv" id="btn-couch" data-sheet="couch"><b>Couch Co-op</b><small>2–4 controllers, split screen</small></button>
         <button class="nv" id="btn-train"><b>Training</b><small>Employee orientation</small></button>
         <button class="nv" id="btn-locker" data-sheet="locker"><b>Locker</b><small>Mover &amp; suit</small></button>
         <button class="nv" id="btn-record" data-sheet="record"><b>Employee Record</b><small>Stats &amp; daily board</small></button>
@@ -158,6 +160,20 @@
           <div class="slip">
             <h3>Join a crew</h3>
             <div class="join-row"><input id="join-code" placeholder="Crew code or invite link" aria-label="Invite link or crew code" /><button id="btn-join">Join</button></div>
+          </div>
+        </div>
+
+        <div class="pane hidden" data-pane="couch">
+          <div class="slip">
+            <h3>Couch co-op</h3>
+            <p class="fine">Plug in or pair up to four controllers (Bluetooth: pair them in your device's settings first), then press <b>Start</b> on each one to join. The screen splits for everyone: 2 players side by side, 3 or 4 in a grid.</p>
+            <div class="couch-slots" id="couch-slots" aria-live="polite"></div>
+            <div class="join-row"><button id="couch-scan">Scan for controllers</button></div>
+            <p class="fine" id="couch-found" aria-live="polite"></p>
+            <ul class="fr-list" id="couch-list"></ul>
+            <p class="err" id="couch-err" role="alert"></p>
+            <button class="stamp-btn" id="couch-play" disabled>Start couch crew</button>
+            <p class="fine">You're the crew chief on this screen: pick the job in the lobby (the keyboard and mouse still work for Player 1). Everyone plays as their own mover; couch rounds aren't saved to the employee record.</p>
           </div>
         </div>
 

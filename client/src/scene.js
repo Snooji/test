@@ -146,6 +146,7 @@ export class GameScene {
     this.camera.aspect = w / h;
     this.camera.fov = w < h ? 58 : 42; // portrait phones see more
     this.camera.updateProjectionMatrix();
+    // (split-screen panes set their own aspect as they draw)
   }
 
   buildWorld() { return VX.buildWorld(this); }
@@ -497,15 +498,193 @@ export class GameScene {
     return best;
   }
 
+  /** the guide arrow for one mover (split-screen draws it again for each pane) */
+  updateArrow(me, snap, t) {
+    // guide arrow
+    this.arrow.visible = false;
+    if (me && snap?.phase === 'playing' && !me.out && !me.spectator && !me.loadMode) {
+      let tx = null, tz = null;
+      const op = this.objectivePos();
+      const fl = me.fl || 0, down = fl > 0 && this.level?.stairs?.find(st => st.b === fl - 1); // upstairs: the way down is the stairs
+      if (op) { if (Math.hypot(op.x - me.x, op.z - me.z) > 1.8) { tx = op.x; tz = op.z; } }
+      else if (this.showArrow === false) { /* guidance arrow turned off in settings */ }
+      else if (snap.sab && snap.items.find(i => i.id === me.carry)?.type === 'flatbox') { // flat boxes: to a room's belongings, not the truck
+        let bd = Infinity;
+        for (const it of snap.items) if (it.type === 'stuff' && (it.fl || 0) === fl) { const d = Math.hypot(it.x - me.x, it.z - me.z); if (d < bd) { bd = d; tx = it.x; tz = it.z; } }
+        if (bd < 2.2) tx = null;
+      }
+      else if (me.carry || (me.dolly && snap.items.find(i => i.id === me.dolly)?.stack?.length >= 3)) {
+        if (down) { tx = (down.x0 + down.x1) / 2; tz = down.dir > 0 ? down.zh + 0.6 : down.zl - 0.6; } else { tx = 11.2; tz = 0; }
+      }
+      else {
+        let bd = Infinity;
+        for (const it of snap.items) {
+          if ((it.fl || 0) !== fl) continue; // only what's on your floor
+          if (ITEM_TYPES[it.type]?.tool && it.type !== 'stuff' && it.type !== 'pile') continue; // props aren't a destination
+          if (it.state !== 'floor' && !(it.state === 'carried' && it.n === 1 && !it.carriers?.includes?.(me.id) && needsTwo(it.type, snap.twist === 'zerog'))) continue;
+          const d = Math.hypot(it.x - me.x, it.z - me.z);
+          if (d < bd) { bd = d; tx = it.x; tz = it.z; }
+        }
+        if (bd < 2.2) tx = null; // already there
+      }
+      if (tx !== null) {
+        const pr = this.players.get(me.id)?.root.position;
+        if (pr) {
+          this.arrowPivot.position.set(pr.x, pr.y, pr.z);
+          this.arrowPivot.rotation.y = Math.atan2(tx - pr.x, tz - pr.z) + Math.PI;
+          this.arrow.position.z = -1.25;
+          this.arrow.material.color.set(me.carry ? 0x55ffcc : 0xffd166);
+          this.arrow.material.opacity = 0.6 + Math.sin(t * 5) * 0.25;
+          this.arrow.visible = true;
+        }
+      }
+    }
+
+  }
+
+  /** the placement ghost in the truck for one mover */
+  updateGhost(me, snap, t) {
+    // ghost: where the carried piece will land, or which piece you'd pull out
+    this.ghost.visible = false;
+    if (me?.loadMode && me.cursor && me.carry) {
+      const it = snap.items.find(i => i.id === me.carry);
+      if (it) {
+        const cells = shapeCells(it.type, me.cursor.rot);
+        const h = this.heights();
+        let y = 0, top = 0;
+        const low = new Map();
+        for (const [cx, cy, cz] of cells) { top = Math.max(top, cy); const k = cx + ',' + cz; if (!low.has(k) || low.get(k)[2] > cy) low.set(k, [cx, cz, cy]); }
+        for (const [cx, cz, lo] of low.values()) y = Math.max(y, (h[me.cursor.gx + cx]?.[me.cursor.gz + cz] ?? 9) - lo);
+        const ok = y + top < GRID.H;
+        // fits, but breaks a packing rule? amber (or red if it would crush something), with the reason in the prompt
+        const occ = this.occupancy(), types = new Map((snap.items || []).map(i => [i.id, { type: i.type }]));
+        const chk = ok ? spotCheck({ cells: occ, items: types }, it.type, me.cursor.gx, me.cursor.gz, me.cursor.rot || 0) : null;
+        this.ghostIssue = chk?.issue || null;
+        this.setGhostCells(cells);
+        const wp = gridToWorld(me.cursor.gx, me.cursor.gz, Math.min(y, GRID.H - 1 - top));
+        this.ghost.position.set(wp.x, wp.y + (ok ? 0 : 0.4), wp.z);
+        this.ghostMat.color.set(!ok ? 0xff4466 : this.ghostIssue ? (this.ghostIssue.bad ? 0xff4466 : 0xffb340) : 0x55ffcc);
+        this.ghostMat.opacity = 0.3 + Math.sin(t * 6) * 0.1;
+        this.ghost.visible = true;
+        this.ghostOk = ok;
+        this.ghostY = y;
+      }
+    } else if (me?.loadMode && me.unloading && me.cursor) {
+      const occ = this.occupancy();
+      const col = occ[me.cursor.gx]?.[me.cursor.gz] || [];
+      let id = null;
+      for (let y = GRID.H - 1; y >= 0; y--) if (col[y]) { id = col[y]; break; }
+      const it = id && snap.items.find(i => i.id === id);
+      this.pullTarget = it ? ITEM_TYPES[it.type].label : null;
+      if (it) {
+        this.setGhostCells(cellsOf(it));
+        const wp = gridToWorld(it.g.x, it.g.z, it.g.y);
+        this.ghost.position.set(wp.x, wp.y + 0.05, wp.z);
+        this.ghostMat.color.set(0xffd166);
+        this.ghostMat.opacity = 0.35 + Math.sin(t * 6) * 0.15;
+        this.ghost.visible = true;
+      } else {
+        this.setGhostCells([[0, 0, 0]]);
+        const wp = gridToWorld(me.cursor.gx, me.cursor.gz, 0);
+        this.ghost.position.set(wp.x, wp.y, wp.z);
+        this.ghostMat.color.set(0x888899); this.ghostMat.opacity = 0.2;
+        this.ghost.visible = true;
+      }
+    }
+
+  }
+
+  // ---------- floors and split-screen ----------
+  /** does something at `o` show for a mover on floor `myFl`? */
+  seenOn(myFl, o) { const f = o.fl || 0; return f === myFl || (Math.abs(f - myFl) <= 1 && Math.abs((o.y || 0) - f * STOREY_H) > 0.01); }
+  /** floors above a mover are lifted off; pings and the cat follow their floor */
+  showFloor(myFl) {
+    (this.storeys || []).forEach((g, k) => { if (k) g.visible = k <= myFl; });
+    for (const pg of this.pings || []) pg.g.visible = (pg.fl || 0) === myFl;
+    if (this.cat) this.cat.visible = myFl === 0;
+  }
+  /** put every mover and thing on show for a mover on floor `myFl` (for the extra split-screen panes) */
+  applyFloor(myFl) {
+    this.showFloor(myFl);
+    for (const v of this.players.values()) if (v.root.userData.seeObj) v.root.visible = this.seenOn(myFl, v.root.userData.seeObj);
+    for (const v of this.items.values()) if (v.obj.userData.seeObj) v.obj.visible = this.seenOn(myFl, v.obj.userData.seeObj);
+  }
+  /**
+   * Split-screen for couch co-op: `ids` = the movers on this screen, in order (the first is this tab's main player).
+   * 1 pane fills the screen, 2 sit side by side, 3 and 4 are a 2×2 grid. Pass [] to go back to one full view.
+   */
+  setPanes(ids) {
+    const old = new Map((this.panes || []).map(p => [p.id, p]));
+    this.panes = ids.length > 1 ? ids.map((id, i) => old.get(id) || {
+      id, yaw: 0, tyaw: 0, cam: i ? new THREE.PerspectiveCamera(42, 1, 0.1, 200) : this.camera, target: new THREE.Vector3(), look: null,
+    }) : null;
+    this.resize();
+  }
+  /** a pane's rectangle in CSS pixels */
+  paneRect(i, n, W, H) {
+    if (n === 2) return { x: i * W / 2, y: 0, w: W / 2, h: H };
+    return { x: (i % 2) * W / 2, y: Math.floor(i / 2) * H / 2, w: W / 2, h: H / 2 };
+  }
+  /** the camera of an extra pane (the first pane uses the main camera and its own smoothing) */
+  paneCamera(pa, me, dt) {
+    let tgt, off;
+    if (this.drive || !me) { tgt = this.camTarget; off = this.camOff; }
+    else if (me.loadMode) { tgt = [15.2, 1.5, 0]; off = [-6, 11, 9]; }
+    else { tgt = [me.x, me.y || 0, me.z]; off = [0, 13, 8]; }
+    pa.target.set(tgt.x ?? tgt[0], tgt.y ?? tgt[1], tgt.z ?? tgt[2]);
+    const zoom = me && !me.loadMode ? (this.camZoom || 1) : 1;
+    let [ox, oy, oz] = off.map(v => v * zoom);
+    const yaw = !me || this.drive ? 0 : me.loadMode ? pa.tyaw : pa.yaw;
+    if (yaw) { const c = Math.cos(yaw), sn = Math.sin(yaw); [ox, oz] = [ox * c + oz * sn, -ox * sn + oz * c]; }
+    const k = 4, cam = pa.cam;
+    if (!pa.look) { pa.look = pa.target.clone(); cam.position.set(pa.target.x + ox, pa.target.y + oy, pa.target.z + oz); }
+    cam.position.x = damp(cam.position.x, pa.target.x + ox, k, dt);
+    cam.position.y = damp(cam.position.y, pa.target.y + oy, k, dt);
+    cam.position.z = damp(cam.position.z, pa.target.z + oz, k, dt);
+    pa.look.lerp(pa.target, 1 - Math.exp(-k * dt));
+    cam.lookAt(pa.look);
+  }
+  /** the truck's near wall steps aside for a camera looking in from that side */
+  truckWalls(cam, me) {
+    if (!this.truckParts) return;
+    const tp = this.truckParts, look = !!me?.loadMode && !this.drive, c = cam.position, w = (TRUCK.z1 - TRUCK.z0) / 2;
+    for (const sz of [-1, 1]) tp.sides[sz].visible = !(look && c.z * sz > w + 0.2);
+    for (const m of tp.front) m.visible = !(look && c.x > TRUCK.bayX1 - 0.5);
+  }
+  /** draw every pane (the main player's last, so the HUD's ghost and prompts follow them) */
+  renderPanes(dt, t) {
+    const r = this.renderer, c = r.domElement, W = c.clientWidth || innerWidth, H = c.clientHeight || innerHeight, n = this.panes.length;
+    r.setScissorTest(false); r.setViewport(0, 0, W, H); r.clear(); // (an empty 4th quarter shows dark, not the last frame)
+    r.setScissorTest(true);
+    const order = [...this.panes.keys()].slice(1).concat(0);
+    for (const i of order) {
+      const pa = this.panes[i], me = this.players.get(pa.id)?.data || null, rc = this.paneRect(i, n, W, H);
+      if (i) this.paneCamera(pa, me, dt);
+      const cam = pa.cam;
+      cam.aspect = rc.w / rc.h; cam.fov = rc.w < rc.h ? 58 : 42; cam.updateProjectionMatrix();
+      r.setViewport(rc.x, H - rc.y - rc.h, rc.w, rc.h); r.setScissor(rc.x, H - rc.y - rc.h, rc.w, rc.h);
+      this.applyFloor(me?.fl || 0);
+      this.updateArrow(me, this.snap, t); this.updateGhost(me, this.snap, t);
+      this.truckWalls(cam, me);
+      const tx = i ? pa.target.x : this.camTarget.x, tz = i ? pa.target.z : this.camTarget.z;
+      const fx = Math.round(tx), fz = Math.round(tz);
+      this.sun.target.position.set(fx, 0, fz); this.sun.position.set(fx + 12, 30, fz + 14);
+      r.render(this.scene, cam);
+    }
+    r.setScissorTest(false);
+    const full = this.players.get(this.myId)?.data; // leave the world as the main player sees it
+    this.applyFloor(full?.fl || 0);
+  }
+
   frame(dt) {
     const snap = this.snap;
     const t = performance.now() / 1000;
     let me = null;
     const myFl = snap?.players.find(p => p.id === this.myId)?.fl || 0;
-    (this.storeys || []).forEach((g, k) => { if (k) g.visible = k <= myFl; }); // floors above you are lifted off
-    // only your floor's movers and things show (plus anyone on the stairs next to it); the floor below stays under the floorboards
-    const seen = (o) => { const f = o.fl || 0; return f === myFl || (Math.abs(f - myFl) <= 1 && Math.abs((o.y || 0) - f * STOREY_H) > 0.01); };
-    for (const pg of this.pings || []) pg.g.visible = (pg.fl || 0) === myFl;
+    // only your floor's movers and things show (plus anyone on the stairs next to it); the floor below stays under the floorboards.
+    // Each thing remembers what its visibility follows (userData.seeObj), so split-screen can re-apply it for another mover's floor.
+    const seen = (o) => this.seenOn(myFl, o);
+    this.showFloor(myFl);
     for (const [id, v] of this.players) {
       const p = v.data;
       if (!p) continue;
@@ -514,7 +693,7 @@ export class GameScene {
       r.position.x = damp(r.position.x, p.x, 14, dt);
       r.position.z = damp(r.position.z, p.z, 14, dt);
       r.position.y = damp(r.position.y, p.y || 0, 14, dt);
-      r.visible = seen(p);
+      r.visible = seen(r.userData.seeObj = p);
       let df = p.face - v.face; df = Math.atan2(Math.sin(df), Math.cos(df));
       v.face += df * Math.min(1, dt * 12);
       v.root.userData.body.rotation.y = v.face;
@@ -528,6 +707,7 @@ export class GameScene {
       const it = v.data;
       if (!it) continue;
       const o = v.obj;
+      o.userData.seeObj = null;
       if (it.state === 'loaded') {
         if (o.userData.dropTo !== undefined && !this.drive) {
           const before = o.position.y;
@@ -568,7 +748,7 @@ export class GameScene {
           o.position.x = damp(o.position.x, dv.obj.position.x + ox, 16, dt);
           o.position.z = damp(o.position.z, dv.obj.position.z + oz, 16, dt);
           o.position.y = damp(o.position.y, 0.36 + (dv.data?.y || 0) + (k >= 0 && (dv.data?.wobble || 0) > 0.35 ? Math.sin(t * 22 + k) * 0.04 * dv.data.wobble : 0), 14, dt);
-          o.visible = dv.data ? seen(dv.data) : seen(it);
+          o.visible = seen(o.userData.seeObj = dv.data || it);
           o.rotation.y = dv.obj.rotation.y;
         }
         continue;
@@ -580,7 +760,7 @@ export class GameScene {
           o.position.x = damp(o.position.x, dv.obj.position.x, 16, dt);
           o.position.z = damp(o.position.z, dv.obj.position.z, 16, dt);
           o.position.y = damp(o.position.y, 0.14 + idx * 0.82 + (d.y || 0), 14, dt);
-          o.visible = seen(d); // shown with the dolly it rides (its floor), never left behind on the stairs
+          o.visible = seen(o.userData.seeObj = d); // shown with the dolly it rides (its floor), never left behind on the stairs
           o.rotation.y = dv.obj.rotation.y;
         }
         continue;
@@ -610,11 +790,11 @@ export class GameScene {
       o.position.x = damp(o.position.x, it.x, 14, dt);
       o.position.z = damp(o.position.z, it.z, 14, dt);
       o.position.y = damp(o.position.y, ty + (tall ? 1.15 : 0) + (it.y || 0), 12, dt);
-      if (it.type !== 'flatdolly') o.visible = seen(it);
+      if (it.type !== 'flatdolly') o.visible = seen(o.userData.seeObj = it);
       if (!(o.userData.pop > 0)) { if (solo) o.scale.setScalar(0.75); else o.scale.setScalar(1); }
     }
     if (snap?.cat) {
-      this.cat.visible = myFl === 0; // the cat lives downstairs
+      this.cat.visible = myFl === 0; // the cat lives downstairs (split-screen: showFloor)
       this.cat.position.x = damp(this.cat.position.x, snap.cat.x, 8, dt);
       this.cat.position.z = damp(this.cat.position.z, snap.cat.z, 8, dt);
       this.cat.rotation.y = snap.cat.face;
@@ -680,45 +860,7 @@ export class GameScene {
       return true;
     });
 
-    // guide arrow
-    this.arrow.visible = false;
-    if (me && snap?.phase === 'playing' && !me.out && !me.spectator && !me.loadMode) {
-      let tx = null, tz = null;
-      const op = this.objectivePos();
-      const fl = me.fl || 0, down = fl > 0 && this.level?.stairs?.find(st => st.b === fl - 1); // upstairs: the way down is the stairs
-      if (op) { if (Math.hypot(op.x - me.x, op.z - me.z) > 1.8) { tx = op.x; tz = op.z; } }
-      else if (this.showArrow === false) { /* guidance arrow turned off in settings */ }
-      else if (snap.sab && snap.items.find(i => i.id === me.carry)?.type === 'flatbox') { // flat boxes: to a room's belongings, not the truck
-        let bd = Infinity;
-        for (const it of snap.items) if (it.type === 'stuff' && (it.fl || 0) === fl) { const d = Math.hypot(it.x - me.x, it.z - me.z); if (d < bd) { bd = d; tx = it.x; tz = it.z; } }
-        if (bd < 2.2) tx = null;
-      }
-      else if (me.carry || (me.dolly && snap.items.find(i => i.id === me.dolly)?.stack?.length >= 3)) {
-        if (down) { tx = (down.x0 + down.x1) / 2; tz = down.dir > 0 ? down.zh + 0.6 : down.zl - 0.6; } else { tx = 11.2; tz = 0; }
-      }
-      else {
-        let bd = Infinity;
-        for (const it of snap.items) {
-          if ((it.fl || 0) !== fl) continue; // only what's on your floor
-          if (ITEM_TYPES[it.type]?.tool && it.type !== 'stuff' && it.type !== 'pile') continue; // props aren't a destination
-          if (it.state !== 'floor' && !(it.state === 'carried' && it.n === 1 && !it.carriers?.includes?.(me.id) && needsTwo(it.type, snap.twist === 'zerog'))) continue;
-          const d = Math.hypot(it.x - me.x, it.z - me.z);
-          if (d < bd) { bd = d; tx = it.x; tz = it.z; }
-        }
-        if (bd < 2.2) tx = null; // already there
-      }
-      if (tx !== null) {
-        const pr = this.players.get(this.myId)?.root.position;
-        if (pr) {
-          this.arrowPivot.position.set(pr.x, pr.y, pr.z);
-          this.arrowPivot.rotation.y = Math.atan2(tx - pr.x, tz - pr.z) + Math.PI;
-          this.arrow.position.z = -1.25;
-          this.arrow.material.color.set(me.carry ? 0x55ffcc : 0xffd166);
-          this.arrow.material.opacity = 0.6 + Math.sin(t * 5) * 0.25;
-          this.arrow.visible = true;
-        }
-      }
-    }
+    this.updateArrow(me, snap, t);
 
     // training objective marker
     const op = this.objectivePos();
@@ -748,53 +890,7 @@ export class GameScene {
       sp.position.set(wp.x, wp.y + 0.35, wp.z);
     }
 
-    // ghost: where the carried piece will land, or which piece you'd pull out
-    this.ghost.visible = false;
-    if (me?.loadMode && me.cursor && me.carry) {
-      const it = snap.items.find(i => i.id === me.carry);
-      if (it) {
-        const cells = shapeCells(it.type, me.cursor.rot);
-        const h = this.heights();
-        let y = 0, top = 0;
-        const low = new Map();
-        for (const [cx, cy, cz] of cells) { top = Math.max(top, cy); const k = cx + ',' + cz; if (!low.has(k) || low.get(k)[2] > cy) low.set(k, [cx, cz, cy]); }
-        for (const [cx, cz, lo] of low.values()) y = Math.max(y, (h[me.cursor.gx + cx]?.[me.cursor.gz + cz] ?? 9) - lo);
-        const ok = y + top < GRID.H;
-        // fits, but breaks a packing rule? amber (or red if it would crush something), with the reason in the prompt
-        const occ = this.occupancy(), types = new Map((snap.items || []).map(i => [i.id, { type: i.type }]));
-        const chk = ok ? spotCheck({ cells: occ, items: types }, it.type, me.cursor.gx, me.cursor.gz, me.cursor.rot || 0) : null;
-        this.ghostIssue = chk?.issue || null;
-        this.setGhostCells(cells);
-        const wp = gridToWorld(me.cursor.gx, me.cursor.gz, Math.min(y, GRID.H - 1 - top));
-        this.ghost.position.set(wp.x, wp.y + (ok ? 0 : 0.4), wp.z);
-        this.ghostMat.color.set(!ok ? 0xff4466 : this.ghostIssue ? (this.ghostIssue.bad ? 0xff4466 : 0xffb340) : 0x55ffcc);
-        this.ghostMat.opacity = 0.3 + Math.sin(t * 6) * 0.1;
-        this.ghost.visible = true;
-        this.ghostOk = ok;
-        this.ghostY = y;
-      }
-    } else if (me?.loadMode && me.unloading && me.cursor) {
-      const occ = this.occupancy();
-      const col = occ[me.cursor.gx]?.[me.cursor.gz] || [];
-      let id = null;
-      for (let y = GRID.H - 1; y >= 0; y--) if (col[y]) { id = col[y]; break; }
-      const it = id && snap.items.find(i => i.id === id);
-      this.pullTarget = it ? ITEM_TYPES[it.type].label : null;
-      if (it) {
-        this.setGhostCells(cellsOf(it));
-        const wp = gridToWorld(it.g.x, it.g.z, it.g.y);
-        this.ghost.position.set(wp.x, wp.y + 0.05, wp.z);
-        this.ghostMat.color.set(0xffd166);
-        this.ghostMat.opacity = 0.35 + Math.sin(t * 6) * 0.15;
-        this.ghost.visible = true;
-      } else {
-        this.setGhostCells([[0, 0, 0]]);
-        const wp = gridToWorld(me.cursor.gx, me.cursor.gz, 0);
-        this.ghost.position.set(wp.x, wp.y, wp.z);
-        this.ghostMat.color.set(0x888899); this.ghostMat.opacity = 0.2;
-        this.ghost.visible = true;
-      }
-    }
+    this.updateGhost(me, snap, t);
 
     // drive-off: shutter down, then the truck pulls away with the load
     if (this.drive) {
@@ -869,7 +965,8 @@ export class GameScene {
     // keep the sun (and its shadow map) centred on what the camera looks at, snapped to whole metres so shadows don't shimmer
     const fx = Math.round(this.camTarget.x), fz = Math.round(this.camTarget.z);
     this.sun.target.position.set(fx, 0, fz); this.sun.position.set(fx + 12, 30, fz + 14);
-    this.renderer.render(this.scene, this.camera);
+    if (this.panes) this.renderPanes(dt, t);
+    else this.renderer.render(this.scene, this.camera);
   }
 }
 

@@ -102,7 +102,12 @@ export class Input {
   }
 
   // ---------- controller (Gamepad API, standard mapping) ----------
-  firstPad() { return [...(navigator.getGamepads?.() || [])].find(p => p && p.connected) || null; }
+  /** the controller this tab's main player uses: the first one plugged in, or (couch co-op) the one that joined as player 1 */
+  firstPad() {
+    const l = [...(navigator.getGamepads?.() || [])];
+    if (this.padIndex !== undefined && this.padIndex !== null) { const g = l[this.padIndex]; return g && g.connected ? g : null; }
+    return l.find(p => p && p.connected) || null;
+  }
   pollPad() {
     if (this.padLoop) return;
     const step = () => {
