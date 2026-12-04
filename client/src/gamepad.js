@@ -57,7 +57,7 @@ export function activePad() {
 export const PAD_DEFAULT = { action: 0, dash: 1, rotate: 2, help: 3, callout: 4, flip: 5, sabotage: 7, menu: 9 };
 export const PAD_ACTIONS = [
   { id: 'action', label: 'Grab / drop (hold: wrap, take apart)' },
-  { id: 'rotate', label: 'Rotate (in the truck)' },
+  { id: 'rotate', label: 'Rotate (truck, dolly)' },
   { id: 'flip', label: 'Flip onto another side' },
   { id: 'help', label: 'Call for help / call your buddy' },
   { id: 'dash', label: 'Dash (in the truck: back out)' },
