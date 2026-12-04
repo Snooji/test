@@ -1592,3 +1592,10 @@ input.vol { width: 130px; accent-color: var(--tape); }
 :root[data-text] .gm-sheet > *, :root[data-text] .sheet-paper > *, :root[data-text] #lobby .card > *, :root[data-text] #results .results-card > * { zoom: var(--ts); }
 :root[data-text] .ship-label > * { zoom: calc(1 + (var(--ts) - 1) * .25); }
 #sheet .gm-list li:has(.gm-select), .gm-list li:has(.gm-select) { flex-wrap: wrap; } .gm-select { flex: 1 1 100%; max-width: none; }
+
+/* lobby house card: it sits on a dark surface inside the cream lobby, so everything in it is light */
+.lobby-card .house-row { color: #f4ead8; align-items: center; }
+.lobby-card .house-row #lobby-house { flex: 1; min-width: 0; line-height: 1.25; }
+.lobby-card .house-row .house-meta { display: block; margin-top: 2px; font: 500 13px var(--f-ui); color: rgba(244,234,216,.78); }
+.lobby-card .house-row .ghost, .lobby-card .house-row #btn-reroll { flex: 0 0 auto; background: transparent; color: #f4ead8; border: 2px solid rgba(244,234,216,.55); text-shadow: none; }
+.lobby-card .house-row .ghost:hover, .lobby-card .house-row .ghost:focus-visible { background: rgba(244,234,216,.14); border-color: #f4ead8; }

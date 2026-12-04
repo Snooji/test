@@ -1052,7 +1052,7 @@ function renderLobby(s, me) {
   show('btn-ready-lobby', !host && !!me && !me.spectator);
   $('btn-ready-lobby').classList.toggle('on', meReadyL);
   $('btn-ready-lobby').textContent = tr(meReadyL ? 'Ready (tap to undo)' : 'I\'m ready');
-  $('lobby-house').innerHTML = lv ? `🏠 <b>${esc(lv.name)}</b> · ${lv.rooms} rooms${(lv.floors || 1) > 1 ? ` on ${lv.floors} floors` : ''} · ${Math.round(lv.yard)} m to the truck` : '';
+  $('lobby-house').innerHTML = lv ? `🏠 <b>${esc(lv.name)}</b><small class="house-meta">${lv.rooms} rooms${(lv.floors || 1) > 1 ? ` on ${lv.floors} floors` : ''} · ${Math.round(lv.yard)} m to the truck</small>` : '';
   show('btn-reroll', host && lv && !lv.classic);
   show('bot-controls', host || bots.length > 0);
   markDiff($('lobby-diff'), s.difficulty);
