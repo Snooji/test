@@ -827,7 +827,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* panels */
 .card, .gm-sheet { background: linear-gradient(180deg, var(--pn-top), var(--pn-bot)) !important; border: 3px solid var(--pn-edge) !important; border-radius: 18px !important;
-  box-shadow: inset 0 0 0 3px var(--pn-rim), 0 8px 0 var(--pn-edge), 0 22px 50px rgba(0,0,0,.45) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  box-shadow: inset 0 0 0 3px var(--pn-rim), 0 8px 0 var(--pn-edge), 0 22px 50px rgba(0,0,0,.45) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
 .card h1, .card h2, .gm h2, .lb-title, .td-title, #meeting h2, #res-reason { font-family: var(--ui-font); font-weight: 700; letter-spacing: .01em; }
 .lb-sec h2, .gm h3 { font-family: var(--ui-font); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #e2b77a !important; font-size: 14px; }
 
@@ -1078,8 +1078,9 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .sl-from { font-family: var(--cond); text-transform: uppercase; letter-spacing: .08em; font-size: 13px; display: flex; gap: var(--s1); align-items: baseline; }
 .sl-from span { font-weight: 700; color: var(--warnred); }
 .sl-from b { font-weight: 600; }
-.sl-logo { margin: 6px 0 4px; font-family: var(--display); font-weight: 400; font-size: clamp(36px, 4.2vw, 52px); line-height: .92; letter-spacing: .01em; color: var(--charcoal); }
-.sl-logo span { background: var(--tape); padding: 0 .12em; margin: 0 -.04em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.sl-from { position: relative; z-index: 2; }
+.sl-logo { margin: 10px 0 6px; font-family: var(--display); font-weight: 400; font-size: clamp(36px, 4.2vw, 52px); line-height: 1; letter-spacing: .01em; color: var(--charcoal); }
+.sl-logo span { background: linear-gradient(transparent 16%, var(--tape) 16%, var(--tape) 92%, transparent 92%); padding: 0 .12em; margin: 0 -.04em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .sl-meta { display: flex; align-items: center; gap: var(--s2); }
 .barcode { width: 92px; height: 26px; flex: none; background: repeating-linear-gradient(90deg, var(--charcoal) 0 2px, transparent 2px 3px, var(--charcoal) 3px 6px, transparent 6px 8px, var(--charcoal) 8px 9px, transparent 9px 12px); }
 .sl-tag { font-family: var(--cond); font-size: 14px; line-height: 1.15; color: #4a4b47; }
@@ -1225,13 +1226,14 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* ---- Quick Play dispatch slip ---- */
 #dispatch { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgba(37,40,38,.55); }
-.dispatch-slip { width: min(440px, 100%); background: var(--cream); color: var(--charcoal); padding: var(--s3); display: grid; gap: var(--s1); border-radius: 3px; position: relative; box-shadow: 0 22px 40px rgba(0,0,0,.4); }
+.dispatch-slip { box-sizing: border-box; width: min(440px, 100%); background: var(--cream); color: var(--charcoal); padding: var(--s3); display: grid; gap: var(--s1); border-radius: 3px; position: relative; box-shadow: 0 22px 40px rgba(0,0,0,.4); }
 .dispatch-slip::before { content: ''; position: absolute; top: -12px; left: 50%; width: 120px; height: 26px; margin-left: -60px; background: rgba(232,189,69,.85); transform: rotate(-2deg); }
 .dispatch-slip h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.15; min-height: 2.3em; }
-.dispatch-job { margin: 0; font-family: var(--cond); font-size: 18px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+.dispatch-job { margin: 0; font-family: var(--f-mono); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
 .dispatch-crew, .dispatch-count { margin: 0; font-size: 15px; }
 .dispatch-count { color: #4a4b47; }
-.dispatch-btns { display: flex; flex-wrap: wrap; gap: var(--s1); margin-top: var(--s1); }
+.dispatch-btns { display: grid; grid-template-columns: 1fr; gap: var(--s1); margin-top: var(--s1); }
+.dispatch-btns > button { width: 100%; box-sizing: border-box; min-height: 52px; justify-self: stretch; text-align: center; }
 .dispatch-btns .ghost { color: var(--charcoal); }
 
 /* ---- phones and small screens: the label sits at the bottom (thumb reach), the house shows on top ---- */
@@ -1270,7 +1272,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 #sheet .check, #sheet .check span { color: var(--charcoal); text-transform: none; letter-spacing: 0; }
 #sheet h3, .contract h3 { color: var(--charcoal); letter-spacing: .01em; text-transform: none; }
 .slip h3 { text-transform: uppercase; }
-.sl-foot .book-cta, .sl-foot .book-cta span { all: unset; cursor: pointer; text-decoration: underline; font: inherit; color: var(--charcoal) !important; background: none !important; box-shadow: none !important; padding: 0 !important; }
+.sl-foot .book-cta, .sl-foot .book-cta span { all: unset; cursor: pointer; text-decoration: underline; font: inherit; color: var(--charcoal) !important; background: none !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; display: inline !important; min-height: 0 !important; transform: none !important; font-family: inherit !important; font-weight: 600 !important; letter-spacing: inherit !important; filter: none !important; text-shadow: none !important; }
 .sl-foot .book-cta span::after { content: '' !important; }
 .benefit .book-cta { display: inline-grid !important; font-family: var(--display) !important; font-size: 18px !important; background: var(--charcoal) !important; color: var(--cream) !important; border-radius: 4px !important; box-shadow: 0 4px 0 #0f1110 !important; padding: 10px 21px !important; }
 .pane .join-row button { background: var(--charcoal) !important; color: var(--cream) !important; padding: 0 21px !important; }
@@ -1527,3 +1529,6 @@ input.vol { width: 130px; accent-color: var(--tape); }
 /* Display: outlined/shadowed so it reads over the 3D scene */
 #countdown, .siren, #role h2 { text-shadow: var(--t-display-stroke); } /* only on titles that sit over the dark 3D scene: on the cream paper panels a shadow just muddies dark type */
 .mono { font-family: var(--f-mono); font-variant-numeric: var(--t-num); }
+
+/* dispatch slip: one column, both buttons the same width, no doubled text */
+.dispatch-btns > button { text-shadow: none !important; font-size: 17px !important; line-height: 1.1; letter-spacing: .03em; padding: 10px 12px !important; }
