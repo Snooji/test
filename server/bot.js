@@ -97,7 +97,7 @@ export class Bot {
     this.tools = new Map();      // dollyId -> { x, z, at } : parked dollies this bot has seen
     this.job = null;             // a dolly trip in progress (see dollyWork)
     this.chase = null;           // going after a box a person is carrying (see pursue)
-    this.grudge = null; this.had = null; this.stealAt = 0; this.dollyLookAt = 0; this.speedMul = 1; this.maxTurn = 0;
+    this.grudge = null; this.had = null; this.stealAt = 0; this.dollyLookAt = 0; this.speedMul = 1;
     this.duelOf = null; this.duelAcc = 0; this.breatherDue = false;
     // a person gets their bearings before the first lift: each AI mover looks round for a few seconds (its own, by difficulty)
     // and then ambles off to look at the rooms. A stand-in taking over mid-round just carries on.
@@ -416,7 +416,7 @@ export class Bot {
   }
   endDolly(skipFor = 0) {
     if (this.job && skipFor) this.skipUntil.set(this.job.id, this.t + skipFor);
-    this.job = null; this.targetId = null; this.path = null; this.speedMul = 1; this.maxTurn = 0; this.wedged = 0;
+    this.job = null; this.targetId = null; this.path = null; this.speedMul = 1;
   }
   /** pushing it isn't working (wedged, or taking far too long): set it down; anything on it comes off by hand */
   bailDolly() {
@@ -424,7 +424,7 @@ export class Bot {
     if (p.dolly || p.flatDolly) room.releaseCarry(p);
     if (D) { const m = stuckDollies.get(room) || new Map(); m.set(D.id, room.elapsed || 0); stuckDollies.set(room, m); }
     const loaded = D && ((D.stack?.length || 0) + (D.piece ? 1 : 0));
-    if (loaded) { this.job = { id: D.id, phase: 'unstack', stuck: true, t0: this.t, trips: 0, taps: 0 }; this.path = null; this.speedMul = 1; this.maxTurn = 0; }
+    if (loaded) { this.job = { id: D.id, phase: 'unstack', stuck: true, t0: this.t, trips: 0, taps: 0 }; this.path = null; this.speedMul = 1; }
     else this.endDolly(25);
   }
   /** A dolly trip: get it → load it (boxes up to its capacity, or one piece) → push it onto the ramp (the room hands
@@ -439,7 +439,8 @@ export class Bot {
     if (!D || D.state === 'gone') return this.endDolly();
     const mine = p.dolly === D.id || p.flatDolly === D.id, flat = D.type === 'flatdolly';
     const load = (D.stack?.length || 0) + (D.piece ? 1 : 0), cap = DOLLY_CAP[D.type];
-    this.speedMul = 1; this.maxTurn = 0;
+    const solo = !!room.dollyPiece?.(D); // a piece of furniture rides a dolly on its own: nothing else goes on with it
+    this.speedMul = 1;
     if (job.phase === 'unstack') { // take one thing off a dolly that got stuck, and carry it by hand
       if (D.state !== 'floor' || !load || p.carry) return this.endDolly(20);
       if (dist(p, D) > 1.0) { this.goTo(D, dt, false); if (this.noHeadway) { this.noHeadway = false; this.endDolly(30); } return; }
@@ -451,7 +452,7 @@ export class Bot {
     if (job.phase === 'get') {
       if (mine) {
         if (job.stuck && load) return this.bailDolly(); // it got wedged before: unload it by hand instead
-        job.phase = load && (D.piece || load >= cap || job.kind !== 'piece') ? 'push' : 'load';
+        job.phase = load && (solo || load >= cap || job.kind !== 'piece') ? 'push' : 'load';
         return this.idle();
       }
       if (D.state !== 'floor') return this.endDolly();
@@ -469,9 +470,8 @@ export class Bot {
       this.job = { id: D.id, phase: 'unstack', t0: this.t, trips: 0, taps: 0 };
       return this.idle();
     }
-    if (flat) this.maxTurn = 2.4;
     if (job.phase === 'load') {
-      if (load >= cap || D.piece) { job.phase = 'push'; return this.idle(); }
+      if (load >= cap || solo) { job.phase = 'push'; return this.idle(); }
       if (job.kind === 'piece') return this.loadPiece(job, D, load, dt);
       let box = this.targetId && room.items.get(this.targetId);
       if (!box || !BOX_TYPES.includes(box.type) || !this.stillValid(box) || this.skipping(box.id)) {
@@ -508,10 +508,9 @@ export class Bot {
         job.rampT = (job.rampT || 0) + dt;
         if (job.rampT > 2.5) { job.rampT = 0; job.phase = 'reramp'; }
       } else job.rampT = 0;
-      // steer by the dolly's nose; wedged in a doorway, try steering by your own feet for a bit (and back again)
-      this.goTo(RAMP_TARGET, dt, false, flat && !job.byFeet ? D : null);
-      if (this.wedged > 1.2) { this.wedged = 0; job.byFeet = !job.byFeet; job.swaps = (job.swaps || 0) + 1; this.path = null; }
-      if (this.noHeadway || job.swaps > 5) { this.noHeadway = false; this.bailDolly(); } // no way through: set it down, unload by hand
+      // the furniture dolly is steered by its nose (the room swings the rig round door jambs and slides it along walls)
+      this.goTo(RAMP_TARGET, dt, false, flat ? D : null);
+      if (this.noHeadway) { this.noHeadway = false; this.bailDolly(); } // no way through: set it down, unload by hand
       return;
     }
     if (job.phase === 'reramp') { // step back off the ramp so pushing on again starts the unloading
@@ -524,38 +523,6 @@ export class Bot {
     room.releaseCarry(p);
     this.endDolly(10);
     this.breatherDue = true;
-  }
-  /** Pushing the furniture dolly: swing round gently, the way you steer a loaded cart (no sharp jerks that spill it),
-   *  and look where its nose goes: of the headings within a gentle turn, take the one closest to the way we want to
-   *  go that doesn't run the dolly into a wall (the room would stop us dead there). Square in a doorway, that means
-   *  rolling on a little before turning. */
-  steerFlat(dt) {
-    const p = this.p, room = this.room, fd = room.items.get(p.flatDolly);
-    const m = Math.hypot(p.in.mx, p.in.mz);
-    if (!fd || m < 0.05) return;
-    const want = Math.atan2(p.in.mx, p.in.mz), face = p.face ?? want, step = this.maxTurn * dt;
-    const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-    const diff = wrap(want - face), sp = 5 * m * dt;
-    const wedged = this.wedged > 0.4; // can't turn the gentle way for a moment: a sharper swing, or roll straight on
-    const L = room.level;
-    const free = (a) => { // where this heading would really take us (sliding along walls, as anyone does), and whether the dolly fits there
-      const nx = p.x + Math.sin(a) * sp, nz = p.z + Math.cos(a) * sp;
-      const x = L.hitsWall(nx, p.z, 0.45) ? p.x : nx, z = L.hitsWall(x, nz, 0.45) ? p.z : nz;
-      return Math.hypot(x - p.x, z - p.z) > sp * 0.3 && !room.flatBlocked({ x, z, face: a }, fd);
-    };
-    let best = null, bs = Infinity;
-    const heads = [face + Math.max(-step, Math.min(step, diff)), face + step * 0.5 * Math.sign(diff)];
-    if (wedged) for (let k = 2; k <= 12; k += 2) heads.push(face + k * 0.12, face - k * 0.12);
-    for (const a of heads) {
-      const s = Math.abs(wrap(a - want));
-      if (s < bs && (!wedged || s < Math.abs(diff) - 0.05) && free(a)) { bs = s; best = a; }
-    }
-    if (best === null && free(face)) best = face; // nothing better: roll straight on (a corridor opens up)
-    if (best === null || best === face && Math.abs(diff) > 0.3) this.wedged = (this.wedged || 0) + dt;
-    else this.wedged = Math.max(0, (this.wedged || 0) - dt);
-    if (best === null) return; // boxed in: the stuck check sidesteps, then gives up on the route
-    const ease = Math.max(0.35, Math.cos(Math.min(Math.abs(diff), Math.PI / 2))); // slow down while swinging round
-    p.in.mx = Math.sin(best) * m * ease; p.in.mz = Math.cos(best) * m * ease;
   }
   /** furniture dolly + one piece: take it apart / pad-wrap it if needed, then load it */
   loadPiece(job, D, load, dt) {
@@ -789,7 +756,10 @@ export class Bot {
     if (this.last && Math.hypot(this.last.x - src.x, this.last.z - src.z) < 0.02 && !p.task) this.stuckT += dt; else this.stuckT = 0;
     this.last = { x: src.x, z: src.z };
     if (this.stuckT > 0.8) { this.side = -(this.side || 1); p.in.mx = -dz / d * sp * this.side; p.in.mz = dx / d * sp * this.side; this.repathT = 0; this.stuckT = 0; } // sidestep, alternating sides
-    if (this.maxTurn && p.flatDolly) this.steerFlat(dt);
+    if (p.flatDolly) { // furniture dolly: swing the rig round first, barely creeping, then push on (no sharp jerks)
+      const a = Math.atan2(p.in.mx, p.in.mz), off = Math.abs(Math.atan2(Math.sin(a - p.face), Math.cos(a - p.face))), m = Math.hypot(p.in.mx, p.in.mz);
+      if (off > 0.15 && m > 0.15) { p.in.mx *= 0.15 / m; p.in.mz *= 0.15 / m; }
+    }
 
     // an occasional dash on a long open run (never off the start line, never on cooldown)
     const every = this.cfg.dashEvery;
