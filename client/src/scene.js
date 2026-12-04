@@ -4,7 +4,7 @@ import { TRUCK, CELL, gridToWorld } from '../../shared/world.js';
 import { levelFromSnapshot, STOREY_H, FLOOR_DZ } from '../../shared/level.js';
 import { makeMover, makeItem, makeCat, sprite, labelTexture, mat } from './models.js';
 import * as VX from './voxel.js';
-import { newPose, newState, targetPose, smoothPose, advancePhase, stepBob, armAngle, legAngle, legSplay, stepLength, taskCode, SPEED, THROW_SECS, PLACE_SECS } from './anim.js';
+import { newPose, newState, targetPose, smoothPose, advancePhase, stepBob, armAngle, legAngle, legSplay, stepLength, taskCode, dropInY, SPEED, THROW_SECS, PLACE_SECS } from './anim.js';
 const RAIN_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lite') === '1'; // lite mode: no rain streaks
 import { TEAM_COLORS, status, teamMark, assistOn } from './a11y.js';
 
@@ -171,7 +171,10 @@ export class GameScene {
   startDriveOff(damagedIds) {
     this.drive = { t: 0, damaged: new Set(damagedIds), burst: false };
     if (this.loadSign) this.loadSign.visible = false; // the LOAD ZONE marking disappears as the truck leaves
-    for (const v of this.items.values()) v.obj.userData.baseX = v.obj.position.x;
+    for (const v of this.items.values()) {
+      if (v.obj.userData.dropTo !== undefined) v.obj.position.y = v.obj.userData.dropTo; // the last piece may still be dropping in
+      v.obj.userData.baseX = v.obj.position.x;
+    }
     this.shutter.visible = true;
     if (this.truckParts) { this.truckParts.shell.visible = true; for (const m of [...Object.values(this.truckParts.sides), ...this.truckParts.front]) m.visible = true; } // a closed box truck for the drive
   }
@@ -819,10 +822,10 @@ export class GameScene {
       const o = v.obj;
       o.userData.seeObj = null;
       if (it.state === 'loaded') {
-        if (o.userData.dropTo !== undefined && !this.drive) {
+        if (o.userData.dropTo !== undefined) {
           const before = o.position.y;
-          o.position.y = Math.max(o.userData.dropTo, o.position.y - dt * 14);
-          if (before > o.userData.dropTo && o.position.y === o.userData.dropTo) this.dropFx(o.position.x, o.position.y + 0.1, o.position.z);
+          o.position.y = dropInY(o.position.y, o.userData.dropTo, dt, !!this.drive); // closing: seat it at once, never freeze it mid-air above the roof
+          if (!this.drive && before > o.userData.dropTo && o.position.y === o.userData.dropTo) this.dropFx(o.position.x, o.position.y + 0.1, o.position.z);
         }
         continue;
       }
@@ -1022,7 +1025,8 @@ export class GameScene {
       this.truckGroup.position.y = go > 0 && !this.calm ? Math.abs(Math.sin(d.t * 18)) * 0.05 : 0;
       for (const v of this.items.values()) {
         if (v.data?.state !== 'loaded') continue;
-        v.obj.position.x = (v.obj.userData.baseX ?? v.obj.position.x) + dx;
+        v.obj.userData.baseX ??= v.obj.position.x; // a piece that appeared after the close began
+        v.obj.position.x = v.obj.userData.baseX + dx;
         if (d.damaged.has(v.data.id) && d.t > 3.4 && v.obj.visible) {
           if (!d.burst) { d.burst = true; if (!this.noShake) this.shakeT = 0.5; }
           const b = sprite('💥', { font: '700 70px "Barlow Semi Condensed", system-ui, sans-serif', w: 96, h: 96 }, [1.4, 1.4]);
