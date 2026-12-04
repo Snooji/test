@@ -8,7 +8,7 @@ export function mat(color, opts = {}) {
   return matCache.get(key);
 }
 
-export function labelTexture(text, { bg = null, fg = '#fff', font = 'bold 48px system-ui', w = 256, h = 64, stroke = null } = {}) {
+export function labelTexture(text, { bg = null, fg = '#fff', font = '700 48px "Barlow Semi Condensed", system-ui, sans-serif', w = 256, h = 64, stroke = null } = {}) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d');

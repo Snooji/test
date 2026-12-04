@@ -54,8 +54,8 @@ export function securityHeaders(req, res, next) {
     'Content-Security-Policy': [
       "default-src 'self'",
       "script-src 'self' 'wasm-unsafe-eval'", // the 3D model decoder is WebAssembly; JavaScript eval stays blocked
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", // inline style attributes set by the UI code
-      "font-src 'self' https://fonts.gstatic.com data:",
+      "style-src 'self' 'unsafe-inline'", // inline style attributes set by the UI code
+      "font-src 'self' data:",
       "img-src 'self' data: blob:",
       `connect-src 'self' blob: data:${host ? ` wss://${host} ws://${host}` : ''}`, // the game's WebSocket; models' embedded textures
       "worker-src 'self' blob:",

@@ -96,7 +96,7 @@ export class GameScene {
     // stack-height numbers over each truck column (load mode)
     this.colLabels = [];
     for (let gx = 0; gx < GRID.W; gx++) for (let gz = 0; gz < GRID.D; gz++) {
-      const sp = sprite('0', { fg: '#55ffcc', stroke: '#171310', font: 'bold 60px system-ui', w: 96, h: 96 }, [0.55, 0.55]);
+      const sp = sprite('0', { fg: '#55ffcc', stroke: '#171310', font: '700 60px "Barlow Semi Condensed", system-ui, sans-serif', w: 96, h: 96 }, [0.55, 0.55]);
       sp.visible = false; sp.userData = { gx, gz, v: '0' };
       this.scene.add(sp); this.colLabels.push(sp);
     }
@@ -211,9 +211,9 @@ export class GameScene {
       if (!v || v.char !== p.char || v.suit !== p.suit || (v.team || 0) !== (p.team || 0) || !!v.partner !== partner) {
         if (v) this.scene.remove(v.root);
         const root = makeMover(p.char, SUITS.find(x => x.id === p.suit)?.color ?? null);
-        const label = sprite(p.name, { fg: p.team ? TEAM_COLORS[p.team - 1] : '#fff', stroke: '#000', font: 'bold 40px system-ui' }); // team games: names in team colours
+        const label = sprite(p.name, { fg: p.team ? TEAM_COLORS[p.team - 1] : '#fff', stroke: '#000', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif' }); // team games: names in team colours
         label.position.y = 2.25; root.add(label);
-        const ready = sprite('✅ READY', { fg: '#55ffcc', stroke: '#171310', font: 'bold 40px system-ui' }, [2, 0.5]);
+        const ready = sprite('✅ READY', { fg: '#55ffcc', stroke: '#171310', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif' }, [2, 0.5]);
         ready.position.y = 2.85; ready.visible = false; root.add(ready);
         root.position.set(p.x, 0, p.z);
         this.scene.add(root);
@@ -279,7 +279,7 @@ export class GameScene {
           v.valP = pctV;
           if (!v.val) { v.val = sprite('', {}, [1.3, 0.42]); v.val.position.y = 2.2; v.obj.add(v.val); }
           v.val.material.map?.dispose();
-          v.val.material.map = labelTexture(`${pctV <= 30 ? '🍂' : '⏳'} ${pctV}%`, { bg: pctV <= 30 ? '#7a3b12' : '#3a2a1a', fg: '#ffd166', font: 'bold 40px system-ui', w: 220, h: 72 });
+          v.val.material.map = labelTexture(`${pctV <= 30 ? '🍂' : '⏳'} ${pctV}%`, { bg: pctV <= 30 ? '#7a3b12' : '#3a2a1a', fg: '#ffd166', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif', w: 220, h: 72 });
           v.val.material.needsUpdate = true;
         }
         v.val.visible = true;
@@ -336,14 +336,14 @@ export class GameScene {
     if (!v) return;
     if (v.banner) { v.root.remove(v.banner); v.banner = null; }
     if (!text) return;
-    v.banner = sprite(text, { fg: '#171310', bg: '#55ffcc', font: 'bold 36px system-ui', w: 420, h: 72 }, [3.6, 0.62]);
+    v.banner = sprite(text, { fg: '#171310', bg: '#55ffcc', font: '700 36px "Barlow Semi Condensed", system-ui, sans-serif', w: 420, h: 72 }, [3.6, 0.62]);
     v.banner.position.y = 3.2; v.root.add(v.banner);
   }
 
   emote(id, text) {
     const v = this.players.get(id);
     if (!v) return;
-    const s = sprite(text, { font: 'bold 52px system-ui', fg: '#fff', stroke: '#2a1a5e', w: 192, h: 80 }, [1.4, 0.58]);
+    const s = sprite(text, { font: '700 52px "Barlow Semi Condensed", system-ui, sans-serif', fg: '#fff', stroke: '#2a1a5e', w: 192, h: 80 }, [1.4, 0.58]);
     s.position.set(v.root.position.x, 2.7, v.root.position.z);
     this.scene.add(s);
     this.emotes.push({ s, t: 0 });
@@ -414,7 +414,7 @@ export class GameScene {
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; g.add(ring);
     const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 6, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xff4466, transparent: true, opacity: 0.5, depthWrite: false }));
     pillar.position.y = 3; g.add(pillar);
-    const icon = sprite('🆘', { font: 'bold 64px system-ui', w: 96, h: 96 }, [1, 1]); icon.position.y = 3.4; g.add(icon);
+    const icon = sprite('🆘', { font: '700 64px "Barlow Semi Condensed", system-ui, sans-serif', w: 96, h: 96 }, [1, 1]); icon.position.y = 3.4; g.add(icon);
     g.position.set(x, y, z);
     this.scene.add(g);
     this.pings.push({ g, ring, t: 0, fl });
@@ -457,7 +457,7 @@ export class GameScene {
         m.rotation.x = -Math.PI / 2; m.position.set((r.x0 + r.x1) / 2, (r.storey || 0) * STOREY_H + 0.16, (r.z0 + r.z1) / 2 + 0.9); m.renderOrder = 4; // above rugs
         this.sabGroup.add(m); C.meters.set(ri, m);
       }
-      if (m.userData.txt !== txt) { m.userData.txt = txt; m.material.map?.dispose(); m.material.map = labelTexture(txt, { fg: packed === total ? '#55ffcc' : '#ffd166', stroke: '#171310', font: 'bold 44px system-ui', w: 520, h: 96 }); m.material.needsUpdate = true; }
+      if (m.userData.txt !== txt) { m.userData.txt = txt; m.material.map?.dispose(); m.material.map = labelTexture(txt, { fg: packed === total ? '#55ffcc' : '#ffd166', stroke: '#171310', font: '700 44px "Barlow Semi Condensed", system-ui, sans-serif', w: 520, h: 96 }); m.material.needsUpdate = true; }
     }
     // the pad crate shows empty while the pads are stashed; a loosened wheel wobbles
     const crate = this.items.get('padcrate'); const pads = crate?.obj.getObjectByName('pads'); if (pads) pads.visible = !sab.padsOut;
@@ -738,7 +738,7 @@ export class GameScene {
       else if (o.rotation.z) o.rotation.z = 0;
       if (it.type === 'flatdolly') {
         o.visible = it.state !== 'gone' && it.state !== 'parked'; // resetting / parked at the truck
-        if (!o.userData.warn) { o.userData.warn = sprite('⚠️ WOBBLING', { fg: '#ffd166', stroke: '#171310', font: 'bold 40px system-ui' }, [2.0, 0.5]); o.userData.warn.position.y = 1.9; o.add(o.userData.warn); }
+        if (!o.userData.warn) { o.userData.warn = sprite('⚠️ WOBBLING', { fg: '#ffd166', stroke: '#171310', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif' }, [2.0, 0.5]); o.userData.warn.position.y = 1.9; o.add(o.userData.warn); }
         o.userData.warn.visible = (it.wobble || 0) > 0.35; // ease off or a box slides off
         if (o.userData.warn.visible) o.userData.warn.material.opacity = 0.5 + Math.abs(Math.sin(t * (6 + it.wobble * 10))) * 0.5;
       }
@@ -776,7 +776,7 @@ export class GameScene {
       if (it.type === 'dolly') {
         const pusher = it.pusher && this.players.get(it.pusher);
         if (pusher) o.rotation.y = pusher.face; // frame and grips toward the mover, nose (and the boxes) ahead
-        if (!o.userData.warn) { o.userData.warn = sprite('⚠️ CRUSHING!', { fg: '#ff4466', stroke: '#171310', font: 'bold 40px system-ui' }, [2.2, 0.55]); o.userData.warn.position.y = 3.1; o.add(o.userData.warn); }
+        if (!o.userData.warn) { o.userData.warn = sprite('⚠️ CRUSHING!', { fg: '#ff4466', stroke: '#171310', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif' }, [2.2, 0.55]); o.userData.warn.position.y = 3.1; o.add(o.userData.warn); }
         o.userData.warn.visible = it.strain > 0.25;
         if (it.strain > 0.25) o.userData.warn.material.opacity = 0.5 + Math.abs(Math.sin(t * (6 + it.strain * 10))) * 0.5;
       }
@@ -922,7 +922,7 @@ export class GameScene {
         v.obj.position.x = (v.obj.userData.baseX ?? v.obj.position.x) + dx;
         if (d.damaged.has(v.data.id) && d.t > 3.4 && v.obj.visible) {
           if (!d.burst) { d.burst = true; this.shakeT = 0.5; }
-          const b = sprite('💥', { font: 'bold 70px system-ui', w: 96, h: 96 }, [1.4, 1.4]);
+          const b = sprite('💥', { font: '700 70px "Barlow Semi Condensed", system-ui, sans-serif', w: 96, h: 96 }, [1.4, 1.4]);
           b.position.copy(v.obj.position); b.position.y += 1.2;
           this.scene.add(b); this.emotes.push({ s: b, t: 0 });
           v.obj.visible = false;
@@ -988,12 +988,12 @@ function energyTexture(e, injured) {
   const g = c.getContext('2d');
   g.fillStyle = 'rgba(23,19,16,.75)'; g.beginPath(); g.roundRect(0, 0, 220, 40, 20); g.fill();
   if (injured > 0) {
-    g.fillStyle = '#ff4d5e'; g.font = 'bold 24px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ff4d5e'; g.font = '700 24px "Barlow Semi Condensed", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(`🤕 HURT ${Math.ceil(injured)}s`, 110, 21);
   } else {
     g.fillStyle = e > 0.5 ? '#55ffcc' : e > 0.25 ? '#ffd166' : '#ff4d5e';
     g.beginPath(); g.roundRect(4, 4, Math.max(20, 212 * Math.max(0, e)), 32, 16); g.fill();
-    g.fillStyle = '#171310'; g.font = 'bold 20px system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('⚡', 10, 21);
+    g.fillStyle = '#171310'; g.font = '700 20px "Barlow Semi Condensed", system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('⚡', 10, 21);
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
@@ -1003,7 +1003,7 @@ function progressTexture(p, kind) {
   const g = c.getContext('2d');
   g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect(0, 0, 256, 40, 20); g.fill();
   g.fillStyle = kind === 'wrap' ? '#6f95ff' : '#ffd166'; g.beginPath(); g.roundRect(4, 4, Math.max(32, 248 * Math.min(1, p)), 32, 16); g.fill();
-  g.fillStyle = '#fff'; g.font = 'bold 22px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#fff'; g.font = '700 22px "Barlow Semi Condensed", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(kind === 'wrap' ? 'PAD-WRAPPING…' : 'DISASSEMBLING…', 128, 21);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }

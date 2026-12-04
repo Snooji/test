@@ -1,3 +1,5 @@
+// fonts are self-hosted; ask for the ones canvas labels use so they are ready before the first sprite is drawn
+try { for (const f of ["700 24px \"Barlow Semi Condensed\"", "400 24px Bungee", "600 24px \"IBM Plex Mono\""]) document.fonts?.load(f); } catch {}
 import { Client } from '@colyseus/sdk';
 import { GameScene, TEAM_COLORS } from './scene.js';
 const TEAM_NAMES = ['Orange', 'Teal', 'Purple'];

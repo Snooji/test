@@ -20,7 +20,7 @@ export function drawMinimap(canvas, level, snap, myId, pings, objective = null) 
   // sabotage: each room's packed/total meter (the Foreman sees every room; everyone else the room they're in)
   if (snap.sab) {
     const left = new Map(snap.sab.quota), foreman = snap.sab.roles?.[myId] === 'foreman';
-    g.font = 'bold 9px system-ui'; g.textAlign = 'center';
+    g.font = '700 9px "Barlow Semi Condensed", system-ui, sans-serif'; g.textAlign = 'center';
     for (const [ri, total] of snap.sab.total) {
       const r0 = level.rooms[ri]; if (!r0 || (r0.storey || 0) !== fl) continue;
       const r = { ...r0, z0: r0.z0 - dz, z1: r0.z1 - dz };
@@ -71,7 +71,7 @@ export function drawMinimap(canvas, level, snap, myId, pings, objective = null) 
   for (const p of snap.players) {
     if (p.spectator) continue;
     if (!onFl(p)) { // someone on another floor: a small arrow at the edge (up or down)
-      g.fillStyle = COLORS[p.char] || '#fff'; g.font = 'bold 10px system-ui'; g.fillText((p.fl || 0) > fl ? '▲' : '▼', X(p.x) - 4, Z(p.z) + 4); continue;
+      g.fillStyle = COLORS[p.char] || '#fff'; g.font = '700 10px "Barlow Semi Condensed", system-ui, sans-serif'; g.fillText((p.fl || 0) > fl ? '▲' : '▼', X(p.x) - 4, Z(p.z) + 4); continue;
     }
     g.fillStyle = p.out ? 'rgba(255,255,255,.3)' : COLORS[p.char] || '#fff';
     g.beginPath(); g.arc(X(p.x), Z(p.z), p.id === myId ? 4.5 : 3.2, 0, Math.PI * 2); g.fill();
@@ -79,6 +79,6 @@ export function drawMinimap(canvas, level, snap, myId, pings, objective = null) 
   }
   if (n > 1) { // which floor this is
     g.fillStyle = 'rgba(20,16,12,.75)'; g.fillRect(4, 4, 92, 18);
-    g.fillStyle = '#f4ead8'; g.font = 'bold 12px system-ui'; g.fillText(`Floor ${fl + 1} of ${n}`, 9, 17);
+    g.fillStyle = '#f4ead8'; g.font = '700 12px "Barlow Semi Condensed", system-ui, sans-serif'; g.fillText(`Floor ${fl + 1} of ${n}`, 9, 17);
   }
 }

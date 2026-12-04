@@ -22,7 +22,8 @@ test('every response carries the security headers: CSP, no sniffing, no framing,
   const s = await serve(app => { app.use(securityHeaders); app.get('/', (_q, r) => r.send('ok')); });
   const r = await fetch(s.base + '/');
   const csp = r.headers.get('content-security-policy');
-  for (const part of ["default-src 'self'", "script-src 'self'", "object-src 'none'", "frame-ancestors 'none'", "base-uri 'self'", 'https://fonts.gstatic.com']) assert.ok(csp.includes(part), `CSP has ${part}`);
+  for (const part of ["default-src 'self'", "script-src 'self'", "object-src 'none'", "frame-ancestors 'none'", "base-uri 'self'", "font-src 'self' data:"]) assert.ok(csp.includes(part), `CSP has ${part}`);
+  assert.ok(!/googleapis|gstatic/.test(csp), 'fonts are self-hosted: no third-party font hosts allowed');
   assert.ok(!/script-src[^;]*'unsafe-(inline|eval)'/.test(csp), 'no inline scripts or JavaScript eval (WebAssembly only)');
   assert.match(csp, /connect-src 'self' blob: data: wss:\/\/127\.0\.0\.1:\d+/, 'the game socket on the same host');
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
@@ -104,4 +105,19 @@ test('game room: joins are limited per visitor', () => {
   let refused = 0;
   for (let i = 0; i < 45; i++) { try { room.onAuth({}, { email: 'x', token: 'y' }, ctx); } catch (e) { if (e.code === 429) refused++; } }
   assert.equal(refused, 5, 'the 41st join in a minute and after are refused');
+});
+
+test('fonts are self-hosted OFL files: no third-party font host, licenses ship, no ttf/otf in the repo', async () => {
+  const fs = await import('node:fs'), path = await import('node:path');
+  const root = path.resolve(import.meta.dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'client/index.html'), 'utf8');
+  assert.ok(!/googleapis|gstatic/.test(html), 'index.html must not load Google Fonts');
+  const dir = path.join(root, 'client/public/fonts');
+  const files = fs.readdirSync(dir);
+  assert.ok(!files.some(f => /\.(ttf|otf|eot)$/i.test(f)), 'only woff2 web subsets are shipped');
+  for (const f of ['OFL-bungee.txt', 'OFL-barlow-semi-condensed.txt', 'OFL-ibm-plex-mono.txt']) assert.ok(files.includes(f), f);
+  const css = fs.readFileSync(path.join(dir, 'fonts.css'), 'utf8');
+  for (const m of css.matchAll(/url\('\.\/([^']+)'\)/g)) assert.ok(files.includes(m[1]), `font file ${m[1]} exists`);
+  const style = fs.readFileSync(path.join(root, 'client/src/style.css'), 'utf8');
+  assert.ok(!/Rubik|Lilita|Barlow Condensed/.test(style), 'old unlicensed-by-us font names are gone');
 });

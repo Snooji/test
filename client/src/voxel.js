@@ -795,7 +795,7 @@ export function buildHouse(scene, level) {
     if (gb.pos.length) sg.add(new THREE.Mesh(gb.geometry(), glowMat));
     const fm = new THREE.Mesh(fb.geometry(), plainMat); fm.receiveShadow = true; sg.add(fm);
     for (const r of level.rooms.filter(r => (r.storey || 0) === k)) { // room names stay as soft floor decals
-      const l = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), new THREE.MeshBasicMaterial({ map: labelTexture(r.name.toUpperCase(), { fg: 'rgba(255,255,255,.35)', font: 'bold 44px system-ui', w: 512, h: 128 }), transparent: true }));
+      const l = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), new THREE.MeshBasicMaterial({ map: labelTexture(r.name.toUpperCase(), { fg: 'rgba(255,255,255,.35)', font: '700 44px "Barlow Semi Condensed", system-ui, sans-serif', w: 512, h: 128 }), transparent: true }));
       l.rotation.x = -Math.PI / 2; l.position.set((r.x0 + r.x1) / 2, 0.05, r.role === 'stairs' ? r.z1 - 0.6 : r.z0 + 1.3); sg.add(l);
     }
   }
@@ -841,7 +841,7 @@ export function buildTruck(scene) {
   const pads = new Batch();
   for (const px of [x0 + 0.8, x1 - 0.8, TRUCK.cabX1 - 1.2]) for (const sz of [-1, 1]) pads.box(px - 0.45, 0.12, sz * (wid / 2 + 0.15) - 0.3, px + 0.45, 0.22, sz * (wid / 2 + 0.15) + 0.3, 0x55ffcc, 0.3);
   g.add(new THREE.Mesh(pads.geometry(), glowMat));
-  const logo = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: labelTexture('★ STARSIDE MOVERS', { fg: '#fff', font: 'bold 34px system-ui', w: 420, h: 100 }), transparent: true }));
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: labelTexture('★ STARSIDE MOVERS', { fg: '#fff', font: '700 34px "Barlow Semi Condensed", system-ui, sans-serif', w: 420, h: 100 }), transparent: true }));
   logo.rotation.x = -Math.PI / 2; logo.rotation.z = Math.PI / 2; logo.position.set((x1 + TRUCK.cabX1) / 2 + 0.1, 2.92, 0); g.add(logo);
   scene.truckParts = { sides, front: [bulkhead, cab, logo], shell };
   // a U-Haul style ramp: narrow, thin, ribbed aluminium with side lips, hinged at the truck so it can slide away under the floor
@@ -856,7 +856,7 @@ export function buildTruck(scene) {
   const zone = new THREE.Mesh(new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0), new THREE.MeshBasicMaterial({ color: 0x55ffcc, transparent: true, opacity: 0.12 }));
   zone.rotation.x = -Math.PI / 2; zone.position.set((r.x0 + r.x1) / 2, 0.04, 0); zone.visible = false; g.add(zone); // no highlight on the ground
   scene.rampZone = zone;
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.8), new THREE.MeshBasicMaterial({ map: labelTexture('LOAD ZONE ▶', { fg: '#55ffcc', font: 'bold 40px system-ui', w: 400, h: 96 }), transparent: true }));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.8), new THREE.MeshBasicMaterial({ map: labelTexture('LOAD ZONE ▶', { fg: '#55ffcc', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif', w: 400, h: 96 }), transparent: true }));
   sign.rotation.x = -Math.PI / 2; sign.position.set((r.x0 + r.x1) / 2 - 0.3, 0.06, r.z1 + 0.7); g.add(sign);
   // roll-up shutter: anchored at the top of the doorway so it comes DOWN as it grows (ribbed, Starside white)
   const SH = GRID.H * CELL + 0.3, sh = new Batch();
