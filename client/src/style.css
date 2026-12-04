@@ -1560,3 +1560,5 @@ input.vol { width: 130px; accent-color: var(--tape); }
 .board-tabs .gap { flex: 1 0 8px; }
 .board-tabs button { padding: 6px 12px; border: 2px solid var(--charcoal, #252826); background: #fffdf7; color: var(--charcoal, #252826); font: 700 13px var(--f-ui); cursor: pointer; }
 .board-tabs button.on { background: var(--charcoal, #252826); color: #f5f0e3; }
+.coach-skip { float: right; margin-left: 10px; padding: 2px 8px; font: 700 11px var(--f-ui); background: transparent; color: inherit; border: 1px solid currentColor; opacity: .75; cursor: pointer; }
+.coach-skip:hover, .coach-skip:focus-visible { opacity: 1; }

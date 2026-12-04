@@ -492,12 +492,28 @@ test('training: tiny house, a Coach AI, and steps that advance as you play', () 
   const std = [...room.items.values()].find(i => i.type === 'standard');
   std.state = 'carried'; std.carriers = ['A']; a.carry = std.id;
   room.tick(0.05);
-  assert.equal(stepOf(), 1, 'picked up → carry to the truck');
+  assert.equal(stepOf(), 1, 'picked up → carry it to the truck and drop it in');
   a.x = 11.2; a.z = 0; room.tick(0.05);
-  assert.equal(stepOf(), 2, 'in the load zone → drop it');
+  assert.equal(stepOf(), 1, 'still aiming in the load zone');
   a.pending.tapN = 1; room.tick(0.05);
-  assert.equal(stepOf(), 3);
+  assert.equal(stepOf(), 2);
   assert.ok(events.some(e => e.kind === 'tutorial'), 'client is told about each step');
+});
+
+test('training: six short steps, and the player can skip them', () => {
+  const { room, join, send } = makeRoom({ tutorial: true });
+  join('A', 'Ada'); send('A', 'start');
+  room.tick(0.05);
+  assert.equal(room.tutorial.total, 6, 'wrap + rotate are taught in real rounds, not training');
+  send('A', 'skipTutorial');
+  assert.equal(room.phase, 'results', 'skipping ends training');
+});
+
+test('skipTutorial does nothing in a real round', () => {
+  const { room, join, send } = makeRoom();
+  join('A', 'Ada'); send('A', 'start');
+  room.tick(0.05); send('A', 'skipTutorial');
+  assert.notEqual(room.phase, 'results');
 });
 
 test('quick play: public lobby with AI fillers that auto-starts', () => {
@@ -507,6 +523,12 @@ test('quick play: public lobby with AI fillers that auto-starts', () => {
   assert.ok(room.autoStartAt > 0);
   for (let i = 0; i < 31 * 20 && room.phase === 'lobby'; i++) room.tick(0.05);
   assert.equal(room.phase, 'countdown');
+});
+
+test('quick play for another mode: a Sabotage quick room fills with AI up to the crew size', () => {
+  const { room, join } = makeRoom({ quick: 'sabotage', game: 'sabotage', crew: 6 });
+  join('A', 'Ada');
+  assert.equal(room.game, 'sabotage'); assert.equal(room.bots.size, 5); assert.ok(room.quick && room.autoStartAt > 0);
 });
 
 test('movers aiming in the truck get their own spots on the ramp', () => {

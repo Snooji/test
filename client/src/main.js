@@ -154,8 +154,10 @@ async function play(action) {
   }
   pendingAction = action; openSheet('hire'); track('registration_started');
 }
-const quickPlay = () => { track('quickplay_click'); track('matchmaking_started'); connect(null, { quick: true, difficulty: prefDiff }); };
-$('btn-quick').onclick = () => play(quickPlay);
+// Quick Play: the standard move, or any job-board mode (each mode matches only with its own kind)
+const quickPlay = (opts = {}) => { track('quickplay_click'); track('matchmaking_started'); connect(null, { difficulty: prefDiff, ...opts, quick: opts.game || opts.mode || true }); };
+$('btn-quick').onclick = () => play(() => quickPlay());
+$('coach-skip').onclick = () => { try { localStorage.setItem('sm_trained', '1'); } catch {} track('tutorial_skipped'); room?.send('skipTutorial'); };
 $('btn-create').onclick = () => play(() => { track('create_click'); track('crew_created'); connect(null); });
 const startTraining = () => { track('tutorial_start'); track('training_started'); connect(null, { tutorial: true }); };
 $('btn-train').onclick = () => play(startTraining);
@@ -165,8 +167,8 @@ $('btn-clockin').onclick = () => (gate?.token ? openSheet('settings') : openShee
 const DIFF_NAME = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const CONTRACTS = () => [
   { id: 'standard', name: 'Standard Move', tag: 'Competitive', rule: 'Load more of the house than your crewmates in 3 minutes. Heavy low, fragile high, nothing crushed.', level: 2, opts: { mode: '3min' }, how: ['solo', 'public', 'private'] },
-  { id: 'full', name: 'Full Load', tag: 'Everything goes', rule: 'The whole house goes in the truck, no clock. Pack it tight and safe.', level: 3, opts: { mode: 'load' }, how: ['solo', 'private'] },
-  { id: 'sabotage', name: 'Sabotage', tag: '4–6 movers', rule: 'Pack the house as a crew while a saboteur wrecks it. Catch them before the truck leaves.', level: 3, opts: { game: 'sabotage', crew: 6 }, how: ['solo', 'private'] },
+  { id: 'full', name: 'Full Load', tag: 'Everything goes', rule: 'The whole house goes in the truck, no clock. Pack it tight and safe.', level: 3, opts: { mode: 'load' }, how: ['solo', 'public', 'private'] },
+  { id: 'sabotage', name: 'Sabotage', tag: '4–6 movers', rule: 'Pack the house as a crew while a saboteur wrecks it. Catch them before the truck leaves.', level: 3, opts: { game: 'sabotage', crew: 6 }, how: ['solo', 'public', 'private'] },
   { id: 'daily', name: 'Daily Contract', tag: todayUTC(), rule: 'Today\'s house, the same for every mover. Post a score on the daily board.', level: 2, opts: { daily: todayUTC(), difficulty: 'normal' }, how: ['solo'] },
   { id: 'weekly', name: 'Weekly Contract', tag: weekKey(), rule: 'This week\'s big two-floor house, the same for every mover. Worth double the XP. Post a score on the weekly board.', level: 3, opts: { daily: weekKey(), difficulty: 'normal' }, how: ['solo'] },
   { id: 'custom', name: 'Custom Contract', tag: 'Your rules', rule: 'A private crew with every setting: mode, house code, floors, twists, teams, AI.', level: 1, opts: {}, how: ['private'] },
@@ -185,7 +187,7 @@ $('contracts').addEventListener('click', (e) => {
   try { localStorage.setItem('sm_job', c.id); } catch {}
   sfx('stamp');
   play(() => {
-    if (how === 'public') return quickPlay();
+    if (how === 'public') return quickPlay(c.id === 'standard' ? {} : c.opts);
     if (how === 'solo') { track('solo_click'); return connect(null, { solo: true, difficulty: prefDiff, ...c.opts }); }
     track('create_click'); track('crew_created'); connect(null, { ...c.opts });
   });

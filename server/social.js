@@ -103,8 +103,9 @@ export function socialRoutes(app, express, store) {
   });
   // consecutive days with a daily contract finished
   app.get('/api/streak', async (req, res) => {
-    const me = await who(req); if (!me) return res.status(401).json({ error: 'Clock in first.' });
-    res.json(streakFrom(await store.playedDays(me.email)));
+    const email = cleanEmail(req.get('x-sm-email')); // like /api/profile: the play token is enough for your own streak
+    if (!verifyToken(email, String(req.get('x-sm-token') || ''))) return res.status(401).json({ error: 'Clock in first.' });
+    res.json(streakFrom(await store.playedDays(email)));
   });
   app.post('/api/invites/dismiss', json, async (req, res) => {
     const me = await who(req); if (!me) return res.status(401).json({ error: 'Clock in first.' });

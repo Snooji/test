@@ -216,6 +216,7 @@ export class MoveRoom extends Room {
     this.onMessage('reroll', (c) => {
       if (c.sessionId === this.hostId && this.phase === 'lobby' && !this.classic) { this.newLevel(); this.resetWorld(); }
     });
+    this.onMessage('skipTutorial', (c) => { if (this.tutorialMode && this.tutorial && this.phase === 'playing' && this.players.get(c.sessionId) && !this.players.get(c.sessionId).bot) this.endRound('Training skipped. You can always replay it from the main menu.'); });
     if (debugHooksOn()) { // automated tests only: never in production (server/security.js)
       this.onMessage('debug_end', () => { if (this.phase === 'playing') this.timeLeft = 0.01; });
       this.onMessage('debug_tp', (c, m) => { const p = this.players.get(c.sessionId); if (p) { p.x = Number(m.x); p.z = Number(m.z); } });
@@ -723,12 +724,9 @@ export class MoveRoom extends Room {
     // short lines; {ACT} {ROT} {HELP} become the right button for each device on the client
     const steps = [
       { text: 'Walk to the box. Tap {ACT} to pick it up.', target: 'standard', done: () => human.carry === it('standard').id || it('standard').state === 'loaded' },
-      { text: 'Take it to the truck. Follow the arrow.', target: 'ramp', done: () => human.loadMode || it('standard').state === 'loaded' },
-      { text: 'Move to aim. Tap {ACT} to drop it in.', target: 'ramp', done: () => it('standard').state === 'loaded' },
+      { text: 'Follow the arrow to the truck. Move to aim, then tap {ACT} to drop it in.', target: 'ramp', done: () => it('standard').state === 'loaded' },
       { text: 'Heavy box next. Heavy goes on the bottom.', target: 'heavy', done: () => it('heavy').state === 'loaded' },
       { text: 'Fragile box next. Put it on top of a box.', target: 'fragile', done: () => it('fragile').state === 'loaded' },
-      { text: 'Hold {ACT} next to the lamp to wrap it.', target: 'lamp', done: () => it('lamp').wrapped || it('lamp').state === 'loaded' },
-      { text: 'Load the lamp. Tap {ROT} to turn it.', target: 'lamp', done: () => it('lamp').state === 'loaded' },
       { text: 'Grab the couch. Tap {HELP} to call the Coach.', target: 'couch', done: () => it('couch').carriers.length === 2 || it('couch').state === 'loaded' },
       { text: 'Carry the couch to the truck together.', target: 'couch', done: () => it('couch').state === 'loaded' },
     ];
