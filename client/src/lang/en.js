@@ -542,5 +542,11 @@ export default {
  "cb.part.body.vest": "Hi-vis vest",
  "cb.part.body.robot": "Robot plating",
  "cb.part.body.coat": "Long coat",
- "cb.part.body.hoodie": "Hoodie"
+ "cb.part.body.hoodie": "Hoodie",
+ "mv.edit": "Edit",
+ "mv.change": "Change your mover",
+ "mv.taken_by": "taken by {name}",
+ "mv.locked": "locked",
+ "mv.locked_n": "{n} locked",
+ "mv.equipped": "Equipped"
 };

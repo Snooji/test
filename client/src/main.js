@@ -30,7 +30,8 @@ import { drawMinimap } from './minimap.js';
 import { PadNav, activePad, sample, isSony, PAD_ACTIONS, padName, pressedAssignable } from './gamepad.js';
 import { setColourAssist, setTextSize, normCb, normText, reducedMotion, teamMark, assistOn } from './a11y.js';
 import { Couch, PadSlot, listPads, padLabel, paneLayout, MAX_LOCAL } from './couch.js';
-import { initBuilder, customCard, lobbyCard, openBuilder, customOpts, customBadge } from './builder.js'; // custom mover (Locker editor)
+import { initBuilder, openBuilder, customOpts, customBadge } from './builder.js';
+import { moverPicker, keepFocus, view as pickView } from './moverpick.js'; // custom mover (Locker editor)
 import { t, tr, initLang, setLang, getLang, onLang, applyDom } from './i18n.js';
 import { saveRejoin, clearRejoin, pendingRejoin, tokenFor, rejoinError, HEARTBEAT_MS } from './rejoin.js';
 { // the voxel crew's rendered portraits for the four classic movers
@@ -208,17 +209,14 @@ function renderQuickSummary() { $('qp-summary').textContent = t('qp.summary', 'S
 
 // ---------- the Locker: mover + suit (saved on this device, sent when joining; looks only) ----------
 function renderLocker() {
-  $('locker-chars').innerHTML = customCard(prefChar === 'custom') + CREW_ORDER.map(k => {
-    const c = charInfo(k), open = charUnlocked(k, myProfile), on = (prefChar || 'nova') === k;
-    return `<button class="lk-char ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-char="${k}" aria-pressed="${on}">${portrait(k)}<b>${esc(c.name)}</b><small>${open ? esc(c.kind) : '🔒 ' + esc(unlockText(k))}</small></button>`;
-  }).join('');
+  keepFocus($('locker-chars'), () => { $('locker-chars').innerHTML = moverPicker({ mode: 'locker', sel: prefChar || 'nova', profile: myProfile, t }); });
   $('locker-suits').innerHTML = SUITS.map(x => {
     const open = suitUnlocked(x.id, myProfile), on = prefSuit === x.id;
     const need = x.wins ? `${x.wins} wins` : x.games ? `${x.games} moves` : '';
     return `<button class="lk-suit ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-suit="${x.id}" aria-pressed="${on}"><i style="--sc:#${(x.color ?? 0xf5f0e3).toString(16).padStart(6, '0')}"></i><b>${esc(x.label)}</b><small>${open ? (on ? 'Equipped' : 'Unlocked') : '🔒 ' + need}</small></button>`;
   }).join('');
 }
-initBuilder({ getProfile: () => myProfile, toast: (x) => toast(x), sfx: (n) => sfx(n), t, onChange: (c) => { if (prefChar === 'custom') { renderBadge(); if (room && snap?.phase === 'lobby') room.send('custom', { custom: c }); } }, onClose: () => { renderLocker(); }, onExit: () => closeSheet() });
+initBuilder({ getProfile: () => myProfile, toast: (x) => toast(x), sfx: (n) => sfx(n), t, onChange: (c) => { if (prefChar === 'custom') { renderBadge(); if (room && snap?.phase === 'lobby') room.send('custom', { custom: c }); } }, onClose: () => { renderLocker(); renderBadge(); if (room && snap?.phase === 'lobby' && prefChar === 'custom') room.send('char', { id: 'custom', ...customOpts() }); }, onExit: () => closeSheet() });
 // employee patches: earned on this device, shown on the badge (looks only)
 const PATCHES = [
   { id: 'orientation', icon: '🎓', name: 'Orientation', how: 'Finish training', earned: () => stored('sm_trained') === '1' },
@@ -230,9 +228,12 @@ function renderPatches() {
   $('locker-patches').innerHTML = PATCHES.map(p => `<div class="lk-patch ${p.earned() ? 'on' : 'locked'}"><i aria-hidden="true">${p.icon}</i><b>${p.name}</b><small>${p.earned() ? 'Earned' : '🔒 ' + p.how}</small></div>`).join('');
 }
 $('locker-chars').addEventListener('click', (e) => {
-  const b = e.target.closest('.lk-char'); if (!b) return;
-  if (b.classList.contains('locked')) { toast(`🔒 ${charInfo(b.dataset.char).name} unlocks when you ${unlockText(b.dataset.char).toLowerCase()}.`); return; }
-  prefChar = b.dataset.char; try { localStorage.setItem('sm_char', prefChar); } catch {}
+  if (e.target.closest('[data-more]')) { pickView.showLocked = !pickView.showLocked; sfx('blip'); renderLocker(); return; }
+  const b = e.target.closest('[data-edit], .lk-char'); if (!b) return;
+  const id = b.hasAttribute('data-edit') ? 'custom' : b.dataset.char;
+  if (b.classList.contains('locked')) { pickView.peek = id; toast(`🔒 ${charInfo(id).name} unlocks when you ${unlockText(id).toLowerCase()}.`); sfx('blip'); renderLocker(); return; }
+  pickView.peek = null;
+  prefChar = id; try { localStorage.setItem('sm_char', prefChar); } catch {}
   sfx('blip'); renderLocker(); renderBadge();
   if (prefChar === 'custom') openBuilder();
 });
@@ -275,6 +276,7 @@ function closeSheet() {
   sheetOpen = null; show('sheet', false); document.body.classList.remove('sheet-on'); sfx('close');
   for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.setAttribute('aria-current', 'false');
 }
+$('badge-photo').onclick = () => openSheet('locker');
 $('sheet-close').onclick = () => closeSheet();
 $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
 for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.addEventListener('click', () => (sheetOpen === b.dataset.sheet ? closeSheet() : openSheet(b.dataset.sheet)));
@@ -1103,38 +1105,26 @@ function renderLobby(s, me) {
   if (me && !me.spectator) prefChar = me.char;
   stepperize();
 }
-// voxel look: a swipeable carousel of the whole crew; some movers unlock as you play
+// the mover picker: pinned custom row, a grid of portrait tiles, one detail strip (same helper as the Locker)
 function renderCrewCarousel(s) {
-  const el = $('chars');
-  const prev = el.querySelector('.ctrack')?.scrollLeft ?? null;
   const mine = s.players.find(p => p.id === myId)?.char;
-  el.classList.add('carousel');
-  const cards = lobbyCard(mine === 'custom') + CREW_ORDER.map(k => {
-    const c = charInfo(k), who = s.players.find(p => p.char === k), open = charUnlocked(k, myProfile);
-    const cls = who?.id === myId ? 'mine' : who ? 'taken' : open ? '' : 'locked';
-    const foot = who?.id === myId ? `<div class="cf on">✓ ${t('your_mover', 'Your mover')}</div>`
-      : who ? `<div class="cf">${who.bot ? '🤖 ' : ''}${esc(who.name)}</div>`
-      : open ? `<div class="cf go">${t('pick', 'Pick')}</div>`
-      : `<div class="cf lockf">🔒 ${unlockText(k)}<i style="--p:${Math.round(unlockProgress(k, myProfile) * 100)}%"></i></div>`;
-    return `<button class="char ccard ${cls}" data-char="${k}" ${who && who.id !== myId ? 'disabled' : ''}>${portrait(k)}<div class="n">${esc(c.name)}</div><div class="k">${esc(c.kind)}</div><div class="bl">${esc(c.blurb || '')}</div>${foot}</button>`;
-  }).join('');
-  const unlocked = CREW_ORDER.filter(k => charUnlocked(k, myProfile)).length;
-  el.innerHTML = `<button class="carr" data-dir="-1" aria-label="Previous movers">‹</button><div class="ctrack">${cards}</div><button class="carr" data-dir="1" aria-label="More movers">›</button><div class="ccount">${unlocked}/${CREW_ORDER.length} movers unlocked · swipe for more</div>`;
-  const track = el.querySelector('.ctrack');
-  if (prev !== null && el.dataset.mine === mine) track.scrollLeft = prev;
-  else { const sel = track.querySelector('.mine'); if (sel) track.scrollLeft = sel.offsetLeft - track.clientWidth / 2 + sel.clientWidth / 2; }
-  el.dataset.mine = mine || '';
+  if (pickView.peek === mine) pickView.peek = null;
+  keepFocus($('chars'), () => { $('chars').innerHTML = moverPicker({ mode: 'lobby', sel: mine, profile: myProfile, players: s.players, myId, t }); });
+}
+function sendChar(id) {
+  if (!room) return;
+  room.send('char', { id, ...(id === 'custom' ? customOpts() : {}) });
+  try { localStorage.setItem('sm_char', id); } catch {}
 }
 $('chars').addEventListener('click', (e) => {
-  const arr = e.target.closest('.carr');
-  if (arr) { const t = $('chars').querySelector('.ctrack'); t.scrollBy({ left: Number(arr.dataset.dir) * t.clientWidth * 0.8, behavior: 'smooth' }); return; }
-  const lk = e.target.closest('.char.locked');
-  if (lk) { const c = charInfo(lk.dataset.char); toast(`🔒 ${c.name} unlocks when you ${unlockText(lk.dataset.char).toLowerCase()}.`); sfx('blip'); return; }
-  const b = e.target.closest('.char');
-  if (!b || !room) return;
-  room.send('char', { id: b.dataset.char, ...(b.dataset.char === 'custom' ? customOpts() : {}) });
-  try { localStorage.setItem('sm_char', b.dataset.char); } catch {}
-  sfx('blip');
+  if (e.target.closest('[data-more]')) { pickView.showLocked = !pickView.showLocked; sfx('blip'); if (snap) renderCrewCarousel(snap); return; }
+  const b = e.target.closest('[data-edit], .char'); if (!b) return;
+  const id = b.hasAttribute('data-edit') ? 'custom' : b.dataset.char;
+  if (b.classList.contains('locked')) { pickView.peek = id; toast(`🔒 ${charInfo(id).name} unlocks when you ${unlockText(id).toLowerCase()}.`); sfx('blip'); if (snap) renderCrewCarousel(snap); return; }
+  if (!room) return;
+  pickView.peek = null;
+  sendChar(id); sfx('blip');
+  if (id === 'custom') { prefChar = 'custom'; if (b.hasAttribute('data-edit')) openBuilder(); }
 });
 $('code-form').addEventListener('submit', (e) => { e.preventDefault(); const v = $('code-input').value.trim(); if (v && room) { room.send('seed', { code: v }); $('code-input').value = ''; } });
 $('teams').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && room) { room.send('teams', { n: Number(b.dataset.teams) }); sfx('blip'); } });

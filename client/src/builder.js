@@ -276,24 +276,20 @@ export function closeBuilder() {
   prev?.dispose(); prev = null;
   root.remove(); root = null;
   document.getElementById('sheet')?.removeAttribute('inert');
-  const back = document.querySelector('#locker-chars [data-char="custom"]');
-  (back || lastFocus)?.focus?.();
+  (lastFocus?.isConnected ? lastFocus : document.querySelector('.mv-custom [data-edit]'))?.focus?.();
   deps.onClose();
 }
 export const builderOpen = () => !!root;
 
 // ---------- the small API main.js uses ----------
 export function initBuilder(d) { deps = { ...deps, ...d }; }
-/** the Locker's first card (a .lk-char button, so the Locker's own click handler selects it) */
-export function customCard(on) {
-  const l = loadout(), url = thumbFor(l);
-  return `<button class="lk-char ${on ? 'on' : ''}" data-char="custom" aria-pressed="${on}">${url ? `<img src="${url}" alt="" width="58" height="58">` : '<svg viewBox="0 0 120 120" aria-hidden="true"><text x="60" y="84" font-size="72" text-anchor="middle">🧑‍🚀</text></svg>'}<b>${esc(tt('cb.title', 'Custom mover'))}</b><small>${esc(on ? tt('cb.tap_edit', 'Tap to edit') : tt('cb.build', 'Build your own'))}</small></button>`;
+/** the live-rendered thumbnail of the current loadout (an <img>, or an emoji fallback) at `px` square */
+export function customThumb(px = 58) {
+  const url = thumbFor(loadout());
+  return url ? `<img src="${url}" alt="" width="${px}" height="${px}">` : '<svg viewBox="0 0 120 120" aria-hidden="true"><text x="60" y="84" font-size="72" text-anchor="middle">🧑‍🚀</text></svg>';
 }
-/** the same card for the lobby's mover carousel */
-export function lobbyCard(mine, taken) {
-  const l = loadout(), url = thumbFor(l);
-  return `<button class="char ccard ${mine ? 'mine' : ''}" data-char="custom">${url ? `<img src="${url}" alt="" width="96" height="96">` : '<svg viewBox="0 0 120 120"><text x="60" y="84" font-size="72" text-anchor="middle">🧑‍🚀</text></svg>'}<div class="n">${esc(tt('cb.title', 'Custom mover'))}</div><div class="k">${esc(l.name)}</div><div class="cf ${mine ? 'on' : 'go'}">${mine ? '✓ ' + esc(tt('your_mover', 'Your mover')) : esc(tt('pick', 'Pick'))}</div></button>`;
-}
+/** the name of the loadout being worn */
+export const customName = () => loadout().name;
 /** join/char options for the server when the custom mover is selected */
 export const customOpts = () => ({ custom: encodeLoadout(loadout()) });
 /** the home badge picture */
