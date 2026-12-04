@@ -1562,3 +1562,11 @@ input.vol { width: 130px; accent-color: var(--tape); }
 .board-tabs button.on { background: var(--charcoal, #252826); color: #f5f0e3; }
 .coach-skip { float: right; margin-left: 10px; padding: 2px 8px; font: 700 11px var(--f-ui); background: transparent; color: inherit; border: 1px solid currentColor; opacity: .75; cursor: pointer; }
 .coach-skip:hover, .coach-skip:focus-visible { opacity: 1; }
+
+/* home: rejoin a round after a refresh or a closed tab (client/src/rejoin.js); on the cream shipping label */
+.rejoin { background: var(--charcoal); color: var(--cream); border-left: 6px solid var(--tape); border-radius: 4px; padding: 10px 12px; text-align: left; }
+.rejoin p { margin: 0 0 8px; font-family: var(--cond); font-size: 16px; }
+.rejoin #rejoin-left { color: var(--kraft); font-family: var(--f-mono); font-variant-numeric: var(--t-num); font-size: 14px; }
+.rejoin-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.rejoin-btns button { flex: 1 1 130px; min-height: 44px; margin: 0; width: auto; }
+.btn-rejoin { background: var(--tape); color: var(--charcoal); border-radius: 4px; font-weight: 800; padding: 10px 14px; letter-spacing: var(--t-btn-ls); }

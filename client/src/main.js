@@ -26,6 +26,7 @@ import { Feel, mixFor } from './feel.js';
 import { drawMinimap } from './minimap.js';
 import { PadNav, activePad, sample, isSony } from './gamepad.js';
 import { Couch, PadSlot, listPads, padLabel, paneLayout, MAX_LOCAL } from './couch.js';
+import { saveRejoin, clearRejoin, pendingRejoin, tokenFor, rejoinError, HEARTBEAT_MS } from './rejoin.js';
 { // the voxel crew's rendered portraits for the four classic movers
   document.body.classList.add('voxel');
   try { for (const [id, url] of Object.entries(renderClassicPortraits())) setPortrait(id, url); } catch (e) { console.warn('portraits', e); }
@@ -51,6 +52,11 @@ try { prefChar = localStorage.getItem('sm_char'); prefDiff = localStorage.getIte
 let guest = null, rewardJustEarned = null, kickedNote = null;
 let social = { code: '', friends: [], incoming: [], outgoing: [], invites: [] }; // friends + invites (names and codes only: never emails) // onboarding version B: a guest pass for one introductory round
 let reconnecting = false;
+// rejoin after a refresh or a killed tab (client/src/rejoin.js): the token lives in localStorage; this tab's id tells
+// a reloaded tab (same id) from another tab that must not grab a crew this one is still playing in
+const LS = (() => { try { return localStorage; } catch { return null; } })();
+const tabId = (() => { try { let t = sessionStorage.getItem('sm_tab'); if (!t) { t = Math.random().toString(36).slice(2, 10); sessionStorage.setItem('sm_tab', t); } return t; } catch { return null; } })();
+const LIVE_PHASES = ['countdown', 'playing', 'meeting'];
 let myRole = null; // sabotage: true = saboteur, false = crew; told privately by the server
 let myRoleName = null, myPartners = [], myJobs = [], meetingInfo = null, myHold = null; // pack the house: my role, my partner(s), my job list, the last meeting's evidence
 let myProfile = { games: 0, wins: 0, loaded: 0, xp: 0 }, myStreak = { streak: 0, best: 0, today: false };
@@ -535,6 +541,7 @@ function route() {
   const r = roomFromUrl();
   if (r && !room) { if (gate?.token) { connect(r); return; } history.replaceState(null, '', location.pathname); show('home'); play(() => connect(r)); return; } // an invite: the hire form first, then straight to that crew
   show('home');
+  renderRejoin();
   renderBadge(); renderQuickSummary();
   loadHome();
   track('main_menu_viewed'); track('home_view'); loadSocial();
@@ -564,7 +571,7 @@ document.querySelector('.gm-tabs').addEventListener('click', (e) => {
 $('netbox-menu').addEventListener('click', () => {
   const r = room; room = null; snap = null; lastPhase = null; reconnecting = false;
   netBox(null);
-  try { sessionStorage.removeItem('sm_rt'); } catch {}
+  clearRejoin(LS);
   r?.leave(true).catch(() => {});
   history.replaceState(null, '', location.pathname);
   for (const s of ['hud', 'controls', 'joyzone', 'chat', 'chat-toggle', 'lobby', 'meeting', 'results', 'duel']) show(s, false);
@@ -582,11 +589,11 @@ async function connect(roomId, extra = {}) {
   if (!who) { route(); return; }
   if (!gate?.token) { try { localStorage.setItem('sm_guest_used', '1'); } catch {} track('guest_match_started'); }
   const opts = { ...who, char: prefChar, suit: prefSuit, ...extra };
+  let hadToken = false;
   try {
-    // a page reload mid-round can rejoin the same mover
-    let saved = null;
-    try { saved = JSON.parse(sessionStorage.getItem('sm_rt') || 'null'); } catch {}
-    if (roomId && saved?.roomId === roomId) { try { room = await client.reconnect(saved.token); } catch { room = null; } }
+    // a page reload mid-round rejoins the same mover (the server holds it for 2 minutes)
+    const tok = roomId ? tokenFor(LS, roomId, { tab: tabId }) : null;
+    if (tok) { hadToken = true; $('joining-text').textContent = 'Rejoining your crew…'; try { room = await client.reconnect(tok); } catch { room = null; clearRejoin(LS); } }
     if (!room) room = roomId ? await client.joinById(roomId, opts) : opts.quick ? await client.joinOrCreate('move', opts) : await client.create('move', opts);
   } catch (err) {
     room = null;
@@ -594,7 +601,7 @@ async function connect(roomId, extra = {}) {
     if (/gate|sign in/i.test(msg) || err?.code === 401) { try { localStorage.removeItem('sm_gate'); } catch {} gate = null; guest = null; route(); openSheet('hire'); $('gate-err').textContent = 'Please clock in again.'; return; }
     history.replaceState(null, '', location.pathname);
     route();
-    $('home-err').textContent = friendlyConnectError(msg);
+    $('home-err').textContent = hadToken ? rejoinError(msg) : friendlyConnectError(msg);
     return;
   }
   history.replaceState(null, '', `?room=${room.roomId}`);
@@ -607,29 +614,75 @@ function attach(r) {
   room = r;
   autoStartSent = false;
   myId = r.sessionId;
-  try { sessionStorage.setItem('sm_rt', JSON.stringify({ roomId: r.roomId, token: r.reconnectionToken })); } catch {}
+  if (r.reconnection) r.reconnection.maxRetries = Math.max(r.reconnection.maxRetries || 0, 30); // ~2 min of retries, as long as the server holds the mover
+  keepRejoin();
   const itemCache = {}; // this connection's items: updates only carry what changed
-  r.onMessage('snap', (s) => { if (r !== room) return; mergeItems(s, itemCache); if (!s.itemsDelta) onSnap(s); }); // (a late snapshot from a room we just left: ignore)
+  r.onMessage('snap', (s) => { if (r !== room) return; mergeItems(s, itemCache); if (s.itemsDelta) return; const ph = snap?.phase; onSnap(s); if (snap?.phase !== ph) keepRejoin(); }); // (a late snapshot from a room we just left: ignore)
   r.onMessage('evt', (e) => { if (r === room) onEvent(e); });
   r.onMessage('chat', onChat);
   // a dropped socket (phones switching apps, a signal blip): the SDK reconnects on its own into the same mover
   r.onDrop(() => { if (room !== r) return; reconnecting = true; netBox(serverRestarting ? '🔧 The game is updating to a new version. Hang on…' : '📡 Connection lost. Reconnecting…', true); });
-  r.onReconnect(() => { if (room !== r) return; reconnecting = false; netBox(null); toast('✅ Reconnected!'); try { sessionStorage.setItem('sm_rt', JSON.stringify({ roomId: r.roomId, token: r.reconnectionToken })); } catch {} });
+  r.onReconnect(() => { if (room !== r) return; reconnecting = false; netBox(null); toast('✅ Reconnected!'); keepRejoin(); });
   r.onLeave((code) => { // gone for good: left on purpose, kicked, or reconnecting gave up
     reconnecting = false; netBox(null);
     if (room !== r) return; // we left on purpose (Main menu, Quit): not a disconnect
     const intentional = code === 1000 || code === 4000 || code === 4003;
+    const wasLive = LIVE_PHASES.includes(snap?.phase);
     room = null; snap = null; lastPhase = null; couchStop();
-    try { sessionStorage.removeItem('sm_rt'); } catch {}
+    // reconnecting gave up mid-round: keep the token, the home screen offers "Rejoin your crew" while the spot is held
+    if (intentional || code === 4003 || code === 4001 || serverRestarting || kickedNote || !wasLive) clearRejoin(LS);
     history.replaceState(null, '', location.pathname);
     for (const s of ['hud', 'controls', 'joyzone', 'chat', 'chat-toggle', 'lobby', 'meeting', 'results']) show(s, false);
     route();
     if (code === 4003 || kickedNote) { $('home-err').textContent = kickedNote || 'The crew chief removed you from the crew.'; kickedNote = null; }
     else if (serverRestarting || code === 4001) $('home-err').textContent = 'The game just updated to a new version, so that round ended. Give it about a minute, then jump back in!';
-    else if (!intentional) $('home-err').textContent = 'Lost the connection to the crew. Check your signal, then pick a game to jump back in.';
+    else if (!intentional && !pendingRejoin(LS, { tab: tabId })?.token) $('home-err').textContent = 'Lost the connection to the crew. Check your signal, then pick a game to jump back in.';
     serverRestarting = false;
   });
 }
+
+/** remember this connection for a rejoin (refreshed while the socket is up; `live` while a round is on) */
+function keepRejoin() {
+  const ws = room?.connection?.transport?.ws;
+  if (!room?.reconnectionToken || reconnecting || (ws && ws.readyState !== 1)) return;
+  saveRejoin(LS, { roomId: room.roomId, token: room.reconnectionToken, live: LIVE_PHASES.includes(snap?.phase), tab: tabId });
+}
+setInterval(keepRejoin, HEARTBEAT_MS);
+addEventListener('pagehide', keepRejoin);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepRejoin(); });
+
+/** home screen: "Rejoin your crew" while the server still holds this player's mover */
+let rejoinTimer = 0;
+function renderRejoin() {
+  clearTimeout(rejoinTimer);
+  const p = room ? null : pendingRejoin(LS, { tab: tabId });
+  show('rejoin', !!p?.token);
+  if (!p) return;
+  if (!p.token) { rejoinTimer = setTimeout(renderRejoin, p.waitMs + 50); return; } // another tab may still be playing
+  const s = Math.ceil(p.left / 1000);
+  $('rejoin-left').textContent = `Your spot is held for ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} more.`;
+  rejoinTimer = setTimeout(renderRejoin, 1000);
+}
+async function rejoinNow() {
+  const p = pendingRejoin(LS, { tab: tabId });
+  if (!p?.token || room) { renderRejoin(); return; }
+  clearTimeout(rejoinTimer); show('rejoin', false);
+  $('home-err').textContent = '';
+  stopDemo(); show('home', false); closeSheet();
+  $('joining-text').textContent = 'Rejoining your crew…'; show('joining');
+  try { room = await client.reconnect(p.token); } catch (err) {
+    room = null;
+    const msg = String(err?.message || err), text = rejoinError(msg);
+    if (!/signal/.test(text)) clearRejoin(LS); // the round is over / the spot is gone: don't offer it again
+    route(); $('home-err').textContent = text;
+    return;
+  }
+  history.replaceState(null, '', `?room=${room.roomId}`);
+  sfx('blip');
+  attach(room);
+}
+$('btn-rejoin').onclick = () => rejoinNow();
+$('btn-rejoin-no').onclick = () => { clearRejoin(LS); renderRejoin(); };
 
 setInterval(() => {
   if (!room || !snap) return;
@@ -1586,7 +1639,7 @@ $('btn-share-res').onclick = async () => {
 async function leaveToMenu(askFeedback) {
   closeGameMenu(); couchStop();
   const r = room; room = null;
-  try { sessionStorage.removeItem('sm_rt'); } catch {}
+  clearRejoin(LS);
   await r?.leave(true).catch(() => {});
   snap = null; lastPhase = null;
   history.replaceState(null, '', location.pathname);

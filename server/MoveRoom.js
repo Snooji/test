@@ -43,6 +43,9 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export class MoveRoom extends Room {
   static store = null; // set by server/index.js; null in unit tests
+  /** seconds a dropped mover's spot is held mid-round: long enough for a page refresh or a phone that killed the tab */
+  static HOLD_S = 120;
+  static HOLD_LOCAL_S = 30; // couch players on someone else's screen come back with that screen, or not at all
   maxClients = MAX_CREW + 2; // up to 6 movers + 2 watching (joins past crewSize + 2 are turned away in onAuth)
 
   onAuth(client, options, context) {
@@ -84,6 +87,7 @@ export class MoveRoom extends Room {
     this.sab = null;
     this.difficulty = DIFFICULTY[options.difficulty] ? options.difficulty : 'normal';
     this.bots = new Map();
+    this.standIns = new Map(); // playerId -> Bot driving a dropped human's mover until they're back
     this.botSeq = 0;
     this.kicked = new Map(); // key (email or guest id) → { id, name }: kicked from THIS crew, until the chief clears the list
     this.kickSeq = 0;
@@ -467,20 +471,40 @@ export class MoveRoom extends Room {
     this.bots.delete(id);
   }
 
-  /** Dropped without saying goodbye (phones drop the socket when you switch apps): mid-round, hold their mover for 30 s. */
+  /**
+   * Dropped without saying goodbye (phones drop the socket when you switch apps or kill the tab; a page refresh does too):
+   * mid-round, hold their mover for HOLD_S while an AI mover keeps working in their place. Nobody is removed as idle
+   * meanwhile: only onLeave (the hold ran out, or they left on purpose) takes a mover out.
+   */
   onDrop(client) {
     const p = this.players.get(client.sessionId);
     if (!p || !this.inRound()) return; // not in a round: nothing to hold, onLeave tidies up
     p.in.mx = 0; p.in.mz = 0; p.in.hold = false; p.away = true;
     this.releaseCarry(p); // never leave a crewmate holding the other end
-    this.system(`📡 ${p.name} lost connection. Holding their spot for 30 s…`);
-    const wait = this.allowReconnection(client, 30); // back in time → onReconnect; not → onLeave
+    const secs = p.local ? MoveRoom.HOLD_LOCAL_S : MoveRoom.HOLD_S;
+    const standIn = this.addStandIn(p);
+    this.system(`📡 ${p.name} lost connection. Holding their spot for ${secs >= 120 ? secs / 60 + ' min' : secs + ' s'}${standIn ? ' (an AI mover keeps it going)' : ''}…`);
+    const wait = this.allowReconnection(client, secs); // back in time → onReconnect; not → onLeave
     wait?.catch?.(() => {});
+  }
+
+  /** an AI mover drives a dropped human's mover (classic and team games; sabotage roles and training stay with the person) */
+  addStandIn(p) {
+    if (p.bot || this.sab || this.game === 'sabotage' || this.tutorialMode || this.demo) return null;
+    const b = new Bot(this, p, this.difficulty);
+    this.standIns.set(p.id, b);
+    return b;
+  }
+  dropStandIn(p) {
+    if (!this.standIns.delete(p.id)) return;
+    p.in.mx = 0; p.in.mz = 0; p.in.hold = false;
+    if (p.loadMode && !p.carry) p.loadMode = false;
   }
 
   onReconnect(client) {
     const p = this.players.get(client.sessionId);
     if (!p) return;
+    this.dropStandIn(p);
     p.away = false; p.resync = true; // the next snapshot is a full one
     this.sendRole(p);
     this.system(`✅ ${p.name} is back!`);
@@ -491,6 +515,7 @@ export class MoveRoom extends Room {
     this.msgBudget?.delete(client.sessionId);
     const p = this.players.get(client.sessionId);
     if (!p) return;
+    this.standIns.delete(p.id);
     this.sab?.onLeave(p);
     this.releaseCarry(p);
     this.players.delete(p.id);
@@ -627,6 +652,7 @@ export class MoveRoom extends Room {
     for (const p of this.players.values()) Object.assign(p, { unloads: 0, helps: 0, wraps: 0, rampSlot: -1, ready: false, dolly: null, feeding: false, tripPlaced: 0, flatDolly: null, flatFeeding: null });
     this.results = null;
     for (const b of this.bots.values()) b.reset();
+    for (const b of this.standIns.values()) b.reset();
     this.overtime = false; this.drain = 0; this.driveoff = null; this.pendingEnd = null; this.resultsT = 0; this.tally = null;
     for (const p of this.players.values()) { p.saboteur = false; p.lastMeeting = 0; }
     this.sab = this.game === 'sabotage' && !this.tutorialMode ? new SabotageGame(this) : null; // pack the house: its own rules
@@ -666,6 +692,7 @@ export class MoveRoom extends Room {
     } else if (this.phase === 'playing') {
       this.timeLeft -= dt;
       for (const b of this.bots.values()) b.think(dt);
+      for (const b of this.standIns.values()) b.think(dt);
       for (const p of this.players.values()) { p.px = p.x; p.pz = p.z; }
       for (const p of this.players.values()) this.updatePlayer(p, dt);
       this.separate();

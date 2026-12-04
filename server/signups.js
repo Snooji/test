@@ -347,7 +347,7 @@ export function signupRoutes(app, express, store) {
     res.send(page('Just Move It! admin', `<h1>Just Move It! admin</h1>
       <p><b>${signups.length}</b> sign-ups · <b>${marketing}</b> OK to email · <b>${signups.filter(s => s.confirmed).length}</b> confirmed · <b>${signups.filter(s => s.unsubscribed).length}</b> unsubscribed</p>
       <form method="post" action="/admin/logout" style="float:right"><button class="btn" type="submit">Sign out</button></form>
-      <p><a class="btn" href="/admin/rewards">Rewards, leads &amp; Ops/Wix sync</a> <a class="btn" href="/api/signups.csv">Download sign-ups (CSV)</a> · email confirmations: ${mailerEnabled() ? 'on' : 'off (set RESEND_API_KEY + MAIL_FROM)'} · storage: ${process.env.DATABASE_URL ? 'Postgres' : 'disk file'}</p>
+      <p><a class="btn" href="/admin/rewards">Rewards, leads &amp; Ops/Wix sync</a> <a class="btn" href="/admin/errors">Error log</a> <a class="btn" href="/api/signups.csv">Download sign-ups (CSV)</a> · email confirmations: ${mailerEnabled() ? 'on' : 'off (set RESEND_API_KEY + MAIL_FROM)'} · storage: ${process.env.DATABASE_URL ? 'Postgres' : 'disk file'}</p>
       <h2>Is the game bringing in business? (last 30 days)</h2>
       <table><tr><th>Step</th><th class="n">Count</th><th class="n">From previous step</th></tr>
       ${steps.map((st, i) => `<tr><td>${st.label}</td><td class="n">${st.n}</td><td class="n">${i ? pct(st.n, steps[i - 1].n) : ''}</td></tr>`).join('')}
@@ -363,7 +363,7 @@ export function signupRoutes(app, express, store) {
       <p style="font-size:13px">Automate it: POST <code>/api/conversion</code> with header <code>x-conversion-key</code> and JSON <code>{"type":"booking","email":"…","value":950}</code>, or put <code>&lt;img src="/api/px?t=booking&amp;k=KEY&amp;e=EMAIL&amp;v=VALUE"&gt;</code> on the booking confirmation page.</p>
       <h2>Daily funnel</h2><div style="overflow-x:auto"><table><tr><th>Day</th>${cols.map(c => `<th class="n">${c.replace('_', ' ')}</th>`).join('')}</tr>
       ${days.map(d => `<tr><td>${d}</td>${cols.map(c => `<td class="n">${n(d, c)}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="9">No traffic yet</td></tr>'}</table></div>
-      <h2>Recent errors</h2><table><tr><th>When</th><th>Where</th><th>Message</th></tr>
+      <h2>Recent errors <a href="/admin/errors" style="font-size:14px">grouped, with stack traces →</a></h2><table><tr><th>When</th><th>Where</th><th>Message</th></tr>
       ${errors.map(e => `<tr><td>${esc(e.at).slice(0, 19)}</td><td>${esc(e.where)}</td><td>${esc(e.message)}</td></tr>`).join('') || '<tr><td colspan="3">None 🎉</td></tr>'}</table>`));
   });
 }
