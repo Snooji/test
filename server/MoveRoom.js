@@ -985,7 +985,8 @@ export class MoveRoom extends Room {
     // an AI mover says what it walked to; use that if it's in reach, else the nearest thing (people)
     const want = p.tapWant ? this.items.get(p.tapWant) : null;
     p.tapWant = null;
-    const wantOk = want && (want.state === 'floor' || (want.state === 'carried' && this.needsTwo(want.type) && want.carriers.length === 1 && !want.carriers.includes(p.id)))
+    const wantOk = want && (want.state === 'floor' || (want.state === 'carried' && this.needsTwo(want.type) && want.carriers.length === 1 && !want.carriers.includes(p.id))
+      || (this.holderOf(want) && this.holderOf(want) !== p)) // (an AI mover going after a box someone carries: a tap battle, below)
       && dist(p, want) - Math.max(ITEM_TYPES[want.type].w, ITEM_TYPES[want.type].d) * 0.35 < REACH + 0.3;
     const target = wantOk ? want : this.nearestItem(p);
     if (!target) return;
@@ -1091,14 +1092,10 @@ export class MoveRoom extends Room {
     for (const [id, d] of this.duels) {
       const a = this.players.get(d.a), b = this.players.get(d.b), item = this.items.get(id);
       for (const k of [d.a, d.b]) d.tok[k] = Math.min(DUEL_TAP_BURST, (d.tok[k] ?? 0) + dt * DUEL_TAP_RATE);
-      for (const who of [a, b]) { // AI movers mash too, at a human pace set by difficulty: a slow start, and they tire
+      for (const who of [a, b]) { // AI movers mash too, at a human pace set by difficulty (see Bot.duelTaps)
         const bot = who && this.bots.get(who.id);
         if (!bot) continue;
-        const into = DUEL_SECONDS - d.t;
-        if (into < 0.35) continue; // reaction time
-        const rate = ({ easy: 3.6, normal: 5.4, hard: 6.4 }[bot.difficulty] || 5.4) * (1 - 0.3 * Math.min(1, into / DUEL_SECONDS));
-        bot.duelAcc = (bot.duelAcc || 0) + dt * rate * (0.75 + Math.random() * 0.5);
-        while (bot.duelAcc >= 1) { bot.duelAcc -= 1; this.duelPoint(d, who); }
+        for (let n = bot.duelTaps(d, dt, DUEL_SECONDS - d.t, DUEL_SECONDS); n > 0; n--) this.duelPoint(d, who);
       }
       d.t -= dt;
       const held = this.stillHolds(item, b);

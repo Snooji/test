@@ -764,12 +764,19 @@ test('dolly: a heavy box riding on a fragile one too long breaks it, costs point
   assert.ok(room.breaks.some(b => b.culpritIds.includes('A')));
 });
 
-test('dolly: AI movers never grab it', () => {
-  const r = makeRoom({ dolly: true, level: 'classic' });
-  for (let i = 0; i < 4; i++) r.room.addBot();
-  r.room.startRound();
-  for (let i = 0; i < 20 * 60; i++) r.room.tick(0.05);
-  assert.ok(![...r.room.players.values()].some(p => p.dolly));
+test('dolly: hard AI movers use the dollies when they save trips, and nothing gets crushed', async () => {
+  const { mulberryFor } = await import('../shared/logic.js');
+  const rnd = Math.random; Math.random = mulberryFor(2);
+  try {
+    const r = makeRoom({ dolly: true, level: 'classic' });
+    for (let i = 0; i < 4; i++) r.room.addBot();
+    for (const b of r.room.bots.values()) b.setDifficulty('hard');
+    r.room.startRound();
+    let used = false;
+    for (let i = 0; i < 20 * 120; i++) { r.room.tick(0.05); if ([...r.room.players.values()].some(p => p.dolly || p.flatDolly)) used = true; }
+    assert.ok(used, 'an AI mover took a dolly');
+    assert.equal(r.room.breaks.length, 0);
+  } finally { Math.random = rnd; }
 });
 
 // ---- round 5 ----

@@ -211,7 +211,7 @@ test('AI picks up the piece it walked to, not the couch right behind it', () => 
   const ct = [...room.items.values()].find(i => i.type === 'standard');
   // a box sitting just in front of the couch, the bot standing between them, closer to the couch
   ct.x = couch.x; ct.z = couch.z + 1.4; b.p.x = couch.x; b.p.z = couch.z + 0.75;
-  b.known.set(ct.id, { x: ct.x, z: ct.z, at: 0 }); b.targetId = ct.id; b.waitT = 0;
+  b.known.set(ct.id, { x: ct.x, z: ct.z, at: 0 }); b.targetId = ct.id; b.waitT = 0; b.startT = 0; // (past its look-round at the start)
   b.chooseTarget = () => ct;
   for (let i = 0; i < 6 && !b.p.carry; i++) room.tick(DT);
   assert.equal(b.p.carry, ct.id, 'took the box it was going for');
