@@ -13,7 +13,8 @@ import { mulberryFor } from '../../shared/logic.js';
 
 export const VS = 0.1; // model voxel size in metres
 /** ?lite=1: skip yard decorations (low-end phones; also handy for testing) */
-const LITE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lite') === '1';
+const SAFE = (() => { try { return localStorage.getItem('sm_safe') === '1'; } catch { return false; } })();
+const LITE = SAFE || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('lite') === '1');
 
 // ---------- shared materials ----------
 export const voxMat = new THREE.MeshLambertMaterial({ vertexColors: true }); // flat colour per voxel face, no outlines

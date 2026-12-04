@@ -37,8 +37,10 @@ export class GameScene {
     const mobile = matchMedia('(pointer: coarse)').matches;
     this.renderer = new THREE.WebGLRenderer({ antialias: !mobile || devicePixelRatio < 2, /* a 2x+ phone screen is already smooth: skip the costly MSAA */ powerPreference: 'high-performance', stencil: true }); // stencil: movers show through walls
     this.mobile = mobile; this.maxPR = Math.min(devicePixelRatio, mobile ? 1.75 : 2.5); this.minPR = mobile ? Math.min(1.25, this.maxPR) : 1; // phones: never drop below 1.25x (that is what looked blurry); get speed from cheaper shadows/AA instead // sharp by default (phones render up to 2x); auto steps down only when frames are slow
+    this.safe = (() => { try { return localStorage.getItem('sm_safe') === '1'; } catch { return false; } })();
+    if (this.safe) { this.maxPR = Math.min(this.maxPR, 1.25); this.minPR = 1; } // safe mode after a crash
     this.renderer.setPixelRatio(this.maxPR);
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = !this.safe;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
@@ -54,7 +56,7 @@ export class GameScene {
     this.scene.add(new THREE.HemisphereLight(0xffe6c8, 0x3a2e24, 1.4));
     const sun = new THREE.DirectionalLight(0xfff1dd, 2.2);
     sun.position.set(12, 30, 14);
-    sun.castShadow = true;
+    sun.castShadow = !this.safe;
     sun.shadow.mapSize.set(2048, 2048); // (1024 on phones made the voxels shadow themselves black: keep 2048)
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; // no self-shadow acne even if the map is ever made smaller
     // the shadow map only covers the area round the camera (it follows the player): sharper shadows for the same cost
@@ -121,7 +123,7 @@ export class GameScene {
   /** graphics quality: 'auto' adapts resolution to the frame rate; 'high' = full resolution; 'low' = lowest resolution, no shadows */
   setQuality(q) {
     this.quality = q;
-    this.renderer.shadowMap.enabled = q !== 'low'; this.sun.castShadow = q !== 'low';
+    this.renderer.shadowMap.enabled = q !== 'low' && !this.safe; this.sun.castShadow = q !== 'low' && !this.safe;
     this.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); // shader variants with/without shadows
     this.setPR(q === 'low' ? this.minPR : this.maxPR);
   }

@@ -1,5 +1,13 @@
 // fonts are self-hosted; ask for the ones canvas labels use so they are ready before the first sprite is drawn
 try { for (const f of ["700 24px \"Barlow Semi Condensed\"", "400 24px Bungee", "600 24px \"IBM Plex Mono\""]) document.fonts?.load(f); } catch {}
+// crash-loop breaker: if the last load never got to run for 8 s (iOS kills the page when it runs out of graphics memory),
+// start in safe mode from now on (lower resolution, no shadows, no yard decorations). ?safe=0 turns it back off, ?safe=1 forces it.
+try {
+  const q = new URLSearchParams(location.search).get('safe');
+  if (q === '0') { localStorage.removeItem('sm_safe'); localStorage.removeItem('sm_boot'); }
+  else if (q === '1' || localStorage.getItem('sm_boot') === '1') localStorage.setItem('sm_safe', '1');
+  localStorage.setItem('sm_boot', '1'); setTimeout(() => { try { localStorage.removeItem('sm_boot'); } catch {} }, 8000);
+} catch {}
 import { Client } from '@colyseus/sdk';
 import { GameScene, TEAM_COLORS } from './scene.js';
 const TEAM_NAMES = ['Orange', 'Teal', 'Purple'];
