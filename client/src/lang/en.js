@@ -464,6 +464,12 @@ export default {
  // custom mover builder
  "cb.title": "Custom mover",
  "cb.saves": "Saves",
+ "fr.signin_title": "Sign in to get your friend code",
+ "fr.confirm_title": "Confirm your email to unlock friends",
+ "fr.confirm_btn": "Email me a code",
+ "fr.confirm_note": "You are clocked in as {name}, but this device has not confirmed your email yet. We will send a 6-digit code to {email}.",
+ "fr.signin_note": "Your friend code belongs to your account. Clock in on this device to see it and to add friends.",
+ "fr.signin_app": "The Home Screen app keeps its own sign-in, separate from Safari. Clock in once here and your friend code will show up.",
  "cb.exit": "Close the Locker",
  "cb.build": "Build your own",
  "cb.tap_edit": "Tap to edit",

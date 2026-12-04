@@ -288,7 +288,8 @@ function renderBadge() {
 }
 // ---------- friends and invites ----------
 async function loadSocial() {
-  if (!gate?.token || !gate.account || document.hidden) return; // (friends need an account proven on this device)
+  if (!gate?.token || !gate.account) { renderFriends(); return; } // (friends need an account proven on this device: show the sign-in prompt instead of a blank code)
+  if (document.hidden) return;
   try {
     const r = await fetch(`${httpBase}/api/friends`, { headers: authHeaders() });
     if (!r.ok) return;
@@ -298,7 +299,13 @@ async function loadSocial() {
   } catch {}
 }
 setInterval(() => { if (gate?.token && !(snap && (snap.phase === 'playing' || snap.phase === 'meeting' || snap.phase === 'countdown'))) loadSocial(); }, 12000);
+const isHomeScreenApp = () => { try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch { return false; } };
 function renderFriends() {
+  const ok = !!(gate?.token && gate.account);
+  show('fr-signin', !ok); show('fr-me', ok);
+  const inNoProof = !ok && !!gate?.token; // clocked in, but this device never confirmed the email (older sign-in)
+  if (!ok) { setText('fr-signin-title', inNoProof ? t('fr.confirm_title', 'Confirm your email to unlock friends') : t('fr.signin_title', 'Sign in to get your friend code')); setText('fr-signin-btn', inNoProof ? t('fr.confirm_btn', 'Email me a code') : t('clock_in', 'Clock in')); }
+  if (!ok) setText('fr-signin-note', inNoProof ? t('fr.confirm_note', 'You are clocked in as {name}, but this device has not confirmed your email yet. We will send a 6-digit code to {email}.', { name: gate.name || '', email: gate.email || 'your email' }) : isHomeScreenApp() ? t('fr.signin_app', 'The Home Screen app keeps its own sign-in, separate from Safari. Clock in once here and your friend code will show up.') : t('fr.signin_note', 'Your friend code belongs to your account. Clock in on this device to see it and to add friends.'));
   $('fr-code').value = social.code || '';
   show('fr-requests', social.incoming.length > 0);
   $('fr-req-list').innerHTML = social.incoming.map(f => `<li><b>${esc(f.name)}</b><span><button class="rowbtn" data-fr-accept="${esc(f.code)}">Accept</button><button class="rowbtn" data-fr-remove="${esc(f.code)}">Decline</button></span></li>`).join('');
@@ -327,6 +334,10 @@ $('invite-join').onclick = async () => {
   fetch(`${httpBase}/api/invites/dismiss`, { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify({ room: id }) }).catch(() => {});
   if (room) await leaveToMenu(false);
   play(() => connect(id));
+};
+$('fr-signin-btn').onclick = () => {
+  pendingAction = () => openSheet('friends'); openSheet('hire');
+  if (gate?.token && gate.email) { $('gate-name').value = gate.name || $('gate-name').value; $('gate-email').value = gate.email; $('gate-form').requestSubmit(); } // already clocked in: just send the code
 };
 $('fr-copy').onclick = async () => { try { await navigator.clipboard.writeText(social.code); $('fr-copy').textContent = 'Copied!'; setTimeout(() => ($('fr-copy').textContent = 'Copy'), 1500); } catch { $('fr-code').select(); } };
 $('fr-add').onclick = async () => {

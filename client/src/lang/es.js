@@ -464,6 +464,12 @@ export default {
  // custom mover builder
  "cb.title": "Mover personalizado",
  "cb.saves": "Guardados",
+ "fr.signin_title": "Inicia sesión para ver tu código de amigo",
+ "fr.confirm_title": "Confirma tu correo para activar los amigos",
+ "fr.confirm_btn": "Envíame un código",
+ "fr.confirm_note": "Has fichado como {name}, pero este dispositivo aún no ha confirmado tu correo. Te enviaremos un código de 6 dígitos a {email}.",
+ "fr.signin_note": "Tu código de amigo pertenece a tu cuenta. Ficha en este dispositivo para verlo y añadir amigos.",
+ "fr.signin_app": "La app de la pantalla de inicio guarda su propio inicio de sesión, aparte de Safari. Ficha aquí una vez y verás tu código de amigo.",
  "cb.exit": "Cerrar el casillero",
  "cb.build": "Crea el tuyo",
  "cb.tap_edit": "Toca para editar",
