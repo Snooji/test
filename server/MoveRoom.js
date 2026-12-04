@@ -1000,8 +1000,8 @@ export class MoveRoom extends Room {
         const bot = who && this.bots.get(who.id);
         if (!bot) continue;
         const into = DUEL_SECONDS - d.t;
-        if (into < 0.45) continue; // reaction time
-        const rate = ({ easy: 3, normal: 4.5, hard: 5.5 }[bot.difficulty] || 4.5) * (1 - 0.35 * Math.min(1, into / DUEL_SECONDS));
+        if (into < 0.35) continue; // reaction time
+        const rate = ({ easy: 3.6, normal: 5.4, hard: 6.4 }[bot.difficulty] || 5.4) * (1 - 0.3 * Math.min(1, into / DUEL_SECONDS));
         bot.duelAcc = (bot.duelAcc || 0) + dt * rate * (0.75 + Math.random() * 0.5);
         while (bot.duelAcc >= 1) { bot.duelAcc -= 1; this.duelPoint(d, who); }
       }

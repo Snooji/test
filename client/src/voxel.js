@@ -859,6 +859,7 @@ export function buildTruck(scene) {
   scene.rampZone = zone;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.8), new THREE.MeshBasicMaterial({ map: labelTexture('LOAD ZONE ▶', { fg: '#55ffcc', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif', w: 400, h: 96 }), transparent: true }));
   sign.rotation.x = -Math.PI / 2; sign.position.set((r.x0 + r.x1) / 2 - 0.3, 0.06, r.z1 + 0.7); g.add(sign);
+  scene.loadSign = sign; // a floor marking: it must not ride away with the truck
   // roll-up shutter: anchored at the top of the doorway so it comes DOWN as it grows (ribbed, Starside white)
   const SH = GRID.H * CELL + 0.3, sh = new Batch();
   for (let y = 0; y < SH - 1e-6; y += 0.2) sh.box(-0.06, -Math.min(SH, y + 0.2), -(wid / 2 + 0.3), 0.06, -y - 0.02, wid / 2 + 0.3, 0xeee4d2, 0.3);

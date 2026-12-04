@@ -7,7 +7,7 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms)), errors = [];
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 await ctx.addInitScript(() => {
   window.__pad = null;
-  navigator.getGamepads = () => [window.__pad, null, null, null];
+  navigator.getGamepads = () => [window.__pad, window.__pad2 || null, null, null];
   window.__plug = () => { window.__pad = { index: 0, id: 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; };
 });
 const p = await ctx.newPage();
@@ -26,6 +26,18 @@ if (!/Controller connected/.test(t) || !/DualSense/.test(t)) errors.push('expect
 await p.evaluate(() => { window.__pad.buttons[3].pressed = true; window.__pad.axes[0] = 0.8; }); await wait(400);
 t = await box(); console.log('4:', t);
 if (!/Pressed: Triangle/.test(t)) errors.push("expected the live readout to show Triangle pressed");
+// a second controller: both listed, each can be added to couch co-op
+await p.evaluate(() => { window.__pad.buttons[3].pressed = false; window.__pad.axes[0] = 0; window.__pad2 = { index: 1, id: 'Xbox 360 Controller (STANDARD GAMEPAD Vendor: 045e Product: 028e)', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; }); await wait(500);
+t = await box(); console.log('5:', t);
+if (!/2 controllers connected/.test(t) || !/Xbox/.test(t) || !/DualSense/.test(t)) errors.push('expected both controllers listed');
+if ((await p.$$('[data-padbox] [data-padjoin]')).length !== 2) errors.push('expected an Add to couch co-op button per controller');
+await p.click('[data-padbox] [data-padjoin="1"]'); await wait(400);
+await p.click('[data-padbox] [data-padjoin="0"]'); await wait(400);
+t = await box(); console.log('6:', t);
+if (!/Player 1/.test(t) || !/Player 2/.test(t) || !/Start couch co-op/i.test(t)) errors.push('expected Player 1 + Player 2 and a Start couch co-op button');
+await p.click('[data-padbox] [data-padleave="1"]'); await wait(400);
+t = await box(); console.log('7:', t);
+if (/Player 2/.test(t)) errors.push('expected pad 1 to be removed');
 await p.screenshot({ path: `${out}/padbox.png` });
 await browser.close();
 if (errors.length) { console.log('ERRORS', errors); process.exit(1); }

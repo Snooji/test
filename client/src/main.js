@@ -851,6 +851,19 @@ function onPhase(phase, prev) {
 // ---------- lobby ----------
 /** Lobby choices as ◀ value ▶ steppers. The original buttons stay (hidden) and keep doing the work: an arrow clicks the
  *  next or previous button that's allowed, so every rule about who can change what still applies. */
+// Simple / Advanced setup: the job's basics up front (mode, length, AI skill, new house); every other knob behind "Advanced"
+let setupLevel = (() => { try { return localStorage.getItem('sm_setup') === 'adv' ? 'adv' : 'simple'; } catch { return 'simple'; } })();
+function applySetupLevel() {
+  $('lobby').classList.toggle('lobby-simple', setupLevel === 'simple');
+  for (const b of $('setup-level').children) b.classList.toggle('on', b.dataset.setup === setupLevel);
+  setText('setup-desc', setupLevel === 'simple' ? 'just the basics' : 'every setting');
+}
+$('setup-level').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  setupLevel = b.dataset.setup === 'adv' ? 'adv' : 'simple'; try { localStorage.setItem('sm_setup', setupLevel); } catch {}
+  sfx('blip'); applySetupLevel();
+});
+applySetupLevel();
 const STEPPED = ['games', 'modes', 'teams', 'crew', 'floors', 'twists', 'lobby-diff'];
 function stepperize() {
   for (const id of STEPPED) {
@@ -895,6 +908,11 @@ function renderLobby(s, me) {
   for (const b of $('teams').children) { const n = Number(b.dataset.teams); b.classList.toggle('on', n === (s.teamN || 0)); b.disabled = !host || s.game === 'sabotage' || (n === 3 && (s.crewSize || 4) < 6) || !!s.level?.tutorial; }
   for (const b of $('crew').children) { b.classList.toggle('on', Number(b.dataset.crew) === (s.crewSize || 4)); b.disabled = !host || !!s.level?.tutorial; } // the crew chief's call
   for (const b of $('floors').children) { b.classList.toggle('on', Number(b.dataset.floors) === mine?.floors); b.disabled = !me || !!s.daily || !!s.level?.classic; }
+  { // in Simple view, say so when Advanced options are changing the job
+    const on = []; if ((s.level?.floors || 1) > 1) on.push(`${s.level.floors} floors`); if (s.twist && s.twist !== 'none') on.push({ zerog: 'Zero-G', mansion: 'Moon Mansion' }[s.twist] || s.twist);
+    if (s.teamN) on.push(`${s.teamN} teams`); if ((s.crewSize || 4) !== 4) on.push(`${s.crewSize} movers`);
+    setText('adv-summary', setupLevel === 'simple' && on.length ? `Advanced options on: ${on.join(' · ')}` : '');
+  }
   const TW = { none: 'no twist', zerog: 'Zero-G', mansion: 'Moon Mansion' };
   const picks = s.players.filter(p => !p.bot && !p.spectator).map(p => ({ p, x: p.setup || (p.id === s.hostId ? { floors: s.level?.floors || 1, twist: s.twist } : null) })).filter(o => o.x);
   $('setup-note').innerHTML = s.daily ? '' : picks.length > 1
@@ -1555,19 +1573,32 @@ async function leaveToMenu(askFeedback) {
 // ---------- Settings → Controller: is one connected, what does the game see, and a Connect now button ----------
 const BTN_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', '↑', '↓', '←', '→', 'Home'];
 const SONY_NAMES = ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L2', 'R2', 'Create', 'Options', 'L3', 'R3', '↑', '↓', '←', '→', 'PS'];
-let padScan = { state: 'idle', until: 0 }, padBoxKey = '';
+let padScan = { state: 'idle', until: 0 }, padMore = null, padBoxKey = '';
 function renderPadBoxes() {
   const boxes = [...document.querySelectorAll('[data-padbox]')].filter(b => b.offsetParent !== null);
   if (!boxes.length) return;
-  const g = activePad(), now = performance.now();
+  const g = activePad(), now = performance.now(), all = listPads();
   if (!g && padScan.state === 'scan' && now > padScan.until) padScan.state = 'miss';
   if (g && padScan.state !== 'idle') { padScan.state = 'idle'; toast('🎮 Controller connected.'); }
-  const key = g ? `on:${g.id}:${g.mapping}` : padScan.state;
+  if (padMore) { // "Connect another controller": done when the count goes up, or after 20 s
+    if (all.length > padMore.base) { toast(`🎮 Controller ${all.length} connected.`); padMore = null; }
+    else if (now > padMore.until) padMore = null;
+  }
+  const key = g ? `on:${all.map(p => p.index + p.id).join('|')}:${couch.pads.join(',')}:${padMore ? 1 : 0}:${!!room}` : padScan.state;
   if (key !== padBoxKey || boxes.some(b => !b.firstChild)) {
     padBoxKey = key;
+    const row = (p) => {
+      const at = couch.pads.indexOf(p.index);
+      return `<li><span>🎮 ${esc(p.label)}${p.mapping === 'standard' ? '' : ' <small>(adapted layout)</small>'}</span>${at >= 0
+        ? `<em class="pad-slot">Player ${at + 1}</em><button class="gm-btn" data-padleave="${p.index}">Remove</button>`
+        : `<button class="gm-btn" data-padjoin="${p.index}">Add to couch co-op</button>`}</li>`;
+    };
     const html = g
-      ? `<p class="pad-state ok"><b>🎮 Controller connected</b><span>${esc(padLabel(g.id))}${g.mapping === 'standard' ? '' : ' · adapted layout'}</span></p>
+      ? `<p class="pad-state ok"><b>🎮 ${all.length > 1 ? `${all.length} controllers connected` : 'Controller connected'}</b><span>${all.length > 1 ? 'Add each one to couch co-op below (up to four players).' : esc(padLabel(g.id))}</span></p>
+         <ul class="pad-list">${all.map(row).join('')}</ul>
          <p class="pad-live" aria-live="off">Press a button or move a stick to test it.</p>
+         ${padMore ? '<p class="pad-state wait"><b>🔎 Looking for the next controller…</b><span>Press any button on it now (pair it by Bluetooth first if you haven\'t).</span></p>' : ''}
+         <div class="pad-actions"><button class="gm-btn" data-padconnect>Connect another controller</button>${room ? '' : `<button class="gm-btn gm-primary" data-padcouch>${couch.count >= 2 ? `Start couch co-op · ${couch.count} players` : 'Set up couch co-op'}</button>`}</div>
          <p class="fine">Menus: d-pad or left stick to move, A (Cross) to select, B (Circle) to go back. In a round: left stick moves, A grabs.</p>`
       : padScan.state === 'scan'
         ? `<p class="pad-state wait"><b>🔎 Looking for a controller…</b><span>Press any button on it now.</span></p>
@@ -1592,8 +1623,14 @@ function renderPadBoxes() {
   }
 }
 document.addEventListener('click', (e) => {
-  if (!e.target.closest?.('[data-padconnect]')) return;
-  padScan = { state: 'scan', until: performance.now() + 20000 }; padBoxKey = ''; renderPadBoxes();
+  const t = e.target.closest?.('[data-padconnect], [data-padjoin], [data-padleave], [data-padcouch]'); if (!t) return;
+  if (t.matches('[data-padconnect]')) {
+    if (activePad()) padMore = { until: performance.now() + 20000, base: listPads().length };
+    else padScan = { state: 'scan', until: performance.now() + 20000 };
+  } else if (t.matches('[data-padjoin]')) { if (!couch.join(Number(t.dataset.padjoin))) toast('The couch is full (four players).'); }
+  else if (t.matches('[data-padleave]')) couch.leave(Number(t.dataset.padleave));
+  else if (t.matches('[data-padcouch]')) { openSheet('couch'); return; }
+  padBoxKey = ''; renderPadBoxes();
 });
 setInterval(renderPadBoxes, 150);
 addEventListener('gamepadconnected', () => { padBoxKey = ''; });

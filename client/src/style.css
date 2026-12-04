@@ -1544,3 +1544,14 @@ input.vol { width: 130px; accent-color: var(--tape); }
 .pad-live { margin: 0; font-family: var(--f-mono); font-size: 13px; min-height: 2.6em; color: var(--charcoal, #252826); overflow-wrap: anywhere; }
 .pad-tips { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
 #game-menu .pad-state { background: rgba(255,255,255,.08); color: inherit; } #game-menu .pad-live { color: inherit; }
+
+/* lobby Simple / Advanced setup */
+.lobby-simple .adv-only { display: none !important; }
+.setup-level-row .lb-label small { display: block; font-weight: 400; opacity: .75; }
+#adv-summary:empty { display: none; }
+.pad-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pad-list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 2px solid var(--charcoal, #252826); background: #fffdf7; color: var(--charcoal, #252826); }
+.pad-list li > span { flex: 1; min-width: 10em; font-family: var(--f-ui); font-weight: 700; } .pad-list small { font-weight: 400; opacity: .7; }
+.pad-slot { font-style: normal; font-family: var(--f-mono); font-weight: 600; padding: 2px 8px; background: #e8bd45; border: 2px solid var(--charcoal, #252826); }
+.pad-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#game-menu .pad-list li { background: rgba(255,255,255,.08); color: inherit; border-color: rgba(255,255,255,.25); }
