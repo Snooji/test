@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#252826" />
+  <script src="/a11y-early.js"></script>
   <title>Just Move It! · by Starside Movers</title>
   <meta name="description" content="Just Move It!: a 3D moving-day party game by Starside Movers. Stack the truck, don’t crush the fragile box, vote out the saboteur. Free in your browser." />
   <meta property="og:type" content="website" />
@@ -247,7 +248,9 @@
           <ul class="gm-list">
             <li><span>Graphics</span><div class="gm-seg" data-set="gfx" role="group" aria-label="Graphics quality"><button data-v="auto">Auto</button><button data-v="high">Sharp</button><button data-v="low">Fast</button></div></li>
             <li><span>Camera</span><div class="gm-seg" data-set="cam" role="group" aria-label="Camera distance"><button data-v="close">Close</button><button data-v="normal">Normal</button><button data-v="far">Far</button></div></li>
-            <li><span>Reduced motion <small class="gm-sub">Calmer menus, no screen shake</small></span><div class="gm-seg" data-set="motion" role="group" aria-label="Reduced motion"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
+            <li><span>Reduced motion <small class="gm-sub">No screen shake, bounce or big particle bursts; calmer menus</small></span><div class="gm-seg" data-set="motion" role="group" aria-label="Reduced motion"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
+            <li><span>Colour assist <small class="gm-sub">Safer team and status colours, plus shapes and labels</small></span><select class="gm-select" data-pref="cb" aria-label="Colour assist"><option value="off">Off</option><option value="rg">Deuteranopia / Protanopia</option><option value="tri">Tritanopia</option></select></li>
+            <li><span>Text size</span><div class="gm-seg" data-set="text" role="group" aria-label="Text size"><button data-v="normal">Normal</button><button data-v="large">Large</button><button data-v="xl">Extra large</button></div></li>
             <li><span>Screen shake</span><div class="gm-seg" data-set="shake" role="group" aria-label="Screen shake"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
             <li><span>Guidance arrow</span><div class="gm-seg" data-set="arrow" role="group" aria-label="Guidance arrow"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
           </ul>
@@ -299,6 +302,9 @@
         <li><span>Graphics <small class="gm-sub">Auto adjusts to keep it smooth</small></span><div class="gm-seg" data-set="gfx" role="group" aria-label="Graphics quality"><button data-v="auto">Auto</button><button data-v="high">Sharp</button><button data-v="low">Fast</button></div></li>
         <li><span>Guidance arrow</span><div class="gm-seg" data-set="arrow" role="group" aria-label="Guidance arrow"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
         <li><span>Screen shake</span><div class="gm-seg" data-set="shake" role="group" aria-label="Screen shake"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
+        <li><span>Reduced motion</span><div class="gm-seg" data-set="motion" role="group" aria-label="Reduced motion"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
+        <li><span>Colour assist</span><select class="gm-select" data-pref="cb" aria-label="Colour assist"><option value="off">Off</option><option value="rg">Deuteranopia / Protanopia</option><option value="tri">Tritanopia</option></select></li>
+        <li><span>Text size</span><div class="gm-seg" data-set="text" role="group" aria-label="Text size"><button data-v="normal">Normal</button><button data-v="large">Large</button><button data-v="xl">Extra large</button></div></li>
       </ul>
       </div>
       <div class="gm-pane hidden" data-pane="how">
@@ -319,6 +325,11 @@
       <ul class="gm-list" id="gm-keys"></ul>
       <p class="gm-note" id="gm-keynote" aria-live="polite"></p>
       <button class="gm-btn" id="gm-keys-reset">Reset keys to default</button>
+      <h4 class="gm-h4">Controller buttons</h4>
+      <p class="gm-note">Pick a button for each action. Press <b>Change</b>, press the new button on your controller, then press it again to confirm (or wait to cancel). In menus, A selects and B goes back whatever you choose.</p>
+      <ul class="gm-list" id="gm-pad"></ul>
+      <p class="gm-note" id="gm-padnote" aria-live="polite"></p>
+      <button class="gm-btn" id="gm-pad-reset">Reset controller buttons</button>
       </div>
       <button class="gm-btn gm-quit" id="gm-quit">Leave match</button>
       <div class="gm-confirm hidden" id="gm-confirm" role="alertdialog" aria-labelledby="gm-confirm-text">

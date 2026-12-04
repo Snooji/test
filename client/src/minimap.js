@@ -1,6 +1,7 @@
 // Top-down minimap: the generated house, items, movers, the truck and help pings.
 import { TRUCK } from '../../shared/world.js';
 import { ITEM_TYPES } from '../../shared/logic.js';
+import { assistOn, status } from './a11y.js';
 
 const COLORS = { nova: '#ff8a3d', cosmo: '#2ec4b6', glorp: '#7bd84a', zibble: '#a66cff' };
 
@@ -27,7 +28,7 @@ export function drawMinimap(canvas, level, snap, myId, pings, objective = null) 
       const inside = me && me.x >= r.x0 && me.x <= r.x1 && me.z >= r.z0 && me.z <= r.z1;
       if (!foreman && !inside) continue;
       const packed = total - (left.get(ri) || 0);
-      g.fillStyle = packed === total ? '#55ffcc' : '#ffd166';
+      g.fillStyle = packed === total ? status().good : status().warn;
       g.fillText(`${packed}/${total}`, X((r.x0 + r.x1) / 2), Z((r.z0 + r.z1) / 2) + 3);
     }
     g.textAlign = 'left';
@@ -49,6 +50,12 @@ export function drawMinimap(canvas, level, snap, myId, pings, objective = null) 
     }
     g.fillStyle = it.state === 'carried' ? '#ffffff' : t.fragile ? '#ffe14d' : t.furniture ? '#5b7cfa' : t.heavy ? '#7d8aa3' : '#c98d52';
     const s = t.furniture ? 4 : 3;
+    if (assistOn() && it.state !== 'carried' && (t.fragile || t.heavy) && !t.furniture) { // colour assist: fragile = diamond, heavy = square with a dark frame
+      const cx = X(it.x), cz = Z(it.z);
+      if (t.fragile) { g.beginPath(); g.moveTo(cx, cz - 3.5); g.lineTo(cx + 3.5, cz); g.lineTo(cx, cz + 3.5); g.lineTo(cx - 3.5, cz); g.closePath(); g.fill(); }
+      else { g.fillRect(cx - 3, cz - 3, 6, 6); g.strokeStyle = '#171310'; g.lineWidth = 1.5; g.strokeRect(cx - 3, cz - 3, 6, 6); }
+      continue;
+    }
     g.fillRect(X(it.x) - s / 2, Z(it.z) - s / 2, s, s);
   }
   // help pings

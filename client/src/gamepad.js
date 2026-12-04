@@ -51,6 +51,79 @@ export function activePad() {
   return all.find(p => p.index === lastActive) || all.find(p => isSony(p.id) && p.mapping === 'standard') || all[0];
 }
 
+// ---------- remappable in-round buttons ----------
+// Menus always use A (select) and B (back) whatever is remapped here; this map only changes what the buttons do during a round.
+/** the in-round actions and the standard-layout button each one uses by default */
+export const PAD_DEFAULT = { action: 0, dash: 1, rotate: 2, help: 3, callout: 4, flip: 5, sabotage: 7, menu: 9 };
+export const PAD_ACTIONS = [
+  { id: 'action', label: 'Grab / drop (hold: wrap, take apart)' },
+  { id: 'rotate', label: 'Rotate (in the truck)' },
+  { id: 'flip', label: 'Flip onto another side' },
+  { id: 'help', label: 'Call for help / call your buddy' },
+  { id: 'dash', label: 'Dash (in the truck: back out)' },
+  { id: 'callout', label: 'Call out a crunch' },
+  { id: 'sabotage', label: 'Sabotage / Inspect (role button)' },
+  { id: 'menu', label: 'Menu' },
+];
+/** buttons that can be given to an action: faces, bumpers, triggers, Back, Start, stick clicks (the d-pad and sticks move) */
+export const PAD_ASSIGNABLE = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+export const PAD_NAMES = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: 'Back', 9: 'Start', 10: 'L3', 11: 'R3', 12: 'D-pad up', 13: 'D-pad down', 14: 'D-pad left', 15: 'D-pad right' };
+export const padName = (i) => PAD_NAMES[i] ?? `Button ${i}`;
+export const PAD_KEY = 'sm_padmap';
+
+/** a saved map (anything JSON gave us) → a complete, valid one: unknown actions and unusable or doubled buttons fall back to the defaults */
+export function normalizePadMap(saved) {
+  const m = {}, src = saved && typeof saved === 'object' ? saved : {};
+  const used = new Set();
+  const ids = Object.keys(PAD_DEFAULT);
+  for (const id of ids) {
+    const v = src[id];
+    if (Number.isInteger(v) && PAD_ASSIGNABLE.includes(v) && !used.has(v)) { m[id] = v; used.add(v); } else m[id] = null;
+  }
+  // an action whose saved button was missing, invalid or doubled gets its default if that is free, else any free button
+  for (const id of ids) {
+    if (m[id] !== null) continue;
+    const pick = [PAD_DEFAULT[id], ...PAD_ASSIGNABLE].find(b => !used.has(b));
+    m[id] = pick; used.add(pick);
+  }
+  return m;
+}
+/** give `action` the button `btn`; if another action had it, that action takes `action`'s old button (a swap). Returns a new map. */
+export function assignPad(map, action, btn) {
+  const m = normalizePadMap(map);
+  if (!(action in m) || !PAD_ASSIGNABLE.includes(btn)) return { map: m, ok: false, swapped: null };
+  const other = Object.keys(m).find(id => id !== action && m[id] === btn) || null;
+  if (other) m[other] = m[action];
+  m[action] = btn;
+  return { map: m, ok: true, swapped: other };
+}
+export function loadPadMap(storage = globalThis.localStorage) {
+  try { return normalizePadMap(JSON.parse(storage.getItem(PAD_KEY) || 'null')); } catch { return { ...PAD_DEFAULT }; }
+}
+export function savePadMap(map, storage = globalThis.localStorage) {
+  try {
+    const m = normalizePadMap(map);
+    if (JSON.stringify(m) === JSON.stringify(PAD_DEFAULT)) storage.removeItem(PAD_KEY); else storage.setItem(PAD_KEY, JSON.stringify(m));
+  } catch {}
+}
+let cache = null;
+/** the player's map, read from storage once (and again after savePadMap / another tab changes it) */
+export function currentPadMap() { return cache ||= loadPadMap(); }
+export function setPadMap(map) { cache = normalizePadMap(map); savePadMap(cache); return cache; }
+try { addEventListener('storage', (e) => { if (e.key === PAD_KEY || e.key === null) cache = null; }); } catch {}
+/** one frame of the mapped buttons: b(i) = is standard button i down now, was(i) = was it down last frame.
+ *  → { action: { down, edge, up }, … } for every action in the map */
+export function mapPad(map, b, was) {
+  const out = {};
+  for (const [id, i] of Object.entries(map)) { const d = !!b(i), w = !!was(i); out[id] = { down: d, edge: d && !w, up: !d && w }; }
+  return out;
+}
+/** the first of the assignable buttons that went down this frame (for the "press a button…" capture), or null */
+export function pressedAssignable(s, prev = []) {
+  for (const i of PAD_ASSIGNABLE) if (s.btn(i) && !prev[i]) return i;
+  return null;
+}
+
 // ---------- menu navigation ----------
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 

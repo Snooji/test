@@ -5,9 +5,10 @@ import { levelFromSnapshot, STOREY_H, FLOOR_DZ } from '../../shared/level.js';
 import { makeMover, makeItem, makeCat, sprite, labelTexture, mat } from './models.js';
 import * as VX from './voxel.js';
 const RAIN_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lite') === '1'; // lite mode: no rain streaks
+import { TEAM_COLORS, status, teamMark, assistOn } from './a11y.js';
 
 /** team colours: Orange, Teal, Purple (same order as the server's TEAM_NAMES) */
-export const TEAM_COLORS = ['#ff8a3d', '#2ec4b6', '#a66cff'];
+export { TEAM_COLORS };
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 /** cells [x,y,z] a loaded item occupies relative to its grid anchor */
@@ -82,7 +83,7 @@ export class GameScene {
     this.emotes = [];
     this.pings = [];
     this.parts = [];
-    this.puffs = [];
+    this.puffs = []; this.pal = 'off'; this.calm = false;
     { // soft round dust texture
       const c = document.createElement('canvas'); c.width = c.height = 64;
       const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
@@ -216,10 +217,10 @@ export class GameScene {
       seen.add(p.id);
       let v = this.players.get(p.id);
       const partner = !!this.partners?.has(p.id); // sabotage: my fellow saboteur (only I see this)
-      if (!v || v.char !== p.char || v.suit !== p.suit || (v.team || 0) !== (p.team || 0) || !!v.partner !== partner) {
+      if (!v || v.char !== p.char || v.suit !== p.suit || (v.team || 0) !== (p.team || 0) || !!v.partner !== partner || v.pal !== this.pal) {
         if (v) this.scene.remove(v.root);
         const root = makeMover(p.char, SUITS.find(x => x.id === p.suit)?.color ?? null);
-        const label = sprite(p.name, { fg: p.team ? TEAM_COLORS[p.team - 1] : '#fff', stroke: '#000', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif' }); // team games: names in team colours
+        const label = sprite(teamMark(p.team) + p.name, { fg: p.team ? TEAM_COLORS[p.team - 1] : '#fff', stroke: '#000', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif' }); // team games: names in team colours
         label.position.y = 2.5; root.add(label);
         const ready = sprite('✅ READY', { fg: '#55ffcc', stroke: '#171310', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif' }, [2, 0.5]);
         ready.position.y = 3.05; ready.visible = false; root.add(ready);
@@ -230,7 +231,7 @@ export class GameScene {
           ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; root.add(ring);
         }
         if (partner) { const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.58, 28), new THREE.MeshBasicMaterial({ color: 0xe63946, transparent: true, opacity: 0.9, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; root.add(ring); }
-        v = { root, char: p.char, suit: p.suit, team: p.team || 0, partner, label, ready, face: p.face };
+        v = { root, char: p.char, suit: p.suit, team: p.team || 0, partner, label, ready, face: p.face, pal: this.pal };
         this.players.set(p.id, v);
       }
       v.ready.visible = !!p.ready && (snap.phase === 'results' || snap.phase === 'lobby');
@@ -239,7 +240,7 @@ export class GameScene {
       const en = p.energy ?? 1, hurt = p.injured > 0;
       const showE = (en < 0.99 || hurt) && snap.phase === 'playing' && !p.out;
       if (showE) {
-        const bucket = hurt ? 'i' + Math.ceil(p.injured) : 'e' + Math.round(en * 20);
+        const bucket = (hurt ? 'i' + Math.ceil(p.injured) : 'e' + Math.round(en * 20)) + this.pal;
         if (!v.energy) { v.energy = sprite('', {}, [1.7, 0.31]); v.energy.position.y = 3.35; v.energy.renderOrder = 12; v.root.add(v.energy); }
         if (v.energyKey !== bucket) { v.energyKey = bucket; v.energy.material.map?.dispose(); v.energy.material.map = energyTexture(en, p.injured); v.energy.material.needsUpdate = true; }
       }
@@ -357,6 +358,11 @@ export class GameScene {
     this.emotes.push({ s, t: 0 });
   }
 
+  /** colour assist changed: rebuild what was drawn in the old colours (names, rings, meters, warnings) */
+  setPalette(key) {
+    this.pal = key;
+    for (const v of this.items.values()) { const w = v.obj?.userData?.warn; if (w) { v.obj.remove(w); v.obj.userData.warn = null; } }
+  }
   /** camera shake: `t` seconds at `amp` metres (a crunch is the default; small knocks use less) */
   shake(t = 0.4, amp = 0.5) { if (!this.noShake && t >= (this.shakeT || 0)) { this.shakeT = t; this.shakeAmp = amp; } }
   /** a quick widening of the view (a dash feels fast); decays by itself */
@@ -368,6 +374,7 @@ export class GameScene {
 
   /** little physics particles: shards, dust, confetti */
   burst(x, y, z, colors, n = 18, speed = 4, life = 1.2, size = 1) {
+    if (this.calm) { n = Math.min(n, 4); speed *= 0.5; life = Math.min(life, 0.8); } // reduced motion: a few specks instead of a shower
     for (let i = 0; i < n; i++) {
       const m = new THREE.Mesh(this.partGeo, new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true }));
       m.position.set(x, y, z); m.scale.setScalar(size * (0.6 + Math.random() * 0.8));
@@ -393,6 +400,7 @@ export class GameScene {
     this.scene.add(m); this.puffs.push(m);
   }
   dustCloud(x, z, type, kind, n = 1) {
+    if (this.calm) n = Math.min(n, 1);
     const sc = this.dustScale(type);
     const colors = kind === 'wrap' ? [0xb9c1d9, 0x9aa6c8, 0xd5d9e6] : [0xb39f80, 0x8f826e, 0xcdc4b4];
     for (let i = 0; i < n; i++) this.puff(x, 0.15 + Math.random() * 0.4 * sc, z, sc, colors[i % colors.length], kind === 'wrap' ? 0.9 : 1.3, kind === 'wrap' ? 0.9 : 0.5);
@@ -465,7 +473,7 @@ export class GameScene {
         m.rotation.x = -Math.PI / 2; m.position.set((r.x0 + r.x1) / 2, (r.storey || 0) * STOREY_H + 0.16, (r.z0 + r.z1) / 2 + 0.9); m.renderOrder = 4; // above rugs
         this.sabGroup.add(m); C.meters.set(ri, m);
       }
-      if (m.userData.txt !== txt) { m.userData.txt = txt; m.material.map?.dispose(); m.material.map = labelTexture(txt, { fg: packed === total ? '#55ffcc' : '#ffd166', stroke: '#171310', font: '700 44px "Barlow Semi Condensed", system-ui, sans-serif', w: 520, h: 96 }); m.material.needsUpdate = true; }
+      if (m.userData.txt !== txt + this.pal) { m.userData.txt = txt + this.pal; m.material.map?.dispose(); m.material.map = labelTexture(txt, { fg: packed === total ? status().good : status().warn, stroke: '#171310', font: '700 44px "Barlow Semi Condensed", system-ui, sans-serif', w: 520, h: 96 }); m.material.needsUpdate = true; }
     }
     // the pad crate shows empty while the pads are stashed; a loosened wheel wobbles
     const crate = this.items.get('padcrate'); const pads = crate?.obj.getObjectByName('pads'); if (pads) pads.visible = !sab.padsOut;
@@ -548,7 +556,7 @@ export class GameScene {
           this.arrowPivot.position.set(pr.x, pr.y, pr.z);
           this.arrowPivot.rotation.y = Math.atan2(tx - pr.x, tz - pr.z) + Math.PI;
           this.arrow.position.z = -1.25;
-          this.arrow.material.color.set(me.carry ? 0x55ffcc : 0xffd166);
+          this.arrow.material.color.set(me.carry ? status().good : status().warn);
           this.arrow.material.opacity = 0.6 + Math.sin(t * 5) * 0.25;
           this.arrow.visible = true;
         }
@@ -578,7 +586,9 @@ export class GameScene {
         this.setGhostCells(cells);
         const wp = gridToWorld(me.cursor.gx, me.cursor.gz, Math.min(y, GRID.H - 1 - top));
         this.ghost.position.set(wp.x, wp.y + (ok ? 0 : 0.4), wp.z);
-        this.ghostMat.color.set(!ok ? 0xff4466 : this.ghostIssue ? (this.ghostIssue.bad ? 0xff4466 : 0xffb340) : 0x55ffcc);
+        const st = status(), bad = !ok || !!this.ghostIssue?.bad;
+        this.ghostMat.color.set(!ok ? st.bad : this.ghostIssue ? (this.ghostIssue.bad ? st.bad : (assistOn() ? st.warn : 0xffb340)) : st.good);
+        this.ghostMat.wireframe = assistOn() && bad; // not colour alone: a see-through cage means it won't work
         this.ghostMat.opacity = 0.3 + Math.sin(t * 6) * 0.1;
         this.ghost.visible = true;
         this.ghostOk = ok;
@@ -737,7 +747,7 @@ export class GameScene {
       v.root.userData.body.rotation.y = v.face;
       const moving = Math.hypot(r.position.x - p.x, r.position.z - p.z) > 0.03;
       const body = v.root.userData.body;
-      body.position.y = snap?.zeroG && !p.out ? 0.45 + Math.sin(t * 2.5 + r.position.x) * 0.2 : p.out ? 0.6 + Math.sin(t * 2) * 0.15 : moving ? Math.abs(Math.sin(t * 12)) * 0.12 : (p.char === 'glorp' ? Math.sin(t * 3) * 0.04 + 0.04 : 0);
+      body.position.y = snap?.zeroG && !p.out ? 0.45 + Math.sin(t * 2.5 + r.position.x) * 0.2 : p.out ? 0.6 + Math.sin(t * 2) * 0.15 : moving ? (this.calm ? 0 : Math.abs(Math.sin(t * 12)) * 0.12) : (p.char === 'glorp' ? Math.sin(t * 3) * 0.04 + 0.04 : 0);
       body.rotation.z = moving ? Math.sin(t * (p.injured > 0 ? 7 : 12)) * (p.injured > 0 ? 0.2 : 0.06) : 0; // injured: a limp
       if (p.dashing) body.rotation.x = 0.3; else body.rotation.x = 0;
     }
@@ -807,7 +817,7 @@ export class GameScene {
       if (it.type === 'dolly') {
         const pusher = it.pusher && this.players.get(it.pusher);
         if (pusher) o.rotation.y = pusher.face; // frame and grips toward the mover, nose (and the boxes) ahead
-        if (!o.userData.warn) { o.userData.warn = sprite('⚠️ CRUSHING!', { fg: '#ff4466', stroke: '#171310', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif' }, [2.2, 0.55]); o.userData.warn.position.y = 3.1; o.add(o.userData.warn); }
+        if (!o.userData.warn) { o.userData.warn = sprite('⚠️ CRUSHING!', { fg: status().bad, stroke: '#171310', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif' }, [2.2, 0.55]); o.userData.warn.position.y = 3.1; o.add(o.userData.warn); }
         o.userData.warn.visible = it.strain > 0.25;
         if (it.strain > 0.25) o.userData.warn.material.opacity = 0.5 + Math.abs(Math.sin(t * (6 + it.strain * 10))) * 0.5;
       }
@@ -952,12 +962,12 @@ export class GameScene {
       const go = Math.max(0, d.t - 2.7);
       const dx = Math.min(80, 3 * go * go);
       this.truckGroup.position.x = dx;
-      this.truckGroup.position.y = go > 0 ? Math.abs(Math.sin(d.t * 18)) * 0.05 : 0;
+      this.truckGroup.position.y = go > 0 && !this.calm ? Math.abs(Math.sin(d.t * 18)) * 0.05 : 0;
       for (const v of this.items.values()) {
         if (v.data?.state !== 'loaded') continue;
         v.obj.position.x = (v.obj.userData.baseX ?? v.obj.position.x) + dx;
         if (d.damaged.has(v.data.id) && d.t > 3.4 && v.obj.visible) {
-          if (!d.burst) { d.burst = true; this.shakeT = 0.5; }
+          if (!d.burst) { d.burst = true; if (!this.noShake) this.shakeT = 0.5; }
           const b = sprite('💥', { font: '700 70px "Barlow Semi Condensed", system-ui, sans-serif', w: 96, h: 96 }, [1.4, 1.4]);
           b.position.copy(v.obj.position); b.position.y += 1.2;
           this.scene.add(b); this.emotes.push({ s: b, t: 0 });
@@ -1027,9 +1037,14 @@ function energyTexture(e, injured) {
     g.fillStyle = '#ff4d5e'; g.font = '700 24px "Barlow Semi Condensed", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(`🤕 HURT ${Math.ceil(injured)}s`, 110, 21);
   } else {
-    g.fillStyle = e > 0.5 ? '#55ffcc' : e > 0.25 ? '#ffd166' : '#ff4d5e';
+    const st = status();
+    g.fillStyle = e > 0.5 ? st.good : e > 0.25 ? st.warn : st.bad;
     g.beginPath(); g.roundRect(4, 4, Math.max(20, 212 * Math.max(0, e)), 32, 16); g.fill();
     g.fillStyle = '#171310'; g.font = '700 20px "Barlow Semi Condensed", system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('⚡', 10, 21);
+    if (assistOn()) { // not colour alone: the number, and a word once it is low
+      const txt = `${Math.round(Math.max(0, e) * 100)}%${e <= 0.25 ? ' LOW' : ''}`;
+      g.textAlign = 'right'; g.lineWidth = 5; g.strokeStyle = '#171310'; g.strokeText(txt, 210, 21); g.fillStyle = '#fff'; g.fillText(txt, 210, 21);
+    }
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }

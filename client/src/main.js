@@ -11,7 +11,7 @@ try {
 import { Client } from '@colyseus/sdk';
 import { GameScene, TEAM_COLORS } from './scene.js';
 const TEAM_NAMES = ['Orange', 'Teal', 'Purple'];
-const teamChip = (t) => t ? `<span class="tchip" style="--tc:${TEAM_COLORS[t - 1]}">${TEAM_NAMES[t - 1]}</span>` : '';
+const teamChip = (t) => t ? `<span class="tchip" style="--tc:${TEAM_COLORS[t - 1]}">${teamMark(t)}${TEAM_NAMES[t - 1]}</span>` : '';
 import { Input, ACTIONS, keyName, PAD_LABEL } from './input.js';
 import { mergeItems } from '../../shared/snap.js';
 import { PORTRAITS, CHARACTERS, portrait, charInfo, CREW_ORDER, setPortrait } from './portraits.js';
@@ -26,7 +26,8 @@ import { shareCard } from './card.js';
 import { sfx, setMuted, isMuted, setMusic, isMusicOn, musicMood, musicDuck, setVolume, getVolumes } from './audio.js';
 import { Feel, mixFor } from './feel.js';
 import { drawMinimap } from './minimap.js';
-import { PadNav, activePad, sample, isSony } from './gamepad.js';
+import { PadNav, activePad, sample, isSony, PAD_ACTIONS, padName, pressedAssignable } from './gamepad.js';
+import { setColourAssist, setTextSize, normCb, normText, reducedMotion, teamMark, assistOn } from './a11y.js';
 import { Couch, PadSlot, listPads, padLabel, paneLayout, MAX_LOCAL } from './couch.js';
 import { saveRejoin, clearRejoin, pendingRejoin, tokenFor, rejoinError, HEARTBEAT_MS } from './rejoin.js';
 { // the voxel crew's rendered portraits for the four classic movers
@@ -251,7 +252,7 @@ function openSheet(name) {
   if (name === 'rewards') loadRewards();
   if (name === 'friends') { renderFriends(); loadSocial(); }
   if (name === 'couch') { couch.watch(true); renderCouchSheet(); }
-  if (name === 'settings') { syncSettings(); const k = keysPane(); if (k) $('settings-keys').append(...k.childNodes); renderKeyHelp?.(); }
+  if (name === 'settings') { syncSettings(); const k = keysPane(); if (k) $('settings-keys').append(...k.childNodes); renderKeyHelp?.(); renderPadList?.(); }
   if (name === 'hire' && gate) { $('gate-name').value ||= gate.name || ''; }
   show('sheet', true); document.body.classList.add('sheet-on'); sfx('open');
   if (SHEET_EVENT[name]) track(SHEET_EVENT[name]);
@@ -980,7 +981,7 @@ function renderLobby(s, me) {
   if ($('share-link').value !== link) $('share-link').value = link;
   const host = s.hostId === myId;
   const lv = s.level;
-  const key = JSON.stringify([s.players.map(p => [p.id, p.name, p.char, p.bot, p.suit, p.ready, p.setup, p.team]), s.hostId, s.mode, s.difficulty, s.level?.seed, s.game, s.twist, s.floors, s.crewSize, s.teamN, (s.kicked || []).map(k => k.id), social.friends.map(f => f.name), social.friends.length]);
+  const key = JSON.stringify([s.players.map(p => [p.id, p.name, p.char, p.bot, p.suit, p.ready, p.setup, p.team]), s.hostId, s.mode, s.difficulty, s.level?.seed, s.game, s.twist, s.floors, s.crewSize, s.teamN, (s.kicked || []).map(k => k.id), social.friends.map(f => f.name), social.friends.length, scene.pal]);
   if ($('lobby').dataset.key === key) return;
   $('lobby').dataset.key = key;
   renderCrewCarousel(s);
@@ -1207,8 +1208,8 @@ function renderHud(s, me) {
   show('hud-timer', !sabOn); show('hud-strikes', !sabOn && s.game !== 'sabotage');
   show('sab-lost', sabOn); show('sab-safety', sabOn && (myRoleName === 'driver' || !Object.values(s.sab.roles || {}).includes('driver')));
   if (sabOn) {
-    setText('sab-lost', `💥 Lost ${s.sab.lostPct}%`); $('sab-lost').classList.toggle('danger', s.sab.lostPct >= s.sab.lossLine - 8);
-    setText('sab-safety', `🚚 Safety ${s.sab.safety}%`); $('sab-safety').classList.toggle('danger', s.sab.safety < s.sab.safetyLine);
+    setText('sab-lost', `💥 Lost ${s.sab.lostPct}%${assistOn() && s.sab.lostPct >= s.sab.lossLine - 8 ? ' ⚠ HIGH' : ''}`); $('sab-lost').classList.toggle('danger', s.sab.lostPct >= s.sab.lossLine - 8);
+    setText('sab-safety', `🚚 Safety ${s.sab.safety}%${assistOn() ? (s.sab.safety < s.sab.safetyLine ? ' ⚠ LOW' : ' ✔ OK') : ''}`); $('sab-safety').classList.toggle('danger', s.sab.safety < s.sab.safetyLine);
   }
   const roleBtn = sabOn && s.phase === 'playing' && me && !me.out && !me.ghost && (myRoleName === 'saboteur' || myRoleName === 'inspector');
   const rbText = myRoleName === 'inspector' ? '🔎 INSPECT' : '🤫 SABOTAGE';
@@ -1221,9 +1222,9 @@ function renderHud(s, me) {
   if (me && s.phase === 'playing' && (me.energy ?? 1) < 0.3 && !(me.injured > 0) && energyTipRound !== s.level?.seed) { energyTipRound = s.level?.seed; toast('⚡ Running out of energy! Slow down, or stop for a second to catch your breath, before you get hurt.'); }
   renderDuel(s);
   // compact: a strip of avatar + score chips (names only where there's room); you're highlighted, leader gets a crown
-  const teamRow = s.teams ? [...s.teams].sort((a, b) => b.score - a.score).map((t, i) => `<div class="sb team" style="--tc:${TEAM_COLORS[t.t - 1]}">${i === 0 && t.score > 0 ? '<i class="crown">👑</i>' : ''}<span class="nm">${t.name}${me?.team === t.t ? ' (you)' : ''}</span><b>${t.score}</b></div>`).join('') : '';
+  const teamRow = s.teams ? [...s.teams].sort((a, b) => b.score - a.score).map((t, i) => `<div class="sb team" style="--tc:${TEAM_COLORS[t.t - 1]}">${i === 0 && t.score > 0 ? '<i class="crown">👑</i>' : ''}<span class="nm">${teamMark(t.t)}${t.name}${me?.team === t.t ? ' (you)' : ''}</span><b>${t.score}</b></div>`).join('') : '';
   setHTML('scoreboard', teamRow + [...s.players].filter(p => !p.spectator).sort((a, b) => b.score - a.score)
-    .map((p, i) => `<div class="sb ${p.out ? 'out' : ''} ${p.ghost ? 'ghost' : ''} ${p.id === myId ? 'me' : ''} ${p.team ? 'tm' : ''} ${myPartners.includes(p.id) ? 'partner' : ''}" ${p.team ? `style="--tc:${TEAM_COLORS[p.team - 1]}"` : ''} title="${esc(p.name)}">${i === 0 && p.score > 0 ? '<i class="crown">👑</i>' : ''}${portrait(p.char)}<span class="nm">${p.id === myId ? 'You' : esc(p.name)}</span><b>${p.score}</b>${p.strikes ? `<em>${'✖'.repeat(p.strikes)}</em>` : ''}</div>`).join(''));
+    .map((p, i) => `<div class="sb ${p.out ? 'out' : ''} ${p.ghost ? 'ghost' : ''} ${p.id === myId ? 'me' : ''} ${p.team ? 'tm' : ''} ${myPartners.includes(p.id) ? 'partner' : ''}" ${p.team ? `style="--tc:${TEAM_COLORS[p.team - 1]}"` : ''} title="${esc(p.name)}">${i === 0 && p.score > 0 ? '<i class="crown">👑</i>' : ''}${portrait(p.char)}<span class="nm">${teamMark(p.team)}${p.id === myId ? 'You' : esc(p.name)}</span><b>${p.score}</b>${p.strikes ? `<em>${'✖'.repeat(p.strikes)}</em>` : ''}</div>`).join(''));
   renderPrompt(s, me);
 }
 
@@ -1451,7 +1452,7 @@ function onEvent(e) {
     $('drive-body').innerHTML = '<span class="fine">Closing the shutter…</span>';
     show(d);
     setTimeout(() => {
-      $('drive-body').innerHTML = `<div class="safety" style="color:${e.safety >= 90 ? 'var(--accent2)' : e.safety >= 70 ? 'var(--warn)' : 'var(--danger)'}">${e.safety}% safe</div>`
+      $('drive-body').innerHTML = `<div class="safety" style="color:${e.safety >= 90 ? 'var(--accent2)' : e.safety >= 70 ? 'var(--warn)' : 'var(--danger)'}">${e.safety}% safe${assistOn() ? (e.safety >= 90 ? ' · ✔ Great' : e.safety >= 70 ? ' · ⚠ OK' : ' · ✖ Risky') : ''}</div>`
         + (e.damaged.length ? e.damaged.map(x => `<div class="dmg">💥 ${esc(x.name)} ${esc(x.reason)}${x.by ? ` (−pts for ${esc(x.by)})` : ''}</div>`).join('') : '<div>Every piece arrived in one piece. Pro packing! ✨</div>');
       sfx(e.damaged.length ? 'crunch' : 'fanfare');
       if (e.damaged.length) { scene.shake(); try { navigator.vibrate?.(200); } catch {} }
@@ -1736,7 +1737,7 @@ addEventListener('gamepaddisconnected', () => { padBoxKey = ''; });
 
 // controller in the menus: d-pad / stick moves a highlight, A selects, B goes back (only when the controller isn't driving a mover)
 const padNav = new PadNav({
-  active: () => !(snap?.phase === 'playing' && !$('hud').classList.contains('hidden') && !menuOpen) && !(couchRun && snap?.phase === 'playing'),
+  active: () => !padCap.id && !(snap?.phase === 'playing' && !$('hud').classList.contains('hidden') && !menuOpen) && !(couchRun && snap?.phase === 'playing'),
   padFor: () => { const g = input.padIndex != null ? navigator.getGamepads?.()[input.padIndex] : activePad(); return g && g.connected ? g : null; },
   back: () => { for (const id of ['gm-resume', 'dispatch-cancel']) { const b = $(id); if (b && b.offsetParent !== null && !b.closest('.hidden')) { b.click(); return true; } } return false; },
 });
@@ -1748,15 +1749,20 @@ const pref = (k, d) => { try { return localStorage.getItem('sm_' + k) ?? d; } ca
 const savePref = (k, v) => { try { localStorage.setItem('sm_' + k, v); } catch {} };
 function applyPrefs() {
   scene.camZoom = { close: 0.8, normal: 1, far: 1.45 }[pref('cam', 'normal')] || 1;
-  const calm = pref('motion', matchMedia('(prefers-reduced-motion: reduce)').matches ? 'on' : 'off') === 'on';
+  const calm = reducedMotion(pref('motion', null), matchMedia('(prefers-reduced-motion: reduce)').matches);
   document.documentElement.classList.toggle('calm', calm); // reduced motion: short fades instead of slides and wobbles
   scene.noShake = calm || pref('shake', 'on') === 'off';
+  scene.calm = calm; // no walking bounce, truck jitter or big particle bursts
+  const cb = setColourAssist(normCb(pref('cb', 'off')));
+  if (scene.pal !== cb) { scene.setPalette(cb); $('lobby').dataset.key = ''; renderKeyHelp?.(); }
+  setTextSize(normText(pref('text', 'normal')));
   scene.showArrow = pref('arrow', 'on') !== 'off';
   if (scene.quality !== pref('gfx', 'auto')) scene.setQuality(pref('gfx', 'auto'));
 }
 function syncGameMenu() {
-  const val = { sound: isMuted() ? 'off' : 'on', music: isMusicOn() ? 'on' : 'off', cam: pref('cam', 'normal'), shake: pref('shake', 'on'), gfx: pref('gfx', 'auto'), arrow: pref('arrow', 'on'), motion: pref('motion', matchMedia('(prefers-reduced-motion: reduce)').matches ? 'on' : 'off') };
+  const val = { sound: isMuted() ? 'off' : 'on', music: isMusicOn() ? 'on' : 'off', cam: pref('cam', 'normal'), shake: pref('shake', 'on'), gfx: pref('gfx', 'auto'), arrow: pref('arrow', 'on'), text: normText(pref('text', 'normal')), motion: reducedMotion(pref('motion', null), matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'on' : 'off' };
   for (const seg of document.querySelectorAll('.gm-seg')) for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.v === val[seg.dataset.set]));
+  for (const sel of document.querySelectorAll('select[data-pref]')) sel.value = normCb(pref(sel.dataset.pref, 'off'));
 }
 function openGameMenu() {
   if (menuOpen) return;
@@ -1785,6 +1791,7 @@ for (const seg of document.querySelectorAll('.gm-seg')) seg.addEventListener('cl
   else { savePref(k, v); applyPrefs(); }
   syncGameMenu();
 });
+for (const sel of document.querySelectorAll('select[data-pref]')) sel.addEventListener('change', () => { savePref(sel.dataset.pref, sel.value); applyPrefs(); syncGameMenu(); sfx('blip'); });
 $('gm-quit').onclick = () => { show('gm-confirm'); $('gm-quit-no').focus(); };
 $('gm-quit-no').onclick = () => { show('gm-confirm', false); $('gm-quit').focus(); };
 $('gm-quit-yes').onclick = () => leaveToMenu(false);
@@ -1798,13 +1805,13 @@ applyPrefs(); syncGameMenu(); syncVolumes();
 
 // ---------- controls: keyboard keys (movement is always W A S D / arrows) + controller ----------
 function renderKeyHelp() {
-  const k = (id) => `<kbd>${esc(keyName(input.binds[id]))}</kbd>`;
+  const k = (id) => `<kbd>${esc(keyName(input.binds[id]))}</kbd>`, pb = (id) => `<kbd>${esc(padName(input.padMap[id]))}</kbd>`;
   $('keyhelp').innerHTML = input.pad.connected
-    ? '🎮 Left stick move · <kbd>A</kbd> tap = grab/drop, hold = wrap/disassemble · <kbd>B</kbd> dash/back · <kbd>X</kbd> rotate · <kbd>RB</kbd> flip · <kbd>Y</kbd> call for help · <kbd>LB</kbd> call out · <kbd>Start</kbd> menu'
+    ? `🎮 Left stick move · ${pb('action')} tap = grab/drop, hold = wrap/disassemble · ${pb('dash')} dash/back · ${pb('rotate')} rotate · ${pb('flip')} flip · ${pb('help')} call for help · ${pb('callout')} call out · ${pb('menu')} menu`
     : `<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · ${k('action')} or <kbd>Left click</kbd> grab/drop, hold = wrap/disassemble · <kbd>Right click</kbd> place in truck · <kbd>Wheel drag</kbd> turn camera · ${k('dash')} dash/back · ${k('rotate')} rotate · ${k('flip')} flip · ${k('help')} call for help · ${k('callout')} call out · ${k('chat')} chat · <kbd>Esc</kbd> menu`;
   $('hud-callout').innerHTML = `📣 CALL OUT <kbd>${esc(keyName(input.binds.callout))}</kbd>`;
   $('hud-help').innerHTML = `🆘 NEED A HAND <kbd>${esc(keyName(input.binds.help))}</kbd>`;
-  $('gm-keys').innerHTML = ACTIONS.map(a => `<li><span>${a.label}</span><span class="gm-key"><kbd>${esc(keyName(input.binds[a.id]))}</kbd>${PAD_LABEL[a.id] ? `<small>🎮 ${PAD_LABEL[a.id]}</small>` : ''}<button class="gm-change" data-act="${a.id}">Change</button></span></li>`).join('');
+  $('gm-keys').innerHTML = ACTIONS.map(a => `<li><span>${a.label}</span><span class="gm-key"><kbd>${esc(keyName(input.binds[a.id]))}</kbd>${a.id in input.padMap ? `<small>🎮 ${esc(padName(input.padMap[a.id]))}</small>` : ''}<button class="gm-change" data-act="${a.id}">Change</button></span></li>`).join('');
 }
 $('gm-keys').addEventListener('click', (e) => {
   const b = e.target.closest('.gm-change'); if (!b) return;
@@ -1823,6 +1830,58 @@ $('gm-keys').addEventListener('click', (e) => {
 });
 $('gm-keys-reset').onclick = () => { input.resetBinds(); input.capture = null; $('gm-keynote').textContent = 'Keys back to the defaults.'; renderKeyHelp(); };
 renderKeyHelp();
+
+// ---------- controller buttons: pick a button for each in-round action ----------
+// "Change", press the new button, press it again to confirm (a different button changes the pick; Esc, the Cancel button or 10 s of nothing cancels).
+// The menu navigation (PadNav) is paused while this listens, and stays paused until every button is let go, so A/B never act twice.
+const padCap = { id: null, cand: null, deadline: 0, raf: null, prev: [], releasing: false };
+function renderPadList() {
+  const m = input.padMap;
+  $('gm-pad').innerHTML = PAD_ACTIONS.map(a => {
+    const on = padCap.id === a.id && !padCap.releasing;
+    return `<li><span>${a.label}</span><span class="gm-key"><kbd>${on && padCap.cand != null ? esc(padName(padCap.cand)) + '?' : esc(padName(m[a.id]))}</kbd><button class="gm-change" data-pact="${a.id}" aria-pressed="${on}">${on ? (padCap.cand != null ? 'Press again' : 'Press a button…') : 'Change'}</button></span></li>`;
+  }).join('');
+}
+function padCapEnd(note) {
+  padCap.releasing = true; padCap.cand = null; input.padCapture = false;
+  if (note != null) $('gm-padnote').textContent = note;
+  renderPadList(); renderKeyHelp();
+}
+function padCapTick() {
+  if (!padCap.id) return;
+  const gp = input.firstPad(), sm = gp && sample(gp);
+  if (padCap.releasing) { // wait until the controller is idle, then give the menus back to A / B
+    if (!sm || !pressedAssignable({ btn: sm.btn }, []) && !sm.btn(12) && !sm.btn(13) && !sm.btn(14) && !sm.btn(15)) { padCap.id = null; padCap.releasing = false; return; }
+    padCap.raf = requestAnimationFrame(padCapTick); return;
+  }
+  if (performance.now() > padCap.deadline) { padCapEnd('Kept the old button.'); padCap.raf = requestAnimationFrame(padCapTick); return; }
+  const hit = sm ? pressedAssignable(sm, padCap.prev) : null;
+  padCap.prev = sm ? Array.from({ length: 16 }, (_, i) => sm.btn(i)) : [];
+  if (hit != null) {
+    padCap.deadline = performance.now() + 10000;
+    if (padCap.cand === hit) { // confirmed
+      const r = input.rebindPad(padCap.id, hit), lbl = PAD_ACTIONS.find(a => a.id === padCap.id).label;
+      padCapEnd(r.swapped ? `${lbl}: ${padName(hit)}. ${PAD_ACTIONS.find(a => a.id === r.swapped).label} moved to ${padName(input.padMap[r.swapped])}.` : `${lbl}: ${padName(hit)}.`);
+      padCap.raf = requestAnimationFrame(padCapTick); return;
+    }
+    padCap.cand = hit; $('gm-padnote').textContent = `Use ${padName(hit)}? Press ${padName(hit)} again to confirm, or press another button.`; renderPadList();
+  }
+  padCap.raf = requestAnimationFrame(padCapTick);
+}
+$('gm-pad').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pact]'); if (!b) return;
+  if (padCap.id) { if (padCap.releasing) return; padCapEnd('Kept the old button.'); if (padCap.id === b.dataset.pact) { return; } }
+  if (!activePad()) { $('gm-padnote').textContent = 'No controller found. Plug one in or pair it, then press any button on it and try again.'; return; }
+  padCap.id = b.dataset.pact; padCap.cand = null; padCap.releasing = false; padCap.deadline = performance.now() + 10000; padCap.prev = [];
+  const sm = sample(input.firstPad()); if (sm) padCap.prev = Array.from({ length: 16 }, (_, i) => sm.btn(i)); // a button already held doesn't count
+  input.padCapture = true;
+  $('gm-padnote').textContent = 'Press the button you want. Esc cancels.';
+  renderPadList();
+  cancelAnimationFrame(padCap.raf); padCap.raf = requestAnimationFrame(padCapTick);
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && padCap.id && !padCap.releasing) { e.stopImmediatePropagation(); padCapEnd('Kept the old button.'); } }, true);
+$('gm-pad-reset').onclick = () => { if (padCap.id && !padCap.releasing) padCapEnd(); input.resetPad(); $('gm-padnote').textContent = 'Controller buttons back to the defaults.'; renderPadList(); renderKeyHelp(); };
+renderPadList();
 const answerFeedback = (v) => {
   if (v) { track(v); toast(v === 'feedback_up' ? '🙌 Thanks! Noted.' : '🙏 Thanks for the honesty!'); }
   try { localStorage.setItem('sm_fb_day', todayUTC()); } catch {}

@@ -1,7 +1,7 @@
 // Keyboard, touch and controller → {mx, mz, hold, tapN, dashN, rotN}
 // Movement is always W A S D (or the arrow keys, or a stick). Every action has its own key, changeable in Menu → Controls;
 // movement keys can't be given to an action.
-import { sample, activePad, dead } from './gamepad.js';
+import { sample, activePad, dead, currentPadMap, setPadMap, mapPad, assignPad, PAD_DEFAULT } from './gamepad.js';
 const HOLD_MS = 250;
 
 export const MOVE_CODES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -17,7 +17,7 @@ export const ACTIONS = [
 ];
 const RESERVED = [...MOVE_CODES, 'Escape', 'Tab', 'MetaLeft', 'MetaRight'];
 /** controller (standard mapping) */
-export const PAD = { action: 0, dash: 1, rotate: 2, help: 3, callout: 4, flip: 5, sabotage: 7, menu: 9 };
+export const PAD = PAD_DEFAULT;
 export const PAD_LABEL = { action: 'A', dash: 'B', rotate: 'X', flip: 'RB', help: 'Y', callout: 'LB', sabotage: 'RT', chat: '', menu: 'Start' };
 
 /** "KeyE" → "E", "ShiftLeft" → "Shift", "Space" → "Space" */
@@ -87,6 +87,11 @@ export class Input {
     try { localStorage.setItem('sm_keys', JSON.stringify(this.binds)); } catch {}
     return { ok: true, swapped: other && other !== id ? other : null };
   }
+  /** give an in-round action a different controller button (swaps with whoever had it) */
+  rebindPad(id, btn) { const r = assignPad(this.padMap, id, btn); if (r.ok) setPadMap(r.map); return r; }
+  resetPad() { setPadMap(PAD_DEFAULT); }
+  /** controller button for each in-round action (Settings → Controls → Controller buttons) */
+  get padMap() { return currentPadMap(); }
   resetBinds() { for (const a of ACTIONS) this.binds[a.id] = a.def; try { localStorage.removeItem('sm_keys'); } catch {} }
 
   actionDown() {
@@ -119,19 +124,21 @@ export class Input {
       const b = (i) => s.btn(i);
       if (b(14)) x = -1; if (b(15)) x = 1; if (b(12)) z = -1; if (b(13)) z = 1; // d-pad
       this.pad.x = x; this.pad.z = z; this.pad.cam = dead(s.axes[2]); // right stick: turn the camera
-      const was = (i) => !!this.pad.prev[i], edge = (i) => b(i) && !was(i);
-      if (edge(PAD.menu)) this.onMenu?.();
-      if (this.mash) { if (edge(PAD.action)) this.mash(); } // tap battle: A mashes
+      const was = (i) => !!this.pad.prev[i];
+      if (this.padCapture) { this.pad.x = this.pad.z = this.pad.cam = 0; this.pad.prev = Array.from({ length: 16 }, (_, i) => b(i)); this.padLoop = requestAnimationFrame(step); return; } // Settings is listening for a new button: don't act on it
+      const m = mapPad(this.padMap, b, was);
+      if (m.menu.edge) this.onMenu?.();
+      if (this.mash) { if (m.action.edge) this.mash(); } // tap battle: the grab button mashes
       else if (this.enabled) {
-        if (edge(PAD.action)) this.actionDown();
-        if (!b(PAD.action) && was(PAD.action)) this.actionUp();
-        if (edge(PAD.dash)) this.s.dashN++;
-        if (edge(PAD.rotate)) this.s.rotN++;
-        if (edge(PAD.flip)) this.s.flipN++;
-        if (edge(PAD.help)) this.onHelp?.();
-        if (edge(PAD.callout)) this.onCallout?.();
-        if (edge(PAD.sabotage)) this.onSab?.();
-      } else if (was(PAD.action)) this.actionUp(true);
+        if (m.action.edge) this.actionDown();
+        if (m.action.up) this.actionUp();
+        if (m.dash.edge) this.s.dashN++;
+        if (m.rotate.edge) this.s.rotN++;
+        if (m.flip.edge) this.s.flipN++;
+        if (m.help.edge) this.onHelp?.();
+        if (m.callout.edge) this.onCallout?.();
+        if (m.sabotage.edge) this.onSab?.();
+      } else if (m.action.up) this.actionUp(true);
       this.pad.prev = Array.from({ length: 16 }, (_, i) => b(i));
       this.padLoop = requestAnimationFrame(step);
     };
