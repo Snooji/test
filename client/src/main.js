@@ -887,7 +887,7 @@ function playFeel(e, s, me) {
   const heavy = !!ITEM_TYPES[e.type]?.heavy || !!ITEM_TYPES[e.type]?.teamCarry;
   switch (e.k) {
     case 'pickup': sfx('pickup', o); break;
-    case 'drop': sfx(heavy ? 'thud' : 'drop', o); scene.dropFx(e.x, 0.15, e.z); if (e.id) scene.popItem(e.id); if (heavy) { scene.scuff(e.x, e.z, 0.8); if (e.mine) scene.shake(0.16, 0.12); } break;
+    case 'drop': sfx(heavy ? 'thud' : 'drop', o); { const at = scene.project({ x: e.x, z: e.z }); scene.fxAt = at; scene.dropFx(at.x, 0.15, at.z); scene.fxAt = null; } if (e.id) scene.popItem(e.id); if (heavy) { scene.scuff(e.x, e.z, 0.8); if (e.mine) scene.shake(0.16, 0.12); } break;
     case 'load': sfx('load', o); if (e.id) scene.popItem(e.id); if (e.mine) buzz(18); break;
     case 'wrap': sfx('wrap', o); break;
     case 'dash': sfx('dash', o); scene.scuff(e.x, e.z, 0.6); if (e.mine) scene.kick(5); break;
