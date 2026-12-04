@@ -464,6 +464,7 @@ export default {
  // custom mover builder
  "cb.title": "Custom mover",
  "cb.saves": "Saves",
+ "cb.exit": "Close the Locker",
  "cb.build": "Build your own",
  "cb.tap_edit": "Tap to edit",
  "cb.done": "Done",

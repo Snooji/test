@@ -59,3 +59,13 @@ test('unknown parts fall back, strings decode, geometry is shared per loadout', 
   assert.ok(buildCustomBody(null, meshes(m1)[0].material).userData.legL);
   assert.ok(makeMover('custom', null, null).userData.body, 'no loadout = the default');
 });
+
+test('hats sit centred on the head (mohawk and antenna were half a voxel off)', () => {
+  const pts = (hat) => { const out = []; makeCustomMover({ ...defaultLoadout(), hat }).userData.body.traverse(o => { if (!o.isMesh) return; const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) out.push([a.getX(i), a.getY(i)]); }); return out; };
+  const headTop = Math.max(...pts('none').map(p => p[1]));
+  for (const id of ['mohawk', 'antenna']) {
+    const above = pts(id).filter(p => p[1] > headTop + 0.01).map(p => p[0]);
+    assert.ok(above.length > 8, id + ' rises above the head');
+    assert.ok(Math.abs((Math.min(...above) + Math.max(...above)) / 2) < 0.02, id + ' is centred in x (' + Math.min(...above) + '..' + Math.max(...above) + ')');
+  }
+});

@@ -113,6 +113,7 @@ const css = `
 #cb { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); background: rgba(10,8,6,.78); }
 #cb .cb-box { width: min(1060px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--surface, #211b16); color: var(--ink, #f4ead8); border: 2px solid rgba(214,196,170,.4); border-radius: 16px; overflow: hidden; height: min(620px, 100%); }
 #cb header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line, rgba(244,234,216,.14)); }
+#cb .cb-hbtns { display: flex; gap: 8px; }
 #cb h2 { margin: 0; font: 700 20px var(--f-ui, sans-serif); text-transform: uppercase; letter-spacing: .05em; }
 #cb button { min-height: 44px; padding: 6px 12px; border-radius: 8px; background: var(--surface2, #2b241e); color: inherit; border: 2px solid var(--line, rgba(244,234,216,.2)); font: 600 15px var(--f-ui, sans-serif); }
 #cb button:focus-visible, #cb input:focus-visible, #cb [tabindex]:focus-visible { outline: 3px solid var(--gold, #ffd166); outline-offset: 2px; }
@@ -216,6 +217,7 @@ function onClick(e) {
   const b = e.target.closest('button'); if (!b || !root.contains(b)) return;
   const pr = deps.getProfile();
   if (b.dataset.act === 'close') return closeBuilder();
+  if (b.dataset.act === 'exit') { closeBuilder(); return deps.onExit?.(); }
   if (b.dataset.tab) { tab = b.dataset.tab; deps.sfx('blip'); return renderRight(b.dataset.k); }
   if (b.dataset.reg) { region = b.dataset.reg; deps.sfx('blip'); return renderRight(b.dataset.k); }
   if (b.dataset.turn) { prev?.turn(Number(b.dataset.turn)); return; }
@@ -243,7 +245,7 @@ export function openBuilder() {
   lastFocus = document.activeElement;
   root = document.createElement('div'); root.id = 'cb';
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', tt('cb.title', 'Custom mover'));
-  root.innerHTML = `<div class="cb-box"><header><h2>${esc(tt('cb.title', 'Custom mover'))}</h2><button class="primary" data-act="close" data-k="close">${esc(tt('cb.done', 'Done'))}</button></header>
+  root.innerHTML = `<div class="cb-box"><header><h2>${esc(tt('cb.title', 'Custom mover'))}</h2><span class="cb-hbtns"><button class="primary" data-act="close" data-k="close">${esc(tt('cb.done', 'Done'))}</button><button data-act="exit" data-k="exit" aria-label="${esc(tt('cb.exit', 'Close the Locker'))}">✕</button></span></header>
     <div class="cb-body"><div class="cb-left">
       <div class="cb-stage"><canvas id="cb-canvas" tabindex="0" role="img" aria-label="${esc(tt('cb.preview', 'Live preview. Drag or use the arrow keys to turn.'))}"></canvas></div>
       <div class="cb-turn"><button data-turn="-0.6" data-k="tl" aria-label="${esc(tt('cb.turn_left', 'Turn left'))}">◀</button><div class="cb-prog"></div><button data-turn="0.6" data-k="tr" aria-label="${esc(tt('cb.turn_right', 'Turn right'))}">▶</button></div>
@@ -254,7 +256,7 @@ export function openBuilder() {
   prev = new Preview(canvas);
   if (prev.ok) { prev.set(cur); prev.start(); } else canvas.remove();
   renderRight();
-  root.addEventListener('click', onClick);
+  root.addEventListener('click', (e) => { if (e.target === root) return closeBuilder(); onClick(e); }); // tapping the dim area outside also goes back
   root.addEventListener('input', (e) => { if (!e.target.matches('.cb-name input')) return; cur.name = clean({ ...cur, name: e.target.value }).name; if (!e.target.value.trim()) cur.name = 'My mover'; persist(); });
   root.addEventListener('input', (e) => { const i = e.target; if (i.type === 'color' && i.dataset.region) { cur.colors[i.dataset.region] = parseInt(i.value.slice(1), 16); cur = clean(cur); persist(); prev?.set(cur); deps.onChange(encodeLoadout(cur)); root.querySelectorAll(`.cb-sw[data-region="${i.dataset.region}"]`).forEach(s => s.setAttribute('aria-pressed', String(Number(s.dataset.color) === cur.colors[i.dataset.region]))); if (!prev?.ok) root.querySelector('.cb-stage').innerHTML = fallbackHtml(); } });
   root.addEventListener('keydown', (e) => {

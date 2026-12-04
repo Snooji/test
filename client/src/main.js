@@ -218,7 +218,7 @@ function renderLocker() {
     return `<button class="lk-suit ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-suit="${x.id}" aria-pressed="${on}"><i style="--sc:#${(x.color ?? 0xf5f0e3).toString(16).padStart(6, '0')}"></i><b>${esc(x.label)}</b><small>${open ? (on ? 'Equipped' : 'Unlocked') : '🔒 ' + need}</small></button>`;
   }).join('');
 }
-initBuilder({ getProfile: () => myProfile, toast: (x) => toast(x), sfx: (n) => sfx(n), t, onChange: (c) => { if (prefChar === 'custom') { renderBadge(); if (room && snap?.phase === 'lobby') room.send('custom', { custom: c }); } }, onClose: () => { renderLocker(); } });
+initBuilder({ getProfile: () => myProfile, toast: (x) => toast(x), sfx: (n) => sfx(n), t, onChange: (c) => { if (prefChar === 'custom') { renderBadge(); if (room && snap?.phase === 'lobby') room.send('custom', { custom: c }); } }, onClose: () => { renderLocker(); }, onExit: () => closeSheet() });
 // employee patches: earned on this device, shown on the badge (looks only)
 const PATCHES = [
   { id: 'orientation', icon: '🎓', name: 'Orientation', how: 'Finish training', earned: () => stored('sm_trained') === '1' },

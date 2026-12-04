@@ -74,6 +74,16 @@ check((await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth
 await p.keyboard.press('Escape'); await wait(300);
 check(await p.evaluate(() => !document.getElementById('cb')), 'Escape closes the editor');
 check(await p.evaluate(() => !!document.querySelector('#locker-chars [data-char="custom"] img')), 'the Locker card shows a rendered thumbnail');
+// leaving: Done goes back to the Locker; the editor's ✕ leaves the Locker too; tapping outside goes back; also on a short landscape phone
+await p.click('#locker-chars [data-char="custom"]'); await p.waitForSelector('#cb'); await wait(300); await p.click('[data-act="close"]');
+check(await p.evaluate(() => !document.getElementById('cb') && !document.getElementById('sheet').classList.contains('hidden')), 'Done returns to the Locker');
+await p.click('#locker-chars [data-char="custom"]'); await p.waitForSelector('#cb'); await p.click('[data-act="exit"]'); await wait(200);
+check(await p.evaluate(() => !document.getElementById('cb') && document.getElementById('sheet').classList.contains('hidden')), 'the ✕ in the editor leaves the Locker too');
+await p.setViewportSize({ width: 844, height: 390 }); await openEditor(p);
+check(await p.evaluate(() => { const r = document.querySelector('#cb [data-act="close"]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'Done stays on screen on a short landscape phone');
+await p.screenshot({ path: `${out}/builder-landscape.png` });
+await p.mouse.click(4, 4); await wait(200);
+check(await p.evaluate(() => !document.getElementById('cb')), 'tapping outside the editor goes back');
 await ctx.close();
 
 await browser.close();

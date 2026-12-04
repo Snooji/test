@@ -464,6 +464,7 @@ export default {
  // custom mover builder
  "cb.title": "Mover personalizado",
  "cb.saves": "Guardados",
+ "cb.exit": "Cerrar el casillero",
  "cb.build": "Crea el tuyo",
  "cb.tap_edit": "Toca para editar",
  "cb.done": "Listo",
