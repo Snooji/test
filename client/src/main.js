@@ -17,7 +17,7 @@ import { mergeItems } from '../../shared/snap.js';
 import { PORTRAITS, CHARACTERS, portrait, charInfo, CREW_ORDER, setPortrait } from './portraits.js';
 import { renderClassicPortraits } from './voxel.js';
 import { charUnlocked, unlockText, unlockProgress } from '../../shared/roster.js';
-import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, suitUnlocked, weekKey } from '../../shared/logic.js';
+import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, suitUnlocked, weekKey, TWIST_LABEL } from '../../shared/logic.js';
 import { inRamp } from '../../shared/world.js';
 import { FLOOR_DZ } from '../../shared/level.js';
 import { rankFor } from '../../shared/ranks.js';
@@ -941,11 +941,11 @@ function renderLobby(s, me) {
   for (const b of $('crew').children) { b.classList.toggle('on', Number(b.dataset.crew) === (s.crewSize || 4)); b.disabled = !host || !!s.level?.tutorial; } // the crew chief's call
   for (const b of $('floors').children) { b.classList.toggle('on', Number(b.dataset.floors) === mine?.floors); b.disabled = !me || !!s.daily || !!s.level?.classic; }
   { // in Simple view, say so when Advanced options are changing the job
-    const on = []; if ((s.level?.floors || 1) > 1) on.push(`${s.level.floors} floors`); if (s.twist && s.twist !== 'none') on.push({ zerog: 'Zero-G', mansion: 'Moon Mansion' }[s.twist] || s.twist);
+    const on = []; if ((s.level?.floors || 1) > 1) on.push(`${s.level.floors} floors`); if (s.twist && s.twist !== 'none') on.push(TWIST_LABEL[s.twist] || s.twist);
     if (s.teamN) on.push(`${s.teamN} teams`); if ((s.crewSize || 4) !== 4) on.push(`${s.crewSize} movers`);
     setText('adv-summary', setupLevel === 'simple' && on.length ? `Advanced options on: ${on.join(' · ')}` : '');
   }
-  const TW = { none: 'no twist', zerog: 'Zero-G', mansion: 'Moon Mansion' };
+  const TW = TWIST_LABEL;
   const picks = s.players.filter(p => !p.bot && !p.spectator).map(p => ({ p, x: p.setup || (p.id === s.hostId ? { floors: s.level?.floors || 1, twist: s.twist } : null) })).filter(o => o.x);
   $('setup-note').innerHTML = s.daily ? '' : picks.length > 1
     ? `House setup picks: ${picks.map(o => `<b>${esc(o.p.name)}</b> ${o.x.floors} floor${o.x.floors > 1 ? 's' : ''}, ${TW[o.x.twist]}`).join(' · ')}. One pick is drawn at random when the round starts.`

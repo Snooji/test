@@ -4,6 +4,7 @@ import { TRUCK, CELL, gridToWorld } from '../../shared/world.js';
 import { levelFromSnapshot, STOREY_H, FLOOR_DZ } from '../../shared/level.js';
 import { makeMover, makeItem, makeCat, sprite, labelTexture, mat } from './models.js';
 import * as VX from './voxel.js';
+const RAIN_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lite') === '1'; // lite mode: no rain streaks
 
 /** team colours: Orange, Teal, Purple (same order as the server's TEAM_NAMES) */
 export const TEAM_COLORS = ['#ff8a3d', '#2ec4b6', '#a66cff'];
@@ -53,7 +54,7 @@ export class GameScene {
     this.camera.position.set(11, 22, 13);
     this.shakeT = 0;
 
-    this.scene.add(new THREE.HemisphereLight(0xffe6c8, 0x3a2e24, 1.4));
+    this.hemi = new THREE.HemisphereLight(0xffe6c8, 0x3a2e24, 1.4); this.scene.add(this.hemi);
     const sun = new THREE.DirectionalLight(0xfff1dd, 2.2);
     sun.position.set(12, 30, 14);
     sun.castShadow = !this.safe;
@@ -62,11 +63,13 @@ export class GameScene {
     // the shadow map only covers the area round the camera (it follows the player): sharper shadows for the same cost
     Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 18, bottom: -18, near: 1, far: 80 });
     this.sun = sun; this.scene.add(sun); this.scene.add(sun.target);
+    this.dim = 0; // Rainy Day: 0 = normal light, 1 = overcast
 
     this.buildWorld();
     this.players = new Map(); // id → {root, label, char, carried}
     this.items = new Map();   // id → {obj, key, bar}
     this.cat = makeCat(); this.scene.add(this.cat);
+    this.dog = null; // Runaway Pup: built the first time a snapshot says the cat is a dog
     // ghost = one translucent cube per cell, so shaped pieces (the r-lamp) preview exactly
     this.ghost = new THREE.Group();
     this.ghost.visible = false;
@@ -688,6 +691,29 @@ export class GameScene {
     this.applyFloor(full?.fl || 0);
   }
 
+  /** Rainy Day: a darker sky and falling streaks (one LineSegments, ~120 streaks). Off in safe / lite mode. */
+  updateRain(snap, dt, t) {
+    const on = snap?.twist === 'rain' && !this.safe && !RAIN_OFF;
+    this.dim += ((on ? 1 : 0) - this.dim) * Math.min(1, dt * 2);
+    if (this.dim < 0.005 && !on) { if (this.rain) this.rain.visible = false; this.hemi.intensity = 1.4; this.sun.intensity = 2.2; return; }
+    this.hemi.intensity = 1.4 - 0.5 * this.dim; this.sun.intensity = 2.2 - 0.9 * this.dim;
+    if (!this.rain) {
+      const N = 120, pos = new Float32Array(N * 6);
+      this.rainSeed = Array.from({ length: N }, () => [Math.random() * 36 - 18, Math.random() * 26, Math.random() * 28 - 14]);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      this.rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xaecbe8, transparent: true, opacity: 0.45, depthWrite: false }));
+      this.rain.frustumCulled = false; this.scene.add(this.rain);
+    }
+    this.rain.visible = true;
+    const a = this.rain.geometry.attributes.position, c = this.camTarget;
+    this.rainSeed.forEach((s, i) => {
+      s[1] -= 22 * dt; if (s[1] < 0) { s[1] += 26; s[0] = Math.random() * 36 - 18; s[2] = Math.random() * 28 - 14; }
+      const x = c.x + s[0], z = c.z + s[2];
+      a.setXYZ(i * 2, x, s[1], z); a.setXYZ(i * 2 + 1, x - 0.15, s[1] + 0.9, z);
+    });
+    a.needsUpdate = true;
+  }
+
   frame(dt) {
     const snap = this.snap;
     const t = performance.now() / 1000;
@@ -806,12 +832,17 @@ export class GameScene {
       if (!(o.userData.pop > 0)) { if (solo) o.scale.setScalar(0.75); else o.scale.setScalar(1); }
     }
     if (snap?.cat) {
-      this.cat.visible = myFl === 0; // the cat lives downstairs (split-screen: showFloor)
-      this.cat.position.x = damp(this.cat.position.x, snap.cat.x, 8, dt);
-      this.cat.position.z = damp(this.cat.position.z, snap.cat.z, 8, dt);
-      this.cat.rotation.y = snap.cat.face;
-      this.cat.position.y = Math.abs(Math.sin(t * 8)) * 0.05 + (snap.cat.y || 0);
+      if (snap.cat.dog && !this.dog) { this.dog = VX.makeDog(); this.scene.add(this.dog); }
+      const pet = snap.cat.dog ? this.dog : this.cat;
+      this.cat.visible = !snap.cat.dog && myFl === 0; if (this.dog) this.dog.visible = !!snap.cat.dog && myFl === 0; // the pet lives downstairs (split-screen: showFloor)
+      if (pet !== this.cat) { pet.position.x = this.cat.position.x; pet.position.z = this.cat.position.z; }
+      this.cat.position.x = damp(this.cat.position.x, snap.cat.x, snap.cat.dash ? 16 : 8, dt);
+      this.cat.position.z = damp(this.cat.position.z, snap.cat.z, snap.cat.dash ? 16 : 8, dt);
+      pet.position.x = this.cat.position.x; pet.position.z = this.cat.position.z;
+      pet.rotation.y = snap.cat.face;
+      pet.position.y = Math.abs(Math.sin(t * (snap.cat.dash ? 16 : 8))) * (snap.cat.dash ? 0.12 : 0.05) + (snap.cat.y || 0);
     }
+    this.updateRain(snap, dt, t);
     // arms up while carrying, swinging while walking
     for (const v of this.players.values()) {
       const p = v.data; if (!p) continue;
