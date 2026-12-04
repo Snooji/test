@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Renders the roster's portrait PNGs (public/chars) with the game's own movers. Not part of the game build: see tools/og/README.md. -->
+</head><body><script type="module">
+import './src/models.js';
+import { renderPortraits } from './src/voxel.js';
+import { ROSTER } from '../shared/roster.js';
+window.__portraits = renderPortraits(ROSTER.map(r => r.id));
+</script></body></html>

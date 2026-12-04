@@ -7,7 +7,7 @@ import { ITEM_TYPES, GRID } from '../../shared/logic.js';
 import { CELL, TRUCK } from '../../shared/world.js';
 import { STOREY_H, FLOOR_DZ } from '../../shared/level.js';
 import { sprite, labelTexture } from './models.js';
-import { rosterEntry } from '../../shared/roster.js';
+import { buildCrewBody, CREW } from './crew.js';
 import { attachModel, instanceModels } from './assets.js';
 import { mulberryFor } from '../../shared/logic.js';
 
@@ -141,8 +141,10 @@ export class Vox {
   }
 }
 
+const shade = (hex, k) => { const c = new THREE.Color(hex); c.multiplyScalar(k); return c.getHex(); };
+
 // ---------- movers ----------
-// RIG CONTRACT for procedural (Vox) movers. makeMover() returns root; root.userData.body is the body Group (+z = forward, y up, feet at y=0,
+// RIG CONTRACT for movers. makeMover() returns root; root.userData.body is the body Group (+z = forward, y up, feet at y=0,
 // facing/lean/roll/scale are applied to it by scene.animate). Its children are:
 //   * the torso/head mesh (anything not listed below, merged into one mesh),
 //   * arms: meshes with userData.arm = -1 (left) / +1 (right), origin at the SHOULDER, hanging down -y; scene rotates x (swing, negative =
@@ -150,101 +152,8 @@ export class Vox {
 //   * legs: Groups body.userData.legL / body.userData.legR (also userData.leg = -1 / +1), origin at the HIP centre, leg hanging down -y; each
 //     holds ONE merged mesh offset by -hip, sharing the body material. scene rotates x (stride, negative = forward) and z (stance width,
 //     left negative / right positive). Legs must stay inside the unit hip->foot column so a rotation never shows a gap under the torso.
-// A character with no legL/legR (GLB roster models) simply gets body-level motion. Draw calls: body + 2 arms + 2 legs (+ glow) per mover.
-/** a leg that pivots at the hip: vox is built in body coordinates, the group sits at the hip and the mesh is offset back */
-function legPart(vox, side, hx, hy, hz, material) {
-  const g = new THREE.Group(), m = vox.mesh(material);
-  m.position.set(-hx, -hy, -hz); g.add(m);
-  g.position.set(hx, hy, hz); g.userData.leg = side;
-  return g;
-}
-function addLegs(g, legs) { g.userData.legL = legs[0]; g.userData.legR = legs[1]; g.add(legs[0], legs[1]); return g; }
-const shade = (hex, k) => { const c = new THREE.Color(hex); c.multiplyScalar(k); return c.getHex(); };
-function armMesh(len, hex, hand, material) {
-  const v = new Vox().box(0, -len / 2, 0, 0.2, len, 0.2, hex).box(0, -len - 0.05, 0, 0.2, 0.1, 0.2, hand);
-  return v.mesh(material);
-}
-function withArms(body, arms, material) {
-  const g = new THREE.Group();
-  g.add(body);
-  for (const [s, x, y, len, hex, hand] of arms) { const a = armMesh(len, hex, hand, material); a.position.set(s * x, y, 0.02); a.userData.arm = s; g.add(a); }
-  return g;
-}
-/** Chibi astronaut on the crew's own voxel grid (1/16 m, ~26 voxels tall): big rounded helmet, glossy visor, small white
- *  suit with coloured trim (the suit unlock recolours the trim), chest panel, backpack, swinging arms. */
-function astronaut(trim, visor, material) {
-  const U = 1 / 16, WHITE = 0xf4f5fa, SHADE = 0xdfe3ec, GREY = 0xb9c0cf, SOLE = 0x4a4f5e;
-  const hi = shade(visor, 2.2) & 0xffffff, rim = 0x9aa3b5;
-  const v = new Vox(U);
-  const F = (i0, i1, j0, j1, k0, k1, c) => v.fill(i0, i1, j0, j1, k0, k1, c);
-  // boots + legs: one mesh per leg, pivoting at the hip (top of the leg, y = 5 voxels)
-  const legs = [[-4, -1], [1, 4]].map(([a, b], n) => {
-    const lv = new Vox(U);
-    lv.fill(a, b, 0, 1, -2, 3, SOLE); lv.fill(a, b, 1, 2, -2, 3, GREY); lv.fill(a, b, 2, 5, -1, 2, WHITE); lv.fill(a, b, 4, 5, -1, 2, SHADE);
-    return legPart(lv, n ? 1 : -1, (a + b) / 2 * U, 5 * U, 0, material);
-  });
-  // torso, belt, chest panel with buttons
-  F(-4, 4, 5, 11, -2, 2, WHITE); F(-4, 4, 5, 6, -2, 2, trim);
-  F(-2, 2, 7, 10, 2, 3, SHADE); v.set(-2, 8, 2, 0xe63946); v.set(-1, 8, 2, 0x3a86ff); v.set(0, 8, 2, 0xffd166); v.set(1, 9, 2, 0x2ec4b6);
-  // backpack with a trim stripe
-  F(-3, 3, 5, 11, -4, -2, SHADE); F(-3, 3, 9, 10, -4, -2, trim);
-  // helmet: a 12×11×10 block with bevelled edges
-  for (let i = -6; i < 6; i++) for (let j = 11; j < 22; j++) for (let k = -5; k < 5; k++) {
-    const ei = i === -6 || i === 5, ek = k === -5 || k === 4, top = j === 21, bot = j === 11;
-    if ((ei && ek) || (top && (ei || ek)) || (bot && (ei || ek))) continue;
-    v.set(i, j, k, j === 11 ? trim : WHITE);
-  }
-  F(-5, 5, 12, 20, 5, 6, rim);                                   // visor rim
-  F(-4, 4, 13, 19, 5, 6, visor);                                 // visor
-  v.set(-3, 17, 5, hi); v.set(-2, 17, 5, hi); v.set(-3, 16, 5, hi); v.set(2, 14, 5, shade(visor, 1.5)); // glossy highlights
-  F(-7, -6, 14, 18, -2, 2, trim); F(6, 7, 14, 18, -2, 2, trim);  // ear pieces
-  F(3, 4, 22, 25, 0, 1, GREY);                                   // antenna
-  const tip = new Vox(U).fill(3, 4, 25, 26, 0, 1, trim);
-  const g = new THREE.Group();
-  g.add(v.mesh(material));
-  for (const sgn of [-1, 1]) { // arms hang from the shoulder so they can swing and lift
-    const a = new Vox(U).fill(-1, 1, -5, 0, -1, 2, WHITE).fill(-1, 1, -6, -5, -1, 2, trim).mesh(material);
-    a.position.set(sgn * 5 * U, 11 * U, 0); a.userData.arm = sgn; g.add(a);
-  }
-  g.add(tip.mesh(glowMat));
-  return addLegs(g, legs);
-}
-function glorp(tint, material) {
-  const green = tint ?? 0x7bd84a;
-  const v = new Vox()
-    .ell(0, 0.62, 0, 0.5, 0.6, 0.47, green)
-    .ell(0, 0.86, 0.36, 0.22, 0.22, 0.14, 0xffffff)
-    .box(0, 0.86, 0.5, 0.14, 0.14, 0.08, 0x1b1b3a)
-    .ring(0, 0.3, 0, 0.48, 0.07, 0xff8a3d)                                                           // tool belt
-    .box(-0.2, 1.3, 0, 0.1, 0.3, 0.1, 0x5aa832).box(0.2, 1.3, 0, 0.1, 0.3, 0.1, 0x5aa832);           // antennae
-  const tips = new Vox().box(-0.24, 1.5, 0, 0.16, 0.16, 0.16, 0xc6ff8f).box(0.24, 1.5, 0, 0.16, 0.16, 0.16, 0xc6ff8f);
-  const g = withArms(v.mesh(material), [[-1, 0.55, 0.78, 0.36, green, shade(green, 0.8)], [1, 0.55, 0.78, 0.36, green, shade(green, 0.8)]], material);
-  g.add(tips.mesh(glowMat));
-  for (const o of g.children) o.position.y += 0.14;   // lifted on its legs
-  const legs = [-1, 1].map(s => {
-    const lv = new Vox().box(s * 0.2, 0.15, 0, 0.16, 0.3, 0.16, 0x5aa832).box(s * 0.2, 0.04, 0.1, 0.2, 0.08, 0.3, 0xff8a3d);
-    return legPart(lv, s, s * 0.2, 0.3, 0, material);
-  });
-  return addLegs(g, legs);
-}
-function zibble(tint, material) {
-  const purple = tint ?? 0xa66cff;
-  const v = new Vox()
-    .box(0, 0.48, 0, 0.56, 0.7, 0.5, 0x7d45d9)
-    .box(0, 0.56, 0.27, 0.34, 0.18, 0.06, 0xffd166)
-    .ell(0, 1.16, 0, 0.48, 0.38, 0.42, purple);
-  for (const [x, y] of [[-0.2, 1.2], [0, 1.32], [0.2, 1.2]]) v.box(x, y, 0.36, 0.14, 0.14, 0.1, 0xffffff).box(x, y, 0.42, 0.08, 0.08, 0.06, 0x1b1b3a);
-  v.box(-0.18, 1.62, 0, 0.1, 0.3, 0.1, 0x7d45d9).box(0.18, 1.62, 0, 0.1, 0.3, 0.1, 0x7d45d9);
-  const tips = new Vox().box(-0.24, 1.84, 0, 0.16, 0.16, 0.16, 0xffd166).box(0.24, 1.84, 0, 0.16, 0.16, 0.16, 0xffd166);
-  const g = withArms(v.mesh(material), [[-1, 0.4, 0.78, 0.36, purple, 0x7d45d9], [1, 0.4, 0.78, 0.36, purple, 0x7d45d9]], material);
-  g.add(tips.mesh(glowMat));
-  const legs = [-1, 1].map(s => {
-    const lv = new Vox().box(s * 0.16, 0.1, 0, 0.16, 0.2, 0.16, 0x5b2fb0).box(s * 0.16, 0.03, 0.1, 0.2, 0.06, 0.3, 0xffd166);
-    return legPart(lv, s, s * 0.16, 0.2, 0, material);
-  });
-  return addLegs(g, legs);
-}
-
+// Every built-in mover (classics and the voxel crew) is built in crew.js on one shared skeleton (same head size for every human);
+// the custom mover (custom.js) uses the same skeleton. Draw calls: body + 2 arms + 2 legs (+ glow) per mover.
 /** soft round contact shadow under every mover (one shared texture) */
 const blobTex = (() => {
   if (typeof document === 'undefined') return null;
@@ -261,29 +170,14 @@ function blobShadow() {
   return m;
 }
 
-function rosterMover(char) {
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  attachModel(body, `/models/chars/${char}.glb`);
-  root.add(body);
-  root.userData.body = body;
-  root.add(blobShadow());
-  return root;
-}
-
 /** extra procedural movers register a body builder here (custom.js: 'custom'): (loadout, material) => body Group following the rig contract */
 export const MOVER_HOOKS = {};
 export function makeMover(char, suit = null, loadout = null) {
-  if (rosterEntry(char)) return rosterMover(char);
   const material = voxMat.clone(); // own copy: knocked-out movers fade without fading everyone
-  if (MOVER_HOOKS[char]) { const root = new THREE.Group(), body = MOVER_HOOKS[char](loadout, material); root.add(body); root.userData.body = body; root.add(blobShadow()); return root; }
-  const g = { nova: () => astronaut(suit ?? 0xff8a3d, 0x1d2b6b, material), cosmo: () => astronaut(suit ?? 0x2ec4b6, 0xe0a526, material), glorp: () => glorp(suit, material), zibble: () => zibble(suit, material) }[char]?.()
-    || astronaut(suit ?? 0xff8a3d, 0x1d2b6b, material);
+  const body = MOVER_HOOKS[char] ? MOVER_HOOKS[char](loadout, material) : buildCrewBody(CREW[char] ? char : 'nova', suit, material, glowMat.clone());
   const root = new THREE.Group();
-  const glow = glowMat.clone();
-  g.traverse(o => { if (o.material === glowMat) o.material = glow; });
-  root.add(g);
-  root.userData.body = g;
+  root.add(body);
+  root.userData.body = body;
   root.add(blobShadow());
   return root;
 }
@@ -1031,20 +925,23 @@ function decorateYard(g, level, rng) {
   const fm = new THREE.Mesh(fb.geometry(), voxMat); fm.castShadow = fm.receiveShadow = true; g.add(fm);
 }
 
-/** Render the four classic movers' voxel models into small portrait pictures (data URLs) for the HUD and lobby. */
-export function renderClassicPortraits() {
+/** Render movers' voxel models into small portrait pictures (data URLs) for the HUD and lobby. The PNGs in public/chars are made
+ *  with this same function (renderPortraits(roster ids), see tools/portraits.html), so every portrait has the same camera and light. */
+export function renderPortraits(ids, size = 256) {
   const out = {};
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  r.setSize(256, 256); r.setClearColor(0x000000, 0); r.outputColorSpace = THREE.SRGBColorSpace;
+  r.setSize(size, size); r.setClearColor(0x000000, 0); r.outputColorSpace = THREE.SRGBColorSpace;
   const sc = new THREE.Scene();
   sc.add(new THREE.HemisphereLight(0xffffff, 0x6655aa, 2.2));
   const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(2, 4, 5); sc.add(d);
-  const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50); cam.position.set(1.6, 1.9, 4.6); cam.lookAt(0, 0.9, 0);
-  for (const id of ['nova', 'cosmo', 'glorp', 'zibble']) {
+  const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50); cam.position.set(1.45, 1.8, 4.25); cam.lookAt(0, 0.9, 0);
+  for (const id of ids) {
     const m = makeMover(id);
-    m.children.filter(c => c.isMesh && c.geometry?.type === 'PlaneGeometry').forEach(c => { c.visible = false; }); // no floor shadow square
+    m.children.filter(c => c.userData.blob).forEach(c => { c.visible = false; }); // no floor shadow square
     sc.add(m); r.render(sc, cam); out[id] = r.domElement.toDataURL('image/png'); sc.remove(m);
   }
   r.dispose(); r.forceContextLoss?.();
   return out;
 }
+/** the four classic movers (drawn at startup; the roster's pictures are the pre-rendered PNGs) */
+export const renderClassicPortraits = () => renderPortraits(['nova', 'cosmo', 'glorp', 'zibble']);

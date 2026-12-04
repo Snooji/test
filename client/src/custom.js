@@ -4,9 +4,10 @@
 // each leg is one more, so a custom mover is 5 meshes + the blob shadow, whatever parts are on it (headphones included).
 import * as THREE from 'three';
 import { Vox, Batch, MOVER_HOOKS, makeMover as makeVoxMover } from './voxel.js';
+import { U as CREW_U, SKEL } from './crew.js';
 import { SLOTS, PARTS, REGIONS, defaultLoadout, sanitizeLoadout, decodeLoadout, encodeLoadout } from '../../shared/custom.js';
 
-const U = 1 / 16;
+const U = CREW_U; // the crew's shared skeleton (crew.js): same voxel size, hips, shoulders, neck and head rows as every other mover
 const shade = (hex, k) => { const c = new THREE.Color(hex); c.multiplyScalar(k); return c.getHex(); };
 const CREAM = 0xf5f0e3, DARK = 0x252826, METAL = 0x9aa0a6, GOLD = 0xf4b400, EYE = 0x1b1b3a, SOLE = 0x3a3f4c, GLASS = 0xbfe3ff;
 
@@ -87,7 +88,8 @@ function head(v, c) {
     v.set(i, j, k, bot ? shade(c.skin, 0.82) : c.skin);
   }
 }
-const eyes = (v, c, col = EYE) => { for (const i of [-3, 1]) { F(v, i, i + 2, 14, 16, 4, 5, col); v.set(i, 15, 4, 0xffffff); } F(v, -1, 1, 12, 13, 4, 5, shade(c.skin, 0.55)); };
+const eyes = (v, c, col = EYE) => { for (const i of [-3, 1]) { F(v, i, i + 2, 14, 16, 4, 5, col); v.set(i, 15, 4, 0xffffff); } F(v, -2, 2, 12, 13, 4, 5, shade(c.skin, 0.55)); v.set(-3, 13, 4, shade(c.skin, 0.55)); v.set(2, 13, 4, shade(c.skin, 0.55)); F(v, -1, 1, 13, 14, 5, 6, shade(c.skin, 0.9)); sym2(v, 5, 6, 13, 16, -1, 1, shade(c.skin, 0.9)); };
+const sym2 = (v, i0, i1, j0, j1, k0, k1, c) => { F(v, i0, i1, j0, j1, k0, k1, c); F(v, -i1, -i0, j0, j1, k0, k1, c); };
 
 const FACES = {
   plain: (v, c) => eyes(v, c),
@@ -138,12 +140,17 @@ const CACHE_MAX = 40;
 const geom = (v) => v.into(new Batch()).geometry();
 function build(l) {
   const c = l.colors, kit = kitOf(l.body, c), v = new Vox(U);
-  head(v, c); kit.torso(v);
-  (FACES[l.face] || FACES.plain)(v, c);
-  (HATS[l.hat] || HATS.none)(v, c);
+  F(v, -2, 2, 11, 12, -2, 2, shade(c.skin, 0.78));                                   // neck (a kit may cover it: robot bolt)
+  kit.torso(v);
+  // head, face and hat are drawn one row low (head rows 11-19) and lifted onto the neck (rows 12-20, the shared SKEL head rows)
+  const hv = new Vox(U); head(hv, c);
+  (FACES[l.face] || FACES.plain)(hv, c);
+  (HATS[l.hat] || HATS.none)(hv, c);
+  const lift = SKEL.head0 - 11;
+  for (const [key, col] of hv.m) { const [i, j, k] = key.split(',').map(Number); v.set(i, j + lift, k, col); }
   (BACKS[l.back] || BACKS.none)(v, c);
   const arm = new Vox(U); kit.arm.forEach((col, r) => F(arm, -1, 1, -1 - r, -r, -1, 2, col));
-  const legs = [[-4, -1], [1, 4]].map(([a, b]) => {
+  const legs = [[-4, -1], [1, 4]].map(([a, b]) => { // shoes stick out a voxel at the toe, as on the crew
     const lv = new Vox(U), L = kit.leg;
     F(lv, a, b, 0, 1, -2, 3, L[0]); F(lv, a, b, 1, 2, -2, 3, L[1]); F(lv, a, b, 2, 5, -1, 2, L[2]);
     F(lv, a, b, 3, 4, -1, 2, L[3]); F(lv, a, b, 4, 5, -1, 2, L[4]);
@@ -174,6 +181,7 @@ export function buildCustomBody(loadout, material) {
     m.position.set(-hx, -hy, 0); leg.add(m); leg.position.set(hx, hy, 0); leg.userData.leg = s; g.add(leg);
     g.userData[s < 0 ? 'legL' : 'legR'] = leg;
   });
+  g.userData.rig = { id: 'custom', human: true, helmet: false, head0: SKEL.head0 * U, head1: SKEL.head1 * U, height: SKEL.head1 * U };
   return g;
 }
 MOVER_HOOKS.custom = buildCustomBody;

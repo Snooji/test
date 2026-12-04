@@ -14,3 +14,9 @@ Social sites cache link previews: after a new image, re-scrape the link (e.g. Fa
 (`npx vite client --port 5199 --strictPort`), run `node tools/og/icons.mjs`. It writes `client/public/icon-512.png`,
 `icon-192.png`, `apple-touch-icon.png` (180), `favicon-32.png`, and the pulled-back `icon-maskable-{192,512}.png`
 that Android crops to a circle.
+
+## Mover portraits
+
+The roster's lobby / HUD pictures (`client/public/chars/<id>.png`) are rendered from the voxel movers in `client/src/crew.js` with
+`renderPortraits()` (the four classics are drawn the same way at startup). After changing a mover, with the dev server up, run
+`node tools/og/portraits.mjs`.
