@@ -293,7 +293,8 @@ async function loadSocial() {
   try {
     const r = await fetch(`${httpBase}/api/friends`, { headers: authHeaders() });
     if (!r.ok) return;
-    social = await r.json();
+    const before = social.incoming.length; social = await r.json();
+    if (social.incoming.length > before && !snap) { toast('📨 ' + t('fr.new_request', 'New friend request: open Play with Friends to accept')); sfx('coin'); }
     renderFriends(); renderInviteBanner();
     if (snap?.phase === 'lobby' && room) { try { renderLobby(snap, meNow()); } catch (e) { console.error('lobby redraw', e.message); } } // the crew list shows Friend / + Friend from this list
   } catch {}
@@ -308,6 +309,8 @@ function renderFriends() {
   if (!ok) setText('fr-signin-note', inNoProof ? t('fr.confirm_note', 'You are clocked in as {name}, but this device has not confirmed your email yet. We will send a 6-digit code to {email}.', { name: gate.name || '', email: gate.email || 'your email' }) : isHomeScreenApp() ? t('fr.signin_app', 'The Home Screen app keeps its own sign-in, separate from Safari. Clock in once here and your friend code will show up.') : t('fr.signin_note', 'Your friend code belongs to your account. Clock in on this device to see it and to add friends.'));
   $('fr-code').value = social.code || '';
   show('fr-requests', social.incoming.length > 0);
+  { const n = social.incoming.length + social.invites.length, b = $('fr-badge'); b.textContent = n ? String(n) : ''; show('fr-badge', n > 0); b.setAttribute('aria-label', n ? t('fr.badge', '{n} waiting', { n }) : ''); }
+  show('fr-link-slip', ok);
   $('fr-req-list').innerHTML = social.incoming.map(f => `<li><b>${esc(f.name)}</b><span><button class="rowbtn" data-fr-accept="${esc(f.code)}">Accept</button><button class="rowbtn" data-fr-remove="${esc(f.code)}">Decline</button></span></li>`).join('');
   $('fr-list').innerHTML = social.friends.map(f => `<li><b>${esc(f.name)}</b><button class="rowbtn" data-fr-remove="${esc(f.code)}" aria-label="Remove ${esc(f.name)} from friends">Remove</button></li>`).join('')
     + social.outgoing.map(f => `<li class="pending"><b>${esc(f.name)}</b><span class="rowtag">Request sent</span></li>`).join('');
@@ -338,6 +341,20 @@ $('invite-join').onclick = async () => {
 $('fr-signin-btn').onclick = () => {
   pendingAction = () => openSheet('friends'); openSheet('hire');
   if (gate?.token && gate.email) { $('gate-name').value = gate.name || $('gate-name').value; $('gate-email').value = gate.email; $('gate-form').requestSubmit(); } // already clocked in: just send the code
+};
+$('fr-link-show').onclick = async () => {
+  try { const r = await fetch(httpBase + '/api/link/create', { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: '{}' }); const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    setText('fr-link-out', t('fr.link_out', 'Type {code} on the other device within 5 minutes.', { code: j.code })); show('fr-link-out', true);
+  } catch (e) { toast(e.message || 'Could not make a link code'); }
+};
+$('fr-link-btn').onclick = async () => {
+  $('fr-link-err').textContent = '';
+  try {
+    const r = await fetch(httpBase + '/api/link/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: $('fr-link-code').value }) }); const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Could not link. Try again.');
+    rememberAccount(j.email, j.account); gate = j; guest = null; try { localStorage.setItem('sm_gate', JSON.stringify(j)); } catch {}
+    sfx('stamp'); route(); renderFriends(); loadSocial(); toast('✅ ' + t('fr.linked', 'Linked: you are clocked in as {name}', { name: j.name }));
+  } catch (e) { $('fr-link-err').textContent = /fetch|network/i.test(e.message) ? 'Can’t reach the game right now.' : e.message; }
 };
 $('fr-copy').onclick = async () => { try { await navigator.clipboard.writeText(social.code); $('fr-copy').textContent = 'Copied!'; setTimeout(() => ($('fr-copy').textContent = 'Copy'), 1500); } catch { $('fr-code').select(); } };
 $('fr-add').onclick = async () => {

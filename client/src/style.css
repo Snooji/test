@@ -1627,3 +1627,8 @@ input.vol { width: 130px; accent-color: var(--tape); }
 #coach { top: calc(52px + max(10px, var(--sat))); }
 #drive { bottom: max(60px, calc(var(--sab) + 50px)); }
 #hud-music, .topbar { padding-left: max(8px, var(--sal)); padding-right: max(8px, var(--sar)); }
+
+/* friends: waiting-request badge on the menu, and the one-time link code */
+.nv-badge { margin-left: auto; margin-right: 8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--danger, #d9381e); color: #fff; font: 700 13px/22px var(--cond, sans-serif); text-align: center; align-self: center; }
+.nv-badge.hidden { display: none; }
+.fr-linkcode { margin: 8px 0 0; padding: 10px; border-radius: 8px; background: #fff7d6; border: 2px dashed #c9a400; font-weight: 700; text-align: center; }

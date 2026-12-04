@@ -107,7 +107,7 @@
       <button class="qp" id="btn-quick"><span class="qp-word" data-i18n="quick_play">Quick Play</span><small id="qp-summary">Standard Move · Normal · 3 min</small></button>
       <nav class="sl-nav" aria-label="Main menu" data-i18n-attr="aria-label:main_menu">
         <button class="nv" id="btn-jobs" data-sheet="jobs"><b data-i18n="select_a_job">Select a Job</b><small data-i18n="contract_board">Contract board</small></button>
-        <button class="nv" id="btn-friends" data-sheet="friends"><b data-i18n="play_with_friends">Play with Friends</b><small data-i18n="crew_codes_invites">Crew codes &amp; invites</small></button>
+        <button class="nv" id="btn-friends" data-sheet="friends"><b data-i18n="play_with_friends">Play with Friends</b><span class="nv-badge hidden" id="fr-badge" aria-live="polite"></span><small data-i18n="crew_codes_invites">Crew codes &amp; invites</small></button>
         <button class="nv" id="btn-couch" data-sheet="couch"><b data-i18n="couch_co_op">Couch Co-op</b><small data-i18n="2_4_controllers_split_screen">2–4 controllers, split screen</small></button>
         <button class="nv" id="btn-train"><b data-i18n="training">Training</b><small data-i18n="employee_orientation">Employee orientation</small></button>
         <button class="nv" id="btn-locker" data-sheet="locker"><b data-i18n="locker">Locker</b><small data-i18n="mover_suit">Mover &amp; suit</small></button>
@@ -148,18 +148,19 @@
         </div>
 
         <div class="pane hidden" data-pane="friends">
-          <div class="slip hidden" id="fr-signin"><h3 id="fr-signin-title" data-i18n="fr.signin_title">Sign in to get your friend code</h3><p class="fine" id="fr-signin-note" data-i18n="fr.signin_note">Your friend code belongs to your account. Clock in on this device to see it and to add friends.</p><button class="stamp-btn" id="fr-signin-btn" data-i18n="clock_in">Clock in</button></div>
+          <div class="slip hidden" id="fr-requests"><h3 data-i18n="friend_requests">Friend requests</h3><ul class="fr-list" id="fr-req-list"></ul></div>
+          <div class="slip hidden" id="fr-signin"><h3 id="fr-signin-title" data-i18n="fr.signin_title">Sign in to get your friend code</h3><p class="fine" id="fr-signin-note" data-i18n="fr.signin_note">Your friend code belongs to your account. Clock in on this device to see it and to add friends.</p><button class="stamp-btn" id="fr-signin-btn" data-i18n="clock_in">Clock in</button><p class="fine" data-i18n="fr.link_have">Already signed in on another device (Safari, say)? Get a link code there under Play with Friends, then type it here.</p><div class="join-row"><input id="fr-link-code" placeholder="ABCD-EFGH" maxlength="9" autocapitalize="characters" autocomplete="off" aria-label="Link code" /><button id="fr-link-btn" data-i18n="fr.link_btn">Link</button></div><p class="err" id="fr-link-err" role="alert"></p></div>
           <div class="slip" id="fr-me">
             <h3 data-i18n="your_friend_code">Your friend code</h3>
             <p class="fine" data-i18n="share_it_so_friends_can">Share it so friends can add you. Nobody sees your email.</p>
             <div class="join-row"><input id="fr-code" readonly aria-label="Your friend code"  data-i18n-attr="aria-label:your_friend_code"/><button id="fr-copy" data-i18n="copy">Copy</button></div>
           </div>
+          <div class="slip" id="fr-link-slip"><h3 data-i18n="fr.link_title">Use on another device</h3><p class="fine" data-i18n="fr.link_note">The Home Screen app and Safari keep separate sign-ins. Show a link code here and type it on the other device to sign it in as you.</p><button class="rowbtn" id="fr-link-show" data-i18n="fr.link_show">Show link code</button><p class="fr-linkcode hidden" id="fr-link-out"></p></div>
           <div class="slip">
             <h3 data-i18n="add_a_friend">Add a friend</h3>
             <div class="join-row"><input id="fr-add-code" placeholder="Their friend code" maxlength="9" autocapitalize="characters" autocomplete="off" aria-label="Friend code"  data-i18n-attr="aria-label:friend_code,placeholder:their_friend_code"/><button id="fr-add" data-i18n="add">Add</button></div>
             <p class="err" id="fr-err" role="alert"></p>
           </div>
-          <div class="slip hidden" id="fr-requests"><h3 data-i18n="friend_requests">Friend requests</h3><ul class="fr-list" id="fr-req-list"></ul></div>
           <div class="slip"><h3 data-i18n="friends">Friends</h3><ul class="fr-list" id="fr-list"></ul><p class="fine" id="fr-empty">No friends yet. Add one with their code, or tap + Friend on a mover in your crew.</p></div>
           <div class="slip">
             <h3 data-i18n="start_a_crew">Start a crew</h3>

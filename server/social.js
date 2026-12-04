@@ -2,7 +2,7 @@
 // nobody's email is ever shown. A friend in your crew can be invited: the invite waits ten minutes for them.
 import crypto from 'node:crypto';
 import { isContractKey, streakFrom } from '../shared/logic.js';
-import { verifyToken, verifyAccount, cleanEmail, friendSecret } from './signups.js';
+import { verifyToken, verifyAccount, cleanEmail, friendSecret, tokenFor, accountToken } from './signups.js';
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 /** a stable, short, public code for a player (derived from a secret + their email, so it can't be reversed to the email) */
@@ -69,6 +69,26 @@ export function invitesFor(email, { now = Date.now() } = {}) {
 }
 export const dismissInvite = (email, room) => { const k = cleanEmail(email); invites.set(k, (invites.get(k) || []).filter(i => i.room !== room)); };
 
+// Device link: a signed-in device shows a short one-time code; typing it on another device (the iOS Home Screen app keeps its own
+// storage, separate from Safari) signs that one in too. Works with email on or off; the code lives five minutes and works once.
+const LINK_TTL = 5 * 60 * 1000, linkCodes = new Map(), linkTries = new Map();
+export function makeLinkCode(email, name, { now = Date.now() } = {}) {
+  for (const [k, v] of linkCodes) if (v.exp < now) linkCodes.delete(k);
+  for (const [k, v] of linkCodes) if (v.email === cleanEmail(email)) linkCodes.delete(k); // one live code per player
+  const c = Array.from(crypto.randomBytes(8), b => ALPHA[b % ALPHA.length]).join('');
+  const code = `${c.slice(0, 4)}-${c.slice(4)}`;
+  linkCodes.set(code, { email: cleanEmail(email), name, exp: now + LINK_TTL });
+  return { code, ttl: LINK_TTL / 1000 };
+}
+/** trade a link code for a sign-in (single use); null when unknown or expired */
+export function redeemLinkCode(raw, { now = Date.now() } = {}) {
+  const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(.{4})(.{4})$/, '$1-$2'), v = linkCodes.get(code);
+  if (!v || v.exp < now) { linkCodes.delete(code); return null; }
+  linkCodes.delete(code);
+  return { token: tokenFor(v.email), account: accountToken(v.email), name: v.name, email: v.email };
+}
+const linkLimited = (ip, now = Date.now()) => { const a = (linkTries.get(ip) || []).filter(t => now - t < 10 * 60 * 1000); a.push(now); linkTries.set(ip, a); if (linkTries.size > 5000) linkTries.clear(); return a.length > 12; };
+
 export function socialRoutes(app, express, store) {
   const json = express.json({ limit: '2kb' });
   const who = async (req) => {
@@ -77,6 +97,16 @@ export function socialRoutes(app, express, store) {
     const [row] = (await store.listSignups()).filter(r => r.email === email);
     return { email, name: row?.name || 'Mover' };
   };
+  app.post('/api/link/create', json, async (req, res) => {
+    const me = await who(req); if (!me) return res.status(401).json({ error: 'Clock in first.' });
+    res.json(makeLinkCode(me.email, me.name));
+  });
+  app.post('/api/link/redeem', json, (req, res) => {
+    if (linkLimited(req.ip)) return res.status(429).json({ error: 'Too many tries. Wait a few minutes.' });
+    const j = redeemLinkCode(req.body?.code);
+    if (!j) return res.status(400).json({ error: 'That link code is wrong or has expired. Get a new one on the device you are signed in on.' });
+    res.json(j);
+  });
   app.get('/api/friends', async (req, res) => {
     const me = await who(req); if (!me) return res.status(401).json({ error: 'Clock in first.' });
     const s = await getSocial(store, me.email);
