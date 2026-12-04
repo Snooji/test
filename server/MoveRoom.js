@@ -8,7 +8,7 @@ import { PLAYER_SPAWNS, inRamp, TRUCK } from '../shared/world.js';
 import { generateLevel, classicLevel, newSeed, freeSpot, tutorialLevel, houseCode, seedFromCode } from '../shared/level.js';
 import { createNav } from './nav.js';
 import { verifyToken, cleanName, cleanEmail, guestsAllowed, verifyGuest } from './signups.js';
-import { needsTwo, isContractKey, isWeekKey, TWISTS, TWIST_LABEL, RAIN } from '../shared/logic.js';
+import { needsTwo, isContractKey, isWeekKey, TWISTS, TWIST_LABEL, RAIN, handTruckPiece, flatLoadDims, flatTurns } from '../shared/logic.js';
 import { xpForRound } from '../shared/ranks.js';
 import { requestFriend, getSocial, pushInvite } from './social.js';
 import { rewardsAfterRound } from './rewards.js';
@@ -28,7 +28,9 @@ export const ENERGY = {
 };
 // Runaway Pup: every PUP.every seconds the dog dashes at the nearest mover who is carrying something within PUP.range
 const PUP = { first: 15, every: 25, retry: 2, range: 14, speed: 9, bump: 0.9, maxDash: 3.5 };
-const FLAT_LEN = 1.3, FLAT_MAX_BOXES = 4; // the furniture dolly: short enough for a hallway, 2x2 boxes or one piece
+const FLAT_LEN = 1.3, FLAT_W = 1.1, FLAT_MAX_BOXES = 4; // the furniture dolly: short enough for a hallway, 2x2 boxes or one piece
+const FLAT_TURN = 5.5; // rad/s: how fast a pushed furniture dolly swings round to where the stick points (a sharp swing still rattles a full load)
+const FLAT_SQUEEZE = 1; // s wedged (a jamb at the wrong angle) before a piece's overhang may brush past; the pusher and the deck never pass a wall
 const BOX_TYPES = ['standard', 'heavy', 'fragile'];
 const STEAL_COOLDOWN = 5; // seconds before the same mover can try to steal from the same person again
 const DUEL_SECONDS = 5, DUEL_TAP_COST = 0.008; // ~40 taps (a full 5 s of mashing) = a third of your energy
@@ -907,8 +909,9 @@ export class MoveRoom extends Room {
       if (fd) mult *= fd.piece ? 0.8 : 0.95;
       if (this.twist === 'rain' && (dly || fd)) mult *= RAIN.carryMult; // wet wheels too
       const ox = p.x, oz = p.z, of = p.face;
-      this.freeMove(p, dt, mult);
-      if (fd && this.flatBlocked(p, fd)) { p.x = ox; p.z = oz; p.face = of; } // the dolly (and the piece on it) can't go through walls
+      if (fd && fd.piece && (p.pending.rotN || p.pending.flipN)) { p.pending.rotN = 0; p.pending.flipN = 0; this.turnFlatLoad(p, fd); } // long-ways ⇄ sideways
+      if (fd) this.moveFlat(p, fd, dt, mult); // the dolly (and the piece on it) can't go through walls: it swings and slides instead
+      else this.freeMove(p, dt, mult);
       if (fd && this.level.floors > 1 && (this.level.onStairs(p.x, p.z) || this.level.onStairs(fd.x, fd.z) || this.level.onStairs(p.x + Math.sin(p.face) * this.flatReach(fd), p.z + Math.cos(p.face) * this.flatReach(fd)))) {
         // the four-wheel furniture dolly stays downstairs (the two-wheel dolly tips back and bumps up the steps)
         p.x = ox; p.z = oz; p.face = of;
@@ -921,9 +924,10 @@ export class MoveRoom extends Room {
     }
 
     // pushing a loaded dolly onto the ramp: boxes come off top first, one at a time
-    if (p.rampLock && !inRamp(p.x, p.z) && !(item && inRamp(item.x, item.z))) p.rampLock = false;
+    if (p.rampLock && !inRamp(p.x, p.z) && !(item && inRamp(item.x, item.z)) && !(this.flatOf(p) && inRamp(this.flatOf(p).x, this.flatOf(p).z))) p.rampLock = false;
     const fd2 = this.flatOf(p);
-    if (fd2?.piece && !item && inRamp(p.x, p.z) && !p.rampLock) { // furniture dolly at the truck: you place the piece yourself
+    const fdAtTruck = fd2 && !p.rampLock && (inRamp(p.x, p.z) || inRamp(fd2.x, fd2.z)); // a long piece goes in first: its deck on the ramp will do
+    if (fd2?.piece && !item && fdAtTruck) { // furniture dolly at the truck: you place the piece yourself
       const piece = this.items.get(fd2.piece);
       fd2.piece = null; fd2.state = 'parked';
       piece.state = 'carried'; piece.carriers = [p.id]; piece.flatId = null; piece.x = p.x; piece.z = p.z;
@@ -932,7 +936,7 @@ export class MoveRoom extends Room {
       this.tell(p, `Furniture dolly: place the ${ITEM_TYPES[piece.type].label.toLowerCase()} yourself. Aim · ACTION drop · BACK puts it back on the dolly.`);
       return;
     }
-    if (fd2?.stack?.length && !item && inRamp(p.x, p.z) && !p.rampLock) { // furniture dolly of boxes: one at a time, like the two-wheel one
+    if (fd2?.stack?.length && !item && fdAtTruck) { // furniture dolly of boxes: one at a time, like the two-wheel one
       p.tripPlaced = 0; p.feedFrom = 'flat';
       this.feedFromDolly(p);
       p.cursorCd = 0.35;
@@ -945,7 +949,9 @@ export class MoveRoom extends Room {
       this.feedFromDolly(p);
       p.cursorCd = 0.35;
       this.takeRampSlot(p);
-      this.tell(p, `Unloading the dolly: ${dly2.stack.length + 1} box${dly2.stack.length ? 'es' : ''}, top first. Aim and drop each one.`);
+      const pc = p.carry && this.items.get(p.carry);
+      if (pc && !BOX_TYPES.includes(pc.type)) this.tell(p, `Dolly at the truck: place the ${ITEM_TYPES[pc.type].label.toLowerCase()} yourself. Aim and drop it.`);
+      else this.tell(p, `Unloading the dolly: ${dly2.stack.length + 1} box${dly2.stack.length ? 'es' : ''}, top first. Aim and drop each one.`);
       return;
     }
 
@@ -992,7 +998,8 @@ export class MoveRoom extends Room {
     const t = ITEM_TYPES[target.type];
     if (this.holderOf(target)) return this.startDuel(p, target); // someone else has it: fight for it
     if (target.type === 'flatdolly') {
-      target.state = 'pushed'; target.pusher = p.id; p.flatDolly = target.id;
+      target.state = 'pushed'; target.pusher = p.id; p.flatDolly = target.id; target.blockedT = 0;
+      if (Math.hypot(target.x - p.x, target.z - p.z) > 0.2) p.face = Math.atan2(target.x - p.x, target.z - p.z); // take hold facing it: it barely moves
       this.event({ kind: 'emote', id: p.id, e: '🛞' });
       this.tell(p, target.piece ? 'Furniture dolly. Push it to the truck.' : 'Furniture dolly! Tap next to a couch, bed, desk or table to load it (take desks and tables apart first). One piece, moved by you alone.');
       return;
@@ -1133,12 +1140,97 @@ export class MoveRoom extends Room {
 
   // ---------- the furniture dolly (flat, four wheels): one two-mover piece, moved solo, single use ----------
   flatOf(p) { return p.flatDolly ? this.items.get(p.flatDolly) : null; }
-  /** how far ahead of the pusher the dolly's centre sits (half the load's length, lengthwise) */
-  flatReach(fd) { const pc = fd.piece && this.items.get(fd.piece), t = pc && ITEM_TYPES[pc.type]; return 0.55 + (t ? Math.max(t.w, t.d) * 0.5 : FLAT_LEN / 2); }
-  flatBlocked(p, fd) {
-    const pc = fd.piece && this.items.get(fd.piece), t = pc && ITEM_TYPES[pc.type];
-    const len = t ? Math.max(t.w, t.d) : FLAT_LEN, off = this.flatReach(fd), sx = Math.sin(p.face), sz = Math.cos(p.face);
-    for (const k of [off - len / 2 + 0.3, off, off + len / 2 - 0.3]) if (this.level.hitsWall(p.x + sx * k, p.z + sz * k, 0.42)) return true;
+  /** the rig ahead of the pusher: [length along the push, width across], the deck or the piece on it if that's bigger.
+   *  rot: 0 long-ways, 1 sideways (see flatLoadDims) */
+  flatDims(fd, rot = fd.rot || 0) {
+    const pc = fd.piece && this.items.get(fd.piece);
+    const [a, c] = pc ? flatLoadDims(pc.type, rot) : [FLAT_LEN, FLAT_W];
+    return [Math.max(a, FLAT_LEN), Math.max(c, FLAT_W)];
+  }
+  /** how far ahead of the pusher the dolly's centre sits (half the load's length along the push) */
+  flatReach(fd, rot) { return 0.55 + this.flatDims(fd, rot)[0] / 2; }
+  /** is the whole rig clear of walls with the pusher at (x, z) facing `face`? The load's footprint is covered with 0.42 m
+   *  circles (≤ 0.6 m apart, inset so they reach its edges). `loose` (squeezing past a jamb): the footprint may brush 25 cm
+   *  into a wall all round and its ends 75 cm (tipped up round a corner); the pusher and the deck itself still may not. */
+  flatClear(fd, x, z, face, { rot = fd.rot || 0, loose = false } = {}) {
+    const L = this.level;
+    if (L.hitsWall(x, z, R)) return false;
+    const [A, C] = this.flatDims(fd, rot), off = 0.55 + A / 2, sx = Math.sin(face), sz = Math.cos(face);
+    if (L.hitsWall(x + sx * off, z + sz * off, 0.4)) return false; // the deck itself
+    const r = loose ? 0.17 : 0.42, ia = Math.max(0, A / 2 - 0.45 - (loose ? 0.5 : 0)), ic = Math.max(0, C / 2 - 0.45);
+    const na = Math.ceil(2 * ia / 0.6), nc = Math.ceil(2 * ic / 0.6);
+    for (let i = 0; i <= na; i++) {
+      const k = off - ia + (na ? 2 * ia * i / na : 0);
+      for (let j = 0; j <= nc; j++) {
+        const l = -ic + (nc ? 2 * ic * j / nc : 0); // across: (cos f, −sin f) is the push direction turned right
+        if (L.hitsWall(x + sx * k + sz * l, z + sz * k - sx * l, r)) return false;
+      }
+    }
+    return true;
+  }
+  flatBlocked(p, fd) { return !this.flatClear(fd, p.x, p.z, p.face); }
+  /** Pushing the furniture dolly. The rig (you, the deck, the piece on it) is one rigid thing: it swings round toward the stick
+   *  at FLAT_TURN, pivoting on you or on the deck (whichever has room), then moves as far as it can the way you push:
+   *  straight, else sliding along the wall it's against, else edging round a door jamb. Wedged for FLAT_SQUEEZE s, the
+   *  piece may brush past a corner (a team lift squeezes through too); you and the deck still never go through a wall, and a
+   *  piece turned sideways is still too wide for a hallway. */
+  moveFlat(p, fd, dt, mult) {
+    const { mx, mz } = p.in, mag = Math.hypot(mx, mz);
+    if (mag < 0.05 || mult <= 0) { fd.blockedT = Math.max(0, (fd.blockedT || 0) - dt); return; }
+    fd.squeeze = (fd.blockedT || 0) > FLAT_SQUEEZE || !this.flatClear(fd, p.x, p.z, p.face);
+    const ok = (x, z, f) => this.flatClear(fd, x, z, f) || (fd.squeeze && this.flatClear(fd, x, z, f, { loose: true }));
+    const sp = SPEED * mult * dt, off = this.flatReach(fd);
+    // 1. swing round toward the stick
+    const want = Math.atan2(mx, mz), diff = Math.atan2(Math.sin(want - p.face), Math.cos(want - p.face));
+    if (Math.abs(diff) > 1e-3) {
+      const step = Math.sign(diff) * Math.min(Math.abs(diff), FLAT_TURN * dt);
+      const cx = p.x + Math.sin(p.face) * off, cz = p.z + Math.cos(p.face) * off;
+      for (const k of [1, 0.5, 0.25]) {
+        const f = p.face + step * k;
+        if (ok(p.x, p.z, f)) { p.face = f; break; } // round you
+        const g = p.face + Math.sign(step) * Math.min(Math.abs(step * k), sp / off); // round the deck: you walk round it, no faster than you walk
+        const nx = cx - Math.sin(g) * off, nz = cz - Math.cos(g) * off;
+        if (ok(nx, nz, g)) { p.x = nx; p.z = nz; p.face = g; break; }
+      }
+      p.face = Math.atan2(Math.sin(p.face), Math.cos(p.face));
+    }
+    // 2. move: the clear option that gets furthest the way you push
+    const vx = mx / Math.max(1, mag) * sp, vz = mz / Math.max(1, mag) * sp, ux = Math.sin(p.face), uz = Math.cos(p.face);
+    const al = vx * ux + vz * uz, ac = vx * uz - vz * ux; // along the rig, across it (to the right)
+    const cands = [[vx, vz], [ux * al, uz * al], [uz * ac, -ux * ac], [vx, 0], [0, vz]];
+    if (al > 0.85 * Math.hypot(vx, vz)) for (const s of [1, -1]) cands.push([vx + uz * s * 0.6 * sp, vz - ux * s * 0.6 * sp]); // round a jamb
+    let best = null, bestGain = 1e-6;
+    for (const [dx, dz] of cands) {
+      const gain = dx * vx + dz * vz;
+      if (gain > bestGain + 1e-9 && ok(p.x + dx, p.z + dz, p.face)) { best = [dx, dz]; bestGain = gain; }
+    }
+    const v2 = vx * vx + vz * vz;
+    if (!best && al > 0.5 * Math.sqrt(v2)) { // nosed into a jamb or a wall end: shuffle sideways toward the nearer gap it fits through
+      outer: for (const dd of [0.15, 0.3, 0.5, 0.75, 1.0]) for (const s of [1, -1]) {
+        if (!ok(p.x + uz * s * dd + ux * sp, p.z - ux * s * dd + uz * sp, p.face)) continue;
+        const m = Math.min(dd, 0.7 * sp) * s;
+        if (ok(p.x + uz * m, p.z - ux * m, p.face)) { p.x += uz * m; p.z -= ux * m; }
+        break outer;
+      }
+    }
+    if (best) { p.x += best[0]; p.z += best[1]; }
+    if (!best || bestGain < 0.3 * v2) fd.blockedT = (fd.blockedT || 0) + dt; else fd.blockedT = Math.max(0, (fd.blockedT || 0) - dt * 2);
+  }
+  /** rotate key while pushing: the piece goes long-ways ⇄ sideways on the deck, if there's room to turn it here */
+  turnFlatLoad(p, fd) {
+    const pc = this.items.get(fd.piece), label = ITEM_TYPES[pc?.type]?.label;
+    if (!pc) return;
+    if (!flatTurns(pc.type)) return this.refuse(p, `The ${label.toLowerCase()} is the same either way round on the dolly.`);
+    const nr = fd.rot ? 0 : 1;
+    if (!this.flatClear(fd, p.x, p.z, p.face, { rot: nr })) return this.refuse(p, `No room to turn the ${label.toLowerCase()} here. Find some open floor.`);
+    fd.rot = nr; fd.blockedT = 0;
+    this.event({ kind: 'emote', id: p.id, e: '↻' });
+    this.tell(p, nr ? `↻ ${label} sideways: it overhangs both sides, so it won't fit through doors or hallways.` : `↻ ${label} long-ways: lined up with the push, the way through doors and hallways.`, true);
+  }
+  /** a clear "no" to what this mover just tried: a toast (always shown), and a small shake on their screen */
+  refuse(p, text) {
+    const c = this.clients.find(c => c.sessionId === p.id);
+    c?.send('evt', { kind: 'toast', text, private: true, again: true, refuse: true });
     return false;
   }
   syncFlatPiece(fd) { const pc = fd.piece && this.items.get(fd.piece); if (pc) { pc.x = fd.x; pc.z = fd.z; } for (const id of fd.stack || []) { const b = this.items.get(id); if (b) { b.x = fd.x; b.z = fd.z; } } }
@@ -1164,13 +1256,36 @@ export class MoveRoom extends Room {
       }
       if (best?.assembled) return this.tell(p, `Hold ACTION to take the ${ITEM_TYPES[best.type].label.toLowerCase()} apart first, then load it on the dolly.`);
       if (best) {
-        best.state = 'flat'; best.flatId = d.id; best.carriers = []; d.piece = best.id; this.syncFlatPiece(d);
+        best.state = 'flat'; best.flatId = d.id; best.carriers = []; d.piece = best.id; d.rot = 0; d.blockedT = 0; this.syncFlatPiece(d);
         this.event({ kind: 'emote', id: p.id, e: '🛞' });
-        this.tell(p, `${ITEM_TYPES[best.type].label} on the furniture dolly. Push it to the truck!`);
+        this.tell(p, `${ITEM_TYPES[best.type].label} on the furniture dolly. Push it to the truck!${flatTurns(best.type) ? ' ROTATE turns it long-ways or sideways.' : ''}`);
         return;
       }
+      // boxes on it and you went for a piece of furniture: a piece rides alone
+      if (d.stack.length && this.loadableNear(p, d, (t, it) => t.furniture && !t.tool && !(t.needsDisassemble && it.assembled)) && !this.refuseAgain(p))
+        return this.refuse(p, 'A piece of furniture rides the dolly on its own: unload the boxes first. Tap again to set the dolly down.');
+    } else if (this.loadableNear(p, d, (t, it) => BOX_TYPES.includes(it.type) || (t.furniture && !t.tool)) && !this.refuseAgain(p)) {
+      // a piece of furniture on it: nothing else goes on (no boxes on top or beside it)
+      return this.refuse(p, `The ${ITEM_TYPES[this.items.get(d.piece)?.type]?.label.toLowerCase() || 'piece'} rides the dolly on its own: no boxes or other pieces with it. Tap again to set the dolly down.`);
     }
     this.dropFlat(p); // nothing to load (or already loaded): set it down where you are
+  }
+  /** something on the floor within reach of you (or the dolly's nose) that passes `pred(type, item)` */
+  loadableNear(p, d, pred) {
+    for (const it of this.items.values()) {
+      if (it.state !== 'floor' || it === d) continue;
+      const t = ITEM_TYPES[it.type];
+      if (!pred(t, it)) continue;
+      const box = BOX_TYPES.includes(it.type);
+      if (Math.min(dist(p, it), dist(d, it)) - (box ? 0 : Math.max(t.w, t.d) * 0.35) < REACH) return true;
+    }
+    return false;
+  }
+  /** a refused tap, tapped again within 3 s: do the plain thing (set the dolly down) instead of refusing twice */
+  refuseAgain(p) {
+    const again = (this.elapsed || 0) - (p.refusedAt ?? -99) < 3;
+    p.refusedAt = again ? -99 : (this.elapsed || 0);
+    return again || !!p.bot; // AI movers just set it down
   }
   /** A full load (4 boxes) wobbles when pushed flat out for too long or swung round a corner; at the limit the top box
    *  slides off. Easing off settles it. Fragile boxes break on the first fall, standard on the second, heavy on the third. */
@@ -1228,7 +1343,7 @@ export class MoveRoom extends Room {
     const d = this.items.get(p.flatFeeding);
     p.flatFeeding = null; p.flatDolly = null;
     if (!d) return;
-    Object.assign(d, { state: 'gone', pusher: null, piece: null, respawnAt: (this.elapsed || 0) + 5 });
+    Object.assign(d, { state: 'gone', pusher: null, piece: null, rot: 0, blockedT: 0, respawnAt: (this.elapsed || 0) + 5 });
     this.event({ kind: 'toast', text: '🛞 Furniture dolly used up. Another one turns up in the house in 5 s.' });
   }
   updateFlatDolly() {
@@ -1241,13 +1356,43 @@ export class MoveRoom extends Room {
 
   // ---------- the dolly ----------
   dollyOf(p) { return p.dolly ? this.items.get(p.dolly) : null; }
+  /** the piece of furniture riding a dolly (either kind), or null: boxes only, or empty */
+  dollyPiece(d) {
+    if (!d) return null;
+    if (d.type === 'flatdolly') return d.piece ? this.items.get(d.piece) || null : null;
+    for (const id of d.stack || []) { const it = this.items.get(id); if (it && !BOX_TYPES.includes(it.type)) return it; }
+    return null;
+  }
 
   dollyTap(p) {
     const d = this.dollyOf(p);
+    const piece = this.dollyPiece(d);
+    if (piece) { // a dresser (or the like) rides the hand truck on its own: nothing goes on with it
+      if (this.loadableNear(p, d, (t, it) => BOX_TYPES.includes(it.type) || handTruckPiece(it.type)) && !this.refuseAgain(p))
+        return this.refuse(p, `The ${ITEM_TYPES[piece.type].label.toLowerCase()} rides the dolly on its own: no boxes with it. Tap again to set the dolly down.`);
+      return this.dropDolly(p);
+    }
     let box = null, bd = REACH;
     for (const it of this.items.values()) {
-      if (it.state !== 'floor' || !['standard', 'heavy', 'fragile'].includes(it.type)) continue;
+      if (it.state !== 'floor' || !BOX_TYPES.includes(it.type)) continue;
       const dd = Math.min(dist(p, it), dist(d, it)); if (dd < bd) { bd = dd; box = it; } // within reach of you or of the dolly's nose
+    }
+    // an empty hand truck takes one upright piece (a dresser, a bookshelf, an armchair) if that's what you went for
+    let pc = null, pd = REACH + 0.2;
+    for (const it of this.items.values()) {
+      if (it.state !== 'floor' || !handTruckPiece(it.type)) continue;
+      const dd = Math.min(dist(p, it), dist(d, it)) - 0.35; if (dd < pd) { pd = dd; pc = it; }
+    }
+    if (pc && (!box || pd < bd)) {
+      if (d.stack.length) {
+        if (!this.refuseAgain(p)) return this.refuse(p, `A ${ITEM_TYPES[pc.type].label.toLowerCase()} rides the dolly on its own: unload the boxes first. Tap again to set the dolly down.`);
+        return this.dropDolly(p);
+      }
+      pc.state = 'dolly'; pc.dollyId = d.id; pc.carriers = [];
+      d.stack.push(pc.id); this.syncDollyStack(d);
+      this.event({ kind: 'emote', id: p.id, e: '😤' });
+      this.tell(p, `${ITEM_TYPES[pc.type].label} on the dolly. Push it to the truck and place it yourself.`);
+      return;
     }
     if (box && d.stack.length < 3) {
       box.state = 'dolly'; box.dollyId = d.id; box.carriers = [];
@@ -1272,17 +1417,28 @@ export class MoveRoom extends Room {
     if (!isBox && !(t.furniture && !(t.needsDisassemble && item.assembled))) return false;
     const near = ['dolly', 'flatdolly'].map(id => this.items.get(id)).filter(dl => dl && dl.state === 'floor' && dist(p, dl) <= REACH + 0.2)
       .sort((a, b) => dist(p, a) - dist(p, b));
+    let why = null;
     for (const dl of near) {
-      const two = dl.type === 'dolly';
-      const room = two ? isBox && dl.stack.length < 3 : !dl.piece && (isBox ? (dl.stack?.length || 0) < FLAT_MAX_BOXES : !(dl.stack?.length));
-      if (!room) continue;
+      const two = dl.type === 'dolly', n = dl.stack?.length || 0, rider = this.dollyPiece(dl);
+      // a piece of furniture rides alone: no boxes with it, and no piece onto boxes. The hand truck takes boxes or one upright piece.
+      const room = rider ? false
+        : two ? (isBox ? n < 3 : handTruckPiece(item.type) && !n)
+        : isBox ? n < FLAT_MAX_BOXES : !n;
+      if (!room) { // (a full dolly, or a piece too big for the hand truck: it's just set down, as before)
+        const dn = two ? 'dolly' : 'furniture dolly';
+        if (rider) why ||= `The ${ITEM_TYPES[rider.type].label.toLowerCase()} rides the ${dn} on its own: no ${isBox ? 'boxes' : 'other pieces'} with it.`;
+        else if (!isBox && n && (!two || handTruckPiece(item.type))) why ||= `A ${t.label.toLowerCase()} rides the ${dn} on its own: take the boxes off first.`;
+        continue;
+      }
       for (const id of item.carriers) { const o = this.players.get(id); if (o) { o.carry = null; o.loadMode = false; } }
       item.carriers = [];
       if (two) { Object.assign(item, { state: 'dolly', dollyId: dl.id }); dl.stack.push(item.id); this.syncDollyStack(dl); }
-      else { Object.assign(item, { state: 'flat', flatId: dl.id }); if (isBox) (dl.stack ||= []).push(item.id); else dl.piece = item.id; this.syncFlatPiece(dl); }
+      else { Object.assign(item, { state: 'flat', flatId: dl.id }); if (isBox) (dl.stack ||= []).push(item.id); else { dl.piece = item.id; dl.rot = 0; dl.blockedT = 0; } this.syncFlatPiece(dl); }
       this.event({ kind: 'emote', id: p.id, e: two ? '🛒' : '🛞' });
       return true;
     }
+    // refused: say why and keep hold of it (a second tap within 3 s sets it down on the floor); AI movers just set it down
+    if (why && !this.refuseAgain(p)) { this.refuse(p, `${why} Tap again to set it down.`); return true; }
     return false;
   }
 
@@ -2054,7 +2210,7 @@ export class MoveRoom extends Room {
     const items = [...this.items.values()].filter(i => i.state !== 'broken').map(i => ({
       id: i.id, type: i.shownType || i.type, x: +i.x.toFixed(2), ...(i.tell ? { tell: i.tell } : {}), z: +i.z.toFixed(2), state: i.state, wrapped: i.wrapped,
       assembled: i.assembled, g: i.g, n: i.carriers.length, damaged: i.damaged ? 1 : 0, ...(i.pulled && i.value < 1 ? { value: +i.value.toFixed(2) } : {}), ...(i.count != null ? { count: i.count } : {}), ...(i.look != null ? { look: i.look } : {}), ...(i.type === 'stuff' || i.type === 'roomflats' ? { room: i.room } : {}),
-      ...(i.type === 'dolly' ? { stack: i.stack, uses: i.uses, strain: i.strain, pusher: i.pusher } : {}), ...(i.state === 'dolly' ? { on: i.dollyId } : {}), ...(i.type === 'flatdolly' ? { piece: i.piece, pusher: i.pusher, stack: i.stack || [], wobble: +(i.wobble || 0).toFixed(2) } : {}), ...(i.state === 'flat' ? { on: i.flatId } : {}),
+      ...(i.type === 'dolly' ? { stack: i.stack, uses: i.uses, strain: i.strain, pusher: i.pusher } : {}), ...(i.state === 'dolly' ? { on: i.dollyId } : {}), ...(i.type === 'flatdolly' ? { piece: i.piece, pusher: i.pusher, stack: i.stack || [], wobble: +(i.wobble || 0).toFixed(2), rot: i.rot || 0 } : {}), ...(i.state === 'flat' ? { on: i.flatId } : {}),
       task: i.task ? { kind: i.task.kind, p: +i.task.progress.toFixed(2) } : null,
     }));
     return {

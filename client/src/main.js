@@ -17,7 +17,7 @@ import { mergeItems } from '../../shared/snap.js';
 import { PORTRAITS, CHARACTERS, portrait, charInfo, CREW_ORDER, setPortrait } from './portraits.js';
 import { renderClassicPortraits } from './voxel.js';
 import { charUnlocked, unlockText, unlockProgress } from '../../shared/roster.js';
-import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, suitUnlocked, weekKey, TWIST_LABEL } from '../../shared/logic.js';
+import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, suitUnlocked, weekKey, TWIST_LABEL, handTruckPiece, flatTurns, DOLLY_BOXES } from '../../shared/logic.js';
 import { inRamp } from '../../shared/world.js';
 import { SAB } from '../../shared/sabotage.js';
 import { FLOOR_DZ } from '../../shared/level.js';
@@ -1207,7 +1207,8 @@ function renderHud(s, me) {
   show('dpad', aiming && isTouch);                          // phones: aim with the D-pad (or drag on the truck)
   show('joyzone', !aiming && isTouch && s.phase !== 'meeting');
   const it0 = aiming && me.carry ? s.items.find(i => i.id === me.carry) : null, turns = !!it0 && orientations(it0.type).length > 1;
-  show('btn-rot', turns); show('btn-flip', turns && new Set(orientations(it0.type).map(o => o.h)).size > 1);
+  const fdNow = !aiming && me?.flatDolly && !me.carry ? s.items.find(i => i.id === me.flatDolly) : null, fdPiece = fdNow?.piece && s.items.find(i => i.id === fdNow.piece);
+  show('btn-rot', turns || (!!fdPiece && flatTurns(fdPiece.type) && s.phase === 'playing')); // pushing a bed or couch: long-ways ⇄ sideways show('btn-flip', turns && new Set(orientations(it0.type).map(o => o.h)).size > 1);
   // pack the house: the button is up whenever this mover may call (after the cooldown, or any time with proof); a refused
   // call is answered by a toast saying when the next one is possible (server: SabotageGame.meetingPass, rules in shared/sabotage.js)
   const canCall = s.sab
@@ -1289,18 +1290,20 @@ function renderPrompt(s, me) {
   } else if (me.flatDolly && !me.carry) {
     const d = s.items.find(i => i.id === me.flatDolly), pc = d?.piece && s.items.find(i => i.id === d.piece);
     const n = d?.stack?.length || 0;
-    text = pc ? `🛞 ${ITEM_TYPES[pc.type].label} on the furniture dolly · push it to the 🚚 truck and place it yourself`
+    const rotKey = isTouch ? 'Rotate' : input.pad.connected ? 'X' : keyName(input.binds.rotate);
+    text = pc ? `🛞 ${ITEM_TYPES[pc.type].label} on the furniture dolly${flatTurns(pc.type) ? ` (${d.rot ? 'sideways' : 'long-ways'} · ${rotKey} turns it)` : ''} · push it to the 🚚 truck and place it yourself · no boxes with it`
       : n >= 4 ? `🛞 4 boxes · full! Easy on the speed and the corners or one slides off (fragile breaks)`
       : n ? `🛞 ${n} box${n > 1 ? 'es' : ''} on the furniture dolly · tap ${actKey()} by a box to add one (up to 4) · push to the 🚚 truck`
       : `🛞 Furniture dolly · tap ${actKey()} by a piece of furniture, or by boxes (up to 4) · take desks/tables apart first`;
     action = pc || n >= 4 ? 'SET DOWN' : 'LOAD';
   } else if (me.dolly && !me.carry) {
     const d = s.items.find(i => i.id === me.dolly);
-    const n = d?.stack?.length || 0;
-    text = d?.strain > 0.25 ? '⚠️ A heavy box is crushing the box under it! Get to the truck or restack.'
+    const n = d?.stack?.length || 0, rider = (d?.stack || []).map(id => s.items.find(i => i.id === id)).find(i => i && !DOLLY_BOXES.includes(i.type));
+    if (rider) { text = `🛒 ${ITEM_TYPES[rider.type].label} on the dolly · push it to the 🚚 truck and place it yourself · no boxes with it`; action = 'SET DOWN'; }
+    else text = d?.strain > 0.25 ? '⚠️ A heavy box is crushing the box under it! Get to the truck or restack.'
       : n ? `🛒 Dolly ${n}/3 · ${n < 3 ? `tap ${actKey()} by a box to add it · ` : ''}push it to the truck to unload, top box first`
-      : `🛒 Dolly 0/3 · tap ${actKey()} next to boxes to stack them (boxes only)`;
-    action = n < 3 ? 'STACK' : 'SET DOWN';
+      : `🛒 Dolly 0/3 · tap ${actKey()} next to boxes to stack them, or by a dresser (one piece, on its own)`;
+    if (!rider) action = n < 3 ? 'STACK' : 'SET DOWN';
   } else if (s.sab && s.items.find(i => i.id === me.carry)?.type === 'flatbox') { // pack the house: flat boxes go to the rooms
     const fb = s.items.find(i => i.id === me.carry), n = fb.count || 1, st = s.items.find(i => i.type === 'flatstack');
     const ri = roomIdx(me.x, me.z), left = ri >= 0 ? new Map(s.sab.quota).get(ri) || 0 : 0, nm = ri >= 0 ? scene.level.rooms[ri].name.toLowerCase() : '';
@@ -1325,10 +1328,14 @@ function renderPrompt(s, me) {
     else if (t) text = `Carrying ${t.label}${t.heavy && !t.furniture ? ' (heavy = slow!)' : ''} → take it to the 🚚 LOAD ZONE`;
     action = 'SET DOWN';
     // a parked dolly with room right here: the tap puts it on
-    const isBox = ['standard', 'heavy', 'fragile'].includes(it?.type);
-    const dl = it && s.items.find(d => (d.type === 'dolly' || d.type === 'flatdolly') && d.state === 'floor' && Math.hypot(d.x - me.x, d.z - me.z) <= 1.9
-      && (d.type === 'dolly' ? isBox && (d.stack?.length || 0) < 3 : !d.piece && (isBox ? (d.stack?.length || 0) < 4 : t?.furniture && !(d.stack?.length) && !(t.needsDisassemble && it.assembled))));
+    const isBox = DOLLY_BOXES.includes(it?.type);
+    const riderOf = (d) => d.type === 'flatdolly' ? (d.piece ? s.items.find(i => i.id === d.piece) : null) : (d.stack || []).map(id => s.items.find(i => i.id === id)).find(i => i && !DOLLY_BOXES.includes(i.type));
+    const near = it ? s.items.filter(d => (d.type === 'dolly' || d.type === 'flatdolly') && d.state === 'floor' && Math.hypot(d.x - me.x, d.z - me.z) <= 1.9) : [];
+    const dl = near.find(d => !riderOf(d) && (d.type === 'dolly' ? (isBox ? (d.stack?.length || 0) < 3 : handTruckPiece(it.type) && !(d.stack?.length))
+      : isBox ? (d.stack?.length || 0) < 4 : t?.furniture && !(d.stack?.length) && !(t.needsDisassemble && it.assembled)));
+    const full = !dl && near.find(d => riderOf(d)); // a piece of furniture rides a dolly on its own: say so before the tap
     if (dl) { text = `TAP to put the ${t.label.toLowerCase()} on the ${dl.type === 'dolly' ? 'dolly' : 'furniture dolly'}`; action = 'STACK'; }
+    else if (full) text = `⛔ The ${ITEM_TYPES[riderOf(full).type].label.toLowerCase()} rides that ${full.type === 'dolly' ? 'dolly' : 'furniture dolly'} on its own: nothing else goes on it`;
   } else {
     const it = nearest(s, me);
     if (it) {
@@ -1450,7 +1457,10 @@ function toast(text, cls = '', opts = {}) {
 }
 function onEvent(e) {
   if (e.kind === 'restart') { serverRestarting = true; netBox('🔧 The game is updating to a new version. This round can’t continue. Back in about a minute!', false); return; }
-  if (e.kind === 'toast') { if (!(e.private && snap?.tutorial)) toast(e.text, e.cls || '', { tip: !!e.private && !e.again }); } // `again`: an answer to what you just tried (a refused meeting): always shown
+  if (e.kind === 'toast') {
+    if (!(e.private && snap?.tutorial) || e.refuse) toast(e.text, e.cls || '', { tip: !!e.private && !e.again }); // `again`: an answer to what you just tried (a refused meeting): always shown
+    if (e.refuse) { scene.shake(0.18, 0.18); sfx('warn'); buzz([30, 40, 30]); } // a "no" to what you just tried (no boxes with a piece on the dolly; no room to turn it)
+  } // `again`: an answer to what you just tried (a refused meeting): always shown
   else if (e.kind === 'emote') { scene.emote(e.id, e.e); if (e.e.startsWith('+')) sfx('coin'); else sfx('blip'); if (e.id === myId) buzz(e.e.startsWith('+') ? 25 : 12); }
   else if (e.kind === 'crunch') {
     toast(e.text, 'crunch'); scene.shake(); sfx('crunch'); sfx('glass'); scene.crunchFx(); buzz(200);

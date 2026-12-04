@@ -857,9 +857,14 @@ export class GameScene {
           }
           o.position.x = damp(o.position.x, dv.obj.position.x + ox, 16, dt);
           o.position.z = damp(o.position.z, dv.obj.position.z + oz, 16, dt);
-          o.position.y = damp(o.position.y, 0.36 + (dv.data?.y || 0) + (k >= 0 && (dv.data?.wobble || 0) > 0.35 ? Math.sin(t * 22 + k) * 0.04 * dv.data.wobble : 0), 14, dt);
+          // the piece: long-ways (long side along the push: the dolly's local x) or sideways (rot 1), overhanging the deck;
+          // a bed rides on its long edge, as it's carried by hand (its model is long along z, every other piece along x)
+          const tp = ITEM_TYPES[it.type], onEdge = k < 0 && it.type === 'bed';
+          o.position.y = damp(o.position.y, 0.36 + (onEdge ? 1.0 : 0) + (dv.data?.y || 0) + (k >= 0 && (dv.data?.wobble || 0) > 0.35 ? Math.sin(t * 22 + k) * 0.04 * dv.data.wobble : 0), 14, dt);
           o.visible = seen(o.userData.seeObj = dv.data || it);
-          o.rotation.y = dv.obj.rotation.y;
+          const yaw = dv.obj.rotation.y + (k < 0 ? ((tp?.d > tp?.w ? 1 : 0) + (dv.data?.rot ? 1 : 0)) * Math.PI / 2 : 0);
+          if (onEdge) { o.rotation.set(0, yaw, 0); o.rotateZ(Math.PI / 2); o.userData.tallA = yaw; } // (tallA: set back flat once it's off the dolly)
+          else o.rotation.y = yaw;
         }
         continue;
       }
