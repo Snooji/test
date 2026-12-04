@@ -1562,3 +1562,9 @@ input.vol { width: 130px; accent-color: var(--tape); }
 .board-tabs button.on { background: var(--charcoal, #252826); color: #f5f0e3; }
 .coach-skip { float: right; margin-left: 10px; padding: 2px 8px; font: 700 11px var(--f-ui); background: transparent; color: inherit; border: 1px solid currentColor; opacity: .75; cursor: pointer; }
 .coach-skip:hover, .coach-skip:focus-visible { opacity: 1; }
+
+/* invite offer (a ?room= link) and the vote line on results */
+.invite-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 12px 0; padding: 12px 14px; border: 2px solid var(--accent); border-radius: 16px; background: rgba(255,138,61,.12); font-family: var(--f-ui); }
+.invite-offer b { font-family: var(--f-mono); color: var(--gold); }
+.share #btn-share { background: var(--surface2); color: var(--ink); }
+#res-wait.votes { font-family: var(--f-mono); color: var(--gold); }
