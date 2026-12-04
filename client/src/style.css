@@ -1562,3 +1562,21 @@ input.vol { width: 130px; accent-color: var(--tape); }
 .board-tabs button.on { background: var(--charcoal, #252826); color: #f5f0e3; }
 .coach-skip { float: right; margin-left: 10px; padding: 2px 8px; font: 700 11px var(--f-ui); background: transparent; color: inherit; border: 1px solid currentColor; opacity: .75; cursor: pointer; }
 .coach-skip:hover, .coach-skip:focus-visible { opacity: 1; }
+
+/* ================= accessibility: colour assist, text size, reduced motion ================= */
+:root[data-cb="rg"] { --accent2: #56b4e9; --warn: #f0e442; --danger: #d55e00; --gm-red: #d55e00; --warnred: #b8470a; --ok: #1f6fa8; }
+:root[data-cb="tri"] { --accent2: #5fd068; --warn: #ffb347; --danger: #ff4d5e; --warnred: #c8334a; --ok: #2f8a3e; }
+:root[data-cb] .gm-howto .ok::after { content: ' ✔'; } :root[data-cb] .gm-howto .warn::after { content: ' ⚠'; } :root[data-cb] .gm-howto .bad::after { content: ' ✖'; }
+:root[data-cb="rg"] .gm-howto .ok { color: #56b4e9; } :root[data-cb="rg"] .gm-howto .warn { color: #f0e442; } :root[data-cb="rg"] .gm-howto .bad { color: #d55e00; }
+:root[data-cb] .pill.danger::before, :root[data-cb] .pill.crew.drain::before { content: '⚠ '; }
+:root[data-cb] .cp.tired em::after { content: ' ⚠ low energy'; }
+:root[data-cb] .cp.tired .cp-bar i { background: var(--danger); }
+.gm-select { min-height: 40px; max-width: 58%; background: #1c140e; color: #fff3de; border: 2px solid var(--pn-edge, #3a2817); border-radius: 8px; font: 600 14px var(--f-ui); padding: 0 8px; }
+#sheet .gm-select { background: #fffdf7; color: var(--charcoal, #252826); border: 2px solid var(--charcoal, #252826); border-radius: 3px; }
+.gm-h4 { margin: 12px 0 2px; font: 700 13px var(--f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--gm-gold, #ffd166); }
+#sheet .gm-h4 { color: var(--charcoal, #252826); }
+/* text size: the UI is written in px, so whole blocks are zoomed (never the 3D canvas) */
+:root[data-text] #hud .topbar, :root[data-text] #hud-menu, :root[data-text] #scoreboard, :root[data-text] #toasts, :root[data-text] #prompt, :root[data-text] #keyhelp, :root[data-text] #couch-hud { zoom: var(--ts); }
+:root[data-text] .gm-sheet > *, :root[data-text] .sheet-paper > *, :root[data-text] #lobby .card > *, :root[data-text] #results .results-card > * { zoom: var(--ts); }
+:root[data-text] .ship-label > * { zoom: calc(1 + (var(--ts) - 1) * .25); }
+#sheet .gm-list li:has(.gm-select), .gm-list li:has(.gm-select) { flex-wrap: wrap; } .gm-select { flex: 1 1 100%; max-width: none; }

@@ -2,7 +2,7 @@
 // the screen splits into 1, 2 or 4 panes. Player 1 is the account holder (keyboard works for them too), the rest are "local"
 // movers the server records nothing for.
 import { PAD } from './input.js';
-import { sample, dead as deadZone } from './gamepad.js';
+import { sample, dead as deadZone, currentPadMap, mapPad } from './gamepad.js';
 
 export const MAX_LOCAL = 4;
 const START = PAD.menu; // button 9: Start / Menu
@@ -40,22 +40,23 @@ export class PadSlot {
     const gp = this.gp();
     if (!gp) { this.x = this.z = this.cam = 0; if (this.actDown) this.actionUp(true); return; }
     const sm = sample(gp);
-    const b = (i) => sm.btn(i), was = (i) => !!this.prev[i], edge = (i) => b(i) && !was(i);
+    const b = (i) => sm.btn(i), was = (i) => !!this.prev[i];
     let x = deadZone(sm.axes[0]), z = deadZone(sm.axes[1]);
     if (b(14)) x = -1; if (b(15)) x = 1; if (b(12)) z = -1; if (b(13)) z = 1;
     this.x = x; this.z = z; this.cam = deadZone(sm.axes[2]);
-    if (edge(START)) this.hooks.onMenu?.();
-    if (this.mash) { if (edge(PAD.action)) this.mash(); }
+    const m = mapPad(currentPadMap(), b, was);
+    if (m.menu.edge) this.hooks.onMenu?.();
+    if (this.mash) { if (m.action.edge) this.mash(); }
     else if (this.enabled) {
-      if (edge(PAD.action)) this.actionDown();
-      if (!b(PAD.action) && was(PAD.action)) this.actionUp();
-      if (edge(PAD.dash)) this.s.dashN++;
-      if (edge(PAD.rotate)) this.s.rotN++;
-      if (edge(PAD.flip)) this.s.flipN++;
-      if (edge(PAD.help)) this.hooks.onHelp?.();
-      if (edge(PAD.callout)) this.hooks.onCallout?.();
-      if (edge(PAD.sabotage)) this.hooks.onSab?.();
-    } else if (was(PAD.action)) this.actionUp(true);
+      if (m.action.edge) this.actionDown();
+      if (m.action.up) this.actionUp();
+      if (m.dash.edge) this.s.dashN++;
+      if (m.rotate.edge) this.s.rotN++;
+      if (m.flip.edge) this.s.flipN++;
+      if (m.help.edge) this.hooks.onHelp?.();
+      if (m.callout.edge) this.hooks.onCallout?.();
+      if (m.sabotage.edge) this.hooks.onSab?.();
+    } else if (m.action.up) this.actionUp(true);
     this.prev = Array.from({ length: 16 }, (_, i) => b(i));
   }
   /** what to send the server this tick */
