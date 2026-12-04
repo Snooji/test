@@ -11,6 +11,8 @@ import { driveOffCheck } from '../../shared/logic.js';
 import { canSee, witness, inspect } from './evidence.js';
 
 const BOXES = new Set(['standard', 'heavy', 'fragile']);
+/** the pads were stashed: where to get them back (the garage shelf is beside the breaker box) */
+export const PADS_GONE = '🧣 The moving pads are gone! Refill them at the garage shelf by the breaker box (HOLD 2 s).';
 
 export class SabotageGame {
   constructor(room) {
@@ -138,7 +140,7 @@ export class SabotageGame {
     const movers = this.room.movers(), roles = dealRoles(movers, rng);
     for (const p of movers) {
       p.role = roles.get(p.id); p.saboteur = p.role === 'saboteur';
-      p.meetingsLeft = p.role === 'foreman' ? 2 : 1; p.ghost = false;
+      p.meetingsLeft = p.role === 'foreman' ? SAB.EMERGENCY_FOREMAN : SAB.EMERGENCY_EACH; p.meetingBack = []; p.ghost = false;
     }
     this.hadDriver = movers.length >= 5;
     for (const p of movers) {
@@ -168,7 +170,10 @@ export class SabotageGame {
     // everyone's job list, privately, every 2 s (the same list a saboteur gets: it's their cover)
     if ((this.jobsT = (this.jobsT || 0) - dt) <= 0) {
       this.jobsT = 2;
-      for (const p of this.room.movers()) this.room.clients.find(c => c.sessionId === p.id)?.send('evt', { kind: 'jobs', jobs: this.jobsFor(p).map(j => j.text) });
+      for (const p of this.room.movers()) {
+        const m = this.meetingStatus(p); // private: my emergency meetings and whether I hold proof (the call button)
+        this.room.clients.find(c => c.sessionId === p.id)?.send('evt', { kind: 'jobs', jobs: this.jobsFor(p).map(j => j.text), meet: { left: m.left, backIn: m.backIn, proof: this.proof.has(p.id) } });
+      }
     }
     // everything packed: leftover flat boxes are put away (hands free for loading the truck)
     if (![...this.quota.values()].some(n => n > 0) && ![...this.room.items.values()].some(i => i.type === 'pile')) {
@@ -188,7 +193,7 @@ export class SabotageGame {
   carrying(p, type) { const it = p.carry && this.room.items.get(p.carry); return it && it.type === type ? it : null; }
   near(p, it, r = 1.6) { return Math.hypot(p.x - it.x, p.z - it.z) < r; }
   /** a private hint, at most once every 4 s for the same text */
-  hint(p, text) { const t = this.room.elapsed || 0; if (p.sabHint?.text === text && t - p.sabHint.at < 4) return; p.sabHint = { text, at: t }; this.room.tell(p, text); }
+  hint(p, text, again = false) { const t = this.room.elapsed || 0; if (p.sabHint?.text === text && t - p.sabHint.at < 4) return; p.sabHint = { text, at: t }; this.room.tell(p, text, again); }
   note(text) { this.log.push({ at: Math.round(this.room.elapsed || 0), text }); if (this.log.length > 30) this.log.shift(); }
   newItem(type, x, z, extra = {}) {
     const id = 's' + (++this.seq);
@@ -227,7 +232,8 @@ export class SabotageGame {
       this.room.event({ kind: 'emote', id: p.id, e: '📦' });
       return true;
     }
-    const stack = [...items.values()].find(i => i.type === 'roomflats' && this.near(p, i, 1.2));
+    // a room's flat boxes: only when they're what you're at (a piece of furniture right here is picked up, not the boxes beside it)
+    const stack = target?.type === 'roomflats' ? target : (!target || isProp(target.type)) && [...items.values()].find(i => i.type === 'roomflats' && this.near(p, i, 1.2));
     if (stack) { // pick a bundle back up (to take to another room)
       const n = Math.min(SAB.FLAT_BUNDLE, stack.count), w = Math.min(n, stack.weakN);
       const fb = this.newItem('flatbox', p.x, p.z, { state: 'carried', carriers: [p.id], count: n, weakN: w });
@@ -235,6 +241,9 @@ export class SabotageGame {
       p.carry = fb.id;
       return true;
     }
+    // the pad crate and the breaker stay put: say what they're for instead of doing nothing
+    if (target?.type === 'padcrate') this.hint(p, this.padsOutT > 0 ? PADS_GONE : '🧣 The moving pads stay in the crate. HOLD next to a piece of furniture to pad-wrap it.', true);
+    else if (target?.type === 'breaker') this.hint(p, this.padsOutT > 0 || this.dark.size ? '💡 HOLD here to flip the breaker or refill the moving pads.' : '💡 The breaker box and the pad shelf: HOLD here when the lights go out or the pads are gone.', true);
     return !!target && ['padcrate', 'breaker', 'pile', 'stuff'].includes(target.type); // not things you pick up
   }
 
@@ -421,8 +430,16 @@ export class SabotageGame {
     if (cooldownLeft > 0) return { no: `Back to work first: the next meeting can be called in ${Math.ceil(cooldownLeft)} s.` };
     const seen = this.breakSpots.find(b => !b.reported && this.canSee(p, b));
     if (seen) { seen.reported = true; return { report: true }; }
-    if (p.meetingsLeft > 0) { p.meetingsLeft--; return { emergency: true }; }
-    return { no: 'No emergency meetings left. Find proof or report a breakage you can see.' };
+    const st = this.meetingStatus(p);
+    if (st.left > 0) { p.meetingsLeft--; (p.meetingBack ||= []).push((this.room.elapsed || 0) + SAB.EMERGENCY_RECHARGE_S); return { emergency: true }; }
+    return { no: `No emergency meeting left: your next one is back in ${st.backIn} s. Proof or a breakage you can see calls one sooner.` };
+  }
+  /** this mover's emergency meetings: how many they hold now, and seconds until a used one comes back (0 = none pending) */
+  meetingStatus(p) {
+    const now = this.room.elapsed || 0;
+    p.meetingBack ||= [];
+    while (p.meetingBack.length && p.meetingBack[0] <= now + 1e-9) { p.meetingBack.shift(); p.meetingsLeft = (p.meetingsLeft || 0) + 1; }
+    return { left: p.meetingsLeft || 0, backIn: p.meetingBack.length ? Math.ceil(p.meetingBack[0] - now) : 0 };
   }
   meetingInfo(pass, p) {
     const ps = this.room.players;

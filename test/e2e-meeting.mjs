@@ -7,6 +7,7 @@ async function player(name, email, url) {
   const page = await (await browser.newContext({ viewport: { width: 1100, height: 760 } })).newPage();
   page.on('pageerror', e => errors.push(name + ': ' + e.message));
   await page.goto(url); await page.click('#btn-clockin').catch(() => {}); await page.fill('#gate-name', name); await page.fill('#gate-email', email); await page.click('#gate-submit');
+  if (url.includes('room=')) await page.click('#btn-invite-join', { timeout: 15000 }); // an invite link offers "Join crew" after clocking in
   return page;
 }
 const a = await player('Ada', 'ada@example.com', base);

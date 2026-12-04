@@ -447,5 +447,18 @@ export default {
  "m.b.account": "Account",
  "sheet.hire": "Starside Intergalactic · New hire form",
  "m.e.reason.again": "Everyone got kicked off the truck!",
- "m.t.padon": "🎮 Controller connected: left stick moves, A grab/drop (hold to wrap), B dash, X rotate, RB flip, Y help, LB call out, Start menu. In menus: d-pad or stick to move, A to select, B to go back."
+ "m.t.padon": "🎮 Controller connected: left stick moves, A grab/drop (hold to wrap), B dash, X rotate, RB flip, Y help, LB call out, Start menu. In menus: d-pad or stick to move, A to select, B to go back.",
+ "m.s.padsgone": "🧣 The moving pads are gone! Refill them at the garage shelf by the breaker box (HOLD 2 s).",
+ "m.s.padstay": "🧣 The moving pads stay in the crate. HOLD next to a piece of furniture to pad-wrap it.",
+ "m.s.breakerfix": "💡 HOLD here to flip the breaker or refill the moving pads.",
+ "m.s.breaker": "💡 The breaker box and the pad shelf: HOLD here when the lights go out or the pads are gone.",
+ "m.s.nomeet": "No emergency meeting left: your next one is back in {n} s. Proof or a breakage you can see calls one sooner.",
+ "m.s.meetcd": "Back to work first: the next meeting can be called in {n} s.",
+ "m.s.ghostmeet": "👻 Ghosts can't call meetings.",
+ "m.s.meetrules": "📣 Meetings: the next one can be called in {n} s. An emergency meeting you use comes back {m} s later; proof or a breakage you can see calls one sooner.",
+ "m.s.wrapgone": "🧣 The moving pads are gone: refill them at the garage shelf by the breaker box · TAP to grab the {item} as-is",
+ "m.s.cratestash": "🧣 The pads were stashed! Refill them at the garage shelf by the breaker box (HOLD there)",
+ "m.s.crate": "🧣 Moving pads: no need to carry them. HOLD next to a piece of furniture to pad-wrap it",
+ "m.s.breakerp1": "💡 HOLD to flip the breaker and refill the moving pads",
+ "m.s.breakerp2": "💡 Breaker box and pad shelf: HOLD here when the lights go out or the pads are gone"
 };

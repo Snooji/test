@@ -447,5 +447,18 @@ export default {
  "m.b.account": "Cuenta",
  "sheet.hire": "Starside Intergaláctica · Formulario de nuevo ingreso",
  "m.e.reason.again": "¡Todos fueron expulsados del camión!",
- "m.t.padon": "🎮 Mando conectado: el stick izquierdo mueve, A agarra/suelta (mantén para envolver), B correr, X girar, RB voltear, Y ayuda, LB acusar, Start menú. En los menús: cruceta o stick para moverte, A para elegir, B para volver."
+ "m.t.padon": "🎮 Mando conectado: el stick izquierdo mueve, A agarra/suelta (mantén para envolver), B correr, X girar, RB voltear, Y ayuda, LB acusar, Start menú. En los menús: cruceta o stick para moverte, A para elegir, B para volver.",
+ "m.s.padsgone": "🧣 ¡No quedan mantas de mudanza! Repónlas en el estante del garaje, junto a la caja de fusibles (MANTÉN 2 s).",
+ "m.s.padstay": "🧣 Las mantas se quedan en la caja. MANTÉN junto a un mueble para envolverlo.",
+ "m.s.breakerfix": "💡 MANTÉN aquí para subir los fusibles o reponer las mantas.",
+ "m.s.breaker": "💡 La caja de fusibles y el estante de mantas: MANTÉN aquí cuando se vaya la luz o falten las mantas.",
+ "m.s.nomeet": "No te quedan reuniones de emergencia: la próxima vuelve en {n} s. Una prueba o una rotura que veas convoca una antes.",
+ "m.s.meetcd": "Primero a trabajar: la próxima reunión se puede convocar en {n} s.",
+ "m.s.ghostmeet": "👻 Los fantasmas no pueden convocar reuniones.",
+ "m.s.meetrules": "📣 Reuniones: la próxima se puede convocar en {n} s. Una reunión de emergencia que uses vuelve {m} s después; una prueba o una rotura que veas convoca una antes.",
+ "m.s.wrapgone": "🧣 No quedan mantas: repónlas en el estante del garaje, junto a la caja de fusibles · TOCA para agarrar {item} tal cual",
+ "m.s.cratestash": "🧣 ¡Escondieron las mantas! Repónlas en el estante del garaje, junto a la caja de fusibles (MANTÉN allí)",
+ "m.s.crate": "🧣 Mantas de mudanza: no hace falta cargarlas. MANTÉN junto a un mueble para envolverlo",
+ "m.s.breakerp1": "💡 MANTÉN para subir los fusibles y reponer las mantas",
+ "m.s.breakerp2": "💡 Caja de fusibles y estante de mantas: MANTÉN aquí cuando se vaya la luz o falten las mantas"
 };
