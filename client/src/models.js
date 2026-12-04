@@ -35,7 +35,8 @@ export function sprite(text, opts = {}, scale = [2.4, 0.6]) {
   return s;
 }
 
-export function makeMover(char, suit = null) { return VX.makeMover(char, suit); }
+import './custom.js'; // registers the 'custom' mover
+export function makeMover(char, suit = null, loadout = null) { return VX.makeMover(char, suit, loadout); }
 
 // ---------- items ----------
 export function makeItem(type, opts = {}) { return VX.makeItem(type, opts); }

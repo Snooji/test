@@ -271,9 +271,12 @@ function rosterMover(char) {
   return root;
 }
 
-export function makeMover(char, suit = null) {
+/** extra procedural movers register a body builder here (custom.js: 'custom'): (loadout, material) => body Group following the rig contract */
+export const MOVER_HOOKS = {};
+export function makeMover(char, suit = null, loadout = null) {
   if (rosterEntry(char)) return rosterMover(char);
   const material = voxMat.clone(); // own copy: knocked-out movers fade without fading everyone
+  if (MOVER_HOOKS[char]) { const root = new THREE.Group(), body = MOVER_HOOKS[char](loadout, material); root.add(body); root.userData.body = body; root.add(blobShadow()); return root; }
   const g = { nova: () => astronaut(suit ?? 0xff8a3d, 0x1d2b6b, material), cosmo: () => astronaut(suit ?? 0x2ec4b6, 0xe0a526, material), glorp: () => glorp(suit, material), zibble: () => zibble(suit, material) }[char]?.()
     || astronaut(suit ?? 0xff8a3d, 0x1d2b6b, material);
   const root = new THREE.Group();

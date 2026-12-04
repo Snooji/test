@@ -13,6 +13,7 @@ import { xpForRound } from '../shared/ranks.js';
 import { requestFriend, getSocial, pushInvite } from './social.js';
 import { rewardsAfterRound } from './rewards.js';
 
+import { sanitizeLoadout, decodeLoadout, encodeLoadout } from '../shared/custom.js';
 import { CLASSIC_IDS, ALL_CHAR_IDS, charUnlocked, rosterEntry, unlockText } from '../shared/roster.js';
 const joinLimit = limiter(40, 60_000); // room joins per visitor per minute (see onAuth)
 const CHARS = CLASSIC_IDS; // defaults + AI movers
@@ -148,6 +149,7 @@ export class MoveRoom extends Room {
     this.onMessage('char', (c, m) => {
       const p = this.players.get(c.sessionId);
       if (!p || this.phase === 'playing' || this.phase === 'meeting') return;
+      if (m?.id === 'custom') return this.setCustom(p, m.custom || p.custom); // custom movers: any number at once, parts checked against the profile
       if (!ALL_CHAR_IDS.includes(m?.id) || [...this.players.values()].some(o => o !== p && o.char === m.id)) return;
       if (!charUnlocked(m.id, p.profile)) return this.tell(p, `🔒 ${rosterEntry(m.id)?.name} unlocks when you ${unlockText(m.id).toLowerCase()}.`);
       p.char = m.id;
@@ -312,6 +314,7 @@ export class MoveRoom extends Room {
       if (!(n >= 1 && n <= 4) || this.classic || !vote(c, { floors: n })) return;
       this.applySetup({ floors: n, twist: this.twist });
     });
+    this.onMessage('custom', (c, m) => { const p = this.players.get(c.sessionId); if (p && this.phase !== 'playing' && this.phase !== 'meeting') this.setCustom(p, m?.custom); });
     this.onMessage('suit', (c, m) => {
       const p = this.players.get(c.sessionId);
       if (p && suitUnlocked(m?.id, p.profile)) p.suit = m.id;
@@ -404,12 +407,21 @@ export class MoveRoom extends Room {
     if (this.tutorialMode && !this.bots.size) { const c = this.addBot(); if (c) { c.name = 'Coach'; this.bots.get(c.id).coach = true; } }
     if (this.quick && this.phase === 'lobby' && !this.autoStartAt) this.autoStartAt = 30;
     p.suit = 'classic'; p.profile = { games: 0, wins: 0 };
+    const wishCustom = typeof options?.custom === 'string' && options.char === 'custom' ? options.custom : null; // a custom mover: applied once the profile is known
+    if (wishCustom && !(MoveRoom.store && auth.email)) this.setCustom(p, wishCustom); // no record to wait for: guests get the free parts
     const wish = asked && asked !== want ? asked : null; // an unlockable mover: confirm once their profile has loaded
     if (MoveRoom.store && auth.email) MoveRoom.store.getProfile(auth.email).then(pr => {
       p.profile = pr;
       if (options?.suit && suitUnlocked(options.suit, pr)) p.suit = options.suit; // the Locker's suit, once the record shows it's earned
+      if (wishCustom && this.phase !== 'playing') this.setCustom(p, wishCustom);
       if (wish && charUnlocked(wish, pr) && ![...this.players.values()].some(o => o !== p && o.char === wish) && this.phase !== 'playing') p.char = wish;
     }).catch(() => {});
+  }
+
+  /** wear a custom mover: the loadout string is cleaned against this player's profile (locked parts become the free defaults) */
+  setCustom(p, str) {
+    if (typeof str !== 'string' || str.length > 120) return;
+    p.custom = encodeLoadout(decodeLoadout(str, p.profile)); p.char = 'custom';
   }
 
   newPlayer(id, name, char, extra = {}) {
@@ -2037,7 +2049,7 @@ export class MoveRoom extends Room {
       id: p.id, name: p.name, char: p.char, x: +p.x.toFixed(2), z: +p.z.toFixed(2), face: +p.face.toFixed(2),
       carry: p.carry, loadMode: p.loadMode, cursor: p.loadMode ? p.cursor : null, score: p.score, strikes: p.strikes,
       out: p.out, spectator: p.spectator, task: p.task, team: p.team || 0, ...(p.ghost ? { ghost: true } : {}), unloading: !!p.unloading, dolly: p.dolly || null, flatDolly: p.flatDolly || null, dashCd: +p.dashCd.toFixed(1), dashing: p.dashT > 0, energy: +(p.energy ?? 1).toFixed(2), injured: +(p.injuredT || 0).toFixed(1),
-      room: this.level.roomAt(p.x, p.z), setup: p.setup || null, bot: !!p.bot, away: !!p.away, suit: p.suit || 'classic', ready: !!p.ready, ...(p.local ? { local: true } : {}),
+      room: this.level.roomAt(p.x, p.z), setup: p.setup || null, bot: !!p.bot, away: !!p.away, suit: p.suit || 'classic', ...(p.char === 'custom' && p.custom ? { custom: p.custom } : {}), ready: !!p.ready, ...(p.local ? { local: true } : {}),
     }));
     const items = [...this.items.values()].filter(i => i.state !== 'broken').map(i => ({
       id: i.id, type: i.shownType || i.type, x: +i.x.toFixed(2), ...(i.tell ? { tell: i.tell } : {}), z: +i.z.toFixed(2), state: i.state, wrapped: i.wrapped,
