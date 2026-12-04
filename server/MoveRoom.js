@@ -7,7 +7,7 @@ import { PLAYER_SPAWNS, inRamp, TRUCK } from '../shared/world.js';
 import { generateLevel, classicLevel, newSeed, freeSpot, tutorialLevel, houseCode, seedFromCode } from '../shared/level.js';
 import { createNav } from './nav.js';
 import { verifyToken, cleanName, cleanEmail, guestsAllowed, verifyGuest } from './signups.js';
-import { needsTwo } from '../shared/logic.js';
+import { needsTwo, isContractKey, isWeekKey } from '../shared/logic.js';
 import { xpForRound } from '../shared/ranks.js';
 import { requestFriend, getSocial, pushInvite } from './social.js';
 import { rewardsAfterRound } from './rewards.js';
@@ -95,11 +95,11 @@ export class MoveRoom extends Room {
     this.tutorialMode = !!options.tutorial;
     this.dollyOn = options.dolly !== false;
     this.quick = !!options.quick;
-    this.daily = /^\d{4}-\d{2}-\d{2}$/.test(options.daily || '') ? options.daily : null;
+    this.daily = isContractKey(options.daily) ? options.daily : null; // a day (YYYY-MM-DD) or a week (YYYY-Www)
     this.twist = ['zerog', 'mansion'].includes(options.twist) ? options.twist : 'none';
     if (this.daily) { this.seedOverride = dailySeed(this.daily); this.soloPending = true; this.solo = true; }
     // floors (1–4): the crew chief picks in the lobby; the daily house picks 1 or 2 from its seed
-    this.floors = this.daily ? 1 + (this.seedOverride % 2) : Math.max(1, Math.min(4, Math.round(Number(options.floors) || 1)));
+    this.floors = this.daily ? (isWeekKey(this.daily) ? 2 : 1 + (this.seedOverride % 2)) : Math.max(1, Math.min(4, Math.round(Number(options.floors) || 1)));
     if (this.quick) { this.soloPending = true; this.autoStartAt = 0; }
     if (this.tutorialMode) { this.soloPending = false; this.solo = true; }
     this.zeroG = false; this.zeroT = 0;
@@ -1909,7 +1909,7 @@ export class MoveRoom extends Room {
       if (p.bot || p.spectator || !p.email) continue;
       if (!this.tookPart(p)) continue; // AFK: standing around all round doesn't count as a move (unlocks are earned)
       const won = r.sabotage ? (r.winners === 'saboteur' ? !!p.saboteur : r.winners === 'crew' && !p.saboteur) : r.teams ? !!r.winTeam && p.team === r.winTeam : r.game === 'sabotage' ? (r.winners === 'saboteur' ? p.id === r.saboteurId : p.id !== r.saboteurId && r.winners === 'crew') : r.winnerId === p.id;
-      const xp = xpForRound({ loaded: p.loaded, wraps: p.wraps, helps: p.helps, packed: p.packed, breaks: p.breaks, won, daily: !!this.level?.daily });
+      const xp = xpForRound({ loaded: p.loaded, wraps: p.wraps, helps: p.helps, packed: p.packed, breaks: p.breaks, won, daily: !!this.level?.daily, weekly: isWeekKey(this.level?.daily) });
       if (r.xp) r.xp[p.id] = xp; // shown on the results invoice
       saves.push(store.recordGame(p.email, { won, loaded: p.loaded, xp }).catch(() => {}));
       earners.push(p);

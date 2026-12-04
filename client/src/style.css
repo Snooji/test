@@ -1555,3 +1555,8 @@ input.vol { width: 130px; accent-color: var(--tape); }
 .pad-slot { font-style: normal; font-family: var(--f-mono); font-weight: 600; padding: 2px 8px; background: #e8bd45; border: 2px solid var(--charcoal, #252826); }
 .pad-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 #game-menu .pad-list li { background: rgba(255,255,255,.08); color: inherit; border-color: rgba(255,255,255,.25); }
+.streak { margin: 0 0 10px; font: 700 14px var(--f-ui); color: var(--charcoal); }
+.board-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.board-tabs .gap { flex: 1 0 8px; }
+.board-tabs button { padding: 6px 12px; border: 2px solid var(--charcoal, #252826); background: #fffdf7; color: var(--charcoal, #252826); font: 700 13px var(--f-ui); cursor: pointer; }
+.board-tabs button.on { background: var(--charcoal, #252826); color: #f5f0e3; }

@@ -450,3 +450,26 @@ export const TIPS = [
   'Label your boxes by room so unloading is a breeze.',
   'Load the heaviest items toward the cab for a balanced truck.',
 ];
+
+// ---- contracts: the daily house (YYYY-MM-DD) and the weekly house (YYYY-Www, ISO week, UTC) ----
+const pad2 = (n) => String(n).padStart(2, '0');
+/** ISO-8601 week key for a UTC date: 2026-12-04 → '2026-W49' */
+export function weekKey(d = new Date()) {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const dow = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dow); // the Thursday of this week decides the year
+  const week = Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+  return `${t.getUTCFullYear()}-W${pad2(week)}`;
+}
+export const isDayKey = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+export const isWeekKey = (s) => /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/.test(String(s || ''));
+export const isContractKey = (s) => isDayKey(s) || isWeekKey(s);
+/** consecutive days played ending today (or yesterday: today's contract may still be waiting) from a list of YYYY-MM-DD days */
+export function streakFrom(days, today = new Date().toISOString().slice(0, 10)) {
+  const set = new Set((days || []).filter(isDayKey));
+  const prev = (k) => new Date(Date.parse(k + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+  let k = set.has(today) ? today : prev(today), n = 0;
+  while (set.has(k)) { n++; k = prev(k); }
+  let best = 0, run = 0; // longest run ever
+  for (const d of [...set].sort()) { run = set.has(prev(d)) ? run + 1 : 1; best = Math.max(best, run); }
+  return { streak: n, best, today: set.has(today) };
+}

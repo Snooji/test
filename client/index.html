@@ -194,7 +194,9 @@
 
         <div class="pane hidden" data-pane="record">
           <div class="record" id="home-stats"></div>
-          <h3 class="pane-sub">Daily contract <small id="daily-label"></small></h3>
+          <p class="streak" id="streak" aria-live="polite"></p>
+          <h3 class="pane-sub">Contract boards <small id="daily-label"></small></h3>
+          <div class="board-tabs" role="group" aria-label="Board"><button type="button" data-board-kind="daily" class="on">Daily</button><button type="button" data-board-kind="weekly">Weekly</button><span class="gap"></span><button type="button" data-board-who="all" class="on">Everyone</button><button type="button" data-board-who="friends">Friends</button></div>
           <div class="board" id="daily-board"></div>
         </div>
 

@@ -17,7 +17,7 @@ import { mergeItems } from '../../shared/snap.js';
 import { PORTRAITS, CHARACTERS, portrait, charInfo, CREW_ORDER, setPortrait } from './portraits.js';
 import { renderClassicPortraits } from './voxel.js';
 import { charUnlocked, unlockText, unlockProgress } from '../../shared/roster.js';
-import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, suitUnlocked } from '../../shared/logic.js';
+import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, suitUnlocked, weekKey } from '../../shared/logic.js';
 import { inRamp } from '../../shared/world.js';
 import { FLOOR_DZ } from '../../shared/level.js';
 import { rankFor } from '../../shared/ranks.js';
@@ -53,7 +53,7 @@ let social = { code: '', friends: [], incoming: [], outgoing: [], invites: [] };
 let reconnecting = false;
 let myRole = null; // sabotage: true = saboteur, false = crew; told privately by the server
 let myRoleName = null, myPartners = [], myJobs = [], meetingInfo = null, myHold = null; // pack the house: my role, my partner(s), my job list, the last meeting's evidence
-let myProfile = { games: 0, wins: 0, loaded: 0, xp: 0 };
+let myProfile = { games: 0, wins: 0, loaded: 0, xp: 0 }, myStreak = { streak: 0, best: 0, today: false };
 let autoStartSent = false;
 const todayUTC = () => new Date().toISOString().slice(0, 10);
 
@@ -168,6 +168,7 @@ const CONTRACTS = () => [
   { id: 'full', name: 'Full Load', tag: 'Everything goes', rule: 'The whole house goes in the truck, no clock. Pack it tight and safe.', level: 3, opts: { mode: 'load' }, how: ['solo', 'private'] },
   { id: 'sabotage', name: 'Sabotage', tag: '4–6 movers', rule: 'Pack the house as a crew while a saboteur wrecks it. Catch them before the truck leaves.', level: 3, opts: { game: 'sabotage', crew: 6 }, how: ['solo', 'private'] },
   { id: 'daily', name: 'Daily Contract', tag: todayUTC(), rule: 'Today\'s house, the same for every mover. Post a score on the daily board.', level: 2, opts: { daily: todayUTC(), difficulty: 'normal' }, how: ['solo'] },
+  { id: 'weekly', name: 'Weekly Contract', tag: weekKey(), rule: 'This week\'s big two-floor house, the same for every mover. Worth double the XP. Post a score on the weekly board.', level: 3, opts: { daily: weekKey(), difficulty: 'normal' }, how: ['solo'] },
   { id: 'custom', name: 'Custom Contract', tag: 'Your rules', rule: 'A private crew with every setting: mode, house code, floors, twists, teams, AI.', level: 1, opts: {}, how: ['private'] },
 ];
 const HOW = { solo: 'Solo vs AI', public: 'Public', private: 'Private crew' };
@@ -208,6 +209,7 @@ const PATCHES = [
   { id: 'orientation', icon: '🎓', name: 'Orientation', how: 'Finish training', earned: () => stored('sm_trained') === '1' },
   { id: 'first', icon: '📦', name: 'First Job', how: 'Finish a moving contract', earned: () => (myProfile.games || 0) >= 1 },
   { id: 'ten', icon: '🏅', name: '10 Jobs', how: 'Finish 10 moving contracts', earned: () => (myProfile.games || 0) >= 10 },
+  { id: 'streak', icon: '🔥', name: 'On a Roll', how: 'Finish the daily contract 3 days in a row', earned: () => (myStreak.best || 0) >= 3 },
 ];
 function renderPatches() {
   $('locker-patches').innerHTML = PATCHES.map(p => `<div class="lk-patch ${p.earned() ? 'on' : 'locked'}"><i aria-hidden="true">${p.icon}</i><b>${p.name}</b><small>${p.earned() ? 'Earned' : '🔒 ' + p.how}</small></div>`).join('');
@@ -396,8 +398,7 @@ function renderRecord() {
 }
 
 async function loadHome() {
-  $('daily-label').textContent = `${todayUTC()} · same house for everyone`;
-  renderBoard($('daily-board'), todayUTC(), 5);
+  renderBoards(); loadStreak();
   if (!gate?.token) { renderBadge(); renderRecord(); return; }
   try {
     const r = await fetch(`${httpBase}/api/profile`, { headers: authHeaders() });
@@ -412,11 +413,38 @@ async function loadHome() {
   } catch {}
   renderBadge(); if (sheetOpen === 'record') renderRecord(); if (sheetOpen === 'locker') renderLocker();
 }
-async function renderBoard(el, day, n) {
+// boards: Daily / Weekly, among everyone or just friends
+let boardKind = 'daily', boardWho = 'all';
+const boardKey = () => (boardKind === 'weekly' ? weekKey() : todayUTC());
+async function renderBoard(el, day, n, who = 'all') {
   try {
-    const j = await (await fetch(`${httpBase}/api/leaderboard?day=${day}`)).json();
-    el.innerHTML = j.rows.length ? `🏆 Today's Daily House<ol>${j.rows.slice(0, n).map(r => `<li class="${r.name === gate?.name ? 'me' : ''}">${esc(r.name)} · ${r.score} pts</li>`).join('')}</ol>` : '<span class="fine">No Daily House scores yet today. Be the first!</span>';
+    const friends = who === 'friends' && gate?.token;
+    const r = await fetch(`${httpBase}/api/leaderboard${friends ? '/friends' : ''}?day=${day}`, { headers: friends ? authHeaders() : {} });
+    const j = await r.json(), rows = j.rows || [], weekly = /W/.test(day);
+    const title = `${weekly ? 'This week\'s house' : 'Today\'s house'}${friends ? ' · friends' : ''}`;
+    el.innerHTML = rows.length ? `🏆 ${title}<ol>${rows.slice(0, n).map(x => `<li class="${x.me || x.name === gate?.name ? 'me' : ''}">${esc(x.name)} · ${x.score} pts</li>`).join('')}</ol>`
+      : `<span class="fine">${friends ? 'None of your friends have posted yet. Add friends from Play with Friends, then beat their score.' : `No scores yet ${weekly ? 'this week' : 'today'}. Be the first!`}</span>`;
   } catch { el.innerHTML = ''; }
+}
+function renderBoards() {
+  for (const b of document.querySelectorAll('[data-board-kind]')) b.classList.toggle('on', b.dataset.boardKind === boardKind);
+  for (const b of document.querySelectorAll('[data-board-who]')) b.classList.toggle('on', b.dataset.boardWho === boardWho);
+  $('daily-label').textContent = boardKind === 'weekly' ? `${weekKey()} · same house all week` : `${todayUTC()} · same house for everyone`;
+  renderBoard($('daily-board'), boardKey(), 8, boardWho);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-board-kind], [data-board-who]'); if (!b) return;
+  if (b.dataset.boardKind) boardKind = b.dataset.boardKind; else if (gate?.token) boardWho = b.dataset.boardWho; else { toast('Clock in to see your friends\' scores.'); return; }
+  sfx('blip'); renderBoards();
+});
+async function loadStreak() {
+  const el = $('streak'); if (!el) return;
+  if (!gate?.token) { el.textContent = ''; return; }
+  try {
+    const r = await fetch(`${httpBase}/api/streak`, { headers: authHeaders() }); if (!r.ok) return;
+    const j = await r.json(); myStreak = j;
+    el.textContent = j.streak ? `🔥 ${j.streak}-day streak${j.today ? '' : ' · play today\'s contract to keep it'} · best ${j.best}` : j.best ? `Best streak ${j.best} days · play today\'s contract to start a new one` : 'Finish the daily contract to start a streak.';
+  } catch {}
 }
 const markDiff = (el, level) => { for (const b of el.children) b.classList.toggle('on', b.dataset.level === level); };
 markDiff($('home-diff'), prefDiff);

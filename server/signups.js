@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
+import { isContractKey } from '../shared/logic.js';
 import { sendMail, confirmEmail, codeEmail, mailerEnabled } from './mailer.js';
 /** swappable in tests (so no real email goes out) */
 export const mail = { send: sendMail, enabled: mailerEnabled };
@@ -249,7 +250,7 @@ export function signupRoutes(app, express, store) {
   });
 
   app.get('/api/leaderboard', async (req, res) => {
-    const day = /^\d{4}-\d{2}-\d{2}$/.test(req.query.day || '') ? req.query.day : new Date().toISOString().slice(0, 10);
+    const day = isContractKey(req.query.day) ? req.query.day : new Date().toISOString().slice(0, 10);
     const rows = await store.topScores(day, 20);
     res.json({ day, rows: rows.map(r => ({ name: r.name, score: r.score, detail: r.detail })) }); // never expose emails
   });

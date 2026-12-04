@@ -22,7 +22,7 @@ export function rankFor(xp = 0) {
 
 /** experience for one finished round: finishing, pieces loaded, furniture protected, teamwork, a win, the daily contract;
  *  breakage costs a little. Never negative. */
-export function xpForRound({ loaded = 0, wraps = 0, helps = 0, packed = 0, breaks = 0, won = false, daily = false } = {}) {
-  const xp = 50 + 6 * loaded + 12 * wraps + 12 * helps + 8 * packed + (won ? 40 : 0) + (daily ? 30 : 0) - 15 * breaks;
+export function xpForRound({ loaded = 0, wraps = 0, helps = 0, packed = 0, breaks = 0, won = false, daily = false, weekly = false } = {}) {
+  const xp = 50 + 6 * loaded + 12 * wraps + 12 * helps + 8 * packed + (won ? 40 : 0) + (weekly ? 60 : daily ? 30 : 0) - 15 * breaks;
   return Math.max(0, Math.round(xp));
 }

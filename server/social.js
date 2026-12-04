@@ -1,6 +1,7 @@
 // Friends and invites. Players find each other by a short friend code (or from the same crew); both sides have to agree;
 // nobody's email is ever shown. A friend in your crew can be invited: the invite waits ten minutes for them.
 import crypto from 'node:crypto';
+import { isContractKey, streakFrom } from '../shared/logic.js';
 import { verifyToken, verifyAccount, cleanEmail, friendSecret } from './signups.js';
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -91,6 +92,19 @@ export function socialRoutes(app, express, store) {
   app.post('/api/friends/remove', json, async (req, res) => {
     const me = await who(req); if (!me) return res.status(401).json({ error: 'Clock in first.' });
     await removeFriend(store, me.email, String(req.body?.code || '').toUpperCase()); res.json({ ok: true });
+  });
+  // the board among me and my friends (never emails): same day/week keys as the public board
+  app.get('/api/leaderboard/friends', async (req, res) => {
+    const me = await who(req); if (!me) return res.status(401).json({ error: 'Clock in first.' });
+    const day = isContractKey(req.query.day) ? req.query.day : new Date().toISOString().slice(0, 10);
+    const d = await raw(store, me.email), mine = new Set([me.email, ...d.friends.map(f => cleanEmail(f.email))]);
+    const rows = (await store.topScores(day, 500)).filter(r => mine.has(cleanEmail(r.email)));
+    res.json({ day, rows: rows.slice(0, 20).map(r => ({ name: r.name, score: r.score, detail: r.detail, me: cleanEmail(r.email) === me.email })) });
+  });
+  // consecutive days with a daily contract finished
+  app.get('/api/streak', async (req, res) => {
+    const me = await who(req); if (!me) return res.status(401).json({ error: 'Clock in first.' });
+    res.json(streakFrom(await store.playedDays(me.email)));
   });
   app.post('/api/invites/dismiss', json, async (req, res) => {
     const me = await who(req); if (!me) return res.status(401).json({ error: 'Clock in first.' });
