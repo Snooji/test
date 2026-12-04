@@ -29,6 +29,7 @@ import { drawMinimap } from './minimap.js';
 import { PadNav, activePad, sample, isSony, PAD_ACTIONS, padName, pressedAssignable } from './gamepad.js';
 import { setColourAssist, setTextSize, normCb, normText, reducedMotion, teamMark, assistOn } from './a11y.js';
 import { Couch, PadSlot, listPads, padLabel, paneLayout, MAX_LOCAL } from './couch.js';
+import { t, tr, initLang, setLang, getLang, onLang, applyDom } from './i18n.js';
 import { saveRejoin, clearRejoin, pendingRejoin, tokenFor, rejoinError, HEARTBEAT_MS } from './rejoin.js';
 { // the voxel crew's rendered portraits for the four classic movers
   document.body.classList.add('voxel');
@@ -36,8 +37,9 @@ import { saveRejoin, clearRejoin, pendingRejoin, tokenFor, rejoinError, HEARTBEA
 }
 
 const $ = (id) => document.getElementById(id);
+initLang(); // the saved language (or Spanish on a Spanish browser) before anything is drawn
 /** write only when it changes: no layout work when a snapshot repeats what's on screen (20 times a second) */
-const setText = (id, v) => { const e = typeof id === 'string' ? $(id) : id; if (e.textContent !== v) e.textContent = v; };
+const setText = (id, v) => { const e = typeof id === 'string' ? $(id) : id; v = tr(v); if (e.textContent !== v) e.textContent = v; };
 const setHTML = (id, v) => { const e = typeof id === 'string' ? $(id) : id; if (e.dataset.html !== v) { e.dataset.html = v; e.innerHTML = v; } };
 const show = (el, on = true) => (typeof el === 'string' ? $(el) : el).classList.toggle('hidden', !on);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -103,7 +105,7 @@ const codeStep = (email) => {
   codeFor = email;
   show('gate-code-row', !!email);
   $('gate-name').disabled = $('gate-email').disabled = !!email;
-  $('gate-submit').textContent = email ? 'Check code & clock in' : 'Clock in';
+  $('gate-submit').textContent = email ? t('gate.check', 'Check code & clock in') : t('clock_in', 'Clock in');
   if (email) { $('gate-code-note').innerHTML = `We emailed a 6-digit code to <b>${esc(email)}</b>. Check spam too.`; $('gate-code').value = ''; $('gate-code').focus(); }
 };
 const signedIn = (j) => {
@@ -116,9 +118,9 @@ const signedIn = (j) => {
 };
 async function askCode() {
   const name = $('gate-name').value.trim(), email = $('gate-email').value.trim();
-  if (!name) { $('gate-err').textContent = 'Pick a mover name first (up to 16 letters).'; $('gate-name').focus(); return; }
-  if (!email) { $('gate-err').textContent = 'Enter your email. We send you a code to sign in.'; $('gate-email').focus(); return; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('gate-err').textContent = 'That email doesn’t look right. Check for typos.'; $('gate-email').focus(); return; }
+  if (!name) { $('gate-err').textContent = tr('Pick a mover name first (up to 16 letters).'); $('gate-name').focus(); return; }
+  if (!email) { $('gate-err').textContent = tr('Enter your email. We send you a code to sign in.'); $('gate-email').focus(); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('gate-err').textContent = tr('That email doesn’t look right. Check for typos.'); $('gate-email').focus(); return; }
   const r = await fetch(httpBase + '/api/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, email, account: knownAccounts()[email.toLowerCase()], marketing: $('gate-news').checked, variant, sid, ref: stored('sm_ref') || undefined }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Could not sign you in. Try again in a minute.');
@@ -132,7 +134,7 @@ $('gate-form').addEventListener('submit', async (e) => {
     if (!codeFor) await askCode();
     else {
       const code = $('gate-code').value.replace(/\D/g, '');
-      if (code.length !== 6) { $('gate-err').textContent = 'Type the 6-digit code from the email.'; return; }
+      if (code.length !== 6) { $('gate-err').textContent = tr('Type the 6-digit code from the email.'); return; }
       const r = await fetch(httpBase + '/api/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: codeFor, code }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'That code didn’t work.');
@@ -171,6 +173,7 @@ $('btn-clockin').onclick = () => (gate?.token ? openSheet('settings') : openShee
 
 // ---------- the contract board (Select a Job): only modes the game really plays ----------
 const DIFF_NAME = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+const diffName = (d) => t(DIFF_NAME[d] ? d : 'normal', DIFF_NAME[d] || 'Normal');
 const CONTRACTS = () => [
   { id: 'standard', name: 'Standard Move', tag: 'Competitive', rule: 'Load more of the house than your crewmates in 3 minutes. Heavy low, fragile high, nothing crushed.', level: 2, opts: { mode: '3min' }, how: ['solo', 'public', 'private'] },
   { id: 'full', name: 'Full Load', tag: 'Everything goes', rule: 'The whole house goes in the truck, no clock. Pack it tight and safe.', level: 3, opts: { mode: 'load' }, how: ['solo', 'public', 'private'] },
@@ -180,11 +183,12 @@ const CONTRACTS = () => [
   { id: 'custom', name: 'Custom Contract', tag: 'Your rules', rule: 'A private crew with every setting: mode, house code, floors, twists, teams, AI.', level: 1, opts: {}, how: ['private'] },
 ];
 const HOW = { solo: 'Solo vs AI', public: 'Public', private: 'Private crew' };
+const jobText = (c, f) => t(`job.${c.id}.${f}`, c[f]); // the daily and weekly tags are dates: no key, so they stay as they are
 function renderContracts() {
   $('contracts').innerHTML = CONTRACTS().map(c => `<article class="contract c-${c.id}">
-    <header><span class="c-tag">${esc(c.tag)}</span><h3>${esc(c.name)}</h3><span class="c-level" aria-label="Difficulty ${c.level} of 3">${'▮'.repeat(c.level)}${'▯'.repeat(3 - c.level)}</span></header>
-    <p>${esc(c.rule)}</p>
-    <div class="c-how">${c.how.map(h => `<button data-job="${c.id}" data-how="${h}">${HOW[h]}</button>`).join('')}</div>
+    <header><span class="c-tag">${esc(jobText(c, 'tag'))}</span><h3>${esc(jobText(c, 'name'))}</h3><span class="c-level" aria-label="${esc(t('difficulty.n', 'Difficulty {n} of 3', { n: c.level }))}">${'▮'.repeat(c.level)}${'▯'.repeat(3 - c.level)}</span></header>
+    <p>${esc(jobText(c, 'rule'))}</p>
+    <div class="c-how">${c.how.map(h => `<button data-job="${c.id}" data-how="${h}">${esc(t('how.' + h, HOW[h]))}</button>`).join('')}</div>
   </article>`).join('');
 }
 $('contracts').addEventListener('click', (e) => {
@@ -198,7 +202,7 @@ $('contracts').addEventListener('click', (e) => {
     track('create_click'); track('crew_created'); connect(null, { ...c.opts });
   });
 });
-function renderQuickSummary() { $('qp-summary').textContent = `Standard Move · ${DIFF_NAME[prefDiff] || 'Normal'} AI · 3 min · up to 4 movers`; }
+function renderQuickSummary() { $('qp-summary').textContent = t('qp.summary', 'Standard Move · {level} AI · 3 min · up to 4 movers', { level: diffName(prefDiff) }); }
 
 // ---------- the Locker: mover + suit (saved on this device, sent when joining; looks only) ----------
 function renderLocker() {
@@ -243,7 +247,7 @@ const keysPane = () => document.querySelector('.gm-pane[data-pane="keys"]');
 function openSheet(name) {
   if (sheetOpen === 'settings' && name !== 'settings') keysBack();
   sheetOpen = name;
-  $('sheet-title').textContent = SHEET_TITLE[name] || '';
+  $('sheet-title').textContent = SHEET_TITLE[name] ? t(name === 'hire' ? 'sheet.hire' : { jobs: 'select_a_job', friends: 'play_with_friends', locker: 'locker', record: 'employee_record', rewards: 'rewards', settings: 'settings', couch: 'couch_co_op' }[name], SHEET_TITLE[name]) : '';
   for (const p of document.querySelectorAll('#sheet .pane')) show(p, p.dataset.pane === name);
   for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.setAttribute('aria-current', String(b.dataset.sheet === name));
   if (name === 'jobs') renderContracts();
@@ -273,9 +277,9 @@ for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.addEventLis
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen && !room) { e.preventDefault(); closeSheet(); } });
 function renderBadge() {
   $('badge-photo').innerHTML = portrait(prefChar && charUnlocked(prefChar, myProfile) ? prefChar : 'nova');
-  $('home-hi').textContent = (gate?.name || 'Not clocked in yet') + (gate ? ' ' + PATCHES.filter(p => p.earned()).map(p => p.icon).join('') : '');
-  $('home-rank').textContent = gate ? `${rankFor(myProfile.xp || 0).name} · ${myProfile.xp || 0} XP` : 'Look around, then clock in to play';
-  $('btn-clockin').textContent = gate ? 'Account' : 'Clock in';
+  $('home-hi').textContent = (gate?.name || t('m.b.not', 'Not clocked in yet')) + (gate ? ' ' + PATCHES.filter(p => p.earned()).map(p => p.icon).join('') : '');
+  $('home-rank').textContent = gate ? `${rankFor(myProfile.xp || 0).name} · ${myProfile.xp || 0} XP` : t('m.b.look', 'Look around, then clock in to play');
+  $('btn-clockin').textContent = gate ? t('m.b.account', 'Account') : t('clock_in', 'Clock in');
   $('home-badge').classList.toggle('in', !!gate);
 }
 // ---------- friends and invites ----------
@@ -551,10 +555,10 @@ function route() {
 
 /** connection problems in plain words (never a raw MatchMakeError) */
 function friendlyConnectError(msg) {
-  if (/removed you/i.test(msg)) return 'The crew chief removed you from that crew, so you can\'t rejoin it with this code.';
-  if (/not found|locked|full|expired/i.test(msg)) return 'That crew is full or no longer exists. Start a new one!';
-  if (/429|too many/i.test(msg)) return 'Too many tries in a row. Wait a minute, then try again.';
-  return 'Can’t reach the game right now. It may be updating to a new version (about a minute). Check your signal and try again shortly.';
+  if (/removed you/i.test(msg)) return tr('The crew chief removed you from that crew, so you can\'t rejoin it with this code.');
+  if (/not found|locked|full|expired/i.test(msg)) return tr('That crew is full or no longer exists. Start a new one!');
+  if (/429|too many/i.test(msg)) return tr('Too many tries in a row. Wait a minute, then try again.');
+  return tr('Can’t reach the game right now. It may be updating to a new version (about a minute). Check your signal and try again shortly.');
 }
 /** a banner over the game while the connection is down, with a way out */
 function netBox(text, canWait) {
@@ -585,7 +589,7 @@ async function connect(roomId, extra = {}) {
   $('home-err').textContent = '';
   stopDemo();
   show('home', false); closeSheet();
-  $('joining-text').textContent = roomId ? 'Joining your crew…' : extra.quick ? 'Finding an open game…' : 'Setting up the house…';
+  $('joining-text').textContent = tr(roomId ? 'Joining your crew…' : extra.quick ? 'Finding an open game…' : 'Setting up the house…');
   show('joining'); // loading state until the room answers (attach) or fails (route)
   const who = gate?.token ? { name: gate.name, email: gate.email, token: gate.token } : guest ? { guest: guest.guest, token: guest.token, name: 'New hire' } : null;
   if (!who) { route(); return; }
@@ -595,15 +599,15 @@ async function connect(roomId, extra = {}) {
   try {
     // a page reload mid-round rejoins the same mover (the server holds it for 2 minutes)
     const tok = roomId ? tokenFor(LS, roomId, { tab: tabId }) : null;
-    if (tok) { hadToken = true; $('joining-text').textContent = 'Rejoining your crew…'; try { room = await client.reconnect(tok); } catch { room = null; clearRejoin(LS); } }
+    if (tok) { hadToken = true; $('joining-text').textContent = tr('Rejoining your crew…'); try { room = await client.reconnect(tok); } catch { room = null; clearRejoin(LS); } }
     if (!room) room = roomId ? await client.joinById(roomId, opts) : opts.quick ? await client.joinOrCreate('move', opts) : await client.create('move', opts);
   } catch (err) {
     room = null;
     const msg = String(err?.message || err);
-    if (/gate|sign in/i.test(msg) || err?.code === 401) { try { localStorage.removeItem('sm_gate'); } catch {} gate = null; guest = null; route(); openSheet('hire'); $('gate-err').textContent = 'Please clock in again.'; return; }
+    if (/gate|sign in/i.test(msg) || err?.code === 401) { try { localStorage.removeItem('sm_gate'); } catch {} gate = null; guest = null; route(); openSheet('hire'); $('gate-err').textContent = tr('Please clock in again.'); return; }
     history.replaceState(null, '', location.pathname);
     route();
-    $('home-err').textContent = hadToken ? rejoinError(msg) : friendlyConnectError(msg);
+    $('home-err').textContent = hadToken ? tr(rejoinError(msg)) : friendlyConnectError(msg);
     return;
   }
   history.replaceState(null, '', `?room=${room.roomId}`);
@@ -637,8 +641,8 @@ function attach(r) {
     for (const s of ['hud', 'controls', 'joyzone', 'chat', 'chat-toggle', 'lobby', 'meeting', 'results']) show(s, false);
     route();
     if (code === 4003 || kickedNote) { $('home-err').textContent = kickedNote || 'The crew chief removed you from the crew.'; kickedNote = null; }
-    else if (serverRestarting || code === 4001) $('home-err').textContent = 'The game just updated to a new version, so that round ended. Give it about a minute, then jump back in!';
-    else if (!intentional && !pendingRejoin(LS, { tab: tabId })?.token) $('home-err').textContent = 'Lost the connection to the crew. Check your signal, then pick a game to jump back in.';
+    else if (serverRestarting || code === 4001) $('home-err').textContent = tr('The game just updated to a new version, so that round ended. Give it about a minute, then jump back in!');
+    else if (!intentional && !pendingRejoin(LS, { tab: tabId })?.token) $('home-err').textContent = tr('Lost the connection to the crew. Check your signal, then pick a game to jump back in.');
     serverRestarting = false;
   });
 }
@@ -662,7 +666,7 @@ function renderRejoin() {
   if (!p) return;
   if (!p.token) { rejoinTimer = setTimeout(renderRejoin, p.waitMs + 50); return; } // another tab may still be playing
   const s = Math.ceil(p.left / 1000);
-  $('rejoin-left').textContent = `Your spot is held for ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} more.`;
+  $('rejoin-left').textContent = tr(`Your spot is held for ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} more.`);
   rejoinTimer = setTimeout(renderRejoin, 1000);
 }
 async function rejoinNow() {
@@ -671,11 +675,11 @@ async function rejoinNow() {
   clearTimeout(rejoinTimer); show('rejoin', false);
   $('home-err').textContent = '';
   stopDemo(); show('home', false); closeSheet();
-  $('joining-text').textContent = 'Rejoining your crew…'; show('joining');
+  $('joining-text').textContent = tr('Rejoining your crew…'); show('joining');
   try { room = await client.reconnect(p.token); } catch (err) {
     room = null;
-    const msg = String(err?.message || err), text = rejoinError(msg);
-    if (!/signal/.test(text)) clearRejoin(LS); // the round is over / the spot is gone: don't offer it again
+    const msg = String(err?.message || err), raw = rejoinError(msg), text = tr(raw);
+    if (!/signal/.test(raw)) clearRejoin(LS); // the round is over / the spot is gone: don't offer it again
     route(); $('home-err').textContent = text;
     return;
   }
@@ -740,7 +744,7 @@ function couchScan() {
 $('couch-scan').onclick = () => { $('couch-found').textContent = 'Scanning…'; setTimeout(couchScan, 250); track('couch_scan'); };
 $('couch-slots').addEventListener('input', (e) => { const i = e.target.closest?.('.couch-name'); if (i) couchNameSave(Number(i.dataset.slot), i.value.trim()); });
 $('couch-slots').addEventListener('click', (e) => { const b = e.target.closest('[data-leave]'); if (b) couch.leave(Number(b.dataset.leave)); });
-$('couch-list').addEventListener('click', (e) => { const b = e.target.closest('[data-join]'); if (b && !couch.join(Number(b.dataset.join))) $('couch-err').textContent = 'The couch is full (four players).'; });
+$('couch-list').addEventListener('click', (e) => { const b = e.target.closest('[data-join]'); if (b && !couch.join(Number(b.dataset.join))) $('couch-err').textContent = tr('The couch is full (four players).'); });
 $('couch-play').onclick = () => {
   if (couch.count < 2) return;
   if (!gate?.token) { pendingAction = startCouch; openSheet('hire'); track('registration_started'); return; } // couch players share this account's clock-in
@@ -894,8 +898,8 @@ function renderDispatch(s) {
   show('dispatch', on); if (!on) return;
   const movers = s.players.filter(p => !p.spectator), humans = movers.filter(p => !p.bot).length, ai = movers.length - humans;
   setText('dispatch-title', DISPATCH_LINES[Math.floor(Date.now() / 2600) % DISPATCH_LINES.length]);
-  setText('dispatch-job', `Standard Move · ${DIFF_NAME[s.difficulty] || 'Normal'} AI · 3 min`);
-  setText('dispatch-crew', `Crew: ${humans} mover${humans === 1 ? '' : 's'}${ai ? ` + ${ai} AI` : ''} of ${s.crewSize || 4}`);
+  setText('dispatch-job', t('qp.job', 'Standard Move · {level} AI · 3 min', { level: diffName(s.difficulty) }));
+  setText('dispatch-crew', `Crew: ${humans} mover${humans === 1 ? '' : 's'}${ai ? ` + ${ai} AI` : ''} of ${s.crewSize || 4}`); // (setText translates it)
   setText('dispatch-count', s.autoStart ? `Leaving in ${s.autoStart} s · open seats go to AI movers (marked AI)` : 'Waiting for the crew chief…');
   show('dispatch-ai', s.hostId === myId);
 }
@@ -976,7 +980,7 @@ function stepperize() {
 function renderLobby(s, me) {
   if (s.level?.tutorial && s.hostId === myId && !autoStartSent) { autoStartSent = true; room.send('start'); return; } // training starts right away
   $('lobby-code').textContent = room.roomId;
-  $('quick-note').textContent = s.quick && s.autoStart ? `⚡ Quick Play: starting in ${s.autoStart}s. Friends who join take an AI's seat.` : s.daily ? `📅 Daily House ${s.daily}: best score today goes on the leaderboard.` : '';
+  $('quick-note').textContent = tr(s.quick && s.autoStart ? `⚡ Quick Play: starting in ${s.autoStart}s. Friends who join take an AI's seat.` : s.daily ? `📅 Daily House ${s.daily}: best score today goes on the leaderboard.` : '');
   const link = inviteLink(location.origin, location.pathname, room.roomId, refTag); // the ref says which invite brought a new mover (anonymous)
   if ($('share-link').value !== link) $('share-link').value = link;
   const host = s.hostId === myId;
@@ -1047,7 +1051,7 @@ function renderLobby(s, me) {
   const meReadyL = !!me?.ready;
   show('btn-ready-lobby', !host && !!me && !me.spectator);
   $('btn-ready-lobby').classList.toggle('on', meReadyL);
-  $('btn-ready-lobby').textContent = meReadyL ? 'Ready (tap to undo)' : 'I\'m ready';
+  $('btn-ready-lobby').textContent = tr(meReadyL ? 'Ready (tap to undo)' : 'I\'m ready');
   $('lobby-house').innerHTML = lv ? `🏠 <b>${esc(lv.name)}</b> · ${lv.rooms} rooms${(lv.floors || 1) > 1 ? ` on ${lv.floors} floors` : ''} · ${Math.round(lv.yard)} m to the truck` : '';
   show('btn-reroll', host && lv && !lv.classic);
   show('bot-controls', host || bots.length > 0);
@@ -1058,11 +1062,11 @@ function renderLobby(s, me) {
   $('btn-rmbot').disabled = bots.length === 0;
   show('btn-start', host);
   $('btn-start').disabled = host && waitingOn.length > 0;
-  if (host) $('btn-start').textContent = waitingOn.length ? `Waiting for ${waitingOn.length} to get ready` : 'Start the move';
-  $('lobby-wait').textContent = !host ? (meReadyL ? 'You\'re ready. The crew chief 👑 starts when everyone is.' : 'Tap “I’m ready” when you are.')
+  if (host) $('btn-start').textContent = tr(waitingOn.length ? `Waiting for ${waitingOn.length} to get ready` : 'Start the move');
+  $('lobby-wait').textContent = tr(!host ? (meReadyL ? 'You\'re ready. The crew chief 👑 starts when everyone is.' : 'Tap “I’m ready” when you are.')
     : waitingOn.length ? `Waiting on ${waitingOn.map(p => p.name).join(', ')}.`
     : s.game === 'sabotage' && movers.length < 4 ? 'Sabotage needs 4+ movers (6 is best). Add AI movers or invite friends.'
-    : movers.length === 1 ? 'Add AI movers, or share the invite so friends can join.' : 'Everyone ready? Hit start!';
+    : movers.length === 1 ? 'Add AI movers, or share the invite so friends can join.' : 'Everyone ready? Hit start!');
   $('btn-start').disabled = host && (waitingOn.length > 0 || (s.game === 'sabotage' && movers.length < 4));
   if (me && !me.spectator) prefChar = me.char;
   stepperize();
@@ -1076,9 +1080,9 @@ function renderCrewCarousel(s) {
   const cards = CREW_ORDER.map(k => {
     const c = charInfo(k), who = s.players.find(p => p.char === k), open = charUnlocked(k, myProfile);
     const cls = who?.id === myId ? 'mine' : who ? 'taken' : open ? '' : 'locked';
-    const foot = who?.id === myId ? '<div class="cf on">✓ Your mover</div>'
+    const foot = who?.id === myId ? `<div class="cf on">✓ ${t('your_mover', 'Your mover')}</div>`
       : who ? `<div class="cf">${who.bot ? '🤖 ' : ''}${esc(who.name)}</div>`
-      : open ? '<div class="cf go">Pick</div>'
+      : open ? `<div class="cf go">${t('pick', 'Pick')}</div>`
       : `<div class="cf lockf">🔒 ${unlockText(k)}<i style="--p:${Math.round(unlockProgress(k, myProfile) * 100)}%"></i></div>`;
     return `<button class="char ccard ${cls}" data-char="${k}" ${who && who.id !== myId ? 'disabled' : ''}>${portrait(k)}<div class="n">${esc(c.name)}</div><div class="k">${esc(c.kind)}</div><div class="bl">${esc(c.blurb || '')}</div>${foot}</button>`;
   }).join('');
@@ -1150,7 +1154,7 @@ $('hud-callout').onclick = () => room?.send('callout');
 $('btn-copy').onclick = async () => {
   track('share_click'); track('friend_invited');
   const link = $('share-link').value;
-  try { await navigator.clipboard.writeText(link); $('btn-copy').textContent = 'Copied!'; toast('📋 Invite link copied'); setTimeout(() => ($('btn-copy').textContent = 'Copy invite link'), 1500); }
+  try { await navigator.clipboard.writeText(link); $('btn-copy').textContent = t('m.copied', 'Copied!'); toast('📋 Invite link copied'); setTimeout(() => ($('btn-copy').textContent = t('m.copyinvite', 'Copy invite link')), 1500); }
   catch { $('share-link').select(); try { document.execCommand('copy'); } catch {} }
 };
 if (navigator.share) show('btn-share', true);
@@ -1172,11 +1176,11 @@ function renderHud(s, me) {
   const tut = s.tutorial;
   show('coach', !!tut && s.phase === 'playing');
   if (tut) {
-    const keys = isTouch ? { ACT: 'the big button', ROT: 'Rotate', HELP: 'Need a hand' }
+    const keys = isTouch ? { ACT: t('coach.bigbtn', 'the big button'), ROT: t('rotate', 'Rotate'), HELP: t('need_a_hand', 'Need a hand') }
       : input.pad.connected ? { ACT: 'A', ROT: 'X', HELP: 'Y' } : { ACT: keyName(input.binds.action), ROT: keyName(input.binds.rotate), HELP: keyName(input.binds.help) };
-    setText('coach-text', (tut.text || '').replace(/Tap \{ROT\}/g, isTouch ? 'Use {ROT}' : 'Tap {ROT}').replace(/\{(ACT|ROT|HELP)\}/g, (_, k) => keys[k]));
+    setText('coach-text', tr(tut.text || '').replace(/Tap \{ROT\}/g, isTouch ? 'Use {ROT}' : 'Tap {ROT}').replace(/\{(ACT|ROT|HELP)\}/g, (_, k) => keys[k]));
     setHTML('coach-dots', Array.from({ length: tut.total || 0 }, (_, i) => `<i class="${i < tut.step ? 'done' : ''}"></i>`).join(''));
-    setText('coach-step', tut.total ? `· step ${Math.min(tut.step + 1, tut.total)} of ${tut.total}` : '');
+    setText('coach-step', tut.total ? t('coach.step', '· step {n} of {total}', { n: Math.min(tut.step + 1, tut.total), total: tut.total }) : '');
   }
   scene.tutorialTarget = tut?.target || null;
   $('hud-timer').classList.toggle('low', s.mode !== 'load' && s.timeLeft <= 20);
@@ -1188,7 +1192,7 @@ function renderHud(s, me) {
     show('hud-crew', sabotage);
     if (sabotage) { setText('hud-crew', s.overtime ? `⏰ Crew ${s.crewScore}` : `🧰 Crew ${s.crewScore}`); $('hud-crew').classList.toggle('drain', !!s.overtime); }
   }
-  setText('hud-truck', `${s.loadedCount}/${s.totalItems} ${isTouch ? 'in truck' : 'in the truck'}`);
+  setText('hud-truck', `${s.loadedCount}/${s.totalItems} ${isTouch ? t('m.h.intruckshort', 'in truck') : t('m.h.intruck', 'in the truck')}`);
   const held = me?.carry ? s.items.find(i => i.id === me.carry) : null;
   const needHand = !!held && !me.loadMode && needsTwo(held.type, s.twist === 'zerog') && held.n === 1 && s.players.filter(p => !p.out && !p.spectator).length > 1 && s.phase === 'playing';
   show('hud-help', needHand && !isTouch);
@@ -1368,6 +1372,7 @@ function holdP(s, me) { return me.task.p ?? s.items.find(i => i.id === me.task.i
  *  message never twice in a row, and a tip (a private hint from the server) only once per round. */
 const toastSeen = new Map(); let toastRound = null;
 function toast(text, cls = '', opts = {}) {
+  text = tr(text);
   const now = performance.now(), key = String(text).replace(/\d+/g, '#');
   if (snap?.level?.seed !== toastRound) { toastRound = snap?.level?.seed; toastSeen.clear(); }
   const last = toastSeen.get(key);
@@ -1394,7 +1399,7 @@ function onEvent(e) {
     $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 80);
   } else if (e.kind === 'meeting') { meetingInfo = e.proof || e.report || e.inspected ? { proof: e.proof, report: e.report, inspected: e.inspected || [], log: e.log || [] } : null; show($('role'), false); toast(`📣 ${e.caller} called a crew meeting!`); buzz([100, 60, 100]); }
   else if (e.kind === 'verdict') {
-    const v = $('verdict'); v.textContent = e.text; show(v);
+    const v = $('verdict'); v.textContent = tr(e.text); show(v);
     sfx(e.guilty ? 'coin' : 'buzz');
     setTimeout(() => show(v, false), 4500);
   } else if (e.kind === 'end') {
@@ -1542,7 +1547,7 @@ function renderResults(s, me) {
   const key = JSON.stringify(r) + s.hostId + s.players.map(p => p.id + p.ready).join();
   if ($('results').dataset.key === key) return;
   $('results').dataset.key = key;
-  $('res-reason').textContent = r.reason;
+  $('res-reason').textContent = tr(r.reason);
   setText('res-invoice', `Moving invoice · Job ${s.level?.code || (s.level?.daily ? 'Daily ' + s.level.daily : 'Training')} · ${s.level?.name || ''}`);
   show('res-guest', !gate?.token);
   show('btn-tocrew', s.hostId === myId && !s.quick && !s.daily);
@@ -1551,7 +1556,7 @@ function renderResults(s, me) {
   setHTML('res-sab', '');
   if (r.sabotage) { // pack the house
     const sb = r.sabotage, mineSab = sb.saboteurs.some(x => x.id === myId);
-    $('res-winner').innerHTML = `<div class="outcome ${r.winners}">${r.winners === 'crew' ? '🧰 CREW WINS' : '🤫 SABOTEURS WIN'}</div>`;
+    $('res-winner').innerHTML = `<div class="outcome ${r.winners}">${r.winners === 'crew' ? t('r.crewwins', '🧰 CREW WINS') : t('r.sabwin', '🤫 SABOTEURS WIN')}</div>`;
     setHTML('res-sab', `<div class="sab-lines"><span>💥 Lost <b>${sb.lostPct}%</b> <small>(saboteurs win at ${sb.lossLine}%)</small></span><span>🚚 Safety <b>${sb.safety}%</b> <small>(needs ${sb.safetyLine}%)</small></span></div>`
       + `<div class="sab-who">The saboteurs: ${sb.saboteurs.map(x => `${portrait(x.char)}<b>${esc(x.name)}${x.id === myId ? ' (you)' : ''}</b>`).join(' ')}${mineSab ? '' : ''}</div>`
       + (sb.log.length ? `<details class="sab-log"><summary>What they did (${sb.log.length})</summary><ul>${sb.log.map(l => `<li>${Math.floor(l.at / 60)}:${String(l.at % 60).padStart(2, '0')} ${esc(l.text)}</li>`).join('')}</ul></details>` : ''));
@@ -1583,7 +1588,7 @@ function renderResults(s, me) {
   const readyN = humans.filter(p => p.ready).length;
   const meReady = !!live.get(myId)?.ready;
   const rm = rematchText({ daily: s.level?.daily, ready: meReady, humans: humans.length, readyN });
-  $('btn-ready').textContent = rm.button;
+  $('btn-ready').textContent = tr(rm.button);
   $('btn-ready').classList.toggle('on', meReady);
   $('res-table') && ($('res-table').innerHTML = r.players.map((p, i) => `
     <div class="res-row ${p.out ? 'out' : ''} ${p.id === myId ? 'me' : ''}"><span>#${i + 1}</span>${portrait(p.char)}<span><b>${esc(p.name)}</b>${p.id === myId ? ' (you)' : ''}${p.bot ? '<span class="tag-bot">AI</span>' : ''}${p.out ? ' · off the truck' : ''}<br><small>${p.loaded} loaded · ${p.breaks} broken · ${p.strikes} strike${p.strikes === 1 ? '' : 's'}</small></span><span class="s">${p.score}</span><span></span></div>`).join('') +
@@ -1595,12 +1600,12 @@ function renderResults(s, me) {
   $('res-board').innerHTML = '';
   if (s.daily) renderBoard($('res-board'), s.daily, 10);
   const training = s.level?.tutorial;
-  $('btn-again').textContent = 'Play a real move against AI movers';
+  $('btn-again').textContent = tr('Play a real move against AI movers');
   $('res-truth').innerHTML = r.unresolved.length ? '🕵️ <b>The truth comes out…</b><br>' + r.unresolved.map(u => `${esc(u.culprits)} broke a ${esc(u.type.toLowerCase())} and got away with it.`).join('<br>') : '';
   // training: declared above
   show('btn-again', training);
   show($('btn-ready').parentElement, !training);
-  $('res-wait').textContent = training ? '' : [rm.votes, s.quick ? 'Quick Play heads back to the lobby on its own in a few seconds.' : humans.length > 1 ? 'The next round starts when everyone wants a rematch.' : ''].filter(Boolean).join(' · ');
+  $('res-wait').textContent = training ? '' : [tr(rm.votes), tr(s.quick ? 'Quick Play heads back to the lobby on its own in a few seconds.' : humans.length > 1 ? 'The next round starts when everyone wants a rematch.' : '')].filter(Boolean).join(' · ');
   $('res-wait').classList.toggle('votes', !!rm.votes);
 }
 $('btn-again').onclick = async () => {
@@ -1726,7 +1731,7 @@ document.addEventListener('click', (e) => {
   if (t.matches('[data-padconnect]')) {
     if (activePad()) padMore = { until: performance.now() + 20000, base: listPads().length };
     else padScan = { state: 'scan', until: performance.now() + 20000 };
-  } else if (t.matches('[data-padjoin]')) { if (!couch.join(Number(t.dataset.padjoin))) toast('The couch is full (four players).'); }
+  } else if (t.matches('[data-padjoin]')) { if (!couch.join(Number(t.dataset.padjoin))) toast(tr('The couch is full (four players).')); }
   else if (t.matches('[data-padleave]')) couch.leave(Number(t.dataset.padleave));
   else if (t.matches('[data-padcouch]')) { openSheet('couch'); return; }
   padBoxKey = ''; renderPadBoxes();
@@ -1802,6 +1807,18 @@ addEventListener('keydown', (e) => {
   menuOpen ? closeGameMenu() : openGameMenu();
 });
 applyPrefs(); syncGameMenu(); syncVolumes();
+// language: a Settings select (sheet and in-game menu); static text re-renders at once, dynamic text on the next snapshot
+for (const sel of document.querySelectorAll('select[data-lang-select]')) sel.addEventListener('change', () => { setLang(sel.value); sfx('blip'); });
+onLang(() => {
+  try {
+    renderContracts(); renderQuickSummary(); renderBadge(); renderRejoin(); $('btn-copy').textContent = t('m.copyinvite', 'Copy invite link'); $('gate-submit').textContent = t($('gate-code-row').classList.contains('hidden') ? 'clock_in' : 'gate.check', 'Clock in');
+    if (sheetOpen) $('sheet-title').textContent = SHEET_TITLE[sheetOpen] ? t(sheetOpen === 'hire' ? 'sheet.hire' : { jobs: 'select_a_job', friends: 'play_with_friends', locker: 'locker', record: 'employee_record', rewards: 'rewards', settings: 'settings', couch: 'couch_co_op' }[sheetOpen], SHEET_TITLE[sheetOpen]) : '';
+    if (sheetOpen === 'locker') { renderLocker(); renderPatches(); }
+    if (snap && room) { if (snap.phase === 'lobby') renderLobby(snap, meNow()); }
+    renderKeyHelp?.(); renderPadList?.();
+  } catch (e) { console.warn('i18n redraw', e.message); }
+});
+applyDom(document);
 
 // ---------- controls: keyboard keys (movement is always W A S D / arrows) + controller ----------
 function renderKeyHelp() {

@@ -36,18 +36,18 @@
   <!-- touch controls -->
   <div id="joyzone" class="hidden"><div id="joybase"><div id="joyknob"></div></div></div>
   <!-- phones: an invisible stick that appears under your thumb (bottom left); buttons bottom right. Rotate = swipe -->
-  <div id="dpad" class="hidden" aria-label="Aim in the truck">
-    <button data-dir="up" aria-label="Aim up">▲</button>
-    <button data-dir="left" aria-label="Aim left">◀</button>
-    <button data-dir="right" aria-label="Aim right">▶</button>
-    <button data-dir="down" aria-label="Aim down">▼</button>
+  <div id="dpad" class="hidden" aria-label="Aim in the truck" data-i18n-attr="aria-label:aim_in_the_truck">
+    <button data-dir="up" aria-label="Aim up" data-i18n-attr="aria-label:aim_up">▲</button>
+    <button data-dir="left" aria-label="Aim left" data-i18n-attr="aria-label:aim_left">◀</button>
+    <button data-dir="right" aria-label="Aim right" data-i18n-attr="aria-label:aim_right">▶</button>
+    <button data-dir="down" aria-label="Aim down" data-i18n-attr="aria-label:aim_down">▼</button>
   </div>
   <div id="controls" class="hidden">
-    <button id="btn-rot" class="hidden"><b>Rotate</b></button>
-    <button id="btn-flip" class="hidden"><b>Flip</b></button>
-    <button id="btn-callout" class="hidden"><b>Call out</b></button>
+    <button id="btn-rot" class="hidden"><b data-i18n="rotate">Rotate</b></button>
+    <button id="btn-flip" class="hidden"><b data-i18n="flip">Flip</b></button>
+    <button id="btn-callout" class="hidden"><b data-i18n="call_out">Call out</b></button>
     <button id="btn-sab" class="hidden"><b id="btn-sab-label">Sabotage</b></button>
-    <button id="btn-help" class="hidden"><b>Need a hand</b></button>
+    <button id="btn-help" class="hidden"><b data-i18n="need_a_hand">Need a hand</b></button>
     <button id="btn-dash"><b id="dash-label">Dash</b></button>
     <button id="btn-action"><b id="action-label">Grab</b><small id="action-sub"></small></button>
   </div>
@@ -55,10 +55,10 @@
   <!-- HUD -->
   <!-- tap battle: above the HUD, the stick and the buttons so every tap lands -->
   <div id="duel" class="hidden" aria-live="polite">
-    <div class="dl-title">Tap battle · <span id="duel-t">5</span> s</div>
+    <div class="dl-title"><span data-i18n="tap_battle">Tap battle ·</span> <span id="duel-t">5</span> <span data-i18n="s">s</span></div>
     <div class="dl-bar"><span id="duel-na"></span><i id="duel-fill"></i><span id="duel-nb"></span></div>
-    <button id="duel-btn">TAP!</button>
-    <div class="dl-hint">Tap as fast as you can (or mash the action key / Space). Each tap counts by how much energy you have left, and tapping tires you. Most points in 5 s wins the lift.</div>
+    <button id="duel-btn" data-i18n="tap">TAP!</button>
+    <div class="dl-hint" data-i18n="tap_as_fast_as_you">Tap as fast as you can (or mash the action key / Space). Each tap counts by how much energy you have left, and tapping tires you. Most points in 5 s wins the lift.</div>
   </div>
   <div id="couch-hud" class="hidden" aria-hidden="true"></div>
   <div id="hud" class="hidden">
@@ -68,17 +68,17 @@
       <div class="pill" id="hud-strikes">♥♥</div>
       <div class="pill" id="hud-truck">🚚 0/29</div>
       <div class="pill crew hidden" id="hud-crew">🧰 Crew 0</div>
-      <div class="pill hidden" id="sab-lost" title="Lost so far: the saboteurs win at 35%">💥 Lost 0%</div>
-      <div class="pill hidden" id="sab-safety" title="How safe the load is right now: the crew needs 70%">🚚 Safety 100%</div>
+      <div class="pill hidden" id="sab-lost" title="Lost so far: the saboteurs win at 35%" data-i18n-attr="title:lost_so_far_the_saboteurs">💥 Lost 0%</div>
+      <div class="pill hidden" id="sab-safety" title="How safe the load is right now: the crew needs 70%" data-i18n-attr="title:how_safe_the_load_is">🚚 Safety 100%</div>
       <button class="pill sab hidden" id="hud-sab">🤫 SABOTAGE <kbd>G</kbd></button>
       <button class="pill danger hidden" id="hud-callout">📣 CALL OUT <kbd>Q</kbd></button>
       <button class="pill help hidden" id="hud-help">🆘 NEED A HAND <kbd>H</kbd></button>
-      <button class="pill icon hidden" id="hud-sound" aria-label="Toggle sound">🔊</button>
-      <button class="pill icon hidden" id="hud-music" aria-label="Toggle music">🎵</button>
+      <button class="pill icon hidden" id="hud-sound" aria-label="Toggle sound" data-i18n-attr="aria-label:toggle_sound">🔊</button>
+      <button class="pill icon hidden" id="hud-music" aria-label="Toggle music" data-i18n-attr="aria-label:toggle_music">🎵</button>
     </div>
-    <button class="gm-open" id="hud-menu" aria-haspopup="dialog" aria-controls="game-menu" aria-expanded="false"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><span>Menu</span></button>
-    <canvas id="minimap" width="220" height="130" aria-label="Minimap"></canvas>
-    <div id="sab-jobs-box" class="hidden"><b>Jobs</b><ol id="sab-jobs"></ol></div>
+    <button class="gm-open" id="hud-menu" aria-haspopup="dialog" aria-controls="game-menu" aria-expanded="false"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><span data-i18n="menu">Menu</span></button>
+    <canvas id="minimap" width="220" height="130" aria-label="Minimap" data-i18n-attr="aria-label:minimap"></canvas>
+    <div id="sab-jobs-box" class="hidden"><b data-i18n="jobs">Jobs</b><ol id="sab-jobs"></ol></div>
     <div id="countdown" class="hidden"></div>
     <div id="scoreboard"></div>
     <div id="toasts"></div>
@@ -94,247 +94,249 @@
     <div class="ship-label">
       <div class="tape tape-tl" aria-hidden="true"></div><div class="tape tape-br" aria-hidden="true"></div>
       <header class="sl-head">
-        <div class="sl-from"><span>From</span><b>Starside Intergalactic Moving Co.</b></div>
+        <div class="sl-from"><span data-i18n="from">From</span><b>Starside Intergalactic Moving Co.</b></div>
         <h1 class="sl-logo">Just <span>Move</span> It!</h1>
-        <div class="sl-meta"><span class="barcode" aria-hidden="true"></span><span class="sl-tag">a moving-day party game by <b>Starside Movers</b></span></div>
+        <div class="sl-meta"><span class="barcode" aria-hidden="true"></span><span class="sl-tag" data-i18n-html="a_moving_day_party_game">a moving-day party game by <b>Starside Movers</b></span></div>
       </header>
       <div class="badge" id="home-badge">
         <span class="badge-photo" id="badge-photo" aria-hidden="true"></span>
-        <div class="badge-id"><small>Employee</small><b id="home-hi">Not clocked in yet</b><span id="home-rank">Look around, then clock in to play</span></div>
+        <div class="badge-id"><small data-i18n="employee">Employee</small><b id="home-hi">Not clocked in yet</b><span id="home-rank">Look around, then clock in to play</span></div>
         <button class="badge-btn" id="btn-clockin">Clock in</button>
       </div>
-      <div class="rejoin hidden" id="rejoin" role="region" aria-label="Rejoin your crew"><p><b>Your crew is still moving!</b> <span id="rejoin-left"></span></p><div class="rejoin-btns"><button class="btn-rejoin" id="btn-rejoin">Rejoin your crew</button><button class="ghost" id="btn-rejoin-no">No thanks</button></div></div>
-      <button class="qp" id="btn-quick"><span class="qp-word">Quick Play</span><small id="qp-summary">Standard Move · Normal · 3 min</small></button>
-      <nav class="sl-nav" aria-label="Main menu">
-        <button class="nv" id="btn-jobs" data-sheet="jobs"><b>Select a Job</b><small>Contract board</small></button>
-        <button class="nv" id="btn-friends" data-sheet="friends"><b>Play with Friends</b><small>Crew codes &amp; invites</small></button>
-        <button class="nv" id="btn-couch" data-sheet="couch"><b>Couch Co-op</b><small>2–4 controllers, split screen</small></button>
-        <button class="nv" id="btn-train"><b>Training</b><small>Employee orientation</small></button>
-        <button class="nv" id="btn-locker" data-sheet="locker"><b>Locker</b><small>Mover &amp; suit</small></button>
-        <button class="nv" id="btn-record" data-sheet="record"><b>Employee Record</b><small>Stats &amp; daily board</small></button>
-        <button class="nv" id="btn-rewards" data-sheet="rewards"><b>Rewards</b><small>Employee benefits</small></button>
-        <button class="nv" id="btn-settings" data-sheet="settings"><b>Settings</b><small>Sound, controls, account</small></button>
+      <div class="rejoin hidden" id="rejoin" role="region" aria-label="Rejoin your crew" data-i18n-attr="aria-label:rejoin_your_crew"><p><b data-i18n="your_crew_is_still_moving">Your crew is still moving!</b> <span id="rejoin-left"></span></p><div class="rejoin-btns"><button class="btn-rejoin" id="btn-rejoin" data-i18n="rejoin_your_crew">Rejoin your crew</button><button class="ghost" id="btn-rejoin-no" data-i18n="no_thanks">No thanks</button></div></div>
+      <button class="qp" id="btn-quick"><span class="qp-word" data-i18n="quick_play">Quick Play</span><small id="qp-summary">Standard Move · Normal · 3 min</small></button>
+      <nav class="sl-nav" aria-label="Main menu" data-i18n-attr="aria-label:main_menu">
+        <button class="nv" id="btn-jobs" data-sheet="jobs"><b data-i18n="select_a_job">Select a Job</b><small data-i18n="contract_board">Contract board</small></button>
+        <button class="nv" id="btn-friends" data-sheet="friends"><b data-i18n="play_with_friends">Play with Friends</b><small data-i18n="crew_codes_invites">Crew codes &amp; invites</small></button>
+        <button class="nv" id="btn-couch" data-sheet="couch"><b data-i18n="couch_co_op">Couch Co-op</b><small data-i18n="2_4_controllers_split_screen">2–4 controllers, split screen</small></button>
+        <button class="nv" id="btn-train"><b data-i18n="training">Training</b><small data-i18n="employee_orientation">Employee orientation</small></button>
+        <button class="nv" id="btn-locker" data-sheet="locker"><b data-i18n="locker">Locker</b><small data-i18n="mover_suit">Mover &amp; suit</small></button>
+        <button class="nv" id="btn-record" data-sheet="record"><b data-i18n="employee_record">Employee Record</b><small data-i18n="stats_daily_board">Stats &amp; daily board</small></button>
+        <button class="nv" id="btn-rewards" data-sheet="rewards"><b data-i18n="rewards">Rewards</b><small data-i18n="employee_benefits">Employee benefits</small></button>
+        <button class="nv" id="btn-settings" data-sheet="settings"><b data-i18n="settings">Settings</b><small data-i18n="sound_controls_account">Sound, controls, account</small></button>
       </nav>
-      <div class="invite-offer hidden" id="invite-offer"><span>You're invited to crew <b id="invite-code"></b></span><button class="big" id="btn-invite-join">Join crew</button><button class="link" id="btn-invite-no">Not now</button></div>
+      <div class="invite-offer hidden" id="invite-offer"><span><span data-i18n="you_re_invited_to_crew">You're invited to crew</span> <b id="invite-code"></b></span><button class="big" id="btn-invite-join" data-i18n="join_crew">Join crew</button><button class="link" id="btn-invite-no" data-i18n="not_now">Not now</button></div>
       <p class="err" id="home-err" role="alert"></p>
-      <footer class="sl-foot"><a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/credits.html">Art credits</a> · <a class="book-cta" data-where="home" href="https://www.starsidemovers.com/book-online?utm_source=justmoveit&amp;utm_medium=game&amp;utm_campaign=just-move-it&amp;utm_content=home" target="_blank" rel="noopener"><span>Starside Movers</span></a></footer>
+      <footer class="sl-foot"><a href="/privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy</a> · <a href="/credits.html" data-i18n="art_credits">Art credits</a> · <a class="book-cta" data-where="home" href="https://www.starsidemovers.com/book-online?utm_source=justmoveit&amp;utm_medium=game&amp;utm_campaign=just-move-it&amp;utm_content=home" target="_blank" rel="noopener"><span>Starside Movers</span></a></footer>
     </div>
 
     <!-- one sheet at a time, beside the label (desktop) or over it (phone) -->
     <div class="sheet hidden" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
       <div class="sheet-paper">
-        <header class="sheet-head"><h2 id="sheet-title"></h2><button class="sheet-x" id="sheet-close" aria-label="Close">✕</button></header>
+        <header class="sheet-head"><h2 id="sheet-title"></h2><button class="sheet-x" id="sheet-close" aria-label="Close" data-i18n-attr="aria-label:close">✕</button></header>
 
         <div class="pane hidden" data-pane="hire">
-          <p class="form-no">Form SIM-7 · New hire</p>
-          <p class="hire-lede">Save your employee record, track your progress and receive the moving rewards you earn.</p>
+          <p class="form-no" data-i18n="form_sim_7_new_hire">Form SIM-7 · New hire</p>
+          <p class="hire-lede" data-i18n="save_your_employee_record_track">Save your employee record, track your progress and receive the moving rewards you earn.</p>
           <form id="gate-form" novalidate>
-            <label class="field"><span>Employee nickname</span><input id="gate-name" maxlength="16" placeholder="e.g. Rocket Rita" autocomplete="nickname" required /></label>
-            <label class="field"><span>Email</span><input id="gate-email" type="email" placeholder="you@example.com" autocomplete="email" required /></label>
-            <p class="fine">We use your email for your employee record and to send your sign-in code. That's it, unless you tick the box below.</p>
-            <label class="check"><input type="checkbox" id="gate-news" /> <span>Send me Starside moving tips, special offers and company news. <small>Optional. Unsubscribe any time.</small></span></label>
+            <label class="field"><span data-i18n="employee_nickname">Employee nickname</span><input id="gate-name" maxlength="16" placeholder="e.g. Rocket Rita" autocomplete="nickname" required  data-i18n-attr="placeholder:e_g_rocket_rita"/></label>
+            <label class="field"><span data-i18n="email">Email</span><input id="gate-email" type="email" placeholder="you@example.com" autocomplete="email" required /></label>
+            <p class="fine" data-i18n="we_use_your_email_for">We use your email for your employee record and to send your sign-in code. That's it, unless you tick the box below.</p>
+            <label class="check"><input type="checkbox" id="gate-news" /> <span data-i18n-html="send_me_starside_moving_tips">Send me Starside moving tips, special offers and company news. <small>Optional. Unsubscribe any time.</small></span></label>
             <div id="gate-code-row" class="hidden"><p class="fine" id="gate-code-note"></p>
-              <label class="field"><span>6-digit code</span><input id="gate-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" /></label>
-              <button type="button" class="linkish" id="gate-resend">Send a new code</button> · <button type="button" class="linkish" id="gate-back">Use a different email</button></div>
+              <label class="field"><span data-i18n="6_digit_code">6-digit code</span><input id="gate-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" /></label>
+              <button type="button" class="linkish" id="gate-resend" data-i18n="send_a_new_code">Send a new code</button> · <button type="button" class="linkish" id="gate-back" data-i18n="use_a_different_email">Use a different email</button></div>
             <button class="stamp-btn" type="submit" id="gate-submit">Clock in</button>
-            <p class="fine"><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></p>
+            <p class="fine"><a href="/privacy" target="_blank" rel="noopener" data-i18n="privacy_policy">Privacy policy</a></p>
             <p class="err" id="gate-err" role="alert"></p>
           </form>
         </div>
 
         <div class="pane hidden" data-pane="jobs">
-          <div class="board-row"><span class="lbl">AI skill</span><div class="seg" id="home-diff" role="group" aria-label="AI difficulty"><button data-level="easy">Easy</button><button data-level="normal">Normal</button><button data-level="hard">Hard</button></div></div>
+          <div class="board-row"><span class="lbl" data-i18n="ai_skill">AI skill</span><div class="seg" id="home-diff" role="group" aria-label="AI difficulty" data-i18n-attr="aria-label:ai_difficulty"><button data-level="easy" data-i18n="easy">Easy</button><button data-level="normal" data-i18n="normal">Normal</button><button data-level="hard" data-i18n="hard">Hard</button></div></div>
           <div class="contracts" id="contracts"></div>
         </div>
 
         <div class="pane hidden" data-pane="friends">
           <div class="slip" id="fr-me">
-            <h3>Your friend code</h3>
-            <p class="fine">Share it so friends can add you. Nobody sees your email.</p>
-            <div class="join-row"><input id="fr-code" readonly aria-label="Your friend code" /><button id="fr-copy">Copy</button></div>
+            <h3 data-i18n="your_friend_code">Your friend code</h3>
+            <p class="fine" data-i18n="share_it_so_friends_can">Share it so friends can add you. Nobody sees your email.</p>
+            <div class="join-row"><input id="fr-code" readonly aria-label="Your friend code"  data-i18n-attr="aria-label:your_friend_code"/><button id="fr-copy" data-i18n="copy">Copy</button></div>
           </div>
           <div class="slip">
-            <h3>Add a friend</h3>
-            <div class="join-row"><input id="fr-add-code" placeholder="Their friend code" maxlength="9" autocapitalize="characters" autocomplete="off" aria-label="Friend code" /><button id="fr-add">Add</button></div>
+            <h3 data-i18n="add_a_friend">Add a friend</h3>
+            <div class="join-row"><input id="fr-add-code" placeholder="Their friend code" maxlength="9" autocapitalize="characters" autocomplete="off" aria-label="Friend code"  data-i18n-attr="aria-label:friend_code,placeholder:their_friend_code"/><button id="fr-add" data-i18n="add">Add</button></div>
             <p class="err" id="fr-err" role="alert"></p>
           </div>
-          <div class="slip hidden" id="fr-requests"><h3>Friend requests</h3><ul class="fr-list" id="fr-req-list"></ul></div>
-          <div class="slip"><h3>Friends</h3><ul class="fr-list" id="fr-list"></ul><p class="fine" id="fr-empty">No friends yet. Add one with their code, or tap + Friend on a mover in your crew.</p></div>
+          <div class="slip hidden" id="fr-requests"><h3 data-i18n="friend_requests">Friend requests</h3><ul class="fr-list" id="fr-req-list"></ul></div>
+          <div class="slip"><h3 data-i18n="friends">Friends</h3><ul class="fr-list" id="fr-list"></ul><p class="fine" id="fr-empty">No friends yet. Add one with their code, or tap + Friend on a mover in your crew.</p></div>
           <div class="slip">
-            <h3>Start a crew</h3>
-            <p class="fine">You get a short crew code and an invite link to send. You're the crew chief: pick the job, the house and the rules.</p>
-            <button class="stamp-btn" id="btn-create">Create a crew</button>
+            <h3 data-i18n="start_a_crew">Start a crew</h3>
+            <p class="fine" data-i18n="you_get_a_short_crew">You get a short crew code and an invite link to send. You're the crew chief: pick the job, the house and the rules.</p>
+            <button class="stamp-btn" id="btn-create" data-i18n="create_a_crew">Create a crew</button>
           </div>
           <div class="slip">
-            <h3>Join a crew</h3>
-            <div class="join-row"><input id="join-code" placeholder="Crew code or invite link" aria-label="Invite link or crew code" /><button id="btn-join">Join</button></div>
+            <h3 data-i18n="join_a_crew">Join a crew</h3>
+            <div class="join-row"><input id="join-code" placeholder="Crew code or invite link" aria-label="Invite link or crew code"  data-i18n-attr="aria-label:invite_link_or_crew_code,placeholder:crew_code_or_invite_link"/><button id="btn-join" data-i18n="join">Join</button></div>
           </div>
         </div>
 
         <div class="pane hidden" data-pane="couch">
           <div class="slip">
-            <h3>Couch co-op</h3>
-            <p class="fine">Plug in or pair up to four controllers (Bluetooth: pair them in your device's settings first), then press <b>Start</b> on each one to join. The screen splits for everyone: 2 players side by side, 3 or 4 in a grid.</p>
+            <h3 data-i18n="couch_co_op_2">Couch co-op</h3>
+            <p class="fine" data-i18n-html="plug_in_or_pair_up">Plug in or pair up to four controllers (Bluetooth: pair them in your device's settings first), then press <b>Start</b> on each one to join. The screen splits for everyone: 2 players side by side, 3 or 4 in a grid.</p>
             <div class="couch-slots" id="couch-slots" aria-live="polite"></div>
-            <div class="join-row"><button id="couch-scan">Scan for controllers</button></div>
+            <div class="join-row"><button id="couch-scan" data-i18n="scan_for_controllers">Scan for controllers</button></div>
             <p class="fine" id="couch-found" aria-live="polite"></p>
             <ul class="fr-list" id="couch-list"></ul>
             <p class="err" id="couch-err" role="alert"></p>
-            <button class="stamp-btn" id="couch-play" disabled>Start couch crew</button>
-            <p class="fine">You're the crew chief on this screen: pick the job in the lobby (the keyboard and mouse still work for Player 1). Everyone plays as their own mover; couch rounds aren't saved to the employee record.</p>
+            <button class="stamp-btn" id="couch-play" disabled data-i18n="start_couch_crew">Start couch crew</button>
+            <p class="fine" data-i18n="you_re_the_crew_chief">You're the crew chief on this screen: pick the job in the lobby (the keyboard and mouse still work for Player 1). Everyone plays as their own mover; couch rounds aren't saved to the employee record.</p>
           </div>
         </div>
 
         <div class="pane hidden" data-pane="locker">
-          <h3 class="pane-sub">Mover</h3>
+          <h3 class="pane-sub" data-i18n="mover">Mover</h3>
           <div class="locker-chars" id="locker-chars"></div>
-          <h3 class="pane-sub">Suit</h3>
+          <h3 class="pane-sub" data-i18n="suit">Suit</h3>
           <div class="locker-suits" id="locker-suits"></div>
-          <h3 class="pane-sub">Patches</h3>
+          <h3 class="pane-sub" data-i18n="patches">Patches</h3>
           <div class="locker-patches" id="locker-patches"></div>
-          <p class="fine">Saved automatically. Looks only: no mover or suit plays any differently.</p>
+          <p class="fine" data-i18n="saved_automatically_looks_only_no">Saved automatically. Looks only: no mover or suit plays any differently.</p>
         </div>
 
         <div class="pane hidden" data-pane="record">
           <div class="record" id="home-stats"></div>
           <p class="streak" id="streak" aria-live="polite"></p>
-          <h3 class="pane-sub">Contract boards <small id="daily-label"></small></h3>
-          <div class="board-tabs" role="group" aria-label="Board"><button type="button" data-board-kind="daily" class="on">Daily</button><button type="button" data-board-kind="weekly">Weekly</button><span class="gap"></span><button type="button" data-board-who="all" class="on">Everyone</button><button type="button" data-board-who="friends">Friends</button></div>
+          <h3 class="pane-sub"><span data-i18n="contract_boards">Contract boards</span> <small id="daily-label"></small></h3>
+          <div class="board-tabs" role="group" aria-label="Board" data-i18n-attr="aria-label:board"><button type="button" data-board-kind="daily" class="on" data-i18n="daily">Daily</button><button type="button" data-board-kind="weekly" data-i18n="weekly">Weekly</button><span class="gap"></span><button type="button" data-board-who="all" class="on" data-i18n="everyone">Everyone</button><button type="button" data-board-who="friends" data-i18n="friends">Friends</button></div>
           <div class="board" id="daily-board"></div>
         </div>
 
         <div class="pane hidden" data-pane="rewards">
           <div id="rw-list" class="rw-list"></div>
           <div class="benefit" id="rw-how">
-            <span class="stamp">Employee benefit</span>
+            <span class="stamp" data-i18n="employee_benefit">Employee benefit</span>
             <p class="benefit-big" id="rw-pct">15% off</p>
             <p class="benefit-line" id="rw-offer">Starside moving services. Finish a moving contract while clocked in to earn your own reward code.</p>
             <p class="fine" id="rw-area">Central Florida service area.</p>
-            <a class="stamp-btn book-cta" data-where="rewards" href="https://www.starsidemovers.com/book-online?utm_source=justmoveit&amp;utm_medium=game&amp;utm_campaign=just-move-it&amp;utm_content=rewards" target="_blank" rel="noopener">Request an estimate</a>
+            <a class="stamp-btn book-cta" data-where="rewards" href="https://www.starsidemovers.com/book-online?utm_source=justmoveit&amp;utm_medium=game&amp;utm_campaign=just-move-it&amp;utm_content=rewards" target="_blank" rel="noopener" data-i18n="request_an_estimate">Request an estimate</a>
           </div>
           <form class="slip hidden" id="interest" novalidate>
-            <h3>When are you planning your next move?</h3>
-            <p class="fine">Optional. It helps Starside send you the right offers. Skip it and keep playing.</p>
-            <div class="chips" id="int-when" role="radiogroup" aria-label="When are you moving">
-              <label><input type="radio" name="when" value="30d"><span>Within 30 days</span></label><label><input type="radio" name="when" value="90d"><span>Within 90 days</span></label>
-              <label><input type="radio" name="when" value="year"><span>Later this year</span></label><label><input type="radio" name="when" value="unsure"><span>Not sure yet</span></label>
-              <label><input type="radio" name="when" value="playing"><span>Just playing</span></label>
+            <h3 data-i18n="when_are_you_planning_your">When are you planning your next move?</h3>
+            <p class="fine" data-i18n="optional_it_helps_starside_send">Optional. It helps Starside send you the right offers. Skip it and keep playing.</p>
+            <div class="chips" id="int-when" role="radiogroup" aria-label="When are you moving" data-i18n-attr="aria-label:when_are_you_moving">
+              <label><input type="radio" name="when" value="30d"><span data-i18n="within_30_days">Within 30 days</span></label><label><input type="radio" name="when" value="90d"><span data-i18n="within_90_days">Within 90 days</span></label>
+              <label><input type="radio" name="when" value="year"><span data-i18n="later_this_year">Later this year</span></label><label><input type="radio" name="when" value="unsure"><span data-i18n="not_sure_yet">Not sure yet</span></label>
+              <label><input type="radio" name="when" value="playing"><span data-i18n="just_playing">Just playing</span></label>
             </div>
             <div id="int-more" class="hidden int-more">
-              <label class="field"><span>Moving date (if you know it)</span><input type="date" id="int-date"></label>
-              <label class="field"><span>Service ZIP code</span><input id="int-zip" inputmode="numeric" maxlength="5" placeholder="32801" autocomplete="postal-code"></label>
-              <fieldset class="chips"><legend>What do you need?</legend>
-                <label><input type="checkbox" value="loading"><span>Loading</span></label><label><input type="checkbox" value="unloading"><span>Unloading</span></label>
-                <label><input type="checkbox" value="both"><span>Loading &amp; unloading</span></label><label><input type="checkbox" value="assembly"><span>Furniture assembly</span></label>
-                <label><input type="checkbox" value="handyman"><span>Handyman</span></label><label><input type="checkbox" value="junk"><span>Junk removal</span></label><label><input type="checkbox" value="other"><span>Other labor</span></label>
+              <label class="field"><span data-i18n="moving_date_if_you_know">Moving date (if you know it)</span><input type="date" id="int-date"></label>
+              <label class="field"><span data-i18n="service_zip_code">Service ZIP code</span><input id="int-zip" inputmode="numeric" maxlength="5" placeholder="32801" autocomplete="postal-code"></label>
+              <fieldset class="chips"><legend data-i18n="what_do_you_need">What do you need?</legend>
+                <label><input type="checkbox" value="loading"><span data-i18n="loading">Loading</span></label><label><input type="checkbox" value="unloading"><span data-i18n="unloading">Unloading</span></label>
+                <label><input type="checkbox" value="both"><span data-i18n="loading_unloading">Loading &amp; unloading</span></label><label><input type="checkbox" value="assembly"><span data-i18n="furniture_assembly">Furniture assembly</span></label>
+                <label><input type="checkbox" value="handyman"><span data-i18n="handyman">Handyman</span></label><label><input type="checkbox" value="junk"><span data-i18n="junk_removal">Junk removal</span></label><label><input type="checkbox" value="other"><span data-i18n="other_labor">Other labor</span></label>
               </fieldset>
-              <label class="field"><span>Best way to reach you</span><select id="int-contact"><option value="email">Email</option><option value="phone">Phone call</option><option value="text">Text</option></select></label>
-              <label class="field hidden" id="int-phone-row"><span>Phone</span><input id="int-phone" type="tel" autocomplete="tel" placeholder="407-555-0100"></label>
+              <label class="field"><span data-i18n="best_way_to_reach_you">Best way to reach you</span><select id="int-contact"><option value="email" data-i18n="email">Email</option><option value="phone" data-i18n="phone_call">Phone call</option><option value="text" data-i18n="text">Text</option></select></label>
+              <label class="field hidden" id="int-phone-row"><span data-i18n="phone">Phone</span><input id="int-phone" type="tel" autocomplete="tel" placeholder="407-555-0100"></label>
             </div>
-            <div class="int-btns"><button class="stamp-btn" type="submit">Send</button><button class="link" type="button" id="int-skip">Skip</button></div>
+            <div class="int-btns"><button class="stamp-btn" type="submit" data-i18n="send">Send</button><button class="link" type="button" id="int-skip" data-i18n="skip">Skip</button></div>
             <p class="err" id="int-err" role="alert"></p>
           </form>
         </div>
 
         <div class="pane hidden" data-pane="settings">
-          <h3 class="pane-sub">Audio</h3>
+          <h3 class="pane-sub" data-i18n="audio">Audio</h3>
           <ul class="gm-list">
-            <li><span>Sound effects</span><div class="gm-seg" data-set="sound" role="group" aria-label="Sound effects"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
-            <li><span>Music</span><div class="gm-seg" data-set="music" role="group" aria-label="Music"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
-            <li><span>Effects volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="sfx" aria-label="Sound effects volume" /></li>
-                        <li><span>Music volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="music" aria-label="Music volume" /></li>
+            <li><span data-i18n="sound_effects">Sound effects</span><div class="gm-seg" data-set="sound" role="group" aria-label="Sound effects" data-i18n-attr="aria-label:sound_effects"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
+            <li><span data-i18n="music">Music</span><div class="gm-seg" data-set="music" role="group" aria-label="Music" data-i18n-attr="aria-label:music"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
+            <li><span data-i18n="effects_volume">Effects volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="sfx" aria-label="Sound effects volume"  data-i18n-attr="aria-label:sound_effects_volume"/></li>
+                        <li><span data-i18n="music_volume">Music volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="music" aria-label="Music volume"  data-i18n-attr="aria-label:music_volume"/></li>
           </ul>
-          <h3 class="pane-sub">Graphics &amp; comfort</h3>
+          <h3 class="pane-sub" data-i18n="graphics_comfort">Graphics &amp; comfort</h3>
           <ul class="gm-list">
-            <li><span>Graphics</span><div class="gm-seg" data-set="gfx" role="group" aria-label="Graphics quality"><button data-v="auto">Auto</button><button data-v="high">Sharp</button><button data-v="low">Fast</button></div></li>
-            <li><span>Camera</span><div class="gm-seg" data-set="cam" role="group" aria-label="Camera distance"><button data-v="close">Close</button><button data-v="normal">Normal</button><button data-v="far">Far</button></div></li>
-            <li><span>Reduced motion <small class="gm-sub">No screen shake, bounce or big particle bursts; calmer menus</small></span><div class="gm-seg" data-set="motion" role="group" aria-label="Reduced motion"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
-            <li><span>Colour assist <small class="gm-sub">Safer team and status colours, plus shapes and labels</small></span><select class="gm-select" data-pref="cb" aria-label="Colour assist"><option value="off">Off</option><option value="rg">Deuteranopia / Protanopia</option><option value="tri">Tritanopia</option></select></li>
-            <li><span>Text size</span><div class="gm-seg" data-set="text" role="group" aria-label="Text size"><button data-v="normal">Normal</button><button data-v="large">Large</button><button data-v="xl">Extra large</button></div></li>
-            <li><span>Screen shake</span><div class="gm-seg" data-set="shake" role="group" aria-label="Screen shake"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
-            <li><span>Guidance arrow</span><div class="gm-seg" data-set="arrow" role="group" aria-label="Guidance arrow"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
+            <li><span data-i18n="lang">Language</span><select class="gm-select" data-lang-select aria-label="Language" data-i18n-attr="aria-label:lang"><option value="en">English</option><option value="es">Español</option></select></li>
+            <li><span data-i18n="graphics">Graphics</span><div class="gm-seg" data-set="gfx" role="group" aria-label="Graphics quality" data-i18n-attr="aria-label:graphics_quality"><button data-v="auto" data-i18n="auto">Auto</button><button data-v="high" data-i18n="sharp">Sharp</button><button data-v="low" data-i18n="fast">Fast</button></div></li>
+            <li><span data-i18n="camera">Camera</span><div class="gm-seg" data-set="cam" role="group" aria-label="Camera distance" data-i18n-attr="aria-label:camera_distance"><button data-v="close" data-i18n="close">Close</button><button data-v="normal" data-i18n="normal">Normal</button><button data-v="far" data-i18n="far">Far</button></div></li>
+            <li><span data-i18n-html="reduced_motion_no_screen_shake">Reduced motion <small class="gm-sub">No screen shake, bounce or big particle bursts; calmer menus</small></span><div class="gm-seg" data-set="motion" role="group" aria-label="Reduced motion" data-i18n-attr="aria-label:reduced_motion"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
+            <li><span data-i18n-html="colour_assist_safer_team_and">Colour assist <small class="gm-sub">Safer team and status colours, plus shapes and labels</small></span><select class="gm-select" data-pref="cb" aria-label="Colour assist" data-i18n-attr="aria-label:colour_assist"><option value="off" data-i18n="off">Off</option><option value="rg" data-i18n="deuteranopia_protanopia">Deuteranopia / Protanopia</option><option value="tri" data-i18n="tritanopia">Tritanopia</option></select></li>
+            <li><span data-i18n="text_size">Text size</span><div class="gm-seg" data-set="text" role="group" aria-label="Text size" data-i18n-attr="aria-label:text_size"><button data-v="normal" data-i18n="normal">Normal</button><button data-v="large" data-i18n="large">Large</button><button data-v="xl" data-i18n="extra_large">Extra large</button></div></li>
+            <li><span data-i18n="screen_shake">Screen shake</span><div class="gm-seg" data-set="shake" role="group" aria-label="Screen shake" data-i18n-attr="aria-label:screen_shake"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
+            <li><span data-i18n="guidance_arrow">Guidance arrow</span><div class="gm-seg" data-set="arrow" role="group" aria-label="Guidance arrow" data-i18n-attr="aria-label:guidance_arrow"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
           </ul>
-          <h3 class="pane-sub">Controller</h3>
+          <h3 class="pane-sub" data-i18n="controller">Controller</h3>
           <div class="pad-box" data-padbox></div>
-          <h3 class="pane-sub">Controls</h3>
+          <h3 class="pane-sub" data-i18n="controls">Controls</h3>
           <div id="settings-keys"></div>
-          <h3 class="pane-sub">Communication</h3>
+          <h3 class="pane-sub" data-i18n="communication">Communication</h3>
           <div class="settings" id="settings">
-            <label class="switch"><input type="checkbox" id="set-news" /> <span>Starside moving tips, offers &amp; company news</span></label>
+            <label class="switch"><input type="checkbox" id="set-news" /> <span data-i18n="starside_moving_tips_offers_company">Starside moving tips, offers &amp; company news</span></label>
             <p class="fine" id="set-note"></p>
           </div>
-          <h3 class="pane-sub">Account</h3>
+          <h3 class="pane-sub" data-i18n="account">Account</h3>
           <p class="fine" id="acct-line"></p>
-          <div class="acct-row"><button class="link" id="btn-signout">Switch employee</button><button class="link hidden" id="btn-install">Install the app</button></div>
+          <div class="acct-row"><button class="link" id="btn-signout" data-i18n="switch_employee">Switch employee</button><button class="link hidden" id="btn-install" data-i18n="install_the_app">Install the app</button></div>
         </div>
       </div>
     </div>
   </section>
 
-  <div id="invite-banner" class="hidden" role="status" aria-live="polite"><span id="invite-text"></span><button id="invite-join" class="stamp-btn">Join</button><button id="invite-x" aria-label="Dismiss">✕</button></div>
+  <div id="invite-banner" class="hidden" role="status" aria-live="polite"><span id="invite-text"></span><button id="invite-join" class="stamp-btn" data-i18n="join">Join</button><button id="invite-x" aria-label="Dismiss" data-i18n-attr="aria-label:dismiss">✕</button></div>
 
   <!-- Quick Play dispatch: matchmaking as sending out a crew -->
   <div id="dispatch" class="hidden" role="dialog" aria-labelledby="dispatch-title" aria-live="polite">
     <div class="dispatch-slip">
-      <p class="form-no">Dispatch · Quick Play</p>
+      <p class="form-no" data-i18n="dispatch_quick_play">Dispatch · Quick Play</p>
       <h2 id="dispatch-title">Finding available movers…</h2>
       <p class="dispatch-job" id="dispatch-job"></p>
       <p class="dispatch-crew" id="dispatch-crew"></p>
       <p class="dispatch-count" id="dispatch-count"></p>
-      <div class="dispatch-btns"><button class="stamp-btn" id="dispatch-ai">Start now with AI movers</button><button class="ghost" id="dispatch-cancel">Cancel</button></div>
+      <div class="dispatch-btns"><button class="stamp-btn" id="dispatch-ai" data-i18n="start_now_with_ai_movers">Start now with AI movers</button><button class="ghost" id="dispatch-cancel" data-i18n="cancel">Cancel</button></div>
     </div>
   </div>
 
   <!-- In-game menu (the round keeps going: it's a crew game) -->
   <div id="game-menu" class="gm hidden" role="dialog" aria-modal="true" aria-labelledby="gm-title">
     <div class="gm-sheet">
-      <div class="gm-head"><p class="form-no">Notice · Temporary work stoppage</p><h2 id="gm-title">Paused (just you)</h2><p>The job keeps going for your crew while this is open. Your mover stands still.</p></div>
-      <button class="gm-btn gm-primary" id="gm-resume">Back to the game <kbd>Esc</kbd></button>
-      <div class="gm-tabs" role="tablist"><button role="tab" data-pane="set" class="on">Settings</button><button role="tab" data-pane="how">How to play</button><button role="tab" data-pane="keys">Keys</button></div>
+      <div class="gm-head"><p class="form-no" data-i18n="notice_temporary_work_stoppage">Notice · Temporary work stoppage</p><h2 id="gm-title">Paused (just you)</h2><p data-i18n="the_job_keeps_going_for">The job keeps going for your crew while this is open. Your mover stands still.</p></div>
+      <button class="gm-btn gm-primary" id="gm-resume"><span data-i18n="back_to_the_game">Back to the game</span> <kbd>Esc</kbd></button>
+      <div class="gm-tabs" role="tablist"><button role="tab" data-pane="set" class="on" data-i18n="settings">Settings</button><button role="tab" data-pane="how" data-i18n="how_to_play">How to play</button><button role="tab" data-pane="keys" data-i18n="keys">Keys</button></div>
       <div class="gm-pane" data-pane="set">
       <div class="pad-box" data-padbox></div>
       <ul class="gm-list">
-        <li><span>Sound effects</span><div class="gm-seg" data-set="sound" role="group" aria-label="Sound effects"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
-        <li><span>Music</span><div class="gm-seg" data-set="music" role="group" aria-label="Music"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
-        <li><span>Effects volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="sfx" aria-label="Sound effects volume" /></li>
-                    <li><span>Music volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="music" aria-label="Music volume" /></li>
-        <li><span>Camera</span><div class="gm-seg" data-set="cam" role="group" aria-label="Camera distance"><button data-v="close">Close</button><button data-v="normal">Normal</button><button data-v="far">Far</button></div></li>
-        <li><span>Graphics <small class="gm-sub">Auto adjusts to keep it smooth</small></span><div class="gm-seg" data-set="gfx" role="group" aria-label="Graphics quality"><button data-v="auto">Auto</button><button data-v="high">Sharp</button><button data-v="low">Fast</button></div></li>
-        <li><span>Guidance arrow</span><div class="gm-seg" data-set="arrow" role="group" aria-label="Guidance arrow"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
-        <li><span>Screen shake</span><div class="gm-seg" data-set="shake" role="group" aria-label="Screen shake"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
-        <li><span>Reduced motion</span><div class="gm-seg" data-set="motion" role="group" aria-label="Reduced motion"><button data-v="on">On</button><button data-v="off">Off</button></div></li>
-        <li><span>Colour assist</span><select class="gm-select" data-pref="cb" aria-label="Colour assist"><option value="off">Off</option><option value="rg">Deuteranopia / Protanopia</option><option value="tri">Tritanopia</option></select></li>
-        <li><span>Text size</span><div class="gm-seg" data-set="text" role="group" aria-label="Text size"><button data-v="normal">Normal</button><button data-v="large">Large</button><button data-v="xl">Extra large</button></div></li>
+        <li><span data-i18n="lang">Language</span><select class="gm-select" data-lang-select aria-label="Language" data-i18n-attr="aria-label:lang"><option value="en">English</option><option value="es">Español</option></select></li>
+        <li><span data-i18n="sound_effects">Sound effects</span><div class="gm-seg" data-set="sound" role="group" aria-label="Sound effects" data-i18n-attr="aria-label:sound_effects"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
+        <li><span data-i18n="music">Music</span><div class="gm-seg" data-set="music" role="group" aria-label="Music" data-i18n-attr="aria-label:music"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
+        <li><span data-i18n="effects_volume">Effects volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="sfx" aria-label="Sound effects volume"  data-i18n-attr="aria-label:sound_effects_volume"/></li>
+                    <li><span data-i18n="music_volume">Music volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="music" aria-label="Music volume"  data-i18n-attr="aria-label:music_volume"/></li>
+        <li><span data-i18n="camera">Camera</span><div class="gm-seg" data-set="cam" role="group" aria-label="Camera distance" data-i18n-attr="aria-label:camera_distance"><button data-v="close" data-i18n="close">Close</button><button data-v="normal" data-i18n="normal">Normal</button><button data-v="far" data-i18n="far">Far</button></div></li>
+        <li><span data-i18n-html="graphics_auto_adjusts_to_keep">Graphics <small class="gm-sub">Auto adjusts to keep it smooth</small></span><div class="gm-seg" data-set="gfx" role="group" aria-label="Graphics quality" data-i18n-attr="aria-label:graphics_quality"><button data-v="auto" data-i18n="auto">Auto</button><button data-v="high" data-i18n="sharp">Sharp</button><button data-v="low" data-i18n="fast">Fast</button></div></li>
+        <li><span data-i18n="guidance_arrow">Guidance arrow</span><div class="gm-seg" data-set="arrow" role="group" aria-label="Guidance arrow" data-i18n-attr="aria-label:guidance_arrow"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
+        <li><span data-i18n="screen_shake">Screen shake</span><div class="gm-seg" data-set="shake" role="group" aria-label="Screen shake" data-i18n-attr="aria-label:screen_shake"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
+        <li><span data-i18n="reduced_motion">Reduced motion</span><div class="gm-seg" data-set="motion" role="group" aria-label="Reduced motion" data-i18n-attr="aria-label:reduced_motion"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
+        <li><span data-i18n="colour_assist">Colour assist</span><select class="gm-select" data-pref="cb" aria-label="Colour assist" data-i18n-attr="aria-label:colour_assist"><option value="off" data-i18n="off">Off</option><option value="rg" data-i18n="deuteranopia_protanopia">Deuteranopia / Protanopia</option><option value="tri" data-i18n="tritanopia">Tritanopia</option></select></li>
+        <li><span data-i18n="text_size">Text size</span><div class="gm-seg" data-set="text" role="group" aria-label="Text size" data-i18n-attr="aria-label:text_size"><button data-v="normal" data-i18n="normal">Normal</button><button data-v="large" data-i18n="large">Large</button><button data-v="xl" data-i18n="extra_large">Extra large</button></div></li>
       </ul>
       </div>
       <div class="gm-pane hidden" data-pane="how">
       <ul class="gm-howto">
-        <li><b>Grab / drop</b> Tap next to a box or piece. Tap again to set it down.</li>
-        <li><b>Load the truck</b> Walk onto the ramp holding something. Aim, then tap to place. <span class="ok">Green</span> outline = good spot, <span class="warn">amber</span> = breaks a packing rule, <span class="bad">red</span> = it won't fit or something breaks.</li>
-        <li><b>Rotate / Flip</b> Turn a piece in the truck so it fits.</li>
-        <li><b>Wrap / take apart</b> Hold the action next to furniture. The ring on the button and the % show how long is left.</li>
-        <li><b>Dash</b> A burst of speed (uses energy). In the truck it backs you out.</li>
-        <li><b>Help</b> Calls a crewmate to the other end of a two-mover lift.</li>
-        <li><b>Call out</b> After a CRUNCH, call a crew meeting and vote on who broke it. A wrong call costs you.</li>
-        <li><b>Steal</b> Tap a box someone is carrying, or a dolly someone pushes, for a 5-second tap battle.</li>
-        <li><b>Doorways</b> The glowing strips on the floor are the ways through the walls.</li>
+        <li data-i18n-html="grab_drop_tap_next_to"><b>Grab / drop</b> Tap next to a box or piece. Tap again to set it down.</li>
+        <li data-i18n-html="load_the_truck_walk_onto"><b>Load the truck</b> Walk onto the ramp holding something. Aim, then tap to place. <span class="ok">Green</span> outline = good spot, <span class="warn">amber</span> = breaks a packing rule, <span class="bad">red</span> = it won't fit or something breaks.</li>
+        <li data-i18n-html="rotate_flip_turn_a_piece"><b>Rotate / Flip</b> Turn a piece in the truck so it fits.</li>
+        <li data-i18n-html="wrap_take_apart_hold_the"><b>Wrap / take apart</b> Hold the action next to furniture. The ring on the button and the % show how long is left.</li>
+        <li data-i18n-html="dash_a_burst_of_speed"><b>Dash</b> A burst of speed (uses energy). In the truck it backs you out.</li>
+        <li data-i18n-html="help_calls_a_crewmate_to"><b>Help</b> Calls a crewmate to the other end of a two-mover lift.</li>
+        <li data-i18n-html="call_out_after_a_crunch"><b>Call out</b> After a CRUNCH, call a crew meeting and vote on who broke it. A wrong call costs you.</li>
+        <li data-i18n-html="steal_tap_a_box_someone"><b>Steal</b> Tap a box someone is carrying, or a dolly someone pushes, for a 5-second tap battle.</li>
+        <li data-i18n-html="doorways_the_glowing_strips_on"><b>Doorways</b> The glowing strips on the floor are the ways through the walls.</li>
       </ul>
       </div>
       <div class="gm-pane hidden" data-pane="keys">
-      <p class="gm-note">Move with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys (or a controller's left stick). Pick any other key for each action. Mouse: left click grabs or drops, hold left to wrap or take apart, right click places in the truck, hold the wheel and move to turn the camera, in the truck too (double-click the wheel to reset). Controller: right stick turns the camera.</p>
+      <p class="gm-note" data-i18n-html="move_with_w_a_s">Move with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys (or a controller's left stick). Pick any other key for each action. Mouse: left click grabs or drops, hold left to wrap or take apart, right click places in the truck, hold the wheel and move to turn the camera, in the truck too (double-click the wheel to reset). Controller: right stick turns the camera.</p>
       <ul class="gm-list" id="gm-keys"></ul>
       <p class="gm-note" id="gm-keynote" aria-live="polite"></p>
-      <button class="gm-btn" id="gm-keys-reset">Reset keys to default</button>
-      <h4 class="gm-h4">Controller buttons</h4>
-      <p class="gm-note">Pick a button for each action. Press <b>Change</b>, press the new button on your controller, then press it again to confirm (or wait to cancel). In menus, A selects and B goes back whatever you choose.</p>
+      <button class="gm-btn" id="gm-keys-reset" data-i18n="reset_keys_to_default">Reset keys to default</button>
+      <h4 class="gm-h4" data-i18n="controller_buttons">Controller buttons</h4>
+      <p class="gm-note" data-i18n-html="pick_a_button_for_each">Pick a button for each action. Press <b>Change</b>, press the new button on your controller, then press it again to confirm (or wait to cancel). In menus, A selects and B goes back whatever you choose.</p>
       <ul class="gm-list" id="gm-pad"></ul>
       <p class="gm-note" id="gm-padnote" aria-live="polite"></p>
-      <button class="gm-btn" id="gm-pad-reset">Reset controller buttons</button>
+      <button class="gm-btn" id="gm-pad-reset" data-i18n="reset_controller_buttons">Reset controller buttons</button>
       </div>
-      <button class="gm-btn gm-quit" id="gm-quit">Leave match</button>
+      <button class="gm-btn gm-quit" id="gm-quit" data-i18n="leave_match">Leave match</button>
       <div class="gm-confirm hidden" id="gm-confirm" role="alertdialog" aria-labelledby="gm-confirm-text">
-        <p id="gm-confirm-text">Leave this match? Your crew keeps playing without you (an AI mover may take your place), and this job won't count on your employee record.</p>
-        <div class="gm-confirm-row"><button class="gm-btn gm-quit" id="gm-quit-yes">Leave game</button><button class="gm-btn" id="gm-quit-no">Stay</button></div>
+        <p id="gm-confirm-text" data-i18n="leave_this_match_your_crew">Leave this match? Your crew keeps playing without you (an AI mover may take your place), and this job won't count on your employee record.</p>
+        <div class="gm-confirm-row"><button class="gm-btn gm-quit" id="gm-quit-yes" data-i18n="leave_game">Leave game</button><button class="gm-btn" id="gm-quit-no" data-i18n="stay">Stay</button></div>
       </div>
     </div>
   </div>
@@ -343,57 +345,57 @@
   <section id="lobby" class="screen hidden">
     <div class="card wide lobby-card">
       <header class="lb-head">
-        <h1 class="lb-title">Crew <b id="lobby-code"></b></h1>
-        <div class="share"><input id="share-link" readonly aria-label="Invite link" /><button id="btn-copy">Copy invite link</button><button id="btn-share" class="hidden">Share</button></div>
+        <h1 class="lb-title"><span data-i18n="crew">Crew</span> <b id="lobby-code"></b></h1>
+        <div class="share"><input id="share-link" readonly aria-label="Invite link"  data-i18n-attr="aria-label:invite_link"/><button id="btn-copy" data-i18n="m.copyinvite">Copy invite link</button><button id="btn-share" class="hidden" data-i18n="share">Share</button></div>
       </header>
 
       <section class="lb-sec" aria-labelledby="lb-mover">
-        <h2 id="lb-mover">Your mover</h2>
+        <h2 id="lb-mover" data-i18n="your_mover">Your mover</h2>
         <div class="chars" id="chars"></div>
-        <div class="lrow"><span class="lb-label">Suit</span><div class="suits" id="suits"></div></div>
+        <div class="lrow"><span class="lb-label" data-i18n="suit">Suit</span><div class="suits" id="suits"></div></div>
       </section>
 
       <section class="lb-sec" aria-labelledby="lb-game">
-        <h2 id="lb-game">Game</h2>
-        <div class="lrow setup-level-row"><span class="lb-label">Setup <small id="setup-desc"></small></span><div class="modes two" id="setup-level" role="group" aria-label="Setup detail"><button data-setup="simple">Simple</button><button data-setup="adv">Advanced</button></div></div>
+        <h2 id="lb-game" data-i18n="game">Game</h2>
+        <div class="lrow setup-level-row"><span class="lb-label"><span data-i18n="setup">Setup</span> <small id="setup-desc"></small></span><div class="modes two" id="setup-level" role="group" aria-label="Setup detail" data-i18n-attr="aria-label:setup_detail"><button data-setup="simple" data-i18n="simple">Simple</button><button data-setup="adv" data-i18n="advanced">Advanced</button></div></div>
         <p class="fine lb-note" id="adv-summary"></p>
-        <div class="lrow"><span class="lb-label">Mode</span><div class="modes two" id="games" role="group" aria-label="Game mode">
-          <button data-game="classic">Competitive</button><button data-game="sabotage">Sabotage</button></div></div>
+        <div class="lrow"><span class="lb-label" data-i18n="mode">Mode</span><div class="modes two" id="games" role="group" aria-label="Game mode" data-i18n-attr="aria-label:game_mode">
+          <button data-game="classic" data-i18n="competitive">Competitive</button><button data-game="sabotage" data-i18n="sabotage">Sabotage</button></div></div>
         <p class="fine lb-note" id="game-desc"></p>
-        <div class="lrow"><span class="lb-label">Round</span><div class="modes" id="modes" role="group" aria-label="Round length">
-          <button data-mode="3min">3 min</button><button data-mode="5min">5 min</button><button data-mode="load">Full load</button></div></div>
+        <div class="lrow"><span class="lb-label" data-i18n="round">Round</span><div class="modes" id="modes" role="group" aria-label="Round length" data-i18n-attr="aria-label:round_length">
+          <button data-mode="3min" data-i18n="3_min">3 min</button><button data-mode="5min" data-i18n="5_min">5 min</button><button data-mode="load" data-i18n="full_load">Full load</button></div></div>
       </section>
 
       <section class="lb-sec" aria-labelledby="lb-house">
-        <h2 id="lb-house">House</h2>
-        <div class="house-row"><span id="lobby-house"></span><button class="ghost small" id="btn-reroll">New house</button></div>
-        <form class="code-row adv-only" id="code-form"><label for="code-input">House code <b id="house-code"></b></label><input id="code-input" maxlength="9" autocomplete="off" spellcheck="false" placeholder="Type a code" /><button class="ghost small" type="submit">Use code</button></form>
-        <div id="team-controls" class="lrow adv-only"><span class="lb-label">Teams <small>one shared truck</small></span><div class="modes" id="teams" role="group" aria-label="Teams">
-          <button data-teams="0">Off</button><button data-teams="2">2 teams</button><button data-teams="3">3 teams</button></div></div>
-        <div id="crew-controls" class="lrow adv-only"><span class="lb-label">Crew size <small>movers per round</small></span><div class="modes" id="crew" role="group" aria-label="Crew size">
+        <h2 id="lb-house" data-i18n="house">House</h2>
+        <div class="house-row"><span id="lobby-house"></span><button class="ghost small" id="btn-reroll" data-i18n="new_house">New house</button></div>
+        <form class="code-row adv-only" id="code-form"><label for="code-input"><span data-i18n="house_code">House code</span> <b id="house-code"></b></label><input id="code-input" maxlength="9" autocomplete="off" spellcheck="false" placeholder="Type a code" /><button class="ghost small" type="submit" data-i18n="use_code">Use code</button></form>
+        <div id="team-controls" class="lrow adv-only"><span class="lb-label" data-i18n-html="teams_one_shared_truck">Teams <small>one shared truck</small></span><div class="modes" id="teams" role="group" aria-label="Teams" data-i18n-attr="aria-label:teams">
+          <button data-teams="0" data-i18n="off">Off</button><button data-teams="2" data-i18n="2_teams">2 teams</button><button data-teams="3" data-i18n="3_teams">3 teams</button></div></div>
+        <div id="crew-controls" class="lrow adv-only"><span class="lb-label" data-i18n-html="crew_size_movers_per_round">Crew size <small>movers per round</small></span><div class="modes" id="crew" role="group" aria-label="Crew size" data-i18n-attr="aria-label:crew_size">
           <button data-crew="2">2</button><button data-crew="3">3</button><button data-crew="4">4</button><button data-crew="5">5</button><button data-crew="6">6</button></div></div>
-        <div id="floor-controls" class="lrow adv-only"><span class="lb-label">Floors <small>+45 s each extra</small></span><div class="modes" id="floors" role="group" aria-label="Floors">
+        <div id="floor-controls" class="lrow adv-only"><span class="lb-label" data-i18n-html="floors_45_s_each_extra">Floors <small>+45 s each extra</small></span><div class="modes" id="floors" role="group" aria-label="Floors" data-i18n-attr="aria-label:floors">
           <button data-floors="1">1</button><button data-floors="2">2</button><button data-floors="3">3</button><button data-floors="4">4</button></div></div>
-        <div id="twist-controls" class="lrow adv-only"><span class="lb-label">Twist</span><div class="modes" id="twists" role="group" aria-label="House twist">
-          <button data-twist="none">None</button><button data-twist="zerog">Zero-G</button><button data-twist="mansion">Moon Mansion</button><button data-twist="rain">Rainy Day</button><button data-twist="pup">Runaway Pup</button></div></div>
+        <div id="twist-controls" class="lrow adv-only"><span class="lb-label" data-i18n="twist">Twist</span><div class="modes" id="twists" role="group" aria-label="House twist" data-i18n-attr="aria-label:house_twist">
+          <button data-twist="none" data-i18n="none">None</button><button data-twist="zerog" data-i18n="zero_g">Zero-G</button><button data-twist="mansion" data-i18n="moon_mansion">Moon Mansion</button><button data-twist="rain" data-i18n="rainy_day">Rainy Day</button><button data-twist="pup" data-i18n="runaway_pup">Runaway Pup</button></div></div>
         <p class="setup-note lb-note" id="setup-note"></p>
       </section>
 
       <section class="lb-sec" id="bot-controls" aria-labelledby="lb-ai">
-        <h2 id="lb-ai">AI movers</h2>
-        <div class="lrow"><span class="lb-label">Skill</span><div class="diff" id="lobby-diff" role="group" aria-label="AI difficulty">
-          <button data-level="easy">Easy</button><button data-level="normal">Normal</button><button data-level="hard">Hard</button></div></div>
-        <div class="row botrow adv-only"><button class="ghost small" id="btn-addbot">Add an AI mover</button><button class="ghost small" id="btn-rmbot">Remove one</button></div>
+        <h2 id="lb-ai" data-i18n="ai_movers">AI movers</h2>
+        <div class="lrow"><span class="lb-label" data-i18n="skill">Skill</span><div class="diff" id="lobby-diff" role="group" aria-label="AI difficulty" data-i18n-attr="aria-label:ai_difficulty">
+          <button data-level="easy" data-i18n="easy">Easy</button><button data-level="normal" data-i18n="normal">Normal</button><button data-level="hard" data-i18n="hard">Hard</button></div></div>
+        <div class="row botrow adv-only"><button class="ghost small" id="btn-addbot" data-i18n="add_an_ai_mover">Add an AI mover</button><button class="ghost small" id="btn-rmbot" data-i18n="remove_one">Remove one</button></div>
       </section>
 
       <section class="lb-sec" aria-labelledby="lb-you">
-        <h2 id="lb-you">Just for you</h2>
-        <div class="lobby-pref"><span>Guidance arrow <small>points to the nearest piece, then the truck</small></span><div class="gm-seg" data-set="arrow" role="group" aria-label="Guidance arrow"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+        <h2 id="lb-you" data-i18n="just_for_you">Just for you</h2>
+        <div class="lobby-pref"><span data-i18n-html="guidance_arrow_points_to_the">Guidance arrow <small>points to the nearest piece, then the truck</small></span><div class="gm-seg" data-set="arrow" role="group" aria-label="Guidance arrow" data-i18n-attr="aria-label:guidance_arrow"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></div>
       </section>
 
       <section class="lb-sec"><div class="lobby-players" id="lobby-players"></div></section>
-      <section class="lb-sec hidden" id="kicked-sec"><h2>Removed from this crew <small>they can't rejoin with this code</small></h2><ul class="kicked-list" id="kicked-list"></ul><button class="ghost small" id="btn-kick-clear">Clear the kicked list</button></section>
-      <section class="lb-sec hidden" id="invite-sec"><h2>Invite a friend</h2><div class="invite-list" id="invite-list"></div></section>
+      <section class="lb-sec hidden" id="kicked-sec"><h2 data-i18n-html="removed_from_this_crew_they">Removed from this crew <small>they can't rejoin with this code</small></h2><ul class="kicked-list" id="kicked-list"></ul><button class="ghost small" id="btn-kick-clear" data-i18n="clear_the_kicked_list">Clear the kicked list</button></section>
+      <section class="lb-sec hidden" id="invite-sec"><h2 data-i18n="invite_a_friend">Invite a friend</h2><div class="invite-list" id="invite-list"></div></section>
       <p class="fine" id="quick-note"></p>
       <footer class="lb-foot">
         <button class="big alt hidden" id="btn-ready-lobby">I'm ready</button>
@@ -407,10 +409,10 @@
   <!-- Meeting -->
   <section id="meeting" class="screen hidden">
     <div class="card wide meeting">
-      <header class="mt-head"><h2 class="siren">Crew meeting</h2><p class="timer-row"><b class="timer" id="meeting-timer">25</b> seconds to vote</p></header>
+      <header class="mt-head"><h2 class="siren" data-i18n="crew_meeting">Crew meeting</h2><p class="timer-row"><b class="timer" id="meeting-timer">25</b> <span data-i18n="seconds_to_vote">seconds to vote</span></p></header>
       <p id="meeting-sub"></p>
       <div id="meeting-evidence"></div>
-      <div class="vote-grid" id="vote-grid" role="group" aria-label="Vote"></div>
+      <div class="vote-grid" id="vote-grid" role="group" aria-label="Vote" data-i18n-attr="aria-label:vote"></div>
       <div class="mt-actions">
         <button id="btn-skip" class="ghost" aria-pressed="false">Skip</button>
         <button id="btn-vote" class="big" disabled>Pick someone</button>
@@ -419,18 +421,18 @@
   </section>
 
   <!-- Chat (lobby + meeting) -->
-  <button id="chat-toggle" class="hidden" aria-label="Show chat">Chat</button>
+  <button id="chat-toggle" class="hidden" aria-label="Show chat" data-i18n="chat" data-i18n-attr="aria-label:show_chat">Chat</button>
   <div id="chat" class="hidden">
     <div class="quickchat" id="quickchat"></div>
     <div id="chat-log"></div>
-    <form id="chat-form"><input id="chat-input" maxlength="120" placeholder="Say something… (Enter)" autocomplete="off" /></form>
+    <form id="chat-form"><input id="chat-input" maxlength="120" placeholder="Say something… (Enter)" autocomplete="off"  data-i18n-attr="placeholder:say_something_enter"/></form>
   </div>
 
   <div id="verdict" class="hidden"></div>
   <div id="role" class="hidden"></div>
-  <div id="coach" class="hidden" role="status"><div class="coach-head">Coach <span id="coach-step"></span><button type="button" id="coach-skip" class="coach-skip">Skip training</button></div><div id="coach-text"></div><div id="coach-dots" aria-hidden="true"></div></div>
-  <div id="drive" class="hidden" role="status"><div class="drive-title">Driving off · load check</div><div id="drive-body"></div></div>
-  <div id="netbox" class="hidden" role="alertdialog" aria-live="assertive"><div class="nb-card"><span class="spin" aria-hidden="true"></span><p id="netbox-text"></p><button id="netbox-menu" class="ghost">Back to menu</button></div></div>
+  <div id="coach" class="hidden" role="status"><div class="coach-head"><span data-i18n="coach">Coach</span> <span id="coach-step"></span><button type="button" id="coach-skip" class="coach-skip" data-i18n="skip_training">Skip training</button></div><div id="coach-text"></div><div id="coach-dots" aria-hidden="true"></div></div>
+  <div id="drive" class="hidden" role="status"><div class="drive-title" data-i18n="driving_off_load_check">Driving off · load check</div><div id="drive-body"></div></div>
+  <div id="netbox" class="hidden" role="alertdialog" aria-live="assertive"><div class="nb-card"><span class="spin" aria-hidden="true"></span><p id="netbox-text"></p><button id="netbox-menu" class="ghost" data-i18n="back_to_menu">Back to menu</button></div></div>
   <div id="joining" class="hidden" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="joining-text">Joining the crew…</span></div>
 
   <!-- Results -->
@@ -442,49 +444,49 @@
       <div id="res-sab"></div>
       <div class="podium" id="res-podium"></div>
       <div id="res-awards"></div>
-      <details class="res-more" id="res-more"><summary>Load report &amp; details</summary>
+      <details class="res-more" id="res-more"><summary data-i18n="load_report_details">Load report &amp; details</summary>
         <div id="res-drive"></div>
         <div id="res-truth"></div>
         <div id="res-board"></div>
       </details>
       <div class="res-reward hidden" id="res-reward"></div>
-      <div class="res-guest hidden" id="res-guest"><p><b>This round wasn't saved.</b> Clock in to start your employee record, keep your progress and claim the rewards you earn.</p><button class="big" id="btn-res-clockin">Clock in</button></div>
+      <div class="res-guest hidden" id="res-guest"><p data-i18n-html="this_round_wasn_t_saved"><b>This round wasn't saved.</b> Clock in to start your employee record, keep your progress and claim the rewards you earn.</p><button class="big" id="btn-res-clockin" data-i18n="clock_in">Clock in</button></div>
       <div class="res-actions">
         <div class="res-buttons">
           <button class="big" id="btn-ready">Play again</button>
-          <button class="big alt hidden" id="btn-tocrew">Change the job</button>
-          <button class="big alt" id="btn-newgame">Main menu</button>
+          <button class="big alt hidden" id="btn-tocrew" data-i18n="change_the_job">Change the job</button>
+          <button class="big alt" id="btn-newgame" data-i18n="main_menu">Main menu</button>
         </div>
-        <div class="res-links"><button class="link" id="btn-share-res">Share result</button><button class="link" id="btn-res-rewards">Rewards</button></div>
+        <div class="res-links"><button class="link" id="btn-share-res" data-i18n="share_result">Share result</button><button class="link" id="btn-res-rewards" data-i18n="rewards">Rewards</button></div>
       </div>
       <button class="big hidden" id="btn-again">Play again</button>
       <p class="fine" id="res-wait"></p>
     </div>
     <div class="res-promo"><aside class="promo">
-      <span class="promo-badge">15% OFF</span>
-      <p class="promo-line"><b>Mention this game</b> and get 15% off your move.</p>
-      <a class="book-cta" data-where="results" href="https://www.starsidemovers.com/book-online?utm_source=justmoveit&amp;utm_medium=game&amp;utm_campaign=just-move-it&amp;utm_content=results" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 9h4.5l3.5 3.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Book a move with Starside Movers</span></a>
-      <small class="promo-area">Central Florida only</small>
+      <span class="promo-badge" data-i18n="15_off">15% OFF</span>
+      <p class="promo-line" data-i18n-html="mention_this_game_and_get"><b>Mention this game</b> and get 15% off your move.</p>
+      <a class="book-cta" data-where="results" href="https://www.starsidemovers.com/book-online?utm_source=justmoveit&amp;utm_medium=game&amp;utm_campaign=just-move-it&amp;utm_content=results" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 9h4.5l3.5 3.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span data-i18n="book_a_move_with_starside">Book a move with Starside Movers</span></a>
+      <small class="promo-area" data-i18n="central_florida_only">Central Florida only</small>
     </aside></div>
   </section>
 
   <section id="train-done" class="screen hidden" aria-live="polite">
     <div class="td-card">
-      <span class="td-badge">Training</span>
+      <span class="td-badge" data-i18n="training">Training</span>
       <div class="td-portrait" id="td-portrait"></div>
-      <h2 class="td-title">Training complete!</h2>
-      <p class="td-text">You can lift, stack, wrap and team-carry like a pro. Time for a real move.</p>
-      <button class="cta-main" id="td-menu">Back to main menu</button>
-      <button class="link" id="td-play">Play a real move vs AI</button>
+      <h2 class="td-title" data-i18n="training_complete">Training complete!</h2>
+      <p class="td-text" data-i18n="you_can_lift_stack_wrap">You can lift, stack, wrap and team-carry like a pro. Time for a real move.</p>
+      <button class="cta-main" id="td-menu" data-i18n="back_to_main_menu">Back to main menu</button>
+      <button class="link" id="td-play" data-i18n="play_a_real_move_vs">Play a real move vs AI</button>
     </div>
   </section>
 
   <section id="feedback" class="screen hidden">
     <div class="card">
-      <h2 class="fb-title">Quick question</h2>
-      <p class="tag">Should <b>Starside Movers</b> make this a full game?</p>
-      <div class="thumbs"><button id="fb-up">Yes, make it</button><button id="fb-down">Not for me</button></div>
-      <button class="link" id="fb-skip">Ask me later</button>
+      <h2 class="fb-title" data-i18n="quick_question">Quick question</h2>
+      <p class="tag" data-i18n-html="should_starside_movers_make_this">Should <b>Starside Movers</b> make this a full game?</p>
+      <div class="thumbs"><button id="fb-up" data-i18n="yes_make_it">Yes, make it</button><button id="fb-down" data-i18n="not_for_me">Not for me</button></div>
+      <button class="link" id="fb-skip" data-i18n="ask_me_later">Ask me later</button>
     </div>
   </section>
 
