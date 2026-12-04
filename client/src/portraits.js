@@ -61,5 +61,5 @@ export function portrait(id) {
   if (rosterEntry(id)) return img(`/chars/${id}.png`);
   return PORTRAITS.nova;
 }
-export const charInfo = (id) => CHARACTERS[id] || rosterEntry(id) || CHARACTERS.nova;
+export const charInfo = (id) => (id === 'custom' ? { name: 'Custom', kind: 'Custom mover', color: '#ff8a3d', blurb: 'Built from unlocked parts.' } : CHARACTERS[id]) || rosterEntry(id) || CHARACTERS.nova;
 export const CREW_ORDER = [...Object.keys(CHARACTERS), ...ROSTER.map(r => r.id)];
