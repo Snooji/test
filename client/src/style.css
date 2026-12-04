@@ -1599,3 +1599,20 @@ input.vol { width: 130px; accent-color: var(--tape); }
 .lobby-card .house-row .house-meta { display: block; margin-top: 2px; font: 500 13px var(--f-ui); color: rgba(244,234,216,.78); }
 .lobby-card .house-row .ghost, .lobby-card .house-row #btn-reroll { flex: 0 0 auto; background: transparent; color: #f4ead8; border: 2px solid rgba(244,234,216,.55); text-shadow: none; }
 .lobby-card .house-row .ghost:hover, .lobby-card .house-row .ghost:focus-visible { background: rgba(244,234,216,.14); border-color: #f4ead8; }
+
+/* ---- pop-up lanes (main.js layoutPopups / centreMsg): one clear priority ----
+   the task line (#prompt) is never covered: it sits above the toasts, minimap and chips; toasts keep their own lane and
+   are moved below the task line by layoutPopups; one centre message at a time (#verdict, queued) above the HUD. */
+#prompt { z-index: 3; }
+#toasts { z-index: 2; }
+#verdict { z-index: 30; max-width: calc(100vw - 32px); }
+/* phones: the Jobs list stops short of the button column (it used to run under the Inspect / Sabotage button) */
+@media (pointer: coarse) { #sab-jobs-box { max-width: calc(100vw - 214px - var(--sar, 0px)); } }
+/* the lobby on a narrow screen: the open chat bar (quick phrases + input, and a short log) is fixed to the bottom, so the
+   lobby's scroll area ends above it: nothing in the lobby (the House card, Start) can sit under the chat */
+@media (max-width: 1099px) {
+  body:has(#chat:not(.hidden):not(.collapsed)) #lobby:not(.hidden) { bottom: var(--chat-reserve, 112px); }
+  body:has(#chat:not(.hidden):not(.collapsed)):has(#chat-log:not(:empty)) #lobby:not(.hidden) { --chat-reserve: 178px; }
+  body:has(#lobby:not(.hidden)) #chat-log { max-height: 60px; }
+}
+@media (pointer: fine) { #sab-jobs-box { bottom: calc(max(12px, var(--sab)) + 166px); } } /* clear of the minimap */

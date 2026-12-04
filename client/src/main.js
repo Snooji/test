@@ -19,6 +19,7 @@ import { renderClassicPortraits } from './voxel.js';
 import { charUnlocked, unlockText, unlockProgress } from '../../shared/roster.js';
 import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, suitUnlocked, weekKey, TWIST_LABEL } from '../../shared/logic.js';
 import { inRamp } from '../../shared/world.js';
+import { SAB } from '../../shared/sabotage.js';
 import { FLOOR_DZ } from '../../shared/level.js';
 import { rankFor } from '../../shared/ranks.js';
 import { inviteLink, roomFromInput, rematchText } from '../../shared/share.js';
@@ -63,7 +64,7 @@ const LS = (() => { try { return localStorage; } catch { return null; } })();
 const tabId = (() => { try { let t = sessionStorage.getItem('sm_tab'); if (!t) { t = Math.random().toString(36).slice(2, 10); sessionStorage.setItem('sm_tab', t); } return t; } catch { return null; } })();
 const LIVE_PHASES = ['countdown', 'playing', 'meeting'];
 let myRole = null; // sabotage: true = saboteur, false = crew; told privately by the server
-let myRoleName = null, myPartners = [], myJobs = [], meetingInfo = null, myHold = null; // pack the house: my role, my partner(s), my job list, the last meeting's evidence
+let myRoleName = null, myPartners = [], myJobs = [], meetingInfo = null, myHold = null, myMeet = null; // pack the house: my role, my partner(s), my job list, the last meeting's evidence
 let myProfile = { games: 0, wins: 0, loaded: 0, xp: 0 }, myStreak = { streak: 0, best: 0, today: false };
 let autoStartSent = false;
 const todayUTC = () => new Date().toISOString().slice(0, 10);
@@ -1204,7 +1205,11 @@ function renderHud(s, me) {
   show('joyzone', !aiming && isTouch && s.phase !== 'meeting');
   const it0 = aiming && me.carry ? s.items.find(i => i.id === me.carry) : null, turns = !!it0 && orientations(it0.type).length > 1;
   show('btn-rot', turns); show('btn-flip', turns && new Set(orientations(it0.type).map(o => o.h)).size > 1);
-  const canCall = s.phase === 'playing' && s.canCallOut && (s.openBreaks > 0 || s.game === 'sabotage') && me && !me.out && !me.spectator;
+  // pack the house: the button is up whenever this mover may call (after the cooldown, or any time with proof); a refused
+  // call is answered by a toast saying when the next one is possible (server: SabotageGame.meetingPass, rules in shared/sabotage.js)
+  const canCall = s.sab
+    ? s.phase === 'playing' && me && !me.out && !me.spectator && !me.ghost && s.players.filter(p => !p.spectator).length > 2 && (s.meetingCd <= 0 || !!myMeet?.proof)
+    : s.phase === 'playing' && s.canCallOut && (s.openBreaks > 0 || s.game === 'sabotage') && me && !me.out && !me.spectator;
   show('hud-callout', canCall && !isTouch);
   show('btn-callout', canCall);
   // pack the house: no clock; the lost % and (Driver, or everyone with 4) the live safety; the role button; the job list
@@ -1230,6 +1235,7 @@ function renderHud(s, me) {
   setHTML('scoreboard', teamRow + [...s.players].filter(p => !p.spectator).sort((a, b) => b.score - a.score)
     .map((p, i) => `<div class="sb ${p.out ? 'out' : ''} ${p.ghost ? 'ghost' : ''} ${p.id === myId ? 'me' : ''} ${p.team ? 'tm' : ''} ${myPartners.includes(p.id) ? 'partner' : ''}" ${p.team ? `style="--tc:${TEAM_COLORS[p.team - 1]}"` : ''} title="${esc(p.name)}">${i === 0 && p.score > 0 ? '<i class="crown">👑</i>' : ''}${portrait(p.char)}<span class="nm">${teamMark(p.team)}${p.id === myId ? 'You' : esc(p.name)}</span><b>${p.score}</b>${p.strikes ? `<em>${'✖'.repeat(p.strikes)}</em>` : ''}</div>`).join(''));
   renderPrompt(s, me);
+  layoutPopups();
 }
 
 function nearest(s, me) {
@@ -1331,7 +1337,10 @@ function renderPrompt(s, me) {
       else if (it.state === 'carried' && !needsTwo(it.type, s.twist === 'zerog')) { text = `⚔️ TAP to fight for that ${t.label.toLowerCase()}: a 5-second tap battle!`; action = 'STEAL'; }
       else if (it.state === 'carried' && it.n === 2) { text = `⚔️ TAP to steal an end of the ${t.label.toLowerCase()}: a 5-second tap battle!`; action = 'STEAL'; }
       else if (it.state === 'carried') { text = `💪 TAP to grab the other end of the ${t.label.toLowerCase()}`; action = 'LIFT'; }
+      else if (t.needsWrap && !it.wrapped && s.sab?.padsOut) { text = `🧣 The moving pads are gone: refill them at the garage shelf by the breaker box · TAP to grab the ${t.label.toLowerCase()} as-is`; action = 'GRAB'; }
       else if (t.needsWrap && !it.wrapped) { text = `🧣 HOLD to pad-wrap the ${t.label.toLowerCase()} · TAP to grab as-is`; action = 'WRAP/GRAB'; }
+      else if (it.type === 'padcrate') { text = s.sab?.padsOut ? '🧣 The pads were stashed! Refill them at the garage shelf by the breaker box (HOLD there)' : '🧣 Moving pads: no need to carry them. HOLD next to a piece of furniture to pad-wrap it'; action = 'ACTION'; }
+      else if (it.type === 'breaker') { text = s.sab?.padsOut || s.sab?.dark?.length ? '💡 HOLD to flip the breaker and refill the moving pads' : '💡 Breaker box and pad shelf: HOLD here when the lights go out or the pads are gone'; action = 'ACTION'; }
       else { text = `TAP to pick up ${t.label}${needsTwo(it.type, s.twist === 'zerog') ? ' (2-mover lift)' : t.teamCarry ? ' (weightless: one mover is enough)' : ''}`; action = 'GRAB'; }
       if (me.task) {
         const pct = Math.round(100 * holdP(s, me));
@@ -1367,6 +1376,51 @@ const HOLD_WORD = { wrap: '🧣 Wrapping', disassemble: '🔧 Taking it apart', 
 /** how far along my hold is: a pack/repair keeps it on me, wrapping and taking apart on the piece */
 function holdP(s, me) { return me.task.p ?? s.items.find(i => i.id === me.task.id)?.task?.p ?? 0; }
 
+// ---------- pop-ups: one clear priority ----------
+// Lanes: the task line (#prompt: what to do / hold progress) is never covered; toasts stack in their own lane (top left)
+// and move down below the task line or the Coach wherever they would overlap them; the centre of the screen shows one
+// message at a time (a tap battle, then the role card, then verdicts, queued) and sits below the toast lane.
+const centreQ = []; let centreUntil = 0;
+function centreMsg(text, ms = 4500) { centreQ.push({ text, ms }); pumpCentre(); }
+function pumpCentre() {
+  const v = $('verdict'), now = performance.now();
+  const busy = !$('duel').classList.contains('hidden') || !$('role').classList.contains('hidden'); // these own the centre
+  if (busy) { if (!v.classList.contains('hidden')) { show(v, false); centreUntil = 0; } return; } // (what was showing is dropped; the queue waits)
+  if (now < centreUntil) return;
+  if (!centreQ.length) { if (!v.classList.contains('hidden')) show(v, false); return; }
+  const m = centreQ.shift();
+  v.textContent = tr(m.text); v.style.top = ''; show(v); centreUntil = now + m.ms;
+  setTimeout(pumpCentre, m.ms + 20);
+}
+setInterval(pumpCentre, 250); // a queued message goes up as soon as the centre is free (a duel ended, the role card went)
+const shownBox = (e) => !!e && !e.classList.contains('hidden') && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none';
+function layoutPopups() {
+  const box = $('toasts'), v = $('verdict');
+  // toasts: below the task line / the Coach where they share the same strip of screen
+  let top = '';
+  if (box.children.length && box.offsetParent) { // (nothing to do while the HUD is hidden)
+    box.style.top = '';
+    const tb = box.getBoundingClientRect(), right = tb.left + Math.max(tb.width, 1);
+    let push = 0;
+    for (const e of [$('prompt'), $('coach')]) {
+      if (!shownBox(e)) continue;
+      const r = e.getBoundingClientRect();
+      if (r.left < right && r.right > tb.left && r.bottom > tb.top - 4 && r.top < tb.top + Math.max(tb.height, 40)) push = Math.max(push, r.bottom + 8);
+    }
+    if (push) top = `${Math.round(push - box.offsetParent.getBoundingClientRect().top)}px`;
+    if (box.style.top !== top) box.style.top = top;
+  }
+  // the centre message: never over the toast lane or the task line
+  if (shownBox(v)) {
+    const others = [...box.children, $('prompt')].filter(shownBox).map(e => e.getBoundingClientRect());
+    const vr = v.getBoundingClientRect(), clash = others.filter(r => r.left < vr.right && r.right > vr.left && r.top < vr.bottom && r.bottom > vr.top);
+    if (clash.length) {
+      const below = Math.max(...clash.filter(r => r.top < vr.top + vr.height / 2).map(r => r.bottom), 0);
+      if (below) v.style.top = `${Math.round(below + 12 + vr.height / 2)}px`; // (top is the centre: translate(-50%, -50%))
+    }
+  }
+}
+
 // ---------- events ----------
 /** Little box labels at the top of the screen. At most two at once (an important one bumps an ordinary one), the same
  *  message never twice in a row, and a tip (a private hint from the server) only once per round. */
@@ -1388,20 +1442,21 @@ function toast(text, cls = '', opts = {}) {
   el.className = 'toast ' + cls;
   el.textContent = text;
   box.prepend(el);
+  layoutPopups();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 250); }, important ? 4500 : 2800);
 }
 function onEvent(e) {
   if (e.kind === 'restart') { serverRestarting = true; netBox('🔧 The game is updating to a new version. This round can’t continue. Back in about a minute!', false); return; }
-  if (e.kind === 'toast') { if (!(e.private && snap?.tutorial)) toast(e.text, e.cls || '', { tip: !!e.private }); }
+  if (e.kind === 'toast') { if (!(e.private && snap?.tutorial)) toast(e.text, e.cls || '', { tip: !!e.private && !e.again }); } // `again`: an answer to what you just tried (a refused meeting): always shown
   else if (e.kind === 'emote') { scene.emote(e.id, e.e); if (e.e.startsWith('+')) sfx('coin'); else sfx('blip'); if (e.id === myId) buzz(e.e.startsWith('+') ? 25 : 12); }
   else if (e.kind === 'crunch') {
     toast(e.text, 'crunch'); scene.shake(); sfx('crunch'); sfx('glass'); scene.crunchFx(); buzz(200);
     $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 80);
   } else if (e.kind === 'meeting') { meetingInfo = e.proof || e.report || e.inspected ? { proof: e.proof, report: e.report, inspected: e.inspected || [], log: e.log || [] } : null; show($('role'), false); toast(`📣 ${e.caller} called a crew meeting!`); buzz([100, 60, 100]); }
   else if (e.kind === 'verdict') {
-    const v = $('verdict'); v.textContent = tr(e.text); show(v);
+    centreMsg(e.text);
     sfx(e.guilty ? 'coin' : 'buzz');
-    setTimeout(() => show(v, false), 4500);
+    if (snap?.sab) toast(`📣 Meetings: the next one can be called in ${SAB.MEETING_COOLDOWN} s. An emergency meeting you use comes back ${SAB.EMERGENCY_RECHARGE_S} s later; proof or a breakage you can see calls one sooner.`, '', { tip: true });
   } else if (e.kind === 'end') {
     setTimeout(() => {
       const r = snap?.results, me = snap?.players.find(p => p.id === myId);
@@ -1416,10 +1471,10 @@ function onEvent(e) {
     const partnerNames = myPartners.map(id => snap?.players.find(p => p.id === id)?.name).filter(Boolean);
     const CARD = {
       saboteur: ['🤫', 'You are a SABOTEUR', `Wreck the move without getting caught.${partnerNames.length ? ` Your partner: <b>${partnerNames.map(esc).join(', ')}</b>.` : ''} Press ${input.pad.connected ? 'RT' : keyName(input.binds.sabotage)} (or the Sabotage button) next to the flat boxes, a box, a dolly, a piece of furniture, the pad crate, a light switch or the truck. Anyone who sees you do it gets proof (press again to call it off). You win at 35% lost, or when you match the crew.`],
-      foreman: ['📋', 'You are the FOREMAN', 'You see every room\'s meter and have two emergency meetings. Pack the house, load the truck, and find the saboteurs.'],
+      foreman: ['📋', 'You are the FOREMAN', `You see every room\'s meter and hold two emergency meetings (each one you use comes back ${SAB.EMERGENCY_RECHARGE_S} s later). Pack the house, load the truck, and find the saboteurs.`],
       inspector: ['🔎', 'You are the INSPECTOR', `Press ${input.pad.connected ? 'RT' : keyName(input.binds.sabotage)} (or Inspect) next to a box, pile, dolly or piece of furniture: you'll see if it was tampered with and who last handled it.`],
       driver: ['🚚', 'You are the DRIVER', 'You see how safe the load is. Hold the action on the ramp to strap a wobbly stack down. The truck must leave at 70% safe or better.'],
-      mover: ['🧰', 'You are a MOVER', 'Pack the rooms (flat boxes by the truck), load everything, and watch for saboteurs. Pair up: it\'s faster, and it gives you an alibi.'],
+      mover: ['🧰', 'You are a MOVER', `Pack the rooms (flat boxes by the truck), load everything, and watch for saboteurs. Pair up: it\'s faster, and it gives you an alibi. You hold one emergency meeting; it comes back ${SAB.EMERGENCY_RECHARGE_S} s after you use it.`],
     }[e.role] || ['🧰', 'You are CREW', ''];
     const r = $('role');
     r.className = myRole ? 'sab' : 'crew';
@@ -1427,7 +1482,7 @@ function onEvent(e) {
     show(r); sfx(myRole ? 'buzz' : 'coin');
     setTimeout(() => show(r, false), 7000);
   }
-  else if (e.kind === 'jobs') { myJobs = e.jobs || []; }
+  else if (e.kind === 'jobs') { myJobs = e.jobs || []; myMeet = e.meet || null; }
   else if (e.kind === 'kicked') { kickedNote = e.text; }
   else if (e.kind === 'friend') {
     const t = { sent: `📨 Friend request sent to ${e.name}`, friends: `🤝 You and ${e.name} are friends now!`, already: `${e.name} is already on your list`, invited: `📨 Invited ${e.name} to the crew`, noinvite: 'You can only invite friends', asked: e.text }[e.result];
@@ -1435,7 +1490,7 @@ function onEvent(e) {
   }
   else if (e.kind === 'reward') { track('reward_earned'); sfx('fanfare'); rewardJustEarned = e; const el = $('res-reward'); if (el) { el.innerHTML = `<span class="stamp">Real-world employee benefit unlocked</span><b>${esc(e.offer)}</b><small>${esc(e.area)}</small><button class="stamp-btn" id="btn-claim-res">Claim reward</button>`; show(el, true); } }
   else if (e.kind === 'hold') { myHold = e.secs > 0 ? { secs: e.secs, done: 0, last: performance.now() } : null; }
-  else if (e.kind === 'proof') { toast(e.text, 'help'); buzz([60, 40, 60]); sfx('coin'); }
+  else if (e.kind === 'proof') { myMeet = { ...(myMeet || { left: 0, backIn: 0 }), proof: true }; toast(e.text, 'help'); buzz([60, 40, 60]); sfx('coin'); }
   else if (e.kind === 'inspect') { toast(`🔎 ${e.label === 'pile' ? 'Spilled box' : (ITEM_TYPES[e.label]?.label || 'It')}: ${e.tampered ? `TAMPERED (${{ cut: 'cut tape', weak: 'weakened box', mislabel: 'switched label, put right', loose: 'loosened wheel', snag: 'snagged pads' }[e.what] || e.what})` : 'looks fine'}${e.lastHandlers.length ? ` · last handled by ${e.lastHandlers.join(', ')}` : ''}`, e.tampered ? 'crunch' : ''); }
   else if (e.kind === 'role') {
     myRole = !!e.saboteur;

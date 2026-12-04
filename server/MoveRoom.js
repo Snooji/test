@@ -1,5 +1,6 @@
 import { Room, ServerError } from '@colyseus/core';
-import { SabotageGame } from './sabotage/game.js';
+import { SabotageGame, PADS_GONE } from './sabotage/game.js';
+import { SAB } from '../shared/sabotage.js';
 import { debugHooksOn, limiter, isProd } from './security.js';
 import { createGrid, placeItem, tallyVotes, ITEM_TYPES, RULES, GRID, footprint, orientations, ORIENT_LABEL, canFitAny, isRemovable, removeFromGrid, topItemAt, SUITS, suitUnlocked, dailySeed, driveOffCheck, placementQuality, gridGaps, bestSpot } from '../shared/logic.js';
 import { Bot, BOT_NAMES, DIFFICULTY } from './bot.js';
@@ -268,6 +269,7 @@ export class MoveRoom extends Room {
         if (m?.lose) sab.lostValue = sab.houseValue;
       });
       this.onMessage('debug_drop', (c) => { const ws = c.ref; (ws?.terminate || ws?.close)?.call(ws); }); // cut the socket, no goodbye (= a phone losing signal)
+      this.onMessage('debug_evt', (c, m) => { if (m && typeof m.kind === 'string') this.event({ ...m }); }); // pop-up layout tests: fire a toast / crunch / verdict
       this.onMessage('debug_long_meeting', () => { if (this.meeting) this.meeting.timeLeft = 120; }); // slow test browsers
       this.onMessage('debug_break', (c) => {
         const it = [...this.items.values()].find(i => i.state === 'floor' && i.type === 'fragile');
@@ -689,7 +691,9 @@ export class MoveRoom extends Room {
   isActive(p) { return p && !p.out && !p.spectator; }
   activePlayers() { return [...this.players.values()].filter(p => this.isActive(p)); }
   event(e) { this.broadcast('evt', e); }
-  tell(p, text) { const c = this.clients.find(c => c.sessionId === p.id); c?.send('evt', { kind: 'toast', text, private: true }); }
+  /** a private toast. Private toasts are tips the client shows once a round, unless `again` (an answer to something
+   *  the mover just tried, like a refused meeting: they must see it every time) */
+  tell(p, text, again = false) { const c = this.clients.find(c => c.sessionId === p.id); c?.send('evt', { kind: 'toast', text, private: true, ...(again ? { again: true } : {}) }); }
 
   // ---------- simulation ----------
   tick(dt) {
@@ -1545,7 +1549,7 @@ export class MoveRoom extends Room {
       const t = ITEM_TYPES[it.type];
       const kind = it.assembled ? 'disassemble' : (t.needsWrap && !it.wrapped ? 'wrap' : null);
       if (!kind) continue;
-      if (kind === 'wrap' && this.sab?.padsOutT > 0) { this.sab.hint(p, '🧣 The moving pads are gone! Refill them at the garage shelf.'); continue; }
+      if (kind === 'wrap' && this.sab?.padsOutT > 0) { this.sab.hint(p, PADS_GONE, true); continue; }
       if (it.jam > 0 && kind === 'disassemble' && !p.saboteur && !it.jamNoticed) { it.jamNoticed = true; this.tell(p, '🔩 These bolts are way too tight… someone has been messing with this.'); }
       if (!it.task || it.task.kind !== kind) it.task = { kind, progress: 0, contributors: [] };
       if (p.saboteur && kind === 'disassemble') { // looks like helping; actually over-tightens the bolts
@@ -1731,12 +1735,12 @@ export class MoveRoom extends Room {
     let info = null;
     if (this.sab) { // proof any time; else after the cooldown: a breakage you can see, or one of your emergency meetings
       const pass = this.sab.meetingPass(p, (this.meetingCdUntil || 0) - (this.elapsed || 0));
-      if (pass.no) return this.tell(p, pass.no);
+      if (pass.no) return this.tell(p, pass.no, true);
       info = this.sab.meetingInfo(pass, p);
-    } else if ((this.elapsed || 0) < (this.meetingCdUntil || 0)) return this.tell(p, `Back to work first: the next meeting can be called in ${Math.ceil(this.meetingCdUntil - this.elapsed)} s.`);
+    } else if ((this.elapsed || 0) < (this.meetingCdUntil || 0)) return this.tell(p, `Back to work first: the next meeting can be called in ${Math.ceil(this.meetingCdUntil - this.elapsed)} s.`, true);
     else if (this.game === 'sabotage') {
       const now = Date.now();
-      if (now - (p.lastMeeting || 0) < 20000) return this.tell(p, 'You called a meeting recently. Wait a bit.');
+      if (now - (p.lastMeeting || 0) < 20000) return this.tell(p, 'You called a meeting recently. Wait a bit.', true);
       p.lastMeeting = now;
     } else if (!this.breaks.some(b => !b.resolved && !b.discussed)) return this.tell(p, this.breaks.some(b => !b.resolved) ? 'The crew already talked about that crunch. Call out at the next one!' : 'Nothing is broken… yet. Call out when you hear a CRUNCH!');
     this.phase = 'meeting';
@@ -1822,7 +1826,7 @@ export class MoveRoom extends Room {
     this.meeting = null;
     this.phase = 'playing';
     for (const b of this.breaks) b.discussed = true;
-    this.meetingCdUntil = (this.elapsed || 0) + 30;
+    this.meetingCdUntil = (this.elapsed || 0) + SAB.MEETING_COOLDOWN;
     this.sab?.onMeetingEnd();
   }
 
@@ -2044,7 +2048,7 @@ export class MoveRoom extends Room {
     return {
       phase: this.phase, mode: this.mode, hostId: this.hostId, kicked: [...this.kicked.values()].map(({ id, name }) => ({ id, name })), timeLeft: Math.max(0, Math.round(this.timeLeft)),
       countdown: this.phase === 'countdown' ? Math.ceil(this.countdown) : 0, driveT: this.phase === 'driveoff' ? +this.driveT.toFixed(2) : 0,
-      canCallOut: this.canCallOut(),
+      canCallOut: this.canCallOut(), meetingCd: Math.max(0, Math.ceil((this.meetingCdUntil || 0) - (this.elapsed || 0))),
       game: this.game, overtime: !!this.overtime, sab: this.sab ? this.sab.snapshot() : null, crewScore: this.game === 'sabotage' ? this.crewScore() : null,
       duels: [...(this.duels?.values() || [])].map(d => ({ item: d.item, a: d.a, b: d.b, t: +Math.max(0, d.t).toFixed(1), ca: +d.ca.toFixed(1), cb: +d.cb.toFixed(1) })),
       quick: this.quick, autoStart: this.quick && this.autoStartAt > 0 ? Math.ceil(this.autoStartAt) : 0, twist: this.twist, zeroG: this.zeroG,
