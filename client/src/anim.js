@@ -129,3 +129,9 @@ export function legAngle(pose, side, phase) {
 }
 /** leg rotation about the front-back axis: the stance width (feet apart, outwards) */
 export const legSplay = (pose, side) => (side < 0 ? -pose.legSpread : pose.legSpread);
+
+/** A freshly loaded piece drops in from 3 m above its cell. Once the truck is closing (shutter down, roof on) it must
+ *  already be seated: freezing the drop mid-air left the last box floating on top of the truck. Returns the new y. */
+export function dropInY(y, dropTo, dt, driving) {
+  return driving ? dropTo : Math.max(dropTo, y - dt * 14);
+}
