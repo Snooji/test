@@ -4,6 +4,7 @@ import { TRUCK, CELL, gridToWorld } from '../../shared/world.js';
 import { levelFromSnapshot, STOREY_H, FLOOR_DZ } from '../../shared/level.js';
 import { makeMover, makeItem, makeCat, sprite, labelTexture, mat } from './models.js';
 import * as VX from './voxel.js';
+import { newPose, newState, targetPose, smoothPose, advancePhase, stepBob, armAngle, stepLength, taskCode, SPEED, THROW_SECS, PLACE_SECS } from './anim.js';
 const RAIN_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lite') === '1'; // lite mode: no rain streaks
 import { TEAM_COLORS, status, teamMark, assistOn } from './a11y.js';
 
@@ -724,7 +725,68 @@ export class GameScene {
     a.needsUpdate = true;
   }
 
+  /** Per-mover animation: derive speed from how far the (interpolated) mover really moved, pick the pose for what it is doing,
+   *  ease towards it and apply it to the body and arms. Nothing is allocated per frame; arms are found once. */
+  animate(v, p, snap, t, dt, rawSpeed) {
+    const body = v.root.userData.body;
+    let a = v.anim;
+    if (!a) {
+      a = v.anim = { phase: 0, work: 0, speed: 0, idle: Math.random() * 6.28, cur: newPose(), tgt: newPose(), S: newState(), wasCarry: false, wasLoad: false, throwT: 0, throwKind: 0, arms: [] };
+      body.rotation.order = 'YXZ'; // heading first, then lean and roll in the mover's own frame
+      body.traverse(o => { if (o.userData.arm !== undefined) a.arms.push(o); });
+    }
+    const S = a.S, c = a.cur, lite = this.safe;
+    a.speed += ((rawSpeed > 14 ? 0 : rawSpeed) - a.speed) * (1 - Math.exp(-dt * 10)); // teleports (stairs, respawn) are not running
+    if (a.speed < 0.05) a.speed = 0;
+    const iv = p.carry ? this.items.get(p.carry) : null, it = iv?.data;
+    const ty = it && ITEM_TYPES[it.type];
+    S.speed = a.speed; S.out = !!p.out; S.zeroG = !!snap?.zeroG; S.calm = this.calm; S.lite = lite;
+    S.carry = it ? (it.n > 1 ? 2 : 1) : 0;
+    S.heavy = ty ? (ty.heavy ? 1 : ty.furniture ? 0.4 : 0.1) : 0;
+    S.side = 0;
+    if (S.carry === 2) { const f = v.face, dx = it.x - p.x, dz = it.z - p.z; S.side = (dx * Math.cos(f) - dz * Math.sin(f)) / 0.8; } // which side of me the shared load hangs on
+    S.loadMode = !!p.loadMode; S.dolly = !!(p.dolly || p.flatDolly) && !p.carry;
+    S.task = p.task ? taskCode(p.task.kind) : 0;
+    S.duel = false; if (snap?.duels) for (const d of snap.duels) if (d.a === p.id || d.b === p.id) { S.duel = true; break; }
+    S.injured = p.injured > 0; S.dash = !!p.dashing; S.energy = p.energy ?? 1;
+    const carrying = !!p.carry;
+    if (a.wasCarry && !carrying && !p.out) { a.throwKind = a.wasLoad ? 1 : 2; a.throwT = a.throwKind === 1 ? THROW_SECS : PLACE_SECS; } // let go: throw it in the truck / set it down
+    else if (carrying && !a.wasCarry) v.squash = 0.25; // little squash when lifting
+    a.wasCarry = carrying; a.wasLoad = !!p.loadMode;
+    const tk = a.throwT > 0 ? a.throwKind : 0, total = a.throwKind === 1 ? THROW_SECS : PLACE_SECS;
+    S.throwKind = tk; S.throwU = tk ? 1 - a.throwT / total : 0;
+    if (a.throwT > 0) a.throwT -= dt;
+    // gait: two carriers of one load step in time
+    const sl = stepLength(S);
+    if (S.carry === 2 && iv) { if (iv.gaitFrame !== this.fc) { iv.gaitFrame = this.fc; a.phase = iv.gaitPhase = advancePhase(a.phase, a.speed, dt, sl); } else a.phase = iv.gaitPhase; }
+    else a.phase = advancePhase(a.phase, a.speed, dt, sl);
+    a.work = (a.work + dt * c.workHz) % 6.283185307179586;
+    targetPose(a.tgt, S);
+    smoothPose(c, a.tgt, dt, tk ? 22 : 9);
+    const sinP = Math.sin(a.phase), bt = t + a.idle;
+    const breathe = lite ? 0 : c.breath * Math.max(0, 1 - a.speed / 1.5); // standing about: breathing and a shift of weight
+    let y = this.calm ? 0 : stepBob(a.phase, c.bobAmp, c.limp);
+    if (tk === 1 && S.throwU > 0.3 && !this.calm) y += Math.sin((S.throwU - 0.3) / 0.7 * Math.PI) * 0.1; // a little hop as it leaves the hands
+    if (p.char === 'glorp') y += (Math.sin(t * 3) * 0.04 + 0.04) * breathe;
+    if (snap?.zeroG && !p.out) y = 0.45 + Math.sin(t * 2.5 + v.root.position.x) * 0.2;
+    else if (p.out) y = 0.6 + Math.sin(t * 2) * 0.15;
+    body.position.y = a.bob = y;
+    const pitch = c.lean + (c.wob ? Math.sin(a.work) * c.wob * 1.3 : 0) + (snap?.zeroG && !p.out ? Math.sin(t * 1.3 + a.idle) * 0.15 : 0);
+    const roll = sinP * c.rollStep + c.limp * 0.07 * Math.sin(a.phase * 0.5 + 0.8) * Math.min(1, a.speed) + Math.sin(bt * 0.9) * 0.022 * breathe + (c.wob ? Math.sin(t * 7.5) * c.wob : 0);
+    body.rotation.set(pitch, v.face - (lite ? 0 : sinP * c.twist), roll);
+    let sy = 1 - c.crouch * 0.9 + Math.sin(bt * 2.3) * 0.012 * breathe, sx = 1 + c.crouch * 0.25;
+    if (v.squash > 0) { v.squash = Math.max(0, v.squash - dt); const k = v.squash * 0.8; sx += k; sy -= k; }
+    body.scale.set(sx, sy, sx);
+    const arms = a.arms;
+    for (let i = 0; i < arms.length; i++) {
+      const o = arms[i], side = o.userData.arm;
+      o.rotation.x = armAngle(c, side, a.phase, a.work) + (breathe ? Math.sin(bt * 1.7 + side) * 0.05 * breathe : 0);
+      o.rotation.z = side < 0 ? c.armZL : c.armZR;
+    }
+  }
+
   frame(dt) {
+    this.fc = (this.fc || 0) + 1;
     const snap = this.snap;
     const t = performance.now() / 1000;
     let me = null;
@@ -738,18 +800,14 @@ export class GameScene {
       if (!p) continue;
       if (id === this.myId) me = p;
       const r = v.root;
+      const ox = r.position.x, oz = r.position.z;
       r.position.x = damp(r.position.x, p.x, 14, dt);
       r.position.z = damp(r.position.z, p.z, 14, dt);
       r.position.y = damp(r.position.y, p.y || 0, 14, dt);
       r.visible = seen(r.userData.seeObj = p);
       let df = p.face - v.face; df = Math.atan2(Math.sin(df), Math.cos(df));
       v.face += df * Math.min(1, dt * 12);
-      v.root.userData.body.rotation.y = v.face;
-      const moving = Math.hypot(r.position.x - p.x, r.position.z - p.z) > 0.03;
-      const body = v.root.userData.body;
-      body.position.y = snap?.zeroG && !p.out ? 0.45 + Math.sin(t * 2.5 + r.position.x) * 0.2 : p.out ? 0.6 + Math.sin(t * 2) * 0.15 : moving ? (this.calm ? 0 : Math.abs(Math.sin(t * 12)) * 0.12) : (p.char === 'glorp' ? Math.sin(t * 3) * 0.04 + 0.04 : 0);
-      body.rotation.z = moving ? Math.sin(t * (p.injured > 0 ? 7 : 12)) * (p.injured > 0 ? 0.2 : 0.06) : 0; // injured: a limp
-      if (p.dashing) body.rotation.x = 0.3; else body.rotation.x = 0;
+      this.animate(v, p, snap, t, dt, Math.hypot(r.position.x - ox, r.position.z - oz) / Math.max(dt, 1e-4));
     }
     for (const v of this.items.values()) {
       const it = v.data;
@@ -835,9 +893,14 @@ export class GameScene {
         o.userData.tallA = cur + dA * Math.min(1, dt * 10);
         o.rotation.set(0, o.userData.tallA, 0); o.rotateZ(Math.PI / 2);
       } else if (it.type === 'bed' && o.userData.tallA !== undefined) { o.rotation.set(0, 0, 0); o.userData.tallA = undefined; }
-      o.position.x = damp(o.position.x, it.x, 14, dt);
-      o.position.z = damp(o.position.z, it.z, 14, dt);
-      o.position.y = damp(o.position.y, ty + (tall ? 1.15 : 0) + (it.y || 0), 12, dt);
+      let ix = it.x, iz = it.z, iy = ty;
+      if (solo) { // held out in front at chest height (lower when heavy or when lining up a throw), riding the carrier's bob
+        let h = null; for (const pv of this.players.values()) if (pv.data?.carry === it.id) { h = pv; break; }
+        if (h) { const hv = ITEM_TYPES[it.type].heavy ? 1 : 0; ix += Math.sin(h.face) * 0.3; iz += Math.cos(h.face) * 0.3; iy = (h.data.loadMode ? 0.72 : 0.55 - 0.1 * hv) + (h.anim?.bob || 0); }
+      }
+      o.position.x = damp(o.position.x, ix, 14, dt);
+      o.position.z = damp(o.position.z, iz, 14, dt);
+      o.position.y = damp(o.position.y, iy + (tall ? 1.15 : 0) + (it.y || 0), 12, dt);
       if (it.type !== 'flatdolly') o.visible = seen(o.userData.seeObj = it);
       if (!(o.userData.pop > 0)) { if (solo) o.scale.setScalar(0.75); else o.scale.setScalar(1); }
     }
@@ -853,20 +916,10 @@ export class GameScene {
       pet.position.y = Math.abs(Math.sin(t * (snap.cat.dash ? 16 : 8))) * (snap.cat.dash ? 0.12 : 0.05) + (snap.cat.y || 0);
     }
     this.updateRain(snap, dt, t);
-    // arms up while carrying, swinging while walking
+    // per-mover extras (xray silhouette for late-loading models, task dust)
     for (const v of this.players.values()) {
       const p = v.data; if (!p) continue;
-      addXray(v.root.userData.body); // models arrive late: give new meshes a see-through-walls silhouette
-      const carrying = !!p.carry;
-      const walking = Math.hypot(v.root.position.x - p.x, v.root.position.z - p.z) > 0.03;
-      v.root.userData.body.traverse(o => {
-        if (o.userData.arm === undefined) return;
-        const target = carrying ? -2.7 : p.dolly ? -1.5 : walking ? Math.sin(t * 12 + o.userData.arm) * 0.6 : 0; // two-wheel dolly: hands on its grips
-        o.rotation.x += (target - o.rotation.x) * Math.min(1, dt * 12);
-      });
-      if (carrying && !v.wasCarrying) v.squash = 0.25; // little squash when lifting
-      v.wasCarrying = carrying;
-      if (v.squash > 0) { v.squash = Math.max(0, v.squash - dt); const k = v.squash * 0.8; v.root.userData.body.scale.set(1 + k, 1 - k, 1 + k); }
+      if (!v.xrDone || (this.fc & 63) === 0) { addXray(v.root.userData.body); if (v.root.userData.body.children.length) v.xrDone = true; } // models arrive late: give new meshes a see-through-walls silhouette
       if (p.task) {
         const it = snap.items.find(i => i.id === p.task.id);
         if (it) {
