@@ -538,8 +538,7 @@ function route() {
   for (const sc of ['home', 'lobby', 'meeting', 'results']) show(sc, false);
   startDemo();
   const r = roomFromUrl();
-  let saved = null; try { saved = JSON.parse(sessionStorage.getItem('sm_rt') || 'null'); } catch {}
-  if (r && !room && gate?.token && saved?.roomId === r) { connect(r); return; } // a page reload mid-round: back into the same crew
+  if (r && !room && tokenFor(LS, r, { tab: tabId })) { connect(r); return; } // a page reload mid-round: back into the same mover (client/src/rejoin.js)
   show('home');
   // an invite link (?room=): after clocking in (or choosing guest) the menu offers "Join crew"; a full or gone crew says so
   show('invite-offer', !!r && !room); if (r) $('invite-code').textContent = r;
