@@ -25,7 +25,7 @@ test('every response carries the security headers: CSP, no sniffing, no framing,
   for (const part of ["default-src 'self'", "script-src 'self'", "object-src 'none'", "frame-ancestors 'none'", "base-uri 'self'", "font-src 'self' data:"]) assert.ok(csp.includes(part), `CSP has ${part}`);
   assert.ok(!/googleapis|gstatic/.test(csp), 'fonts are self-hosted: no third-party font hosts allowed');
   assert.ok(!/script-src[^;]*'unsafe-(inline|eval)'/.test(csp), 'no inline scripts or JavaScript eval (WebAssembly only)');
-  assert.match(csp, /connect-src 'self' blob: data: wss:\/\/127\.0\.0\.1:\d+/, 'the game socket on the same host');
+  assert.match(csp, /connect-src 'self' https:\/\/play\.starsidemovers\.com blob: data: wss:\/\/127\.0\.0\.1:\d+/, 'the game socket on the same host');
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(r.headers.get('x-frame-options'), 'DENY');
   assert.equal(r.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
