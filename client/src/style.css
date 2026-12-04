@@ -1520,10 +1520,10 @@ input.vol { width: 130px; accent-color: var(--tape); }
 /* =================== typography roles (see the tokens at the top) =================== */
 /* Technical: every number a player reads at a glance is monospaced with tabular figures so digits don't jitter */
 #hud-timer, #timer, .timer, #countdown, .rk-pts b, .rk-pts small, .score, .money, .stat, .manifest dd, .dispatch-job, .rw-code b,
-.lb-title b, .code-row b, .code-row input, .st-val, #res-score, #res-total, [data-num], .cp-tag b + span { font-family: var(--f-mono); font-weight: var(--t-mono-wt); letter-spacing: var(--t-mono-ls); font-variant-numeric: var(--t-num); }
+.lb-title b, .code-row b, .code-row input, .st-val, #res-score, #res-total, [data-num] { font-family: var(--f-mono) !important; font-weight: var(--t-mono-wt); letter-spacing: var(--t-mono-ls); font-variant-numeric: var(--t-num); }
 /* Interface: buttons are condensed caps, labels a touch looser */
-button, .btn, .mi .txt b, .stamp-btn, .gm-btn { letter-spacing: var(--t-btn-ls); }
+.btn, .mi .txt b, .stamp-btn, .gm-btn, #lobby #btn-start { letter-spacing: var(--t-btn-ls); } /* not every <button>: character cards are buttons and their body text must stay tight */
 .mi .txt b, .stamp-btn, .gm-btn, #lobby #btn-start, .menu-links .link { text-transform: uppercase; }
 /* Display: outlined/shadowed so it reads over the 3D scene */
-.wordmark, .sl-logo, #countdown, .siren, #role h2, .lb-title { text-shadow: var(--t-display-stroke); }
+#countdown, .siren, #role h2 { text-shadow: var(--t-display-stroke); } /* only on titles that sit over the dark 3D scene: on the cream paper panels a shadow just muddies dark type */
 .mono { font-family: var(--f-mono); font-variant-numeric: var(--t-num); }

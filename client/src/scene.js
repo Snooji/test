@@ -35,11 +35,11 @@ function addXray(body) {
 export class GameScene {
   constructor(container) {
     const mobile = matchMedia('(pointer: coarse)').matches;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: true }); // stencil: movers show through walls
-    this.maxPR = Math.min(devicePixelRatio, mobile ? 2 : 2.5); this.minPR = mobile ? 1 : 1; // sharp by default (phones render up to 2x); auto steps down only when frames are slow
+    this.renderer = new THREE.WebGLRenderer({ antialias: !mobile || devicePixelRatio < 2, /* a 2x+ phone screen is already smooth: skip the costly MSAA */ powerPreference: 'high-performance', stencil: true }); // stencil: movers show through walls
+    this.mobile = mobile; this.maxPR = Math.min(devicePixelRatio, mobile ? 1.75 : 2.5); this.minPR = mobile ? Math.min(1.25, this.maxPR) : 1; // phones: never drop below 1.25x (that is what looked blurry); get speed from cheaper shadows/AA instead // sharp by default (phones render up to 2x); auto steps down only when frames are slow
     this.renderer.setPixelRatio(this.maxPR);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = mobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
 
@@ -55,7 +55,7 @@ export class GameScene {
     const sun = new THREE.DirectionalLight(0xfff1dd, 2.2);
     sun.position.set(12, 30, 14);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(this.mobile ? 1024 : 2048, this.mobile ? 1024 : 2048);
     // the shadow map only covers the area round the camera (it follows the player): sharper shadows for the same cost
     Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 18, bottom: -18, near: 1, far: 80 });
     this.sun = sun; this.scene.add(sun); this.scene.add(sun.target);
@@ -212,9 +212,9 @@ export class GameScene {
         if (v) this.scene.remove(v.root);
         const root = makeMover(p.char, SUITS.find(x => x.id === p.suit)?.color ?? null);
         const label = sprite(p.name, { fg: p.team ? TEAM_COLORS[p.team - 1] : '#fff', stroke: '#000', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif' }); // team games: names in team colours
-        label.position.y = 2.25; root.add(label);
+        label.position.y = 2.5; root.add(label);
         const ready = sprite('✅ READY', { fg: '#55ffcc', stroke: '#171310', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif' }, [2, 0.5]);
-        ready.position.y = 2.85; ready.visible = false; root.add(ready);
+        ready.position.y = 3.05; ready.visible = false; root.add(ready);
         root.position.set(p.x, 0, p.z);
         this.scene.add(root);
         if (p.team) { // a team-coloured ring at their feet

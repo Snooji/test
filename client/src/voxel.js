@@ -443,7 +443,7 @@ export function makeItem(type, { wrapped = false, assembled = false, loaded = fa
     desk: ['desk', null, 0, [2.0, 0.95, 1.25]], table: ['table', null, 0, [2.0, 1.1, 0.85]],
   }[type];
   const flatNow = t.needsDisassemble && !assembled;
-  if (ASSET && !flatNow) {
+  if (ASSET && !flatNow && !(wrapped && type === 'bed')) { // a wrapped bed is the plain blue slab below, not the model
     const tint = wrapped && t.furniture ? 0x5b86ff : ASSET[1] ?? null; // pad-wrapped = under a blue moving blanket
     attachModel(g, `/models/items/${ASSET[0]}.glb`, { tint, rot: ASSET[2], fit: ASSET[3] });
     return g;
@@ -491,8 +491,8 @@ export function makeItem(type, { wrapped = false, assembled = false, loaded = fa
     if (!wrapped) { v.box(0, 0.5, 0.08, 0.62, 0.1, 0.6, 0xe9a46b); for (const sx of [-1, 1]) for (const sz of [-1, 1]) v.box(sx * 0.38, 0.06, sz * 0.32, 0.08, 0.12, 0.08, 0x3a2a1f); }
   } else if (type === 'tv') { // a big flat screen: wide, tall, a few centimetres thin, on a slim two-foot stand
     v.box(-0.6, 0.03, 0, 0.36, 0.06, 0.34, W(0x2b2b33)).box(0.6, 0.03, 0, 0.36, 0.06, 0.34, W(0x2b2b33)); // feet
-    v.box(0, 0.62, 0, 1.86, 1.06, 0.1, W(0x1d1b19));                                                        // panel + bezel
-    if (!wrapped) glow = new Vox().box(0, 0.63, 0.05, 1.74, 0.94, 0.02, 0x3f7fa8);                           // the screen
+    v.box(0, 0.62, -0.05, 1.86, 1.06, 0.1, W(0x1d1b19));                                                     // panel + bezel (one voxel layer; the screen is the layer in front, never the same cells)
+    if (!wrapped) glow = new Vox().box(0, 0.63, 0.05, 1.74, 0.94, 0.1, 0x3f7fa8);                           // the screen
   } else if (type === 'bookshelf') { // two-cell tall shelving with rows of coloured books
     const wood = t.color;
     v.box(0, 0.8, -0.2, 0.9, 1.6, 0.06, W(wood));
@@ -503,7 +503,7 @@ export function makeItem(type, { wrapped = false, assembled = false, loaded = fa
     const top = type === 'desk' ? [2.0, 0.12, 0.9] : [2.0, 0.1, 1.1];
     v.box(0, 0.82, 0, ...top, t.color);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) v.box(sx * 0.9, 0.4, sz * (top[2] / 2 - 0.08), 0.1, 0.8, 0.1, shade(t.color, 0.8));
-    if (type === 'desk') { v.box(-0.4, 0.95, -0.15, 0.1, 0.12, 0.1, 0x222244); glow = new Vox().box(-0.4, 1.12, -0.15, 0.5, 0.36, 0.1, 0x3355ff); }
+    if (type === 'desk') { v.box(-0.4, 0.95, -0.15, 0.1, 0.12, 0.1, 0x222244); glow = new Vox().box(-0.4, 1.2, -0.15, 0.5, 0.36, 0.1, 0x3355ff); }
   }
   g.add(v.mesh());
   if (glow) g.add(glow.mesh(glowMat));
