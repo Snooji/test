@@ -4,7 +4,7 @@ import { TRUCK, CELL, gridToWorld } from '../../shared/world.js';
 import { levelFromSnapshot, STOREY_H, FLOOR_DZ } from '../../shared/level.js';
 import { makeMover, makeItem, makeCat, sprite, labelTexture, mat } from './models.js';
 import * as VX from './voxel.js';
-import { newPose, newState, targetPose, smoothPose, advancePhase, stepBob, armAngle, stepLength, taskCode, SPEED, THROW_SECS, PLACE_SECS } from './anim.js';
+import { newPose, newState, targetPose, smoothPose, advancePhase, stepBob, armAngle, legAngle, legSplay, stepLength, taskCode, SPEED, THROW_SECS, PLACE_SECS } from './anim.js';
 const RAIN_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lite') === '1'; // lite mode: no rain streaks
 import { TEAM_COLORS, status, teamMark, assistOn } from './a11y.js';
 
@@ -731,7 +731,7 @@ export class GameScene {
     const body = v.root.userData.body;
     let a = v.anim;
     if (!a) {
-      a = v.anim = { phase: 0, work: 0, speed: 0, idle: Math.random() * 6.28, cur: newPose(), tgt: newPose(), S: newState(), wasCarry: false, wasLoad: false, throwT: 0, throwKind: 0, arms: [] };
+      a = v.anim = { phase: 0, work: 0, speed: 0, idle: Math.random() * 6.28, cur: newPose(), tgt: newPose(), S: newState(), wasCarry: false, wasLoad: false, throwT: 0, throwKind: 0, arms: [], legL: body.userData.legL || null, legR: body.userData.legR || null };
       body.rotation.order = 'YXZ'; // heading first, then lean and roll in the mover's own frame
       body.traverse(o => { if (o.userData.arm !== undefined) a.arms.push(o); });
     }
@@ -782,6 +782,10 @@ export class GameScene {
       const o = arms[i], side = o.userData.arm;
       o.rotation.x = armAngle(c, side, a.phase, a.work) + (breathe ? Math.sin(bt * 1.7 + side) * 0.05 * breathe : 0);
       o.rotation.z = side < 0 ? c.armZL : c.armZR;
+    }
+    if (a.legL) { // procedural movers: legs alternate from the gait phase (roster models have no separate legs)
+      a.legL.rotation.x = legAngle(c, -1, a.phase); a.legL.rotation.z = legSplay(c, -1);
+      a.legR.rotation.x = legAngle(c, 1, a.phase); a.legR.rotation.z = legSplay(c, 1);
     }
   }
 

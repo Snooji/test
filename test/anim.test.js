@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newPose, newState, targetPose, smoothPose, cadence, advancePhase, stepLength, stepBob, armAngle, gaitAmount, taskCode, POSE_KEYS } from '../client/src/anim.js';
+import { newPose, newState, targetPose, smoothPose, cadence, advancePhase, stepLength, stepBob, armAngle, legAngle, legSplay, gaitAmount, taskCode, POSE_KEYS } from '../client/src/anim.js';
 
 const pose = (patch) => targetPose(newPose(), Object.assign(newState(), patch));
 
@@ -88,4 +88,34 @@ test('arms counter-swing opposite each other and work hands alternate', () => {
   const w = pose({ task: 1 });
   assert.notEqual(armAngle(w, -1, 0, 1), armAngle(w, 1, 0, 1));
   assert.ok(gaitAmount(10) <= 1.25);
+});
+
+test('legs swing opposite each other, opposite the same-side arm, and stride grows with speed', () => {
+  const w = pose({ speed: 3 }), f = pose({ speed: 5 });
+  for (const ph of [0.7, 1.9, 4.1]) {
+    assert.ok(Math.abs(legAngle(w, -1, ph) + legAngle(w, 1, ph)) < 1e-9);          // mirror images
+    assert.ok(Math.sign(legAngle(w, -1, ph)) === -Math.sign(armAngle(w, -1, ph, 0)));
+  }
+  assert.ok(f.legSwing > pose({ speed: 1 }).legSwing);
+  assert.ok(pose({ speed: 7, dash: true }).legSwing > f.legSwing);
+});
+test('idle: no swing, small staggered plant; zero-G and knocked out: no swing', () => {
+  const i = pose({ speed: 0 });
+  assert.equal(i.legSwing, 0); assert.ok(i.legPlant > 0 && legAngle(i, -1, 1) !== legAngle(i, 1, 1));
+  assert.equal(pose({ speed: 4, zeroG: true }).legSwing, 0);
+  const o = pose({ speed: 4, out: true }); assert.equal(o.legSwing, 0); assert.equal(o.legSpread, 0);
+});
+test('heavy carry keeps the legs together; crouching, tasks and duels widen the stance', () => {
+  const lt = pose({ speed: 3, carry: 1, heavy: 0 }), hv = pose({ speed: 3, carry: 1, heavy: 1 });
+  assert.ok(hv.legSpread < lt.legSpread && hv.legSwing < lt.legSwing);
+  const walk = pose({ speed: 3 });
+  for (const st of [{ task: 1 }, { duel: true }, { loadMode: true, carry: 1 }, { throwKind: 2 }]) assert.ok(pose(st).legSpread > walk.legSpread + 0.1, JSON.stringify(st));
+  assert.ok(legSplay(walk, -1) < 0 && legSplay(walk, 1) > 0);
+});
+test('limp: one leg dragged (shorter, trailing), the other swings normally', () => {
+  const l = pose({ speed: 3, injured: true });
+  assert.ok(l.limp === 1);
+  let maxL = 0, maxR = 0; for (let ph = 0; ph < 6.3; ph += 0.05) { maxL = Math.max(maxL, Math.abs(legAngle(l, -1, ph))); maxR = Math.max(maxR, Math.abs(legAngle(l, 1, ph))); }
+  assert.ok(maxL < maxR);
+  assert.ok(legAngle(l, -1, 0) > 0);   // trails behind
 });

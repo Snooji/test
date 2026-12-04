@@ -142,6 +142,23 @@ export class Vox {
 }
 
 // ---------- movers ----------
+// RIG CONTRACT for procedural (Vox) movers. makeMover() returns root; root.userData.body is the body Group (+z = forward, y up, feet at y=0,
+// facing/lean/roll/scale are applied to it by scene.animate). Its children are:
+//   * the torso/head mesh (anything not listed below, merged into one mesh),
+//   * arms: meshes with userData.arm = -1 (left) / +1 (right), origin at the SHOULDER, hanging down -y; scene rotates x (swing, negative =
+//     forward) and z (negative = left outwards, positive = right outwards),
+//   * legs: Groups body.userData.legL / body.userData.legR (also userData.leg = -1 / +1), origin at the HIP centre, leg hanging down -y; each
+//     holds ONE merged mesh offset by -hip, sharing the body material. scene rotates x (stride, negative = forward) and z (stance width,
+//     left negative / right positive). Legs must stay inside the unit hip->foot column so a rotation never shows a gap under the torso.
+// A character with no legL/legR (GLB roster models) simply gets body-level motion. Draw calls: body + 2 arms + 2 legs (+ glow) per mover.
+/** a leg that pivots at the hip: vox is built in body coordinates, the group sits at the hip and the mesh is offset back */
+function legPart(vox, side, hx, hy, hz, material) {
+  const g = new THREE.Group(), m = vox.mesh(material);
+  m.position.set(-hx, -hy, -hz); g.add(m);
+  g.position.set(hx, hy, hz); g.userData.leg = side;
+  return g;
+}
+function addLegs(g, legs) { g.userData.legL = legs[0]; g.userData.legR = legs[1]; g.add(legs[0], legs[1]); return g; }
 const shade = (hex, k) => { const c = new THREE.Color(hex); c.multiplyScalar(k); return c.getHex(); };
 function armMesh(len, hex, hand, material) {
   const v = new Vox().box(0, -len / 2, 0, 0.2, len, 0.2, hex).box(0, -len - 0.05, 0, 0.2, 0.1, 0.2, hand);
@@ -160,8 +177,12 @@ function astronaut(trim, visor, material) {
   const hi = shade(visor, 2.2) & 0xffffff, rim = 0x9aa3b5;
   const v = new Vox(U);
   const F = (i0, i1, j0, j1, k0, k1, c) => v.fill(i0, i1, j0, j1, k0, k1, c);
-  // boots + legs
-  for (const [a, b] of [[-4, -1], [1, 4]]) { F(a, b, 0, 1, -2, 3, SOLE); F(a, b, 1, 2, -2, 3, GREY); F(a, b, 2, 5, -1, 2, WHITE); F(a, b, 4, 5, -1, 2, SHADE); }
+  // boots + legs: one mesh per leg, pivoting at the hip (top of the leg, y = 5 voxels)
+  const legs = [[-4, -1], [1, 4]].map(([a, b], n) => {
+    const lv = new Vox(U);
+    lv.fill(a, b, 0, 1, -2, 3, SOLE); lv.fill(a, b, 1, 2, -2, 3, GREY); lv.fill(a, b, 2, 5, -1, 2, WHITE); lv.fill(a, b, 4, 5, -1, 2, SHADE);
+    return legPart(lv, n ? 1 : -1, (a + b) / 2 * U, 5 * U, 0, material);
+  });
   // torso, belt, chest panel with buttons
   F(-4, 4, 5, 11, -2, 2, WHITE); F(-4, 4, 5, 6, -2, 2, trim);
   F(-2, 2, 7, 10, 2, 3, SHADE); v.set(-2, 8, 2, 0xe63946); v.set(-1, 8, 2, 0x3a86ff); v.set(0, 8, 2, 0xffd166); v.set(1, 9, 2, 0x2ec4b6);
@@ -186,7 +207,7 @@ function astronaut(trim, visor, material) {
     a.position.set(sgn * 5 * U, 11 * U, 0); a.userData.arm = sgn; g.add(a);
   }
   g.add(tip.mesh(glowMat));
-  return g;
+  return addLegs(g, legs);
 }
 function glorp(tint, material) {
   const green = tint ?? 0x7bd84a;
@@ -199,7 +220,12 @@ function glorp(tint, material) {
   const tips = new Vox().box(-0.24, 1.5, 0, 0.16, 0.16, 0.16, 0xc6ff8f).box(0.24, 1.5, 0, 0.16, 0.16, 0.16, 0xc6ff8f);
   const g = withArms(v.mesh(material), [[-1, 0.55, 0.78, 0.36, green, shade(green, 0.8)], [1, 0.55, 0.78, 0.36, green, shade(green, 0.8)]], material);
   g.add(tips.mesh(glowMat));
-  return g;
+  for (const o of g.children) o.position.y += 0.14;   // lifted on its legs
+  const legs = [-1, 1].map(s => {
+    const lv = new Vox().box(s * 0.2, 0.15, 0, 0.16, 0.3, 0.16, 0x5aa832).box(s * 0.2, 0.04, 0.1, 0.2, 0.08, 0.3, 0xff8a3d);
+    return legPart(lv, s, s * 0.2, 0.3, 0, material);
+  });
+  return addLegs(g, legs);
 }
 function zibble(tint, material) {
   const purple = tint ?? 0xa66cff;
@@ -212,7 +238,11 @@ function zibble(tint, material) {
   const tips = new Vox().box(-0.24, 1.84, 0, 0.16, 0.16, 0.16, 0xffd166).box(0.24, 1.84, 0, 0.16, 0.16, 0.16, 0xffd166);
   const g = withArms(v.mesh(material), [[-1, 0.4, 0.78, 0.36, purple, 0x7d45d9], [1, 0.4, 0.78, 0.36, purple, 0x7d45d9]], material);
   g.add(tips.mesh(glowMat));
-  return g;
+  const legs = [-1, 1].map(s => {
+    const lv = new Vox().box(s * 0.16, 0.1, 0, 0.16, 0.2, 0.16, 0x5b2fb0).box(s * 0.16, 0.03, 0.1, 0.2, 0.06, 0.3, 0xffd166);
+    return legPart(lv, s, s * 0.16, 0.2, 0, material);
+  });
+  return addLegs(g, legs);
 }
 
 /** soft round contact shadow under every mover (one shared texture) */
