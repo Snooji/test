@@ -21,6 +21,8 @@ import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUIT
 import { inRamp } from '../../shared/world.js';
 import { FLOOR_DZ } from '../../shared/level.js';
 import { rankFor } from '../../shared/ranks.js';
+import { inviteLink, roomFromInput, rematchText } from '../../shared/share.js';
+import { shareCard } from './card.js';
 import { sfx, setMuted, isMuted, setMusic, isMusicOn, musicMood, musicDuck, setVolume, getVolumes } from './audio.js';
 import { Feel, mixFor } from './feel.js';
 import { drawMinimap } from './minimap.js';
@@ -138,10 +140,7 @@ $('btn-signout').onclick = () => { try { localStorage.removeItem('sm_gate'); } c
 
 // ---------- home ----------
 const roomFromUrl = () => new URLSearchParams(location.search).get('room');
-function parseCode(v) {
-  v = v.trim();
-  try { const u = new URL(v); return u.searchParams.get('room') || ''; } catch { return v; }
-}
+const parseCode = roomFromInput;
 /** anything that plays: signed in → go; a guest round still available (version B) → go as a guest; else the hire form first */
 let pendingAction = null;
 async function play(action) {
@@ -533,8 +532,11 @@ function route() {
   for (const sc of ['home', 'lobby', 'meeting', 'results']) show(sc, false);
   startDemo();
   const r = roomFromUrl();
-  if (r && !room) { if (gate?.token) { connect(r); return; } history.replaceState(null, '', location.pathname); show('home'); play(() => connect(r)); return; } // an invite: the hire form first, then straight to that crew
+  let saved = null; try { saved = JSON.parse(sessionStorage.getItem('sm_rt') || 'null'); } catch {}
+  if (r && !room && gate?.token && saved?.roomId === r) { connect(r); return; } // a page reload mid-round: back into the same crew
   show('home');
+  // an invite link (?room=): after clocking in (or choosing guest) the menu offers "Join crew"; a full or gone crew says so
+  show('invite-offer', !!r && !room); if (r) $('invite-code').textContent = r;
   renderBadge(); renderQuickSummary();
   loadHome();
   track('main_menu_viewed'); track('home_view'); loadSocial();
@@ -922,7 +924,7 @@ function renderLobby(s, me) {
   if (s.level?.tutorial && s.hostId === myId && !autoStartSent) { autoStartSent = true; room.send('start'); return; } // training starts right away
   $('lobby-code').textContent = room.roomId;
   $('quick-note').textContent = s.quick && s.autoStart ? `⚡ Quick Play: starting in ${s.autoStart}s. Friends who join take an AI's seat.` : s.daily ? `📅 Daily House ${s.daily}: best score today goes on the leaderboard.` : '';
-  const link = `${location.origin}${location.pathname}?room=${room.roomId}${refTag ? `&ref=${refTag}` : ''}`; // the ref says which invite brought a new mover (anonymous)
+  const link = inviteLink(location.origin, location.pathname, room.roomId, refTag); // the ref says which invite brought a new mover (anonymous)
   if ($('share-link').value !== link) $('share-link').value = link;
   const host = s.hostId === myId;
   const lv = s.level;
@@ -1095,11 +1097,16 @@ $('hud-callout').onclick = () => room?.send('callout');
 $('btn-copy').onclick = async () => {
   track('share_click'); track('friend_invited');
   const link = $('share-link').value;
-  try {
-    if (navigator.share && isTouch) await navigator.share({ title: 'Just Move It!', text: 'Join my moving crew in Just Move It!', url: link });
-    else { await navigator.clipboard.writeText(link); $('btn-copy').textContent = 'Copied!'; setTimeout(() => ($('btn-copy').textContent = 'Copy invite'), 1500); }
-  } catch { $('share-link').select(); }
+  try { await navigator.clipboard.writeText(link); $('btn-copy').textContent = 'Copied!'; toast('📋 Invite link copied'); setTimeout(() => ($('btn-copy').textContent = 'Copy invite link'), 1500); }
+  catch { $('share-link').select(); try { document.execCommand('copy'); } catch {} }
 };
+if (navigator.share) show('btn-share', true);
+$('btn-share').onclick = async () => {
+  track('share_click');
+  try { await navigator.share({ title: 'Just Move It!', text: 'Join my moving crew in Just Move It!', url: $('share-link').value }); } catch {}
+};
+$('btn-invite-join').onclick = () => { const r = roomFromUrl(); if (r) play(() => { track('join_click'); connect(r); }); };
+$('btn-invite-no').onclick = () => { history.replaceState(null, '', location.pathname); show('invite-offer', false); };
 
 // ---------- HUD ----------
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -1522,7 +1529,8 @@ function renderResults(s, me) {
   const humans = s.players.filter(p => !p.bot);
   const readyN = humans.filter(p => p.ready).length;
   const meReady = !!live.get(myId)?.ready;
-  $('btn-ready').textContent = meReady ? `Ready (${readyN} of ${humans.length})` : `Play again${humans.length > 1 ? ` (${readyN} of ${humans.length} ready)` : ''}`;
+  const rm = rematchText({ daily: s.level?.daily, ready: meReady, humans: humans.length, readyN });
+  $('btn-ready').textContent = rm.button;
   $('btn-ready').classList.toggle('on', meReady);
   $('res-table') && ($('res-table').innerHTML = r.players.map((p, i) => `
     <div class="res-row ${p.out ? 'out' : ''} ${p.id === myId ? 'me' : ''}"><span>#${i + 1}</span>${portrait(p.char)}<span><b>${esc(p.name)}</b>${p.id === myId ? ' (you)' : ''}${p.bot ? '<span class="tag-bot">AI</span>' : ''}${p.out ? ' · off the truck' : ''}<br><small>${p.loaded} loaded · ${p.breaks} broken · ${p.strikes} strike${p.strikes === 1 ? '' : 's'}</small></span><span class="s">${p.score}</span><span></span></div>`).join('') +
@@ -1539,7 +1547,8 @@ function renderResults(s, me) {
   // training: declared above
   show('btn-again', training);
   show($('btn-ready').parentElement, !training);
-  $('res-wait').textContent = training ? '' : s.quick ? 'Quick Play heads back to the lobby on its own in a few seconds.' : humans.length > 1 ? 'The next round starts when everyone taps Restart.' : '';
+  $('res-wait').textContent = training ? '' : [rm.votes, s.quick ? 'Quick Play heads back to the lobby on its own in a few seconds.' : humans.length > 1 ? 'The next round starts when everyone wants a rematch.' : ''].filter(Boolean).join(' · ');
+  $('res-wait').classList.toggle('votes', !!rm.votes);
 }
 $('btn-again').onclick = async () => {
   if (snap?.level?.tutorial) { const r = room; room = null; await r?.leave(true); connect(null, { solo: true, difficulty: 'easy' }); return; }
@@ -1578,6 +1587,13 @@ document.addEventListener('click', (e) => { if (e.target.closest('#btn-claim-res
 $('btn-share-res').onclick = async () => {
   const r = snap?.results, me = r?.players.find(p => p.id === myId);
   const place = r ? r.players.findIndex(p => p.id === myId) + 1 : 0;
+  const url0 = `${location.origin}/${refTag ? `?ref=${refTag}` : ''}`;
+  track('share_click');
+  try {
+    const st = await shareCard({ results: r, myId, level: snap?.level, daily: snap?.level?.daily, xp: r?.xp, tally: r?.tally }, url0, 'Think you can beat my move on Just Move It!');
+    if (st !== 'cancelled') toast(st === 'downloaded' ? '🖼️ Result card saved to your downloads' : '📤 Shared');
+    return;
+  } catch { /* fall through to the text share */ }
   const text = me ? `I scored ${me.score} points${place ? ` (#${place} of ${r.players.length})` : ''} on a Just Move It! moving contract. Think you can beat it?` : 'Come move with me in Just Move It!';
   const url = `${location.origin}/${refTag ? `?ref=${refTag}` : ''}`;
   track('share_click');

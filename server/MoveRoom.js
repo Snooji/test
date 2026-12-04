@@ -277,7 +277,15 @@ export class MoveRoom extends Room {
       if (!p.local) for (const q of this.players.values()) if (q.local && q.key.startsWith(p.key + '#')) q.ready = p.ready; // their couch players follow
       if (this.phase === 'lobby') return; // in the lobby the crew chief starts once everyone is ready
       const humans = [...this.players.values()].filter(o => !o.bot);
-      if (humans.length && humans.every(o => o.ready)) { this.newLevel(); this.startRound(); }
+      if (humans.length && humans.every(o => o.ready)) {
+        this.newLevel(); // a fresh house (the daily house comes back as itself); AI movers and settings stay
+        if (this.game === 'sabotage' && this.movers().length < 4) { // not enough movers for a rematch: back to the lobby to add some
+          this.phase = 'lobby'; for (const o of this.players.values()) o.ready = false; this.resetWorld();
+          this.tell(this.players.get(c.sessionId), 'Sabotage needs at least 4 movers. Add AI movers or invite friends.');
+          return;
+        }
+        this.startRound();
+      }
     });
     // House setup (floors + twist): everyone picks; the crew chief's pick is what the lobby shows, and when the round
     // starts one human's pick is drawn at random (drawSetup).

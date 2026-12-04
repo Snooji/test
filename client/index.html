@@ -113,6 +113,7 @@
         <button class="nv" id="btn-rewards" data-sheet="rewards"><b>Rewards</b><small>Employee benefits</small></button>
         <button class="nv" id="btn-settings" data-sheet="settings"><b>Settings</b><small>Sound, controls, account</small></button>
       </nav>
+      <div class="invite-offer hidden" id="invite-offer"><span>You're invited to crew <b id="invite-code"></b></span><button class="big" id="btn-invite-join">Join crew</button><button class="link" id="btn-invite-no">Not now</button></div>
       <p class="err" id="home-err" role="alert"></p>
       <footer class="sl-foot"><a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/credits.html">Art credits</a> · <a class="book-cta" data-where="home" href="https://www.starsidemovers.com/book-online?utm_source=justmoveit&amp;utm_medium=game&amp;utm_campaign=just-move-it&amp;utm_content=home" target="_blank" rel="noopener"><span>Starside Movers</span></a></footer>
     </div>
@@ -331,7 +332,7 @@
     <div class="card wide lobby-card">
       <header class="lb-head">
         <h1 class="lb-title">Crew <b id="lobby-code"></b></h1>
-        <div class="share"><input id="share-link" readonly aria-label="Invite link" /><button id="btn-copy">Copy invite</button></div>
+        <div class="share"><input id="share-link" readonly aria-label="Invite link" /><button id="btn-copy">Copy invite link</button><button id="btn-share" class="hidden">Share</button></div>
       </header>
 
       <section class="lb-sec" aria-labelledby="lb-mover">
@@ -442,7 +443,7 @@
           <button class="big alt hidden" id="btn-tocrew">Change the job</button>
           <button class="big alt" id="btn-newgame">Main menu</button>
         </div>
-        <div class="res-links"><button class="link" id="btn-share-res">Share results</button><button class="link" id="btn-res-rewards">Rewards</button></div>
+        <div class="res-links"><button class="link" id="btn-share-res">Share result</button><button class="link" id="btn-res-rewards">Rewards</button></div>
       </div>
       <button class="big hidden" id="btn-again">Play again</button>
       <p class="fine" id="res-wait"></p>
