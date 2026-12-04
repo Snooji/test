@@ -542,5 +542,11 @@ export default {
  "cb.part.body.vest": "Chaleco reflectante",
  "cb.part.body.robot": "Placas de robot",
  "cb.part.body.coat": "Abrigo largo",
- "cb.part.body.hoodie": "Sudadera"
+ "cb.part.body.hoodie": "Sudadera",
+ "mv.edit": "Editar",
+ "mv.change": "Cambia tu mudancero",
+ "mv.taken_by": "ocupado por {name}",
+ "mv.locked": "bloqueado",
+ "mv.locked_n": "{n} bloqueados",
+ "mv.equipped": "Equipado"
 };
