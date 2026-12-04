@@ -760,13 +760,19 @@ export class MoveRoom extends Room {
     const was = this.zeroG;
     this.zeroG = (this.zeroT % 25) > 19;
     if (this.zeroG && !was) this.event({ kind: 'toast', text: '🪐 Gravity is failing! Loose boxes are drifting…' });
-    if (!this.zeroG) return;
+    if (!this.zeroG) {
+      if (was) for (const it of this.items.values()) { it.vx = 0; it.vz = 0; } // gravity's back: everything settles where it is
+      return;
+    }
+    // drifting things stay on their own floor and off the flights (an item that wandered onto a stair would be drawn hanging
+    // in mid-air between floors, and visible from the next floor); they also keep clear of walls so a mover can always reach them
+    const blocked = (x, z) => this.level.hitsWall(x, z, 0.55) || inRamp(x, z) || (this.level.floors > 1 && this.level.onStairs(x, z));
     for (const it of this.items.values()) {
       if (it.state !== 'floor') continue;
       it.vx = (it.vx || 0) * 0.98 + (Math.random() - 0.5) * 0.6 * dt; it.vz = (it.vz || 0) * 0.98 + (Math.random() - 0.5) * 0.6 * dt;
-      const nx = it.x + it.vx, nz = it.z + it.vz;
-      if (!this.level.hitsWall(nx, it.z, 0.55) && !inRamp(nx, it.z)) it.x = nx; else it.vx = -it.vx;
-      if (!this.level.hitsWall(it.x, nz, 0.55) && !inRamp(it.x, nz)) it.z = nz; else it.vz = -it.vz;
+      const nx = it.x + it.vx, nz = it.z + it.vz, fl = this.level.floorOf(it.z);
+      if (!blocked(nx, it.z) && this.level.floorOf(it.z) === fl) it.x = nx; else it.vx = -it.vx;
+      if (!blocked(it.x, nz) && this.level.floorOf(nz) === fl) it.z = nz; else it.vz = -it.vz;
     }
   }
 
