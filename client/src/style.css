@@ -1616,3 +1616,14 @@ input.vol { width: 130px; accent-color: var(--tape); }
   body:has(#lobby:not(.hidden)) #chat-log { max-height: 60px; }
 }
 @media (pointer: fine) { #sab-jobs-box { bottom: calc(max(12px, var(--sab)) + 166px); } } /* clear of the minimap */
+
+/* iOS / notched phones: keep every full-screen layer and every edge-pinned control inside the safe area (status bar, Dynamic Island, home bar, rounded corners) */
+.screen, #netbox, #dispatch { padding-top: max(16px, var(--sat)); padding-bottom: max(16px, var(--sab)); padding-left: max(16px, var(--sal)); padding-right: max(16px, var(--sar)); }
+.gm { padding: max(10px, var(--sat)) max(10px, var(--sar)) max(10px, var(--sab)) max(10px, var(--sal)); }
+.gm-sheet { max-height: calc(100dvh - max(20px, var(--sat) + var(--sab) + 10px)); }
+#role { padding: var(--sat) var(--sar) var(--sab) var(--sal); }
+#chat, #chat-toggle { left: max(10px, var(--sal)); bottom: max(10px, var(--sab)); }
+#minimap { left: max(10px, var(--sal)); bottom: max(40px, calc(var(--sab) + 30px)); }
+#coach { top: calc(52px + max(10px, var(--sat))); }
+#drive { bottom: max(60px, calc(var(--sab) + 50px)); }
+#hud-music, .topbar { padding-left: max(8px, var(--sal)); padding-right: max(8px, var(--sar)); }

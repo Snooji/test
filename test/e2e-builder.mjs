@@ -21,7 +21,7 @@ const pixels = (p) => p.evaluate(() => document.getElementById('cb-canvas').toDa
 const tabTo = async (p, k) => { await p.click(`[data-tab="${k}"]`); await wait(80); };
 const settle = async (p) => { await wait(350); return pixels(p); };
 const openEditor = async (p) => {
-  await p.evaluate(() => document.querySelector('#btn-locker').click()); await p.waitForSelector('#locker-chars [data-char="custom"]');
+  await p.evaluate(() => { if (document.getElementById('sheet').classList.contains('hidden')) document.querySelector('#btn-locker').click(); }); await p.waitForSelector('#locker-chars [data-char="custom"]');
   await p.click('#locker-chars [data-char="custom"]'); await p.waitForSelector('#cb #cb-canvas'); await wait(400);
 };
 
@@ -82,6 +82,13 @@ check(await p.evaluate(() => !document.getElementById('cb') && document.getEleme
 await p.setViewportSize({ width: 844, height: 390 }); await openEditor(p);
 check(await p.evaluate(() => { const r = document.querySelector('#cb [data-act="close"]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'Done stays on screen on a short landscape phone');
 await p.screenshot({ path: `${out}/builder-landscape.png` });
+await p.mouse.click(4, 4); await wait(200);
+for (const [w, h] of [[390, 844], [393, 660], [430, 932]]) { // tall and short portrait phones (Safari's toolbars eat height): the header with Done and ✕ must be fully on screen
+  await p.setViewportSize({ width: w, height: h }); await openEditor(p);
+  check(await p.evaluate(() => { const r = document.querySelector('#cb .cb-box header').getBoundingClientRect(), b = document.querySelector('#cb .cb-box').getBoundingClientRect(); return r.top >= 0 && b.bottom <= innerHeight + 1 && b.height <= innerHeight; }), `the editor fits a ${w}x${h} phone with its header on screen`);
+  await p.click('[data-act="close"]'); await wait(200);
+}
+await p.setViewportSize({ width: 844, height: 390 }); await openEditor(p);
 await p.mouse.click(4, 4); await wait(200);
 check(await p.evaluate(() => !document.getElementById('cb')), 'tapping outside the editor goes back');
 await ctx.close();
