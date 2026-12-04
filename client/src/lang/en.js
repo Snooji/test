@@ -464,6 +464,10 @@ export default {
  // custom mover builder
  "cb.title": "Custom mover",
  "cb.saves": "Saves",
+ "return_website": "Return to Starside Website",
+ "move_text": "We have moved to play.starsidemovers.com. Your progress comes with you.",
+ "move_go": "Take me there",
+ "move_no": "Not now",
  "fr.signin_title": "Sign in to get your friend code",
  "fr.confirm_title": "Confirm your email to unlock friends",
  "fr.confirm_btn": "Email me a code",

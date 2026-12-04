@@ -8,7 +8,9 @@ try {
   else if (q === '1' || localStorage.getItem('sm_boot') === '1') localStorage.setItem('sm_safe', '1');
   localStorage.setItem('sm_boot', '1'); setTimeout(() => { try { localStorage.removeItem('sm_boot'); } catch {} }, 8000);
 } catch {}
+import './migrate.js'; // (first: brings progress over from the old address before anything reads it)
 import { Client } from '@colyseus/sdk';
+import { publicOrigin, isOldHost, NEW_HOST, collectPrefs, moveHash } from './domain.js';
 import { GameScene, TEAM_COLORS } from './scene.js';
 const TEAM_NAMES = ['Orange', 'Teal', 'Purple'];
 const teamChip = (t) => t ? `<span class="tchip" style="--tc:${TEAM_COLORS[t - 1]}">${teamMark(t)}${TEAM_NAMES[t - 1]}</span>` : '';
@@ -540,6 +542,20 @@ addEventListener('keydown', (e) => { // action key / Space mash during a battle 
 // iOS Safari ignores user-scalable=no: block pinch-zoom gestures and double-tap zoom explicitly
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+// ...and two-finger spreads, which Safari reports as touchmove, plus a quick second tap (double-tap zoom); one-finger scrolling stays alone
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+{ let lastTap = 0; document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - lastTap < 320 && !e.target.closest?.('input, textarea, select')) e.preventDefault(); lastTap = n; }, { passive: false }); }
+// the old address: offer the move to the new one, taking saved progress and the sign-in along (never forced; the old address keeps working)
+if (isOldHost(location.hostname) && !sessionStorage.getItem('sm_move_no')) {
+  const dest = window.__SM_NEW_ORIGIN || `https://${NEW_HOST}`;
+  fetch(dest + '/health', { mode: 'no-cors' }).then(() => { show('move-banner', true); }).catch(() => {}); // only when the new address actually answers
+  $('move-go').onclick = async () => {
+    let code = '';
+    try { if (gate?.token && gate.account) { const r = await fetch(httpBase + '/api/link/create', { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: '{}' }); if (r.ok) code = (await r.json()).code; } } catch {}
+    location.href = dest + '/' + moveHash(collectPrefs(localStorage), code);
+  };
+  $('move-no').onclick = () => { try { sessionStorage.setItem('sm_move_no', '1'); } catch {} show('move-banner', false); };
+}
 async function startDemo() {
   if (demoRoom || demoConnecting || room) return;
   demoConnecting = true;
@@ -1015,7 +1031,7 @@ function renderLobby(s, me) {
   if (s.level?.tutorial && s.hostId === myId && !autoStartSent) { autoStartSent = true; room.send('start'); return; } // training starts right away
   $('lobby-code').textContent = room.roomId;
   $('quick-note').textContent = tr(s.quick && s.autoStart ? `⚡ Quick Play: starting in ${s.autoStart}s. Friends who join take an AI's seat.` : s.daily ? `📅 Daily House ${s.daily}: best score today goes on the leaderboard.` : '');
-  const link = inviteLink(location.origin, location.pathname, room.roomId, refTag); // the ref says which invite brought a new mover (anonymous)
+  const link = inviteLink(publicOrigin(), location.pathname, room.roomId, refTag); // the ref says which invite brought a new mover (anonymous)
   if ($('share-link').value !== link) $('share-link').value = link;
   const host = s.hostId === myId;
   const lv = s.level;
@@ -1732,7 +1748,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('#btn-claim-res
 $('btn-share-res').onclick = async () => {
   const r = snap?.results, me = r?.players.find(p => p.id === myId);
   const place = r ? r.players.findIndex(p => p.id === myId) + 1 : 0;
-  const url0 = `${location.origin}/${refTag ? `?ref=${refTag}` : ''}`;
+  const url0 = `${publicOrigin()}/${refTag ? `?ref=${refTag}` : ''}`;
   track('share_click');
   try {
     const st = await shareCard({ results: r, myId, level: snap?.level, daily: snap?.level?.daily, xp: r?.xp, tally: r?.tally }, url0, 'Think you can beat my move on Just Move It!');
@@ -1740,7 +1756,7 @@ $('btn-share-res').onclick = async () => {
     return;
   } catch { /* fall through to the text share */ }
   const text = me ? `I scored ${me.score} points${place ? ` (#${place} of ${r.players.length})` : ''} on a Just Move It! moving contract. Think you can beat it?` : 'Come move with me in Just Move It!';
-  const url = `${location.origin}/${refTag ? `?ref=${refTag}` : ''}`;
+  const url = `${publicOrigin()}/${refTag ? `?ref=${refTag}` : ''}`;
   track('share_click');
   try { if (navigator.share) await navigator.share({ title: 'Just Move It!', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('📋 Copied: paste it anywhere'); } } catch {}
 };

@@ -104,7 +104,14 @@ export const guestToken = (id) => sign('guest', id);
 export const verifyGuest = (id, token) => /^g_[a-z0-9]{12}$/.test(String(id || '')) && !!token && same(guestToken(id), String(token));
 const cleanTag = (v, n) => String(v ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, n) || null;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const baseUrl = (req) => (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+/** where links in emails point: PUBLIC_URL, unless the request came in on one of our own known addresses (the game answers on the new domain and the original Render one) */
+export const KNOWN_HOSTS = () => new Set(['play.starsidemovers.com', ...String(process.env.PUBLIC_HOSTS || '').split(',').map(h => h.trim().toLowerCase()).filter(Boolean), ...(() => { try { return [new URL(process.env.PUBLIC_URL).host.toLowerCase()]; } catch { return []; } })()]);
+export const publicBase = (host, proto, env = process.env) => {
+  const own = String(host || '').toLowerCase();
+  if (own && (KNOWN_HOSTS().has(own) || /\.onrender\.com$/.test(own))) return `${/localhost|127\.0\.0\.1/.test(own) ? proto : 'https'}://${own}`;
+  return (env.PUBLIC_URL || `${proto}://${host}`).replace(/\/$/, '');
+};
+const baseUrl = (req) => publicBase(req.get('host'), req.protocol);
 const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <style>body{margin:0;font-family:system-ui,sans-serif;background:#0b0820;color:#f4f1ff;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box}
 .c{max-width:640px;background:#1a1440;border:2px solid #3a3170;border-radius:20px;padding:24px}a{color:#55ffcc}h1{margin-top:0}

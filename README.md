@@ -40,7 +40,9 @@ It's a single Node service that serves both the game and the WebSocket, so any N
 
 **Render (easiest):** push this folder to a GitHub repo, then go to Render → **New → Blueprint** → pick the repo.
 `render.yaml` sets up the build, a health check, a persistent disk for signups, and secrets.
-You'll get a `https://starside-movers-game.onrender.com`-style URL to post.
+You'll get a `https://starside-movers-game.onrender.com`-style URL, and it keeps working.
+
+**Custom domain (play.starsidemovers.com):** in Render → your service → Settings → Custom Domains add `play.starsidemovers.com`, then create the DNS record Render shows (a CNAME to the `.onrender.com` address). Set `PUBLIC_URL=https://play.starsidemovers.com` (already in `render.yaml`) so emailed links and invite/share links use it; list any extra addresses in `PUBLIC_HOSTS` (comma separated). Visitors on the old address see a one-tap "Move to the new address" banner (once the new one answers) that carries their settings and sign-in across, since browsers keep saved data per address. The menu's **Return to Starside Website** button opens https://www.starsidemovers.com in the same tab.
 
 **Fly.io / Railway / any Docker host:** `docker build -t starside-movers . && docker run -p 2567:2567 -v $PWD/data:/data starside-movers`.
 

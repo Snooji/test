@@ -57,7 +57,7 @@ export function securityHeaders(req, res, next) {
       "style-src 'self' 'unsafe-inline'", // inline style attributes set by the UI code
       "font-src 'self' data:",
       "img-src 'self' data: blob:",
-      `connect-src 'self' blob: data:${host ? ` wss://${host} ws://${host}` : ''}`, // the game's WebSocket; models' embedded textures
+      `connect-src 'self' https://play.starsidemovers.com blob: data:${host ? ` wss://${host} ws://${host}` : ''}`, // the game's WebSocket; models' embedded textures
       "worker-src 'self' blob:",
       "manifest-src 'self'",
       "media-src 'self' data: blob:",
