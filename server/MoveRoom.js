@@ -7,7 +7,7 @@ import { PLAYER_SPAWNS, inRamp, TRUCK } from '../shared/world.js';
 import { generateLevel, classicLevel, newSeed, freeSpot, tutorialLevel, houseCode, seedFromCode } from '../shared/level.js';
 import { createNav } from './nav.js';
 import { verifyToken, cleanName, cleanEmail, guestsAllowed, verifyGuest } from './signups.js';
-import { needsTwo, isContractKey, isWeekKey } from '../shared/logic.js';
+import { needsTwo, isContractKey, isWeekKey, TWISTS, TWIST_LABEL, RAIN } from '../shared/logic.js';
 import { xpForRound } from '../shared/ranks.js';
 import { requestFriend, getSocial, pushInvite } from './social.js';
 import { rewardsAfterRound } from './rewards.js';
@@ -24,6 +24,8 @@ export const ENERGY = {
   regenStill: 0.35, regenWalk: 0.1, injurySecs: 7, injuryMult: 0.55,
   injuries: ['twisted an ankle', 'pulled a back muscle', 'stubbed a toe', 'tweaked a knee'],
 };
+// Runaway Pup: every PUP.every seconds the dog dashes at the nearest mover who is carrying something within PUP.range
+const PUP = { first: 15, every: 25, retry: 2, range: 14, speed: 9, bump: 0.9, maxDash: 3.5 };
 const FLAT_LEN = 1.3, FLAT_MAX_BOXES = 4; // the furniture dolly: short enough for a hallway, 2x2 boxes or one piece
 const BOX_TYPES = ['standard', 'heavy', 'fragile'];
 const STEAL_COOLDOWN = 5; // seconds before the same mover can try to steal from the same person again
@@ -96,7 +98,7 @@ export class MoveRoom extends Room {
     this.dollyOn = options.dolly !== false;
     this.quick = !!options.quick;
     this.daily = isContractKey(options.daily) ? options.daily : null; // a day (YYYY-MM-DD) or a week (YYYY-Www)
-    this.twist = ['zerog', 'mansion'].includes(options.twist) ? options.twist : 'none';
+    this.twist = TWISTS.includes(options.twist) ? options.twist : 'none';
     if (this.daily) { this.seedOverride = dailySeed(this.daily); this.soloPending = true; this.solo = true; }
     // floors (1–4): the crew chief picks in the lobby; the daily house picks 1 or 2 from its seed
     this.floors = this.daily ? (isWeekKey(this.daily) ? 2 : 1 + (this.seedOverride % 2)) : Math.max(1, Math.min(4, Math.round(Number(options.floors) || 1)));
@@ -288,7 +290,7 @@ export class MoveRoom extends Room {
       return c.sessionId === this.hostId;
     };
     this.onMessage('twist', (c, m) => {
-      if (!['none', 'zerog', 'mansion'].includes(m?.twist) || !vote(c, { twist: m.twist })) return;
+      if (!['none', ...TWISTS].includes(m?.twist) || !vote(c, { twist: m.twist })) return;
       this.applySetup({ floors: this.floors, twist: m.twist });
     });
     this.onMessage('floors', (c, m) => {
@@ -550,6 +552,7 @@ export class MoveRoom extends Room {
     this.level.twist = this.twist;
     this.nav = createNav(this.level);
     this.cat = { x: this.level.cat[0][0], z: this.level.cat[0][1], wp: 0 };
+    this.pup = { t: 0, cd: PUP.first, dash: null }; // Runaway Pup state (see updatePup)
   }
 
   loadedCountCache() { let n = 0; for (const i of this.items.values()) if (i.state === 'loaded') n++; return n; }
@@ -604,7 +607,7 @@ export class MoveRoom extends Room {
     if (picks.length < 2 || picks.every(x => x.s.floors === picks[0].s.floors && x.s.twist === picks[0].s.twist)) return;
     const { p, s } = picks[Math.floor(Math.random() * picks.length)];
     this.applySetup(s);
-    const tw = { none: 'no twist', zerog: 'Zero-G', mansion: 'Moon Mansion' }[s.twist];
+    const tw = TWIST_LABEL[s.twist];
     this.lastDraw = { name: p.name, floors: s.floors, twist: s.twist };
     this.event({ kind: 'toast', text: `🎲 House setup drawn from ${picks.length} picks: ${p.name}'s (${s.floors} floor${s.floors > 1 ? 's' : ''}, ${tw}).` });
   }
@@ -622,7 +625,7 @@ export class MoveRoom extends Room {
     this.timeLeft = this.tutorialMode ? 3600 : RULES.MODES[this.mode] + (this.twist === 'mansion' && this.mode !== 'load' ? 60 : 0)
       + (this.mode !== 'load' ? 45 * ((this.level.floors || 1) - 1) : 0); // more stairs, more time: 45 s for each floor above the ground
     this.tutorial = this.tutorialMode ? { step: -1 } : null;
-    this.autoStartAt = 0; this.zeroG = false; this.zeroT = 0;
+    this.autoStartAt = 0; this.zeroG = false; this.zeroT = 0; this.pup = { t: 0, cd: PUP.first, dash: null };
     if (this.quick && this.listing) Promise.resolve().then(() => this.lock()).catch(() => {}); // stop Quick Play matching into a live round
     for (const p of this.players.values()) Object.assign(p, { unloads: 0, helps: 0, wraps: 0, rampSlot: -1, ready: false, dolly: null, feeding: false, tripPlaced: 0, flatDolly: null, flatFeeding: null });
     this.results = null;
@@ -662,7 +665,7 @@ export class MoveRoom extends Room {
     this.moveCat(dt);
     if (this.phase === 'countdown') {
       this.countdown -= dt;
-      if (this.countdown <= 0) { this.phase = 'playing'; this.event({ kind: 'go' }); if (this.tutorial) this.updateTutorial(); }
+      if (this.countdown <= 0) { this.phase = 'playing'; this.event({ kind: 'go' }); if (this.twist === 'rain') this.event({ kind: 'toast', text: '🌧️ Rainy Day: slippery hands. Carrying is 8% slower and tires you faster.' }); if (this.tutorial) this.updateTutorial(); }
     } else if (this.phase === 'playing') {
       this.timeLeft -= dt;
       for (const b of this.bots.values()) b.think(dt);
@@ -679,6 +682,7 @@ export class MoveRoom extends Room {
       this.updateDecay(dt);
       this.sab?.tick(dt);
       if (this.twist === 'zerog') this.updateZeroG(dt);
+      if (this.twist === 'pup') this.updatePup(dt);
       if (this.tutorial) this.updateTutorial();
       this.checkEnd();
     } else if (this.phase === 'meeting') {
@@ -713,6 +717,45 @@ export class MoveRoom extends Room {
       if (!this.level.hitsWall(nx, it.z, 0.55) && !inRamp(nx, it.z)) it.x = nx; else it.vx = -it.vx;
       if (!this.level.hitsWall(it.x, nz, 0.55) && !inRamp(it.x, nz)) it.z = nz; else it.vz = -it.vz;
     }
+  }
+
+  /**
+   * Runaway Pup twist: the ambient cat is a dog that, every ~25 s, dashes at the nearest mover who is carrying something
+   * (within range, in reach of the ground floor) and bumps them: they drop it. Humans and AI movers are treated alike, and
+   * there is no randomness in who it picks (nearest, ties by id), so it can be tested.
+   */
+  updatePup(dt) {
+    const P = this.pup;
+    P.t += dt;
+    if (P.dash) {
+      const p = this.players.get(P.dash.target), it = p?.carry ? this.items.get(p.carry) : null;
+      P.dash.t += dt;
+      if (!p || !this.isActive(p) || !it || p.loadMode || P.dash.t > PUP.maxDash) { P.dash = null; P.cd = PUP.retry; return; }
+      const dx = p.x - this.cat.x, dz = p.z - this.cat.z, d = Math.hypot(dx, dz);
+      if (d <= PUP.bump) {
+        P.dash = null; P.cd = PUP.every;
+        const what = ITEM_TYPES[it.type].label.toLowerCase();
+        this.releaseCarry(p);
+        this.event({ kind: 'emote', id: p.id, e: '🐕' });
+        this.event({ kind: 'toast', text: `🐕 The pup bumped ${p.name} and the ${what} hit the floor! Pick it back up.` });
+        return;
+      }
+      const st = Math.min(d, PUP.speed * dt), nx = this.cat.x + dx / d * st, nz = this.cat.z + dz / d * st;
+      if (!this.level.hitsWall(nx, this.cat.z, 0.25)) this.cat.x = nx;
+      if (!this.level.hitsWall(this.cat.x, nz, 0.25)) this.cat.z = nz;
+      this.cat.face = Math.atan2(dx, dz);
+      return;
+    }
+    if ((P.cd -= dt) > 0) return;
+    let best = null, bd = PUP.range;
+    for (const p of this.activePlayers()) {
+      if (!p.carry || p.loadMode || p.duel || p.task) continue;
+      const d = Math.hypot(p.x - this.cat.x, p.z - this.cat.z);
+      if (d < bd || (d === bd && best && p.id < best.id)) { bd = d; best = p; }
+    }
+    if (!best) { P.cd = PUP.retry; return; }
+    P.dash = { target: best.id, t: 0 };
+    this.event({ kind: 'toast', text: `🐕 The pup spotted ${best.name}'s load and is charging!` });
   }
 
   // ---------- training ----------
@@ -761,6 +804,7 @@ export class MoveRoom extends Room {
   }
 
   moveCat(dt) {
+    if (this.pup?.dash) return; // the pup is busy chasing
     const [tx, tz] = this.level.cat[this.cat.wp];
     const dx = tx - this.cat.x, dz = tz - this.cat.z, d = Math.hypot(dx, dz);
     if (d < 0.3) { this.cat.wp = Math.floor(Math.random() * this.level.cat.length); return; }
@@ -800,6 +844,7 @@ export class MoveRoom extends Room {
         if (this.needsTwo(item.type)) mult *= this.activePlayers().length === 1 ? 0.4 : 0; // solo-lift only when alone; else wait for a buddy
         else if (t.teamCarry) mult *= 0.85; // Zero-G: weightless furniture, one mover is plenty
         else if (t.heavy) mult *= 0.6;
+        if (this.twist === 'rain') mult *= RAIN.carryMult; // slippery hands
       }
       if (p.task) mult = 0; // working on furniture
       if (p.duel) mult = 0; // in a tap battle
@@ -809,6 +854,7 @@ export class MoveRoom extends Room {
       if (dly) mult *= dly.stack.some(id => ITEM_TYPES[this.items.get(id)?.type]?.heavy) ? 0.7 : 0.85;
       const fd = this.flatOf(p);
       if (fd) mult *= fd.piece ? 0.8 : 0.95;
+      if (this.twist === 'rain' && (dly || fd)) mult *= RAIN.carryMult; // wet wheels too
       const ox = p.x, oz = p.z, of = p.face;
       this.freeMove(p, dt, mult);
       if (fd && this.flatBlocked(p, fd)) { p.x = ox; p.z = oz; p.face = of; } // the dolly (and the piece on it) can't go through walls
@@ -1342,7 +1388,7 @@ export class MoveRoom extends Room {
       const load = p.loadMode ? null : this.loadOf(p);
       if (load && speed > 0.15) {
         const ratio = speed / (SPEED * load[1]);
-        p.energy -= ENERGY.drain[load[0]] * ratio * ratio * dt;
+        p.energy -= ENERGY.drain[load[0]] * (this.twist === 'rain' ? RAIN.drainMult : 1) * ratio * ratio * dt;
       } else if (!p.duel) { // no catching your breath mid tap battle
         p.energy += (speed > 0.15 ? ENERGY.regenWalk : ENERGY.regenStill) * dt;
       }
@@ -1391,7 +1437,7 @@ export class MoveRoom extends Room {
         const turn = Math.sign(diff) * Math.min(Math.abs(diff), 1.6 * dt);
         if (turn && ok(item.x, item.z, item.axis + turn)) item.axis += turn;
       }
-      const sp = SPEED * 0.7 * dt;
+      const sp = SPEED * 0.7 * (this.twist === 'rain' ? RAIN.carryMult : 1) * dt;
       const nx = item.x + mx * sp, nz = item.z + mz * sp;
       if (ok(nx, item.z, item.axis)) item.x = nx;
       if (ok(item.x, nz, item.axis)) item.z = nz;
@@ -1969,9 +2015,9 @@ export class MoveRoom extends Room {
       quick: this.quick, autoStart: this.quick && this.autoStartAt > 0 ? Math.ceil(this.autoStartAt) : 0, twist: this.twist, zeroG: this.zeroG,
       daily: this.daily, tutorial: this.tutorial && this.tutorial.step >= 0 ? { step: this.tutorial.step, total: this.tutorial.total, text: this.tutorial.text, target: this.tutorial.target } : null,
       floors: this.floors,
-      level: { seed: this.level.seed, code: this.level.classic || this.level.tutorial ? null : houseCode(this.level.seed), classic: !!this.level.classic, exact: !!this.level.exact, mansion: !!this.level.mansion, floors: this.level.floors || 1, tutorial: !!this.level.tutorial, daily: this.level.daily || null, name: this.level.name, rooms: this.level.rooms.length, yard: this.level.yardDistance }, difficulty: this.difficulty, solo: this.solo, crewSize: this.crewSize, teamN: this.teamN, teams: this.teamScores(),
+      level: { seed: this.level.seed, code: this.level.classic || this.level.tutorial ? null : houseCode(this.level.seed), classic: !!this.level.classic, exact: !!this.level.exact, mansion: !!this.level.mansion, floors: this.level.floors || 1, theme: this.level.theme?.name || null, tutorial: !!this.level.tutorial, daily: this.level.daily || null, name: this.level.name, rooms: this.level.rooms.length, yard: this.level.yardDistance }, difficulty: this.difficulty, solo: this.solo, crewSize: this.crewSize, teamN: this.teamN, teams: this.teamScores(),
       loadedCount: [...this.items.values()].filter(i => i.state === 'loaded').length, totalItems: this.items.size,
-      players, items, cat: { x: +this.cat.x.toFixed(2), z: +this.cat.z.toFixed(2), face: this.cat.face || 0 },
+      players, items, cat: { x: +this.cat.x.toFixed(2), z: +this.cat.z.toFixed(2), face: this.cat.face || 0, ...(this.twist === 'pup' ? { dog: true, dash: !!this.pup?.dash } : {}) },
       openBreaks: this.breaks.filter(b => !b.resolved).length,
       meeting: this.meeting ? { callerId: this.meeting.callerId, timeLeft: Math.ceil(this.meeting.timeLeft), voted: Object.keys(this.meeting.votes) } : null,
       results: this.phase === 'results' ? this.results : null,

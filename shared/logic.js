@@ -21,6 +21,13 @@ export const ITEM_TYPES = {
   armchair: { label: 'Armchair',     w: 1, d: 1, h: 1, pts: 25, heavy: false, fragile: false, furniture: true, needsWrap: true,  needsDisassemble: false, teamCarry: false, color: 0xc0703f },
   tv:       { label: 'TV',           w: 2, d: 1, h: 1, pts: 35, heavy: false, fragile: true,  furniture: true, needsWrap: true,  needsDisassemble: false, teamCarry: false, color: 0x2b2b33 },
   bookshelf: { label: 'Bookshelf',   w: 1, d: 1, h: 2, pts: 35, heavy: true,  fragile: false, furniture: true, needsWrap: false, needsDisassemble: false, teamCarry: false, color: 0x7a5233 },
+  // round 12: more to move. An upright piano (heavy, two movers), an aquarium (fragile, two movers), a bike, a houseplant, a guitar
+  piano:    { label: 'Piano',        w: 2, d: 1, h: 2, pts: 110, heavy: true,  fragile: false, furniture: true,  needsWrap: true,  needsDisassemble: false, teamCarry: true,  color: 0x2a2a31 },
+  aquarium: { label: 'Aquarium',     w: 2, d: 1, h: 1, pts: 80,  heavy: false, fragile: true,  furniture: true,  needsWrap: true,  needsDisassemble: false, teamCarry: true,  color: 0x4fb3c8 },
+  // a bike: two wheels along the floor and the handlebars up at one end (cells are [x, y, z])
+  bike:     { label: 'Bike',         w: 2, d: 1, h: 2, cells: [[0, 0, 0], [1, 0, 0], [0, 1, 0]], pts: 30, heavy: false, fragile: false, furniture: true, needsWrap: false, needsDisassemble: false, teamCarry: false, color: 0xe63946 },
+  houseplant: { label: 'Houseplant', w: 1, d: 1, h: 2, pts: 20, heavy: false, fragile: true,  furniture: false, needsWrap: false, needsDisassemble: false, teamCarry: false, color: 0x4caf50 },
+  guitar:   { label: 'Guitar',       w: 2, d: 1, h: 1, pts: 35, heavy: false, fragile: true,  furniture: false, needsWrap: true,  needsDisassemble: false, teamCarry: false, color: 0xd9822b },
   // Sabotage (pack the house) props: not cargo
   flatstack: { label: 'Flat Boxes',  w: 1, d: 1, pts: 0, heavy: false, fragile: false, furniture: false, needsWrap: false, needsDisassemble: false, teamCarry: false, tool: true, color: 0xc8955a },
   flatbox:   { label: 'Flat Box',    w: 1, d: 1, pts: 0, heavy: false, fragile: false, furniture: false, needsWrap: false, needsDisassemble: false, teamCarry: false, tool: true, color: 0xc8955a },
@@ -31,6 +38,12 @@ export const ITEM_TYPES = {
   breaker:   { label: 'Breaker Box', w: 1, d: 1, pts: 0, heavy: false, fragile: false, furniture: false, needsWrap: false, needsDisassemble: false, teamCarry: false, tool: true, color: 0x8a8f96 },
   table:    { label: 'Table',        w: 2, d: 1, pts: 40, heavy: true,  fragile: false, furniture: true,  needsWrap: false, needsDisassemble: true,  teamCarry: true,  color: 0xb07d4f },
 };
+
+/** House twists a crew can pick in the lobby (besides 'none'). */
+export const TWISTS = ['zerog', 'mansion', 'rain', 'pup'];
+export const TWIST_LABEL = { none: 'no twist', zerog: 'Zero-G', mansion: 'Moon Mansion', rain: 'Rainy Day', pup: 'Runaway Pup' };
+/** Rainy Day: carrying is 8% slower and drains stamina 25% faster. */
+export const RAIN = { carryMult: 0.92, drainMult: 1.25 };
 
 export const RULES = {
   HELPER_BONUS: 5,

@@ -26,6 +26,36 @@ const FLOORS = [0x3b3561, 0x2f4f5e, 0x4a3358, 0x33465e, 0x45385e, 0x2e5456, 0x50
 const PREFIX = ['Crater', 'Nebula', 'Comet', 'Orbit', 'Lunar', 'Stardust', 'Galaxy', 'Meteor', 'Eclipse', 'Aurora'];
 const SUFFIX = ['Ranch', 'Bungalow', 'Cottage', 'Villa', 'Duplex', 'Manor', 'Loft', 'Split-Level', 'Townhouse', 'Hideout'];
 
+/**
+ * House themes: a look, never a layout. The theme is picked from the seed with its own little generator, so it
+ * doesn't touch the stream the house plan, furnishing and decor are drawn from (a seed's walls and doors never change).
+ * walls: wall colours handed out room by room · floors: floor pattern swaps · skirt: skirting boards · rugs: replaces the 5 default rug colours
+ * decor (read by the client): picture frame, wall art palette, `pic` = what the "picture" slots show instead, `pot` = plant pot tint.
+ */
+export const THEMES = [
+  { id: 'suburban', name: 'Cozy Suburban', decor: { frame: 0x5c3a22, art: null, pic: null, pot: null } }, // the original warm look
+  { id: 'beach', name: 'Beach Bungalow',
+    walls: [0xcfeff0, 0xf7ecd2, 0xbfe3e8, 0xfbe3d0, 0xe3f3ea], floors: { wood: 'lightwood', darkwood: 'lightwood', carpet: 'carpet4', carpet2: 'carpet4', carpet3: 'carpet4' }, skirt: 0xffffff, floorColor: 0xd8c298,
+    rugs: [0x2ec4b6, 0xff8a6b, 0xf4d58d, 0x5bb5d9, 0xffffff],
+    decor: { frame: 0xffffff, art: [[0x2ec4b6, 0xf4d58d], [0xff8a6b, 0x5bb5d9], [0x5bb5d9, 0xffffff]], pic: 'surfboard', pot: 0xff8a6b } },
+  { id: 'space', name: 'Space Station Apartment',
+    walls: [0xdfe6f0, 0xc5d0e0, 0xe8eef7, 0xb9c6da, 0xd3dcec], floors: { wood: 'metal', darkwood: 'metal', carpet: 'carpet5', carpet2: 'carpet5', carpet3: 'carpet5', tile: 'metal' }, skirt: 0x39d0e8, floorColor: 0x6d7a90,
+    rugs: [0x2b3a67, 0x1f6f8b, 0x6a4c9c, 0x39d0e8, 0x44546b],
+    decor: { frame: 0x8793a6, art: [[0x1b2a49, 0x39d0e8], [0x3b2a6b, 0xf4d58d], [0x0f3b4f, 0x7be0a8]], pic: 'porthole', pot: 0x39d0e8 } },
+  { id: 'victorian', name: 'Victorian Parlour',
+    walls: [0x8f3a46, 0x2f5d50, 0xc9a24d, 0x5d3a5e, 0xe8d9b8], floors: { wood: 'darkwood', carpet: 'carpet3', carpet2: 'carpet3', tile: 'tile3', tile2: 'tile3' }, skirt: 0x3a2217, floorColor: 0x4d2f20,
+    rugs: [0x7a1f2b, 0xb8892f, 0x2f5d50, 0x4a2c5a, 0x3a2217],
+    decor: { frame: 0xd4a63c, art: [[0x3a2217, 0xb8892f], [0x2f5d50, 0xe8d9b8], [0x7a1f2b, 0xd4a63c]], pic: null, pot: 0x7a1f2b } },
+];
+/** The theme for a seed (its own generator: nothing else in the house is drawn from it). */
+export function themeFor(seed) {
+  const r = mulberry32(((seed >>> 0) ^ 0x7e3a9c1d) >>> 0); r(); // the first draw of a mulberry is mixed well enough, the extra one is cheap insurance
+  return THEMES[Math.floor(r() * THEMES.length)];
+}
+const RUG_COLORS = [0xc8734f, 0xd9b26a, 0x8a9a6b, 0xb5654a, 0xe0c9a0]; // warm rugs (terracotta, mustard, sage, rust, oat)
+// kinds that keep their utilitarian look in every theme
+const PLAIN_KINDS = new Set(['garage', 'storage']);
+
 /** Attach collision + lookup helpers to plain level data. */
 function finish(level) {
   const walls = level.walls;
@@ -111,6 +141,7 @@ export function generateLevel(seed, opts = {}) {
   const R = (a, b) => a + rng() * (b - a);
   const RI = (a, b) => Math.floor(R(a, b + 1));
   const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+  const theme = themeFor(seed);
 
   // ---- the plan: hallways in one of several shapes, rooms sliced around them either way round (shared/houseplan.js) ----
   const plan = planHouse(rng, { exact, mansion, floors: nFloors });
@@ -213,10 +244,15 @@ export function generateLevel(seed, opts = {}) {
     r.name = kind === 'main' ? 'Main Bedroom' : kind === 'bedroom' ? `Bedroom ${bedN + 1}` : info.name;
     r.tiles = { floor: info.floor, wall: info.wall, skirt: info.skirt };
     r.floor = info.color;
+    if (theme.walls && !PLAIN_KINDS.has(kind)) { // the theme repaints: walls by room type, floors by pattern swap, skirting
+      const order = ['living', 'dining', 'kitchen', 'bedroom', 'main', 'kids', 'office', 'bathroom', 'laundry', 'den', 'play'], k = order.indexOf(kind);
+      r.tiles = { floor: theme.floors[info.floor] || info.floor, wall: theme.walls[Math.max(0, k) % theme.walls.length], skirt: theme.skirt };
+      if (theme.floorColor && !['hall', 'passage', 'stairs'].includes(kind)) r.floor = theme.floorColor;
+    }
   });
 
   const level = finish({
-    seed, exact, mansion, name: mansion ? `${pick(PREFIX)} Moon Mansion` : `${pick(PREFIX)} ${pick(SUFFIX)}`,
+    seed, exact, mansion, name: `${mansion ? `${pick(PREFIX)} Moon Mansion` : `${pick(PREFIX)} ${pick(SUFFIX)}`} · ${theme.name}`, theme: { id: theme.id, name: theme.name, decor: theme.decor },
     house: { x0, x1, z0, z1 }, yardDistance: +(9.4 - x1).toFixed(1),
     rooms, walls: [...houseWalls, ...TRUCK_WALLS], houseWalls, props: [], items: [], cat: [],
     frontDoor: { x: x1, z: fd }, floors: nFloors, stairs,
@@ -259,6 +295,22 @@ export function generateLevel(seed, opts = {}) {
     if (lounge.length && rng() < 0.65) entries.push(['tv', lounge[Math.floor(rng() * lounge.length)]]);
     const studies = [...byRole('office'), ...byRole('den')];
     if (studies.length && rng() < 0.6) entries.push(['bookshelf', studies[Math.floor(rng() * studies.length)]]);
+    // round 12 extras: a piano, an aquarium, a bike, a houseplant, a guitar. Their own generator (seed-derived), at most three a house,
+    // only while the furniture still leaves room in the 56-cell truck budget, and always in a room that suits them
+    const xr = mulberry32(((seed >>> 0) ^ 0x3c6ef372) >>> 0);
+    const homes = (...ks) => ks.flatMap(byRole);
+    const EXTRAS = [
+      ['piano', 0.4, homes('living', 'den').filter(i => area(rooms[i]) >= 60)], ['aquarium', 0.4, homes('living', 'dining', 'office', 'den')],
+      ['bike', 0.45, homes('garage', 'play', 'kids', 'bedroom', 'den')], ['houseplant', 0.55, homes('living', 'dining', 'bedroom', 'den', 'office')],
+      ['guitar', 0.4, homes('bedroom', 'kids', 'den', 'living')],
+    ];
+    for (let i = EXTRAS.length - 1; i > 0; i--) { const j = Math.floor(xr() * (i + 1)); [EXTRAS[i], EXTRAS[j]] = [EXTRAS[j], EXTRAS[i]]; }
+    let nExtra = 0, cellsNow = entries.reduce((a, [t]) => a + cellsOf(t), 0);
+    for (const [type, chance, where] of EXTRAS) {
+      const roll = xr();
+      if (nExtra >= 3 || roll >= chance || !where.length || cellsNow + cellsOf(type) > 38) continue;
+      entries.push([type, where[Math.floor(xr() * where.length)], 'extra']); nExtra++; cellsNow += cellsOf(type);
+    }
     // boxes: at least one in every room, the rest by floor area; fragile favours kitchen/dining, heavy the office/laundry
     const furnCells = entries.reduce((a, [t]) => a + cellsOf(t), 0);
     // multi-floor houses: fewer boxes, spread thin over every floor, so a crew has to split up and look around
@@ -342,7 +394,9 @@ export function generateLevel(seed, opts = {}) {
   const roomOnFloor = (f) => { const rs = open.filter(r => r.storey === f); let t = rng() * rs.reduce((a, r) => a + area(r), 0); for (const r of rs) { t -= area(r); if (t <= 0) return r; } return rs[0] || open[0]; };
   const roomByArea = () => { let t = rng() * openArea; for (const r of open) { t -= area(r); if (t <= 0) return r; } return open[0]; };
   const halls = rooms.filter(r => r.role === 'hall' || r.role === 'stairs'); // corridors and stairwells stay clear
-  entries.sort((a, b) => (ITEM_TYPES[b[0]].furniture ? 1 : 0) - (ITEM_TYPES[a[0]].furniture ? 1 : 0) || cellsOf(b[0]) - cellsOf(a[0])); // big pieces first
+  // big pieces first; the round-12 extras settle in after the core furniture (a piano never crowds out the coffee table), then the boxes
+  const rank = ([t, , x]) => ITEM_TYPES[t].furniture && !x ? 0 : x ? 1 : 2;
+  entries.sort((a, b) => rank(a) - rank(b) || cellsOf(b[0]) - cellsOf(a[0]));
   entries.forEach(([type, ri]) => {
     const t = ITEM_TYPES[type];
     const halfX = t.furniture ? t.w / 2 + 0.7 : 0.9, halfZ = t.furniture ? t.d / 2 + 0.7 : 0.9;
@@ -396,7 +450,7 @@ export function generateLevel(seed, opts = {}) {
   for (const r of rooms) {
     if (r.role === 'stairs') continue; // the stairwell has its own look
     const w = r.x1 - r.x0, d = r.z1 - r.z0;
-    level.props.push({ kind: 'rug', x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, w: Math.min(5, w * 0.45), d: Math.min(3.5, d * 0.35), color: pick([0xc8734f, 0xd9b26a, 0x8a9a6b, 0xb5654a, 0xe0c9a0]) }); // warm rugs (terracotta, mustard, sage, rust, oat)
+    level.props.push({ kind: 'rug', x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, w: Math.min(5, w * 0.45), d: Math.min(3.5, d * 0.35), color: (theme.rugs || RUG_COLORS)[Math.floor(rng() * RUG_COLORS.length)] });
     // decorations never sit in a doorway (they're walk-through, but they look like they block it)
     const nearDoor = (x0, z0, x1, z1, pad) => doorPts.some(p => p.x > x0 - pad && p.x < x1 + pad && p.z > z0 - pad && p.z < z1 + pad);
     const corners = [[r.x0 + 0.9, r.z0 + 0.9], [r.x1 - 0.9, r.z0 + 0.9], [r.x0 + 0.9, r.z1 - 0.9], [r.x1 - 0.9, r.z1 - 0.9]];

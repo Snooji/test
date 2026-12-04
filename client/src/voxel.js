@@ -422,6 +422,36 @@ function sabotageProp(type, { count = 1, look = 0 } = {}) {
   return null;
 }
 
+/** Round-12 cargo: piano, aquarium, bike, houseplant, guitar (a handful of boxes each; wrapped = under the blue blanket). */
+function extraItem(type, wrapped) {
+  const QW = (hex) => wrapped ? QUILT : hex;
+  const v = new Vox();
+  let glow = null;
+  if (type === 'piano') { // upright: tall black body, white keys, music stand, pedals
+    v.box(0, 0.9, -0.05, 1.9, 1.7, 0.8, QW(0x25252c));
+    if (!wrapped) { v.box(0, 0.78, 0.4, 1.8, 0.08, 0.3, 0xf4f1e8); for (let i = -4; i <= 4; i++) v.box(i * 0.2 + 0.1, 0.84, 0.43, 0.07, 0.05, 0.18, 0x15151a); v.box(0, 1.2, 0.4, 1.2, 0.5, 0.05, 0x3a3a44); v.box(0, 0.06, 0.4, 0.5, 0.1, 0.2, 0xd4a63c); }
+    for (const s of [-1, 1]) v.box(s * 0.85, 0.06, 0.2, 0.12, 0.12, 0.12, QW(0x15151a));
+  } else if (type === 'aquarium') { // a glass tank on a stand: water, a fish, plants
+    v.box(0, 0.12, 0, 1.9, 0.24, 0.8, QW(0x3a3a44));
+    v.box(0, 0.62, 0, 1.8, 0.7, 0.7, QW(0x8fd7e6)).box(0, 0.26, 0, 1.8, 0.06, 0.7, QW(0xe6cf9a));
+    if (!wrapped) { v.box(-0.4, 0.55, 0, 0.22, 0.12, 0.08, 0xff8a3d).box(0.45, 0.7, 0.1, 0.18, 0.1, 0.08, 0xffd166).box(0.7, 0.45, -0.1, 0.12, 0.35, 0.12, 0x2f9e5a).box(-0.7, 0.42, 0.1, 0.12, 0.28, 0.12, 0x3f7a5a); glow = new Vox().box(0, 1.0, 0, 1.7, 0.04, 0.6, 0xbff4ff); }
+  } else if (type === 'bike') { // two wheels, a frame, handlebars up at one end
+    for (const x of [-0.55, 0.55]) { v.cyl(x, 0.28, 0, 0.28, 0.1, 0x1a1a24, 'z'); v.box(x, 0.28, 0, 0.1, 0.1, 0.12, 0xc9ccd1); }
+    v.box(0, 0.5, 0, 1.0, 0.07, 0.07, QW(0xe63946)).box(-0.15, 0.7, 0, 0.07, 0.45, 0.07, QW(0xe63946)).box(0.55, 0.85, 0, 0.07, 0.7, 0.07, QW(0xe63946)).box(0.55, 1.2, 0, 0.12, 0.07, 0.5, 0x1a1a24).box(-0.2, 0.98, 0, 0.3, 0.07, 0.14, 0x1a1a24);
+  } else if (type === 'houseplant') { // a terracotta pot with a leafy bush
+    v.cyl(0, 0.2, 0, 0.25, 0.4, QW(0xc8734f), 'y').box(0, 0.42, 0, 0.44, 0.06, 0.44, QW(0x4a3322));
+    if (!wrapped) { v.ell(0, 0.95, 0, 0.3, 0.32, 0.3, 0x3f9a4a); v.ell(0.1, 1.3, 0.05, 0.16, 0.16, 0.16, 0x56b45a); v.ell(-0.14, 0.75, 0.1, 0.14, 0.12, 0.14, 0x2f7a3c); }
+    else v.box(0, 0.85, 0, 0.5, 0.8, 0.5, QUILT);
+  } else if (type === 'guitar') { // lying flat: body, neck, strings' headstock
+    v.ell(-0.5, 0.15, 0, 0.3, 0.1, 0.24, QW(0xd9822b)).ell(-0.2, 0.15, 0, 0.2, 0.1, 0.18, QW(0xd9822b));
+    v.box(0.45, 0.2, 0, 0.9, 0.06, 0.12, QW(0x5c3a22)).box(0.95, 0.2, 0, 0.18, 0.07, 0.16, QW(0x3a2217));
+    if (!wrapped) v.cyl(-0.4, 0.27, 0, 0.09, 0.02, 0x15151a, 'y');
+  } else return null;
+  const g = new THREE.Group(); g.add(v.mesh());
+  if (glow) g.add(glow.mesh(glowMat));
+  return g;
+}
+
 export function makeItem(type, { wrapped = false, assembled = false, loaded = false, dims = null, count = 1, look = 0 } = {}) {
   const t = ITEM_TYPES[type];
   if (type === 'dolly') return dolly();
@@ -450,6 +480,8 @@ export function makeItem(type, { wrapped = false, assembled = false, loaded = fa
     return g;
   }
   if (['standard', 'heavy', 'fragile'].includes(type)) return cardboardBox(type, 0.9, 0.8, 0.9);
+  const extra = extraItem(type, wrapped);
+  if (extra) { g.add(extra); return g; }
   if (!t.furniture || (!assembled && t.needsDisassemble)) {
     const flat = t.needsDisassemble && !assembled;
     const w = t.w * 0.9, h = flat ? 0.3 : 0.8, d = Math.max(0.8, t.d * 0.9);
@@ -570,6 +602,16 @@ export function makeCat() {
   return g;
 }
 
+/** Runaway Pup: the cat's replacement, a floppy-eared dog (a few boxes). */
+export function makeDog() {
+  const fur = 0xd9a066, dark = 0x8a5a2f;
+  const v = new Vox().box(0, 0.42, 0, 0.42, 0.4, 0.8, fur).box(0, 0.62, 0.5, 0.34, 0.32, 0.34, fur).box(0, 0.56, 0.74, 0.18, 0.14, 0.16, 0xf0d8b0)
+    .box(0, 0.58, 0.83, 0.06, 0.05, 0.04, 0x1b1b1b).box(-0.2, 0.6, 0.5, 0.08, 0.3, 0.16, dark).box(0.2, 0.6, 0.5, 0.08, 0.3, 0.16, dark)
+    .box(-0.08, 0.7, 0.67, 0.05, 0.05, 0.04, 0x1b1b1b).box(0.08, 0.7, 0.67, 0.05, 0.05, 0.04, 0x1b1b1b).box(0, 0.58, -0.5, 0.08, 0.1, 0.34, fur);
+  for (const sx of [-0.14, 0.14]) for (const sz of [-0.28, 0.28]) v.box(sx, 0.11, sz, 0.1, 0.22, 0.1, dark);
+  const g = new THREE.Group(); g.add(v.mesh()); return g;
+}
+
 // ---------- world ----------
 export function buildWorld(scene) {
   const s = scene.scene, b = new Batch();
@@ -685,7 +727,8 @@ function houseDetail(b, gb, level, k, rng) {
   // decor on the far (north) wall of each room, where the camera looks: chosen by room type, clear of doorways and windows
   const DECOR = { living: ['tv', 'picture'], bedroom: ['picture', 'picture'], kids: ['picture', 'shelf'], office: ['shelf', 'picture'], den: ['tv', 'shelf'], play: ['picture', 'shelf'],
     dining: ['picture', 'picture'], kitchen: ['clock', 'picture'], bathroom: ['mirror'], laundry: ['shelf'], storage: ['shelf'], garage: ['tools'] };
-  const ART = [[0xc8734f, 0xe9c46a], [0x6b9e8a, 0xf4ead8], [0x8a5a44, 0xd9b26a], [0x3f6f8a, 0xe0c9a0], [0xb5654a, 0x8a9a6b]];
+  const TH = level.theme?.decor || {};
+  const ART = TH.art || [[0xc8734f, 0xe9c46a], [0x6b9e8a, 0xf4ead8], [0x8a5a44, 0xd9b26a], [0x3f6f8a, 0xe0c9a0], [0xb5654a, 0x8a9a6b]];
   for (const r of level.rooms.filter(r => (r.storey || 0) === k)) {
     const list = DECOR[r.kind] || DECOR[r.role]; if (!list) continue;
     const fz = r.z0 + HT, blocked = (x, half) => doors.some(d => !d.vertical && Math.abs(d.at - r.z0) < 0.05 && x + half > d.c - d.w / 2 - 0.3 && x - half < d.c + d.w / 2 + 0.3)
@@ -694,7 +737,10 @@ function houseDetail(b, gb, level, k, rng) {
     list.forEach((kind, i) => {
       const x = spots[i % 2]; if (!x || blocked(x, 0.9)) return;
       if ((level.fixtures || []).some(f => Math.abs(f.z0 - fz) < 1.2 && x + 0.9 > f.x0 && x - 0.9 < f.x1)) return; // a fridge / bookcase is against that bit of wall
-      if (kind === 'picture') { const [c1, c2] = ART[Math.floor(rng() * ART.length)]; b.box(x - 0.55, 1.25, fz, x + 0.55, 2.05, fz + 0.05, 0x5c3a22, 0.42); b.box(x - 0.47, 1.33, fz + 0.05, x + 0.47, 1.97, fz + 0.07, c1, 0.42); b.box(x - 0.47, 1.33, fz + 0.05, x + 0.05, 1.7, fz + 0.075, c2, 0.42); }
+      const [c1, c2] = ART[Math.floor(rng() * ART.length)];
+      if (kind === 'picture' && TH.pic === 'porthole') { b.box(x - 0.5, 1.2, fz, x + 0.5, 2.1, fz + 0.07, TH.frame, 0.42); gb.box(x - 0.38, 1.32, fz + 0.07, x + 0.38, 1.98, fz + 0.08, c1, 0.42); b.box(x - 0.04, 1.32, fz + 0.08, x + 0.04, 1.98, fz + 0.09, TH.frame, 0.42); }
+      else if (kind === 'picture' && TH.pic === 'surfboard') { b.box(x - 0.22, 0.2, fz, x + 0.22, 2.1, fz + 0.06, 0xf4ead8, 0.42); b.box(x - 0.22, 0.9, fz + 0.06, x + 0.22, 1.2, fz + 0.07, c1, 0.42); b.box(x - 0.04, 0.2, fz + 0.06, x + 0.04, 2.1, fz + 0.07, c2, 0.42); }
+      else if (kind === 'picture') { b.box(x - 0.55, 1.25, fz, x + 0.55, 2.05, fz + 0.05, TH.frame ?? 0x5c3a22, 0.42); b.box(x - 0.47, 1.33, fz + 0.05, x + 0.47, 1.97, fz + 0.07, c1, 0.42); b.box(x - 0.47, 1.33, fz + 0.05, x + 0.05, 1.7, fz + 0.075, c2, 0.42); }
       else if (kind === 'tv') { b.box(x - 0.85, 1.15, fz, x + 0.85, 2.1, fz + 0.06, 0x1d1b19, 0.42); gb.box(x - 0.78, 1.22, fz + 0.06, x + 0.78, 2.03, fz + 0.07, 0x2f4a5a, 0.42); }
       else if (kind === 'mirror') { b.box(x - 0.45, 1.15, fz, x + 0.45, 2.15, fz + 0.05, 0xd9b26a, 0.42); gb.box(x - 0.38, 1.22, fz + 0.05, x + 0.38, 2.08, fz + 0.06, 0xbfd7d6, 0.42); }
       else if (kind === 'clock') { b.box(x - 0.3, 1.6, fz, x + 0.3, 2.2, fz + 0.05, 0x3a2f26, 0.42); b.box(x - 0.24, 1.66, fz + 0.05, x + 0.24, 2.14, fz + 0.06, 0xf4ead8, 0.42); b.box(x - 0.02, 1.9, fz + 0.06, x + 0.02, 2.08, fz + 0.07, 0x1d1b19, 0.42); b.box(x - 0.02, 1.88, fz + 0.06, x + 0.14, 1.92, fz + 0.07, 0x1d1b19, 0.42); }
@@ -885,18 +931,20 @@ const FLOOR_STYLE = { 'Kitchen': 'tile', 'Laundry': 'tile2', 'Garage': 'concrete
 const PAL = {
   wood: [0xb07d4f, 0xa26f43, 0xbf8a59, 0x9c6a3f], darkwood: [0x6b4a33, 0x5d3f2b, 0x7a5539, 0x553a28],
   tile: [0xf2e8d5, 0xc8734f], tile2: [0xf4f1ea, 0xa9bfa5], concrete: [0x948d84, 0x8a837a],          // kitchen cream/terracotta, bath sage, warm concrete
+  lightwood: [0xe2c79a, 0xd8bb8c, 0xeed3a8, 0xcdb084], metal: [0x9aa6b8, 0x8793a6], tile3: [0xf1ead8, 0x2b2622],
+  carpet4: [0xe8d9b4, 0xdecda6, 0xf0e2c0], carpet5: [0x2b3a67, 0x27355f, 0x32426f],
   carpet: [0xc9b79c, 0xbfad92, 0xd2c1a6], carpet2: [0x6fae9e, 0x67a595, 0x78b7a7], carpet3: [0xd98a6a, 0xcf8062, 0xe09474],
 };
 /** top-of-floor quads: planks, checker tiles, carpet speckle or concrete slabs */
 function floorPattern(fb, r, rng) {
   const style = r.tiles?.floor || FLOOR_STYLE[r.name] || 'wood', y = 0.04, top = (x0, z0, x1, z1, hex) => fb.face(1, 1, [x0, y, z0], z1 - z0, x1 - x0, hex, 1);
   const pal = PAL[style];
-  if (style === 'wood' || style === 'darkwood') { // planks run along x, staggered
+  if (style.endsWith('wood')) { // planks run along x, staggered
     for (let z = r.z0; z < r.z1 - 1e-6; z += 0.3) {
       let x = r.x0 - rng() * 1.2; const z1 = Math.min(r.z1, z + 0.3);
       while (x < r.x1) { const l = 1.2 + rng() * 1.2, xa = Math.max(r.x0, x), xb = Math.min(r.x1, x + l); if (xb > xa) top(xa, z, xb, z1, pal[Math.floor(rng() * pal.length)]); x += l; }
     }
-  } else if (style.startsWith('tile') || style === 'concrete') {
+  } else if (style.startsWith('tile') || style === 'concrete' || style === 'metal') {
     const s = style === 'concrete' ? 1.2 : 0.6;
     for (let x = r.x0, i = 0; x < r.x1 - 1e-6; x += s, i++) for (let z = r.z0, j = 0; z < r.z1 - 1e-6; z += s, j++) top(x, z, Math.min(r.x1, x + s), Math.min(r.z1, z + s), pal[(i + j) % 2]);
   } else { // carpet: soft speckle
