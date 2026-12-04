@@ -18,6 +18,7 @@ async function session(viewport, shot) {
   return { ctx, p };
 }
 const pixels = (p) => p.evaluate(() => document.getElementById('cb-canvas').toDataURL());
+const tabTo = async (p, k) => { await p.click(`[data-tab="${k}"]`); await wait(80); };
 const settle = async (p) => { await wait(350); return pixels(p); };
 const openEditor = async (p) => {
   await p.evaluate(() => document.querySelector('#btn-locker').click()); await p.waitForSelector('#locker-chars [data-char="custom"]');
@@ -31,17 +32,18 @@ check(await p.evaluate(() => document.querySelector('#locker-chars .lk-char').da
 check(await p.evaluate(() => localStorage.getItem('sm_char')) === 'custom', 'selecting it sets the preferred mover');
 const a = await settle(p);
 check(a.length > 1500, 'the preview canvas draws something');
-await p.click('[data-k="hat.antenna"]'); const b = await settle(p);
+await tabTo(p, 'hat'); await p.click('[data-k="hat.antenna"]'); const b = await settle(p);
 check(a !== b, 'changing the hat changes the preview');
-await p.click('[data-k="c.suit.' + 0x3a86ff + '"]'); const c = await settle(p);
+await tabTo(p, 'colours'); await p.click('[data-k="c.suit.' + 0x3a86ff + '"]'); const c = await settle(p);
 check(b !== c, 'changing the suit colour changes the preview');
-await p.evaluate(() => { const i = document.querySelector('#cb input[type=color][data-region="skin"]'); i.value = '#8d5bff'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+await p.click('[data-reg="skin"]'); await p.evaluate(() => { const i = document.querySelector('#cb input[type=color][data-region="skin"]'); i.value = '#8d5bff'; i.dispatchEvent(new Event('input', { bubbles: true })); });
 const d = await settle(p);
 check(c !== d, 'the custom colour input changes the preview');
-await p.click('[data-k="face.shades"]'); // locked for a new hire: toast, no change
+await tabTo(p, 'face'); await p.click('[data-k="face.shades"]'); // locked for a new hire: toast, no change
 check(await p.evaluate(() => document.querySelector('[data-k="face.shades"]').classList.contains('locked')) && (await settle(p)) === d, 'a locked part shows a lock and does not change the mover');
+check(await p.evaluate(() => { const b = document.querySelector('#cb .cb-body'); return b.scrollHeight <= b.clientHeight + 1 && !document.querySelector('#cb .cb-panel').scrollTop; }), 'one screen: the editor does not scroll');
 check(/of \d+ parts unlocked/.test(await p.textContent('#cb .cb-prog')), 'the unlocked-parts line is shown');
-await p.fill('#cb .cb-name input', 'Rusty');
+await tabTo(p, 'saves'); await p.fill('#cb .cb-name input', 'Rusty');
 await p.click('[data-k="save.0"]');
 await p.click('[data-k="rnd"]'); const e = await settle(p);
 check(e !== d, 'randomize changes the mover');
@@ -52,13 +54,20 @@ check((await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth
 
 // ---- reload: the slot persists, Load brings it back; phone size ----
 await p.keyboard.press('Escape'); await p.setViewportSize({ width: 390, height: 844 });
-const reset = (await (async () => { await p.reload(); await p.waitForFunction(() => window.__sm); await wait(600); await openEditor(p); await p.click('[data-k="rst"]'); return settle(p); })());
+const reset = (await (async () => { await p.reload(); await p.waitForFunction(() => window.__sm); await wait(600); await openEditor(p); await tabTo(p, 'saves'); await p.click('[data-k="rst"]'); return settle(p); })());
 await p.keyboard.press('Escape'); await p.reload(); await p.waitForFunction(() => window.__sm); await wait(600);
-await openEditor(p);
+await openEditor(p); await tabTo(p, 'saves');
 check(await p.evaluate(() => document.querySelector('[data-k="load.0"]').disabled === false && /Rusty/.test(document.querySelector('.cb-slot').textContent)), 'the saved slot is still there after a reload');
 await p.click('[data-k="load.0"]'); const loaded = await settle(p);
 check(loaded !== reset, 'loading the slot changes the preview');
+await tabTo(p, 'hat');
 check(await p.evaluate(() => document.querySelector('[data-k="hat.antenna"]').getAttribute('aria-pressed')) === 'true', 'loading restores the parts');
+// slide a finger across the preview: it turns by hand, and holds still when left alone
+const still0 = await settle(p), still1 = await settle(p);
+check(still0 === still1, 'the preview does not spin on its own');
+const bx = await p.locator('#cb .cb-stage').boundingBox();
+await p.mouse.move(bx.x + bx.width * 0.3, bx.y + bx.height / 2); await p.mouse.down(); await p.mouse.move(bx.x + bx.width * 0.7, bx.y + bx.height / 2, { steps: 6 }); await p.mouse.up();
+check((await settle(p)) !== still1, 'sliding across the preview turns the mover');
 await p.screenshot({ path: `${out}/builder-phone.png` });
 check((await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)), 'no horizontal page scroll (phone)');
 // keyboard: Escape closes and disposes the preview; the card thumbnail and badge follow

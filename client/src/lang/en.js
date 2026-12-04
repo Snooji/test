@@ -463,6 +463,7 @@ export default {
  "m.s.breakerp2": "💡 Breaker box and pad shelf: HOLD here when the lights go out or the pads are gone",
  // custom mover builder
  "cb.title": "Custom mover",
+ "cb.saves": "Saves",
  "cb.build": "Build your own",
  "cb.tap_edit": "Tap to edit",
  "cb.done": "Done",

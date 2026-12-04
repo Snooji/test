@@ -63,7 +63,7 @@ export function thumbFor(l) {
 
 class Preview {
   constructor(canvas) {
-    this.ok = false; this.yaw = 0.5; this.t = 0; this.dirty = true; this.drag = null; this.calm = false;
+    this.ok = false; this.yaw = 0.5; this.t = 0; this.dirty = true; this.drag = null; this.calm = true;
     try {
       this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
       this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); this.r.setSize(260, 260, false); this.r.setClearColor(0x000000, 0); this.r.outputColorSpace = THREE.SRGBColorSpace;
@@ -71,7 +71,7 @@ class Preview {
       const disc = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.01; this.sc.add(disc);
       this.cam = camera(); this.ok = true;
     } catch { this.ok = false; }
-    try { this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches || store.get('sm_motion') === 'on'; } catch {}
+    
   }
   set(l) { this.l = l; this.dirty = true; }
   turn(d) { this.yaw += d; this.dirty = true; }
@@ -86,8 +86,7 @@ class Preview {
         this.mover = makeCustomMover(this.l); hideShadow(this.mover); this.sc.add(this.mover);
         this.body = this.mover.userData.body; this.arms = []; this.body.traverse(o => { if (o.userData.arm !== undefined) this.arms.push(o); });
       }
-      if (!this.calm && !this.drag) this.yaw += dt * 0.5; // slow idle turn
-      if (!this.calm) this.t += dt;
+            if (!this.calm) this.t += dt;
       if (this.mover) {
         const g = this.calm ? 0 : Math.sin(this.t * 2.4), b = this.body;
         this.mover.rotation.y = this.yaw;
@@ -109,20 +108,20 @@ class Preview {
 }
 
 // ---------- the editor ----------
-let root = null, prev = null, lastFocus = null;
+let root = null, prev = null, lastFocus = null, tab = 'hat', region = 'suit';
 const css = `
 #cb { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); background: rgba(10,8,6,.78); }
-#cb .cb-box { width: min(1060px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--surface, #211b16); color: var(--ink, #f4ead8); border: 2px solid rgba(214,196,170,.4); border-radius: 16px; overflow: hidden; touch-action: pan-y; }
+#cb .cb-box { width: min(1060px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--surface, #211b16); color: var(--ink, #f4ead8); border: 2px solid rgba(214,196,170,.4); border-radius: 16px; overflow: hidden; height: min(620px, 100%); }
 #cb header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line, rgba(244,234,216,.14)); }
 #cb h2 { margin: 0; font: 700 20px var(--f-ui, sans-serif); text-transform: uppercase; letter-spacing: .05em; }
 #cb button { min-height: 44px; padding: 6px 12px; border-radius: 8px; background: var(--surface2, #2b241e); color: inherit; border: 2px solid var(--line, rgba(244,234,216,.2)); font: 600 15px var(--f-ui, sans-serif); }
 #cb button:focus-visible, #cb input:focus-visible, #cb [tabindex]:focus-visible { outline: 3px solid var(--gold, #ffd166); outline-offset: 2px; }
 #cb button.primary { background: var(--accent, #ff8a3d); color: var(--on-accent, #1f1a16); border-color: transparent; }
-#cb .cb-body { display: grid; grid-template-columns: 300px 1fr; gap: 14px; padding: 12px 14px 14px; overflow-y: auto; min-height: 0; }
+#cb .cb-body { display: grid; grid-template-columns: 300px 1fr; gap: 14px; padding: 12px 14px 14px; overflow: hidden; min-height: 0; flex: 1; }
 #cb .cb-left { display: grid; gap: 8px; align-content: start; }
-#cb .cb-stage { position: relative; width: 260px; height: 260px; margin: 0 auto; border-radius: 14px; background: radial-gradient(circle at 50% 35%, #4a4066, #1d1a2b); overflow: hidden; }
+#cb .cb-stage { position: relative; touch-action: none; cursor: grab; width: 260px; height: 260px; margin: 0 auto; border-radius: 14px; background: radial-gradient(circle at 50% 35%, #4a4066, #1d1a2b); overflow: hidden; }
 #cb .cb-stage canvas { width: 260px; height: 260px; display: block; touch-action: none; cursor: grab; }
-#cb .cb-turn { display: flex; gap: 8px; justify-content: center; }
+#cb .cb-turn { display: flex; gap: 8px; justify-content: center; align-items: center; }
 #cb .cb-turn button { min-width: 56px; }
 #cb .cb-fallback { padding: 14px; display: grid; gap: 6px; font-size: 14px; }
 #cb .cb-fallback i { display: inline-block; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff6; margin-right: 4px; vertical-align: middle; }
@@ -137,7 +136,21 @@ const css = `
 #cb .cb-slot button { min-width: 44px; padding: 4px 8px; font-size: 13px; }
 #cb .cb-tools { display: flex; gap: 8px; }
 #cb .cb-tools button { flex: 1; }
-#cb .cb-right { display: grid; gap: 12px; align-content: start; }
+#cb .cb-right { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+#cb .cb-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+#cb .cb-tabs button { padding: 4px 2px; font-size: 14px; min-width: 0; }
+#cb .cb-tabs button[aria-selected=true] { background: var(--accent, #ff8a3d); color: var(--on-accent, #1f1a16); border-color: transparent; }
+#cb .cb-panel { flex: 1; min-height: 0; }
+#cb .cb-panel .cb-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+#cb .cb-panel .cb-chip { min-height: 40px; padding: 4px 8px; font-size: 14px; justify-content: center; }
+#cb .cb-regions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+#cb .cb-reg { display: inline-flex; align-items: center; gap: 6px; }
+#cb .cb-reg i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff8; }
+#cb .cb-reg[aria-pressed=true] { border-color: var(--accent2, #6fd4a8); box-shadow: inset 0 0 0 2px var(--accent2, #6fd4a8); }
+#cb .cb-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; align-items: center; justify-items: center; }
+#cb .cb-swatches .cb-sw { width: 38px; height: 38px; min-width: 38px !important; min-height: 38px !important; }
+#cb .cb-saves { display: grid; gap: 8px; }
+#cb .cb-saves .cb-slot { padding: 2px 0; }
 #cb h3 { margin: 0 0 6px; font: 700 14px var(--f-ui, sans-serif); text-transform: uppercase; letter-spacing: .06em; color: var(--mute, #b9ab95); }
 #cb .cb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 #cb .cb-chip { display: inline-flex; align-items: center; gap: 4px; }
@@ -149,7 +162,7 @@ const css = `
 #cb .cb-sw { min-width: 30px !important; width: 30px; height: 30px; min-height: 30px !important; padding: 0 !important; border-radius: 50% !important; border: 2px solid rgba(255,255,255,.35) !important; }
 #cb .cb-sw[aria-pressed=true] { border-color: #fff !important; box-shadow: 0 0 0 3px var(--accent, #ff8a3d); }
 #cb input[type=color] { width: 44px; height: 44px; padding: 0; border: 2px solid var(--line, rgba(244,234,216,.3)); border-radius: 8px; background: none; }
-@media (max-width: 760px) { #cb .cb-body { grid-template-columns: 1fr; } #cb .cb-col > span { width: 100%; } #cb { padding: 0; } #cb .cb-box { border-radius: 0; height: 100%; } }
+@media (max-width: 760px) { #cb .cb-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 8px; padding: 8px 10px; } #cb { padding: 0; } #cb .cb-box { border-radius: 0; height: 100%; } #cb .cb-stage, #cb .cb-stage canvas { width: min(100%, 230px); height: min(30vh, 230px); } #cb .cb-stage canvas { width: 100%; } #cb .cb-turn button { min-height: 40px; } #cb .cb-tabs button { font-size: 13px; } #cb .cb-panel .cb-chips { grid-template-columns: repeat(3, 1fr); gap: 5px; } #cb .cb-panel .cb-chip { font-size: 13px; padding: 2px 4px; } }
 `;
 function ensureStyle() { if (document.getElementById('cb-style')) return; const s = document.createElement('style'); s.id = 'cb-style'; s.textContent = css; document.head.append(s); }
 
@@ -158,13 +171,17 @@ const lockText = (slot, id) => { const who = partLockText(slot, id).replace(/^Un
 
 function chipsHtml() {
   const pr = deps.getProfile();
-  return SLOTS.map(s => `<section><h3>${esc(tt('cb.slot.' + s, { hat: 'Hat', face: 'Face', back: 'Back', body: 'Body' }[s]))}</h3><div class="cb-chips">${PARTS[s].map(p => {
+  return [tab].filter(s => SLOTS.includes(s)).map(s => `<section><h3>${esc(tt('cb.slot.' + s, { hat: 'Hat', face: 'Face', back: 'Back', body: 'Body' }[s]))}</h3><div class="cb-chips">${PARTS[s].map(p => {
     const open = partUnlocked(s, p.id, pr), on = cur[s] === p.id;
     return `<button class="cb-chip ${open ? '' : 'locked'}" data-k="${s}.${p.id}" data-slot="${s}" data-part="${p.id}" aria-pressed="${on}">${open ? '' : '<span aria-hidden="true">🔒</span>'}${esc(partName(s, p))}${open ? '' : `<span class="sr" style="position:absolute;left:-9999px"> ${esc(lockText(s, p.id))}</span>`}</button>`;
   }).join('')}</div></section>`).join('');
 }
 function colorsHtml() {
-  return `<section><h3>${esc(tt('cb.colours', 'Colours'))}</h3><div class="cb-cols">${REGIONS.map(r => `<div class="cb-col"><span>${esc(tt('cb.region.' + r, { suit: 'Suit', trim: 'Trim', skin: 'Skin', hat: 'Hat', pack: 'Pack' }[r]))}</span>${SWATCHES.map(c => `<button class="cb-sw" data-k="c.${r}.${c}" data-region="${r}" data-color="${c}" aria-pressed="${cur.colors[r] === c}" aria-label="${hex(c)}" style="background:${hex(c)}"></button>`).join('')}<input type="color" data-region="${r}" value="${hex(cur.colors[r])}" aria-label="${esc(tt('cb.custom_colour', 'Custom colour'))}"></div>`).join('')}</div></section>`;
+  const rn = (r) => tt('cb.region.' + r, { suit: 'Suit', trim: 'Trim', skin: 'Skin', hat: 'Hat', pack: 'Pack' }[r]);
+  return `<section><div class="cb-regions">${REGIONS.map(r => `<button class="cb-reg" data-k="reg.${r}" data-reg="${r}" aria-pressed="${region === r}"><i style="background:${hex(cur.colors[r])}"></i>${esc(rn(r))}</button>`).join('')}</div><div class="cb-swatches">${SWATCHES.map(c => `<button class="cb-sw" data-k="c.${region}.${c}" data-region="${region}" data-color="${c}" aria-pressed="${cur.colors[region] === c}" aria-label="${hex(c)}" style="background:${hex(c)}"></button>`).join('')}<input type="color" data-region="${region}" value="${hex(cur.colors[region])}" aria-label="${esc(tt('cb.custom_colour', 'Custom colour'))}"></div></section>`;
+}
+function savesHtml() {
+  return `<section class="cb-saves"><label class="cb-name">${esc(tt('cb.name', 'Name'))}<input type="text" maxlength="${NAME_MAX}" value="${esc(cur.name)}" autocomplete="off"></label><div class="cb-slots">${slotsHtml()}</div><div class="cb-tools"><button data-act="random" data-k="rnd">🎲 ${esc(tt('cb.random', 'Randomize'))}</button><button data-act="reset" data-k="rst">${esc(tt('cb.reset', 'Reset'))}</button></div></section>`;
 }
 function slotsHtml() {
   return [0, 1, 2].map(i => {
@@ -176,17 +193,17 @@ function fallbackHtml() {
   return `<div class="cb-fallback"><b>${esc(cur.name)}</b>${SLOTS.map(s => `<span>${esc(tt('cb.slot.' + s, s))}: ${esc(partName(s, PARTS[s].find(p => p.id === cur[s]) || PARTS[s][0]))}</span>`).join('')}<span>${REGIONS.map(r => `<i style="background:${hex(cur.colors[r])}"></i>`).join('')}</span></div>`;
 }
 
+const TABS = ['hat', 'face', 'back', 'body', 'colours', 'saves'];
+const tabLabel = (k) => ({ hat: tt('cb.slot.hat', 'Hat'), face: tt('cb.slot.face', 'Face'), back: tt('cb.slot.back', 'Back'), body: tt('cb.slot.body', 'Body'), colours: tt('cb.colours', 'Colours'), saves: tt('cb.saves', 'Saves') })[k];
 function renderRight(focusKey) {
-  root.querySelector('.cb-right').innerHTML = chipsHtml() + colorsHtml();
-  if (focusKey) root.querySelector(`[data-k="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
-}
-function renderLeft(focusKey) {
-  root.querySelector('.cb-slots').innerHTML = slotsHtml();
+  const panel = tab === 'colours' ? colorsHtml() : tab === 'saves' ? savesHtml() : chipsHtml();
+  root.querySelector('.cb-right').innerHTML = `<div class="cb-tabs" role="tablist">${TABS.map(k => `<button role="tab" data-tab="${k}" data-k="tab.${k}" aria-selected="${tab === k}">${esc(tabLabel(k))}</button>`).join('')}</div><div class="cb-panel" role="tabpanel">${panel}</div>`;
   const pg = partsProgress(deps.getProfile());
   root.querySelector('.cb-prog').textContent = tt('cb.progress', '{have} of {all} parts unlocked', pg);
   if (!prev?.ok) root.querySelector('.cb-stage').innerHTML = fallbackHtml();
   if (focusKey) root.querySelector(`[data-k="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
 }
+const renderLeft = renderRight;
 function changed(opts = {}) {
   cur = clean(cur); persist(); prev?.set(cur);
   if (!prev?.ok) root.querySelector('.cb-stage').innerHTML = fallbackHtml();
@@ -199,6 +216,8 @@ function onClick(e) {
   const b = e.target.closest('button'); if (!b || !root.contains(b)) return;
   const pr = deps.getProfile();
   if (b.dataset.act === 'close') return closeBuilder();
+  if (b.dataset.tab) { tab = b.dataset.tab; deps.sfx('blip'); return renderRight(b.dataset.k); }
+  if (b.dataset.reg) { region = b.dataset.reg; deps.sfx('blip'); return renderRight(b.dataset.k); }
   if (b.dataset.turn) { prev?.turn(Number(b.dataset.turn)); return; }
   if (b.dataset.part) {
     const { slot, part } = b.dataset;
@@ -208,7 +227,7 @@ function onClick(e) {
   if (b.dataset.region) { cur.colors[b.dataset.region] = Number(b.dataset.color); deps.sfx('blip'); return changed({ focus: b.dataset.k }); }
   const i = Number(b.dataset.i);
   if (b.dataset.act === 'save') { slots[i] = clone(cur); sel = i; deps.sfx('blip'); deps.toast(tt('cb.saved', 'Saved to slot {n}', { n: i + 1 })); persist(); return renderLeft(b.dataset.k); }
-  if (b.dataset.act === 'load' && slots[i]) { cur = clean(clone(slots[i])); sel = i; root.querySelector('.cb-name input').value = cur.name; deps.sfx('blip'); changed({}); return renderLeft(b.dataset.k); }
+  if (b.dataset.act === 'load' && slots[i]) { cur = clean(clone(slots[i])); sel = i;  deps.sfx('blip'); changed({}); return renderLeft(b.dataset.k); }
   if (b.dataset.act === 'del') { slots[i] = null; deps.sfx('blip'); persist(); return renderLeft(`save.${i}`); }
   if (b.dataset.act === 'random') {
     for (const s of SLOTS) cur[s] = random(PARTS[s].filter(p => partUnlocked(s, p.id, pr))).id;
@@ -227,28 +246,26 @@ export function openBuilder() {
   root.innerHTML = `<div class="cb-box"><header><h2>${esc(tt('cb.title', 'Custom mover'))}</h2><button class="primary" data-act="close" data-k="close">${esc(tt('cb.done', 'Done'))}</button></header>
     <div class="cb-body"><div class="cb-left">
       <div class="cb-stage"><canvas id="cb-canvas" tabindex="0" role="img" aria-label="${esc(tt('cb.preview', 'Live preview. Drag or use the arrow keys to turn.'))}"></canvas></div>
-      <div class="cb-turn"><button data-turn="-0.6" data-k="tl" aria-label="${esc(tt('cb.turn_left', 'Turn left'))}">◀</button><button data-turn="0.6" data-k="tr" aria-label="${esc(tt('cb.turn_right', 'Turn right'))}">▶</button></div>
-      <label class="cb-name">${esc(tt('cb.name', 'Name'))}<input type="text" maxlength="${NAME_MAX}" value="${esc(cur.name)}" autocomplete="off"></label>
-      <div class="cb-prog"></div><div class="cb-slots"></div>
-      <div class="cb-tools"><button data-act="random" data-k="rnd">🎲 ${esc(tt('cb.random', 'Randomize'))}</button><button data-act="reset" data-k="rst">${esc(tt('cb.reset', 'Reset'))}</button></div>
+      <div class="cb-turn"><button data-turn="-0.6" data-k="tl" aria-label="${esc(tt('cb.turn_left', 'Turn left'))}">◀</button><div class="cb-prog"></div><button data-turn="0.6" data-k="tr" aria-label="${esc(tt('cb.turn_right', 'Turn right'))}">▶</button></div>
     </div><div class="cb-right"></div></div></div>`;
   document.body.append(root);
   document.getElementById('sheet')?.setAttribute('inert', '');
   const canvas = root.querySelector('#cb-canvas');
   prev = new Preview(canvas);
   if (prev.ok) { prev.set(cur); prev.start(); } else canvas.remove();
-  renderLeft(); renderRight();
+  renderRight();
   root.addEventListener('click', onClick);
-  root.querySelector('.cb-name input').addEventListener('input', (e) => { cur.name = clean({ ...cur, name: e.target.value }).name; if (!e.target.value.trim()) cur.name = 'My mover'; persist(); });
+  root.addEventListener('input', (e) => { if (!e.target.matches('.cb-name input')) return; cur.name = clean({ ...cur, name: e.target.value }).name; if (!e.target.value.trim()) cur.name = 'My mover'; persist(); });
   root.addEventListener('input', (e) => { const i = e.target; if (i.type === 'color' && i.dataset.region) { cur.colors[i.dataset.region] = parseInt(i.value.slice(1), 16); cur = clean(cur); persist(); prev?.set(cur); deps.onChange(encodeLoadout(cur)); root.querySelectorAll(`.cb-sw[data-region="${i.dataset.region}"]`).forEach(s => s.setAttribute('aria-pressed', String(Number(s.dataset.color) === cur.colors[i.dataset.region]))); if (!prev?.ok) root.querySelector('.cb-stage').innerHTML = fallbackHtml(); } });
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.stopPropagation(); closeBuilder(); }
     else if (e.target === canvas && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { prev?.turn(e.key === 'ArrowLeft' ? -0.3 : 0.3); e.preventDefault(); }
   }, true);
-  canvas.addEventListener('pointerdown', (e) => { prev.drag = { x: e.clientX }; canvas.setPointerCapture?.(e.pointerId); });
-  canvas.addEventListener('pointermove', (e) => { if (!prev?.drag) return; prev.turn((e.clientX - prev.drag.x) * 0.012); prev.drag.x = e.clientX; });
+  const stage = root.querySelector('.cb-stage');
+  stage.addEventListener('pointerdown', (e) => { if (!prev) return; prev.drag = { x: e.clientX }; stage.setPointerCapture?.(e.pointerId); });
+  stage.addEventListener('pointermove', (e) => { if (!prev?.drag) return; prev.turn((e.clientX - prev.drag.x) * 0.014); prev.drag.x = e.clientX; });
   const end = () => { if (prev) prev.drag = null; };
-  canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
   root.querySelector('[data-k="close"]').focus();
   deps.onChange(encodeLoadout(cur));
 }

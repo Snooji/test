@@ -463,6 +463,7 @@ export default {
  "m.s.breakerp2": "💡 Caja de fusibles y estante de mantas: MANTÉN aquí cuando se vaya la luz o falten las mantas",
  // custom mover builder
  "cb.title": "Mover personalizado",
+ "cb.saves": "Guardados",
  "cb.build": "Crea el tuyo",
  "cb.tap_edit": "Toca para editar",
  "cb.done": "Listo",
