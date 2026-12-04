@@ -24,6 +24,7 @@ import { rankFor } from '../../shared/ranks.js';
 import { sfx, setMuted, isMuted, setMusic, isMusicOn, musicMood, musicDuck, setVolume, getVolumes } from './audio.js';
 import { Feel, mixFor } from './feel.js';
 import { drawMinimap } from './minimap.js';
+import { PadNav, activePad } from './gamepad.js';
 import { Couch, PadSlot, listPads, padLabel, paneLayout, MAX_LOCAL } from './couch.js';
 { // the voxel crew's rendered portraits for the four classic movers
   document.body.classList.add('voxel');
@@ -81,7 +82,7 @@ const scene = new GameScene($('app'));
 const input = new Input({
   onCallout: () => room?.send('callout'), onSab: () => room?.send('sab'), onChatKey: () => focusChat(), onHelp: () => room?.send('help'),
   onMenu: () => padMenu(),
-  onPad: (on) => { renderKeyHelp(); toast(on ? '🎮 Controller connected: left stick moves, A grab/drop (hold to wrap), B dash, X rotate, RB flip, Y help, LB call out, Start menu.' : '🎮 Controller disconnected.'); },
+  onPad: (on) => { renderKeyHelp(); toast(on ? '🎮 Controller connected: left stick moves, A grab/drop (hold to wrap), B dash, X rotate, RB flip, Y help, LB call out, Start menu. In menus: d-pad or stick to move, A to select, B to go back.' : '🎮 Controller disconnected.'); },
 });
 
 // ---------- gate ----------
@@ -1551,6 +1552,15 @@ async function leaveToMenu(askFeedback) {
 }
 
 // ---------- in-game menu: resume, settings, quit ----------
+// controller in the menus: d-pad / stick moves a highlight, A selects, B goes back (only when the controller isn't driving a mover)
+const padNav = new PadNav({
+  active: () => !(snap?.phase === 'playing' && !$('hud').classList.contains('hidden') && !menuOpen) && !(couchRun && snap?.phase === 'playing'),
+  padFor: () => { const g = input.padIndex != null ? navigator.getGamepads?.()[input.padIndex] : activePad(); return g && g.connected ? g : null; },
+  back: () => { for (const id of ['gm-resume', 'dispatch-cancel']) { const b = $(id); if (b && b.offsetParent !== null && !b.closest('.hidden')) { b.click(); return true; } } return false; },
+});
+padNav.start();
+// a controller that was already on when the page loaded only shows up after a button press: attach it as soon as it does
+setInterval(() => { if (!input.pad.connected && activePad()) { input.pad.connected = true; input.onPad?.(true); input.pollPad(); } }, 700);
 let menuOpen = false;
 const pref = (k, d) => { try { return localStorage.getItem('sm_' + k) ?? d; } catch { return d; } };
 const savePref = (k, v) => { try { localStorage.setItem('sm_' + k, v); } catch {} };

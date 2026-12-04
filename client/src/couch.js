@@ -2,6 +2,7 @@
 // the screen splits into 1, 2 or 4 panes. Player 1 is the account holder (keyboard works for them too), the rest are "local"
 // movers the server records nothing for.
 import { PAD } from './input.js';
+import { sample, dead as deadZone } from './gamepad.js';
 
 export const MAX_LOCAL = 4;
 const START = PAD.menu; // button 9: Start / Menu
@@ -38,11 +39,11 @@ export class PadSlot {
   poll() {
     const gp = this.gp();
     if (!gp) { this.x = this.z = this.cam = 0; if (this.actDown) this.actionUp(true); return; }
-    const dead = (v) => (Math.abs(v) < 0.25 ? 0 : (v - Math.sign(v) * 0.25) / 0.75);
-    const b = (i) => !!gp.buttons[i]?.pressed, was = (i) => !!this.prev[i], edge = (i) => b(i) && !was(i);
-    let x = dead(gp.axes[0] || 0), z = dead(gp.axes[1] || 0);
+    const sm = sample(gp);
+    const b = (i) => sm.btn(i), was = (i) => !!this.prev[i], edge = (i) => b(i) && !was(i);
+    let x = deadZone(sm.axes[0]), z = deadZone(sm.axes[1]);
     if (b(14)) x = -1; if (b(15)) x = 1; if (b(12)) z = -1; if (b(13)) z = 1;
-    this.x = x; this.z = z; this.cam = dead(gp.axes[2] || 0);
+    this.x = x; this.z = z; this.cam = deadZone(sm.axes[2]);
     if (edge(START)) this.hooks.onMenu?.();
     if (this.mash) { if (edge(PAD.action)) this.mash(); }
     else if (this.enabled) {
@@ -55,7 +56,7 @@ export class PadSlot {
       if (edge(PAD.callout)) this.hooks.onCallout?.();
       if (edge(PAD.sabotage)) this.hooks.onSab?.();
     } else if (was(PAD.action)) this.actionUp(true);
-    this.prev = gp.buttons.map(x => x.pressed);
+    this.prev = Array.from({ length: 16 }, (_, i) => b(i));
   }
   /** what to send the server this tick */
   read() {
@@ -91,7 +92,7 @@ export class Couch {
     const step = () => {
       for (const gp of navigator.getGamepads?.() || []) {
         if (!gp || !gp.connected) continue;
-        const down = !!gp.buttons[START]?.pressed, was = this.prevStart.get(gp.index) || false;
+        const down = sample(gp).btn(START), was = this.prevStart.get(gp.index) || false;
         this.prevStart.set(gp.index, down);
         if (down && !was && !this.pads.includes(gp.index)) this.join(gp.index);
       }

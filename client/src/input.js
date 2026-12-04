@@ -1,6 +1,7 @@
 // Keyboard, touch and controller → {mx, mz, hold, tapN, dashN, rotN}
 // Movement is always W A S D (or the arrow keys, or a stick). Every action has its own key, changeable in Menu → Controls;
 // movement keys can't be given to an action.
+import { sample, activePad, dead } from './gamepad.js';
 const HOLD_MS = 250;
 
 export const MOVE_CODES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -106,18 +107,18 @@ export class Input {
   firstPad() {
     const l = [...(navigator.getGamepads?.() || [])];
     if (this.padIndex !== undefined && this.padIndex !== null) { const g = l[this.padIndex]; return g && g.connected ? g : null; }
-    return l.find(p => p && p.connected) || null;
+    return activePad(); // the pad that was touched last (a PC can list a virtual pad or a touchpad before the real controller)
   }
   pollPad() {
     if (this.padLoop) return;
     const step = () => {
       const gp = this.firstPad();
       if (!gp) { this.padLoop = null; this.pad.x = this.pad.z = this.pad.cam = 0; return; }
-      const dead = (v) => (Math.abs(v) < 0.25 ? 0 : (v - Math.sign(v) * 0.25) / 0.75);
-      let x = dead(gp.axes[0] || 0), z = dead(gp.axes[1] || 0);
-      const b = (i) => !!gp.buttons[i]?.pressed;
+      const s = sample(gp);
+      let x = dead(s.axes[0]), z = dead(s.axes[1]);
+      const b = (i) => s.btn(i);
       if (b(14)) x = -1; if (b(15)) x = 1; if (b(12)) z = -1; if (b(13)) z = 1; // d-pad
-      this.pad.x = x; this.pad.z = z; this.pad.cam = dead(gp.axes[2] || 0); // right stick: turn the camera
+      this.pad.x = x; this.pad.z = z; this.pad.cam = dead(s.axes[2]); // right stick: turn the camera
       const was = (i) => !!this.pad.prev[i], edge = (i) => b(i) && !was(i);
       if (edge(PAD.menu)) this.onMenu?.();
       if (this.mash) { if (edge(PAD.action)) this.mash(); } // tap battle: A mashes
@@ -131,13 +132,13 @@ export class Input {
         if (edge(PAD.callout)) this.onCallout?.();
         if (edge(PAD.sabotage)) this.onSab?.();
       } else if (was(PAD.action)) this.actionUp(true);
-      this.pad.prev = gp.buttons.map(x => x.pressed);
+      this.pad.prev = Array.from({ length: 16 }, (_, i) => b(i));
       this.padLoop = requestAnimationFrame(step);
     };
     this.padLoop = requestAnimationFrame(step);
   }
   /** A pressed this frame on the controller (for the tap battle) */
-  padPressed(i) { return !!this.firstPad()?.buttons[i]?.pressed; }
+  padPressed(i) { const g = this.firstPad(); return !!g && sample(g).btn(i); }
 
   setupTouch() {
     const zone = document.getElementById('joyzone');

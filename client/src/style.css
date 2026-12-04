@@ -1532,3 +1532,6 @@ input.vol { width: 130px; accent-color: var(--tape); }
 
 /* dispatch slip: one column, both buttons the same width, no doubled text */
 .dispatch-btns > button { text-shadow: none !important; font-size: 17px !important; line-height: 1.1; letter-spacing: .03em; padding: 10px 12px !important; }
+
+/* controller navigation: a clear highlight on whatever the d-pad is on */
+.padnav :focus { outline: 4px solid #55ffcc !important; outline-offset: 3px !important; border-radius: 6px; box-shadow: 0 0 0 7px rgba(85,255,204,.28) !important; position: relative; z-index: 3; }
