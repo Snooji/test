@@ -1236,7 +1236,8 @@ function renderHud(s, me) {
   show('joyzone', !aiming && isTouch && s.phase !== 'meeting');
   const it0 = aiming && me.carry ? s.items.find(i => i.id === me.carry) : null, turns = !!it0 && orientations(it0.type).length > 1;
   const fdNow = !aiming && me?.flatDolly && !me.carry ? s.items.find(i => i.id === me.flatDolly) : null, fdPiece = fdNow?.piece && s.items.find(i => i.id === fdNow.piece);
-  show('btn-rot', turns || (!!fdPiece && flatTurns(fdPiece.type) && s.phase === 'playing')); // pushing a bed or couch: long-ways ⇄ sideways show('btn-flip', turns && new Set(orientations(it0.type).map(o => o.h)).size > 1);
+  show('btn-rot', turns || (!!fdPiece && flatTurns(fdPiece.type) && s.phase === 'playing')); // pushing a bed or couch: long-ways ⇄ sideways
+  show('btn-flip', turns && new Set(orientations(it0.type).map(o => o.h)).size > 1);
   // pack the house: the button is up whenever this mover may call (after the cooldown, or any time with proof); a refused
   // call is answered by a toast saying when the next one is possible (server: SabotageGame.meetingPass, rules in shared/sabotage.js)
   const canCall = s.sab
