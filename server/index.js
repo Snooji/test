@@ -11,6 +11,7 @@ import { rewardRoutes } from './rewards.js';
 import { socialRoutes } from './social.js';
 import { Outbox } from './integrations.js';
 import { openStore } from './store.js';
+import { healthRoute, errorRoutes } from './ops.js';
 import { securityHeaders, rateLimit, checkEnv, debugHooksOn } from './security.js';
 
 const PORT = Number(process.env.PORT) || 2567;
@@ -31,10 +32,7 @@ app.disable('x-powered-by');                 // don't advertise the framework
 app.use(securityHeaders);
 app.use('/api', rateLimit(300, 60_000));      // every API route: 300 a minute per visitor (tighter limits per route in signups.js)
 app.use(['/admin', '/confirm', '/unsubscribe'], rateLimit(60, 60_000));
-app.get('/health', async (_req, res) => {
-  const rooms = await matchMaker.query({}).catch(() => []);
-  res.set('Cache-Control', 'no-store').json({ ok: true, rooms: rooms.length, players: rooms.reduce((a, r) => a + r.clients, 0) });
-});
+healthRoute(app, () => matchMaker.query({})); // uptime, version, rooms, players, memory (docs/ops.md)
 // tests only (never in production): sign-in codes go to an in-memory outbox instead of real email
 if (debugHooksOn() && process.env.FAKE_MAIL === '1') {
   const outbox = [];
@@ -44,6 +42,7 @@ if (debugHooksOn() && process.env.FAKE_MAIL === '1') {
 signupRoutes(app, express, store);
 rewardRoutes(app, express, store, outbox);
 socialRoutes(app, express, store);
+errorRoutes(app, store);
 
 const dist = path.resolve('dist');
 if (fs.existsSync(dist)) {

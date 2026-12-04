@@ -924,7 +924,7 @@ test('in the truck, Rotate turns a piece on the same side and Flip tips it onto 
   assert.ok(orientations('couch').length > 2);
 });
 
-test('dropped mid-round (Colyseus onDrop): the mover is held for 30 s, released from any lift, and back on reconnect', async () => {
+test('dropped mid-round (Colyseus onDrop): the mover is held for 2 min, released from any lift, and back on reconnect', async () => {
   const room = new MoveRoom(), handlers = {}, said = [];
   room.onMessage = (t, fn) => { handlers[t] = fn; }; room.setSimulationInterval = () => {}; room.clients = [];
   room.broadcast = (type, m) => { if (type === 'chat') said.push(m.text); };
@@ -934,11 +934,13 @@ test('dropped mid-round (Colyseus onDrop): the mover is held for 30 s, released 
   let held = 0; room.allowReconnection = (client, secs) => { held = secs; return Promise.resolve(client); };
   const a = room.players.get('A');
   room.onDrop({ sessionId: 'A' });
-  assert.equal(held, 30, 'reconnection allowed for 30 s');
+  assert.equal(held, 120, 'reconnection allowed for 2 min (a page refresh or a killed phone tab can rejoin)');
+  assert.ok(room.standIns.has('A'), 'an AI mover keeps their spot going');
   assert.ok(a.away && room.players.has('A'), 'the mover stays, marked away');
   assert.ok(said.some(t => /Ada lost connection/.test(t)));
   room.onReconnect({ sessionId: 'A', send: () => {} });
   assert.ok(!a.away && a.resync, 'back, with a full snapshot next');
+  assert.ok(!room.standIns.has('A'), 'the AI hands the mover back');
   assert.ok(said.some(t => /Ada is back/.test(t)));
   // outside a round a drop holds nothing: onLeave (which Colyseus calls next) removes them
   room.phase = 'lobby'; held = 0;
@@ -993,4 +995,25 @@ test('AFK rounds do not count toward unlocks: only movers who actually did somet
     assert.deepEqual(recorded, ['Ada@x.io']);
     assert.equal(b.loaded || 0, 0);
   } finally { MoveRoom.store = old; }
+});
+
+test('a dropped mover is worked by an AI stand-in, never removed as idle, and left alone in sabotage', async () => {
+  const room = new MoveRoom(), handlers = {};
+  room.onMessage = (t, fn) => { handlers[t] = fn; }; room.setSimulationInterval = () => {}; room.clients = [];
+  room.broadcast = () => {};
+  room.onCreate({ dolly: false, level: 'classic' });
+  for (const id of ['A', 'B']) { const c = { sessionId: id, send: () => {} }; room.clients.push(c); room.onJoin(c, {}, { name: id, email: id + '@x.io' }); }
+  room.startRound(); room.phase = 'playing';
+  room.allowReconnection = () => new Promise(() => {}); // still waiting for them
+  const a = room.players.get('A'), x0 = a.x, z0 = a.z;
+  room.onDrop({ sessionId: 'A' });
+  for (let i = 0; i < 20 * 60 && room.phase === 'playing'; i++) room.tick(0.05); // a minute away
+  assert.ok(room.players.has('A') && a.away, 'still in the crew after a minute away');
+  assert.ok(Math.hypot(a.x - x0, a.z - z0) > 0.5 || a.loaded > 0, 'the stand-in moved their mover');
+  // the person is back: their own (zero) input drives the mover again
+  room.onReconnect({ sessionId: 'A', send: () => {} });
+  assert.equal(a.in.mx, 0); assert.ok(!room.standIns.size);
+  // pack-the-house sabotage keeps secret roles with the person: no stand-in
+  room.game = 'sabotage';
+  assert.equal(room.addStandIn(room.players.get('B')), null);
 });

@@ -1568,3 +1568,10 @@ input.vol { width: 130px; accent-color: var(--tape); }
 .invite-offer b { font-family: var(--f-mono); color: var(--gold); }
 .share #btn-share { background: var(--surface2); color: var(--ink); }
 #res-wait.votes { font-family: var(--f-mono); color: var(--gold); }
+/* home: rejoin a round after a refresh or a closed tab (client/src/rejoin.js); on the cream shipping label */
+.rejoin { background: var(--charcoal); color: var(--cream); border-left: 6px solid var(--tape); border-radius: 4px; padding: 10px 12px; text-align: left; }
+.rejoin p { margin: 0 0 8px; font-family: var(--cond); font-size: 16px; }
+.rejoin #rejoin-left { color: var(--kraft); font-family: var(--f-mono); font-variant-numeric: var(--t-num); font-size: 14px; }
+.rejoin-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.rejoin-btns button { flex: 1 1 130px; min-height: 44px; margin: 0; width: auto; }
+.btn-rejoin { background: var(--tape); color: var(--charcoal); border-radius: 4px; font-weight: 800; padding: 10px 14px; letter-spacing: var(--t-btn-ls); }
