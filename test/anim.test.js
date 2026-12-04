@@ -119,3 +119,10 @@ test('limp: one leg dragged (shorter, trailing), the other swings normally', () 
   assert.ok(maxL < maxR);
   assert.ok(legAngle(l, -1, 0) > 0);   // trails behind
 });
+
+test('last piece loaded as the truck closes is seated, not frozen in its drop-in above the roof', async () => {
+  const { dropInY } = await import('../client/src/anim.js');
+  assert.ok(dropInY(4.1 + 3, 4.1, 0.016, false) < 7.1);            // normal play: falls gradually
+  assert.equal(dropInY(4.1 + 3, 4.1, 0.016, true), 4.1);           // closing: lands at once
+  assert.equal(dropInY(4.1, 4.1, 0.016, false), 4.1);
+});

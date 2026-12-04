@@ -437,6 +437,23 @@ export function tallyVotes(votes, callerId) {
 /** does this piece need two movers? Couches and beds do, except in Zero-G where they're weightless */
 export function needsTwo(type, zeroG = false) { return !!ITEM_TYPES[type]?.teamCarry && !zeroG; }
 
+// ---- dollies ----
+export const DOLLY_BOXES = ['standard', 'heavy', 'fragile'];
+/** furniture the two-wheel hand truck takes, upright and on its own: one-cell, one-mover pieces (a dresser, a bookshelf,
+ *  an armchair). The furniture dolly takes any piece (desks and tables taken apart). Either way: a piece rides alone. */
+export const handTruckPiece = (type) => { const t = ITEM_TYPES[type]; return !!t && t.furniture && !t.tool && !t.teamCarry && t.w === 1 && t.d === 1; };
+/** a piece on the furniture dolly: [length along the push, width across] in metres. rot 0 = long-ways (its long side along
+ *  the push: the way through hallways and doors), 1 = sideways (long side across, overhanging both sides of the deck).
+ *  A bed rides on its long edge, as it's carried by hand (2 m tall, 1 m thick). */
+export function flatLoadDims(type, rot = 0) {
+  const t = ITEM_TYPES[type];
+  if (!t) return [1.3, 1.1];
+  const long = Math.max(t.w, t.d), short = type === 'bed' ? 1 : Math.min(t.w, t.d);
+  return rot ? [short, long] : [long, short];
+}
+/** can this piece be turned between long-ways and sideways on the furniture dolly? */
+export const flatTurns = (type) => { const [a, b] = flatLoadDims(type, 0); return a !== b; };
+
 export const SUITS = [
   { id: 'classic', label: 'Classic', color: null, games: 0, wins: 0 },
   { id: 'gold', label: 'Gold', color: 0xffc43d, games: 3, wins: 0 },

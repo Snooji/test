@@ -17,7 +17,7 @@ import { mergeItems } from '../../shared/snap.js';
 import { PORTRAITS, CHARACTERS, portrait, charInfo, CREW_ORDER, setPortrait } from './portraits.js';
 import { renderClassicPortraits } from './voxel.js';
 import { charUnlocked, unlockText, unlockProgress } from '../../shared/roster.js';
-import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, suitUnlocked, weekKey, TWIST_LABEL } from '../../shared/logic.js';
+import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, suitUnlocked, weekKey, TWIST_LABEL, handTruckPiece, flatTurns, DOLLY_BOXES } from '../../shared/logic.js';
 import { inRamp } from '../../shared/world.js';
 import { SAB } from '../../shared/sabotage.js';
 import { FLOOR_DZ } from '../../shared/level.js';
@@ -288,19 +288,29 @@ function renderBadge() {
 }
 // ---------- friends and invites ----------
 async function loadSocial() {
-  if (!gate?.token || !gate.account || document.hidden) return; // (friends need an account proven on this device)
+  if (!gate?.token || !gate.account) { renderFriends(); return; } // (friends need an account proven on this device: show the sign-in prompt instead of a blank code)
+  if (document.hidden) return;
   try {
     const r = await fetch(`${httpBase}/api/friends`, { headers: authHeaders() });
     if (!r.ok) return;
-    social = await r.json();
+    const before = social.incoming.length; social = await r.json();
+    if (social.incoming.length > before && !snap) { toast('📨 ' + t('fr.new_request', 'New friend request: open Play with Friends to accept')); sfx('coin'); }
     renderFriends(); renderInviteBanner();
     if (snap?.phase === 'lobby' && room) { try { renderLobby(snap, meNow()); } catch (e) { console.error('lobby redraw', e.message); } } // the crew list shows Friend / + Friend from this list
   } catch {}
 }
 setInterval(() => { if (gate?.token && !(snap && (snap.phase === 'playing' || snap.phase === 'meeting' || snap.phase === 'countdown'))) loadSocial(); }, 12000);
+const isHomeScreenApp = () => { try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch { return false; } };
 function renderFriends() {
+  const ok = !!(gate?.token && gate.account);
+  show('fr-signin', !ok); show('fr-me', ok);
+  const inNoProof = !ok && !!gate?.token; // clocked in, but this device never confirmed the email (older sign-in)
+  if (!ok) { setText('fr-signin-title', inNoProof ? t('fr.confirm_title', 'Confirm your email to unlock friends') : t('fr.signin_title', 'Sign in to get your friend code')); setText('fr-signin-btn', inNoProof ? t('fr.confirm_btn', 'Email me a code') : t('clock_in', 'Clock in')); }
+  if (!ok) setText('fr-signin-note', inNoProof ? t('fr.confirm_note', 'You are clocked in as {name}, but this device has not confirmed your email yet. We will send a 6-digit code to {email}.', { name: gate.name || '', email: gate.email || 'your email' }) : isHomeScreenApp() ? t('fr.signin_app', 'The Home Screen app keeps its own sign-in, separate from Safari. Clock in once here and your friend code will show up.') : t('fr.signin_note', 'Your friend code belongs to your account. Clock in on this device to see it and to add friends.'));
   $('fr-code').value = social.code || '';
   show('fr-requests', social.incoming.length > 0);
+  { const n = social.incoming.length + social.invites.length, b = $('fr-badge'); b.textContent = n ? String(n) : ''; show('fr-badge', n > 0); b.setAttribute('aria-label', n ? t('fr.badge', '{n} waiting', { n }) : ''); }
+  show('fr-link-slip', ok);
   $('fr-req-list').innerHTML = social.incoming.map(f => `<li><b>${esc(f.name)}</b><span><button class="rowbtn" data-fr-accept="${esc(f.code)}">Accept</button><button class="rowbtn" data-fr-remove="${esc(f.code)}">Decline</button></span></li>`).join('');
   $('fr-list').innerHTML = social.friends.map(f => `<li><b>${esc(f.name)}</b><button class="rowbtn" data-fr-remove="${esc(f.code)}" aria-label="Remove ${esc(f.name)} from friends">Remove</button></li>`).join('')
     + social.outgoing.map(f => `<li class="pending"><b>${esc(f.name)}</b><span class="rowtag">Request sent</span></li>`).join('');
@@ -327,6 +337,24 @@ $('invite-join').onclick = async () => {
   fetch(`${httpBase}/api/invites/dismiss`, { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify({ room: id }) }).catch(() => {});
   if (room) await leaveToMenu(false);
   play(() => connect(id));
+};
+$('fr-signin-btn').onclick = () => {
+  pendingAction = () => openSheet('friends'); openSheet('hire');
+  if (gate?.token && gate.email) { $('gate-name').value = gate.name || $('gate-name').value; $('gate-email').value = gate.email; $('gate-form').requestSubmit(); } // already clocked in: just send the code
+};
+$('fr-link-show').onclick = async () => {
+  try { const r = await fetch(httpBase + '/api/link/create', { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() }, body: '{}' }); const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    setText('fr-link-out', t('fr.link_out', 'Type {code} on the other device within 5 minutes.', { code: j.code })); show('fr-link-out', true);
+  } catch (e) { toast(e.message || 'Could not make a link code'); }
+};
+$('fr-link-btn').onclick = async () => {
+  $('fr-link-err').textContent = '';
+  try {
+    const r = await fetch(httpBase + '/api/link/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: $('fr-link-code').value }) }); const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Could not link. Try again.');
+    rememberAccount(j.email, j.account); gate = j; guest = null; try { localStorage.setItem('sm_gate', JSON.stringify(j)); } catch {}
+    sfx('stamp'); route(); renderFriends(); loadSocial(); toast('✅ ' + t('fr.linked', 'Linked: you are clocked in as {name}', { name: j.name }));
+  } catch (e) { $('fr-link-err').textContent = /fetch|network/i.test(e.message) ? 'Can’t reach the game right now.' : e.message; }
 };
 $('fr-copy').onclick = async () => { try { await navigator.clipboard.writeText(social.code); $('fr-copy').textContent = 'Copied!'; setTimeout(() => ($('fr-copy').textContent = 'Copy'), 1500); } catch { $('fr-code').select(); } };
 $('fr-add').onclick = async () => {
@@ -859,7 +887,7 @@ function playFeel(e, s, me) {
   const heavy = !!ITEM_TYPES[e.type]?.heavy || !!ITEM_TYPES[e.type]?.teamCarry;
   switch (e.k) {
     case 'pickup': sfx('pickup', o); break;
-    case 'drop': sfx(heavy ? 'thud' : 'drop', o); scene.dropFx(e.x, 0.15, e.z); if (e.id) scene.popItem(e.id); if (heavy) { scene.scuff(e.x, e.z, 0.8); if (e.mine) scene.shake(0.16, 0.12); } break;
+    case 'drop': sfx(heavy ? 'thud' : 'drop', o); { const at = scene.project({ x: e.x, z: e.z }); scene.fxAt = at; scene.dropFx(at.x, 0.15, at.z); scene.fxAt = null; } if (e.id) scene.popItem(e.id); if (heavy) { scene.scuff(e.x, e.z, 0.8); if (e.mine) scene.shake(0.16, 0.12); } break;
     case 'load': sfx('load', o); if (e.id) scene.popItem(e.id); if (e.mine) buzz(18); break;
     case 'wrap': sfx('wrap', o); break;
     case 'dash': sfx('dash', o); scene.scuff(e.x, e.z, 0.6); if (e.mine) scene.kick(5); break;
@@ -1207,7 +1235,9 @@ function renderHud(s, me) {
   show('dpad', aiming && isTouch);                          // phones: aim with the D-pad (or drag on the truck)
   show('joyzone', !aiming && isTouch && s.phase !== 'meeting');
   const it0 = aiming && me.carry ? s.items.find(i => i.id === me.carry) : null, turns = !!it0 && orientations(it0.type).length > 1;
-  show('btn-rot', turns); show('btn-flip', turns && new Set(orientations(it0.type).map(o => o.h)).size > 1);
+  const fdNow = !aiming && me?.flatDolly && !me.carry ? s.items.find(i => i.id === me.flatDolly) : null, fdPiece = fdNow?.piece && s.items.find(i => i.id === fdNow.piece);
+  show('btn-rot', turns || (!!fdPiece && flatTurns(fdPiece.type) && s.phase === 'playing')); // pushing a bed or couch: long-ways ⇄ sideways
+  show('btn-flip', turns && new Set(orientations(it0.type).map(o => o.h)).size > 1);
   // pack the house: the button is up whenever this mover may call (after the cooldown, or any time with proof); a refused
   // call is answered by a toast saying when the next one is possible (server: SabotageGame.meetingPass, rules in shared/sabotage.js)
   const canCall = s.sab
@@ -1289,18 +1319,20 @@ function renderPrompt(s, me) {
   } else if (me.flatDolly && !me.carry) {
     const d = s.items.find(i => i.id === me.flatDolly), pc = d?.piece && s.items.find(i => i.id === d.piece);
     const n = d?.stack?.length || 0;
-    text = pc ? `🛞 ${ITEM_TYPES[pc.type].label} on the furniture dolly · push it to the 🚚 truck and place it yourself`
+    const rotKey = isTouch ? 'Rotate' : input.pad.connected ? 'X' : keyName(input.binds.rotate);
+    text = pc ? `🛞 ${ITEM_TYPES[pc.type].label} on the furniture dolly${flatTurns(pc.type) ? ` (${d.rot ? 'sideways' : 'long-ways'} · ${rotKey} turns it)` : ''} · push it to the 🚚 truck and place it yourself · no boxes with it`
       : n >= 4 ? `🛞 4 boxes · full! Easy on the speed and the corners or one slides off (fragile breaks)`
       : n ? `🛞 ${n} box${n > 1 ? 'es' : ''} on the furniture dolly · tap ${actKey()} by a box to add one (up to 4) · push to the 🚚 truck`
       : `🛞 Furniture dolly · tap ${actKey()} by a piece of furniture, or by boxes (up to 4) · take desks/tables apart first`;
     action = pc || n >= 4 ? 'SET DOWN' : 'LOAD';
   } else if (me.dolly && !me.carry) {
     const d = s.items.find(i => i.id === me.dolly);
-    const n = d?.stack?.length || 0;
-    text = d?.strain > 0.25 ? '⚠️ A heavy box is crushing the box under it! Get to the truck or restack.'
+    const n = d?.stack?.length || 0, rider = (d?.stack || []).map(id => s.items.find(i => i.id === id)).find(i => i && !DOLLY_BOXES.includes(i.type));
+    if (rider) { text = `🛒 ${ITEM_TYPES[rider.type].label} on the dolly · push it to the 🚚 truck and place it yourself · no boxes with it`; action = 'SET DOWN'; }
+    else text = d?.strain > 0.25 ? '⚠️ A heavy box is crushing the box under it! Get to the truck or restack.'
       : n ? `🛒 Dolly ${n}/3 · ${n < 3 ? `tap ${actKey()} by a box to add it · ` : ''}push it to the truck to unload, top box first`
-      : `🛒 Dolly 0/3 · tap ${actKey()} next to boxes to stack them (boxes only)`;
-    action = n < 3 ? 'STACK' : 'SET DOWN';
+      : `🛒 Dolly 0/3 · tap ${actKey()} next to boxes to stack them, or by a dresser (one piece, on its own)`;
+    if (!rider) action = n < 3 ? 'STACK' : 'SET DOWN';
   } else if (s.sab && s.items.find(i => i.id === me.carry)?.type === 'flatbox') { // pack the house: flat boxes go to the rooms
     const fb = s.items.find(i => i.id === me.carry), n = fb.count || 1, st = s.items.find(i => i.type === 'flatstack');
     const ri = roomIdx(me.x, me.z), left = ri >= 0 ? new Map(s.sab.quota).get(ri) || 0 : 0, nm = ri >= 0 ? scene.level.rooms[ri].name.toLowerCase() : '';
@@ -1325,10 +1357,14 @@ function renderPrompt(s, me) {
     else if (t) text = `Carrying ${t.label}${t.heavy && !t.furniture ? ' (heavy = slow!)' : ''} → take it to the 🚚 LOAD ZONE`;
     action = 'SET DOWN';
     // a parked dolly with room right here: the tap puts it on
-    const isBox = ['standard', 'heavy', 'fragile'].includes(it?.type);
-    const dl = it && s.items.find(d => (d.type === 'dolly' || d.type === 'flatdolly') && d.state === 'floor' && Math.hypot(d.x - me.x, d.z - me.z) <= 1.9
-      && (d.type === 'dolly' ? isBox && (d.stack?.length || 0) < 3 : !d.piece && (isBox ? (d.stack?.length || 0) < 4 : t?.furniture && !(d.stack?.length) && !(t.needsDisassemble && it.assembled))));
+    const isBox = DOLLY_BOXES.includes(it?.type);
+    const riderOf = (d) => d.type === 'flatdolly' ? (d.piece ? s.items.find(i => i.id === d.piece) : null) : (d.stack || []).map(id => s.items.find(i => i.id === id)).find(i => i && !DOLLY_BOXES.includes(i.type));
+    const near = it ? s.items.filter(d => (d.type === 'dolly' || d.type === 'flatdolly') && d.state === 'floor' && Math.hypot(d.x - me.x, d.z - me.z) <= 1.9) : [];
+    const dl = near.find(d => !riderOf(d) && (d.type === 'dolly' ? (isBox ? (d.stack?.length || 0) < 3 : handTruckPiece(it.type) && !(d.stack?.length))
+      : isBox ? (d.stack?.length || 0) < 4 : t?.furniture && !(d.stack?.length) && !(t.needsDisassemble && it.assembled)));
+    const full = !dl && near.find(d => riderOf(d)); // a piece of furniture rides a dolly on its own: say so before the tap
     if (dl) { text = `TAP to put the ${t.label.toLowerCase()} on the ${dl.type === 'dolly' ? 'dolly' : 'furniture dolly'}`; action = 'STACK'; }
+    else if (full) text = `⛔ The ${ITEM_TYPES[riderOf(full).type].label.toLowerCase()} rides that ${full.type === 'dolly' ? 'dolly' : 'furniture dolly'} on its own: nothing else goes on it`;
   } else {
     const it = nearest(s, me);
     if (it) {
@@ -1450,7 +1486,10 @@ function toast(text, cls = '', opts = {}) {
 }
 function onEvent(e) {
   if (e.kind === 'restart') { serverRestarting = true; netBox('🔧 The game is updating to a new version. This round can’t continue. Back in about a minute!', false); return; }
-  if (e.kind === 'toast') { if (!(e.private && snap?.tutorial)) toast(e.text, e.cls || '', { tip: !!e.private && !e.again }); } // `again`: an answer to what you just tried (a refused meeting): always shown
+  if (e.kind === 'toast') {
+    if (!(e.private && snap?.tutorial) || e.refuse) toast(e.text, e.cls || '', { tip: !!e.private && !e.again }); // `again`: an answer to what you just tried (a refused meeting): always shown
+    if (e.refuse) { scene.shake(0.18, 0.18); sfx('warn'); buzz([30, 40, 30]); } // a "no" to what you just tried (no boxes with a piece on the dolly; no room to turn it)
+  } // `again`: an answer to what you just tried (a refused meeting): always shown
   else if (e.kind === 'emote') { scene.emote(e.id, e.e); if (e.e.startsWith('+')) sfx('coin'); else sfx('blip'); if (e.id === myId) buzz(e.e.startsWith('+') ? 25 : 12); }
   else if (e.kind === 'crunch') {
     toast(e.text, 'crunch'); scene.shake(); sfx('crunch'); sfx('glass'); scene.crunchFx(); buzz(200);

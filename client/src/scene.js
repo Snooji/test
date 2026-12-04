@@ -4,7 +4,7 @@ import { TRUCK, CELL, gridToWorld } from '../../shared/world.js';
 import { levelFromSnapshot, STOREY_H, FLOOR_DZ } from '../../shared/level.js';
 import { makeMover, makeItem, makeCat, sprite, labelTexture, mat } from './models.js';
 import * as VX from './voxel.js';
-import { newPose, newState, targetPose, smoothPose, advancePhase, stepBob, armAngle, legAngle, legSplay, stepLength, taskCode, SPEED, THROW_SECS, PLACE_SECS } from './anim.js';
+import { newPose, newState, targetPose, smoothPose, advancePhase, stepBob, armAngle, legAngle, legSplay, stepLength, taskCode, dropInY, SPEED, THROW_SECS, PLACE_SECS } from './anim.js';
 const RAIN_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lite') === '1'; // lite mode: no rain streaks
 import { TEAM_COLORS, status, teamMark, assistOn } from './a11y.js';
 
@@ -171,7 +171,10 @@ export class GameScene {
   startDriveOff(damagedIds) {
     this.drive = { t: 0, damaged: new Set(damagedIds), burst: false };
     if (this.loadSign) this.loadSign.visible = false; // the LOAD ZONE marking disappears as the truck leaves
-    for (const v of this.items.values()) v.obj.userData.baseX = v.obj.position.x;
+    for (const v of this.items.values()) {
+      if (v.obj.userData.dropTo !== undefined) v.obj.position.y = v.obj.userData.dropTo; // the last piece may still be dropping in
+      v.obj.userData.baseX = v.obj.position.x;
+    }
     this.shutter.visible = true;
     if (this.truckParts) { this.truckParts.shell.visible = true; for (const m of [...Object.values(this.truckParts.sides), ...this.truckParts.front]) m.visible = true; } // a closed box truck for the drive
   }
@@ -279,8 +282,8 @@ export class GameScene {
         }
       }
       if (prevData && prevData.state === 'floor') {
-        if (prevData.assembled && !it.assembled) this.finishFx(it.x, it.z, it.type, 'disassemble');
-        else if (!prevData.wrapped && it.wrapped) this.finishFx(it.x, it.z, it.type, 'wrap');
+        if (prevData.assembled && !it.assembled) this.finishFx(it.x, it.z, it.type, 'disassemble', it);
+        else if (!prevData.wrapped && it.wrapped) this.finishFx(it.x, it.z, it.type, 'wrap', it);
       }
       v.data = it;
       if (it.value !== undefined && it.state !== 'loaded') { // pulled out and left outside: losing value
@@ -378,9 +381,9 @@ export class GameScene {
     if (this.calm) { n = Math.min(n, 4); speed *= 0.5; life = Math.min(life, 0.8); } // reduced motion: a few specks instead of a shower
     for (let i = 0; i < n; i++) {
       const m = new THREE.Mesh(this.partGeo, new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true }));
-      m.position.set(x, y, z); m.scale.setScalar(size * (0.6 + Math.random() * 0.8));
+      m.position.set(x, y + (this.fxAt?.y || 0), z); m.scale.setScalar(size * (0.6 + Math.random() * 0.8));
       const a = Math.random() * Math.PI * 2, up = 0.5 + Math.random();
-      m.userData = { v: new THREE.Vector3(Math.cos(a) * speed * Math.random(), up * speed, Math.sin(a) * speed * Math.random()), life, t: 0, spin: (Math.random() - 0.5) * 12 };
+      m.userData = { v: new THREE.Vector3(Math.cos(a) * speed * Math.random(), up * speed, Math.sin(a) * speed * Math.random()), life, t: 0, spin: (Math.random() - 0.5) * 12, fl: this.fxAt?.fl || 0, y0: this.fxAt?.y || 0 };
       this.scene.add(m); this.parts.push(m);
     }
   }
@@ -394,10 +397,10 @@ export class GameScene {
   /** one soft billowing puff */
   puff(x, y, z, scale, color, life = 1.1, rise = 0.6) {
     const m = VX.puffMesh(color);
-    m.position.set(x + (Math.random() - 0.5) * scale * 1.4, y + Math.random() * 0.3 * scale, z + (Math.random() - 0.5) * scale * 1.4);
+    m.position.set(x + (Math.random() - 0.5) * scale * 1.4, y + (this.fxAt?.y || 0) + Math.random() * 0.3 * scale, z + (Math.random() - 0.5) * scale * 1.4);
     const s0 = (0.4 + Math.random() * 0.4) * scale;
     m.scale.setScalar(s0);
-    m.userData = { t: 0, life: life * (0.8 + Math.random() * 0.4), s0, grow: 1.6 + Math.random(), vy: rise * (0.6 + Math.random() * 0.6), vx: (Math.random() - 0.5) * 0.6 * scale, vz: (Math.random() - 0.5) * 0.6 * scale };
+    m.userData = { fl: this.fxAt?.fl || 0, t: 0, life: life * (0.8 + Math.random() * 0.4), s0, grow: 1.6 + Math.random(), vy: rise * (0.6 + Math.random() * 0.6), vx: (Math.random() - 0.5) * 0.6 * scale, vz: (Math.random() - 0.5) * 0.6 * scale };
     this.scene.add(m); this.puffs.push(m);
   }
   dustCloud(x, z, type, kind, n = 1) {
@@ -406,9 +409,11 @@ export class GameScene {
     const colors = kind === 'wrap' ? [0xb9c1d9, 0x9aa6c8, 0xd5d9e6] : [0xb39f80, 0x8f826e, 0xcdc4b4];
     for (let i = 0; i < n; i++) this.puff(x, 0.15 + Math.random() * 0.4 * sc, z, sc, colors[i % colors.length], kind === 'wrap' ? 0.9 : 1.3, kind === 'wrap' ? 0.9 : 0.5);
   }
-  finishFx(x, z, type, kind) { // the job's done: one big burst
+  finishFx(x, z, type, kind, at) { // the job's done: one big burst (`at` = the piece, so upstairs dust is drawn upstairs and only shown there)
+    this.fxAt = at || null;
     this.dustCloud(x, z, type, kind, Math.round(8 + 10 * this.dustScale(type)));
     if (kind === 'disassemble') this.burst(x, 0.8, z, [0x9aa3b8, 0x6b7080], 6, 3, 0.9, 0.5); // a few bolts
+    this.fxAt = null;
   }
 
   crunchFx() { this.burst(15.4, 2.2, 0, [0xf2d16b, 0xffffff, 0xe63946], 26, 5, 1.1); }
@@ -819,17 +824,18 @@ export class GameScene {
       const o = v.obj;
       o.userData.seeObj = null;
       if (it.state === 'loaded') {
-        if (o.userData.dropTo !== undefined && !this.drive) {
+        if (o.userData.dropTo !== undefined) {
           const before = o.position.y;
-          o.position.y = Math.max(o.userData.dropTo, o.position.y - dt * 14);
-          if (before > o.userData.dropTo && o.position.y === o.userData.dropTo) this.dropFx(o.position.x, o.position.y + 0.1, o.position.z);
+          o.position.y = dropInY(o.position.y, o.userData.dropTo, dt, !!this.drive); // closing: seat it at once, never freeze it mid-air above the roof
+          if (!this.drive && before > o.userData.dropTo && o.position.y === o.userData.dropTo) this.dropFx(o.position.x, o.position.y + 0.1, o.position.z);
         }
         continue;
       }
       // the "before" piece shudders while someone works on it, then disappears into the cloud
       if (v.oldObj) {
         v.swapT -= dt;
-        v.oldObj.position.set(o.position.x + (Math.random() - 0.5) * 0.12, Math.random() * 0.06, o.position.z + (Math.random() - 0.5) * 0.12);
+        v.oldObj.position.set(o.position.x + (Math.random() - 0.5) * 0.12, (it.y || 0) + Math.random() * 0.06, o.position.z + (Math.random() - 0.5) * 0.12);
+        v.oldObj.visible = seen(it); // the "before" piece lives on its own floor too
         if (v.swapT <= 0) {
           this.scene.remove(v.oldObj); v.oldObj = null;
           o.visible = true; o.userData.pop = 0.3;
@@ -840,7 +846,7 @@ export class GameScene {
       if (worked) o.rotation.z = Math.sin(performance.now() / 45) * 0.03 * (it.task.kind === 'disassemble' ? 1.6 : 0.8);
       else if (o.rotation.z) o.rotation.z = 0;
       if (it.type === 'flatdolly') {
-        o.visible = it.state !== 'gone' && it.state !== 'parked'; // resetting / parked at the truck
+        o.visible = it.state !== 'gone' && it.state !== 'parked' && seen(o.userData.seeObj = it); // resetting / parked at the truck; only on your floor
         if (!o.userData.warn) { o.userData.warn = sprite('⚠️ WOBBLING', { fg: '#ffd166', stroke: '#171310', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif' }, [2.0, 0.5]); o.userData.warn.position.y = 1.9; o.add(o.userData.warn); }
         o.userData.warn.visible = (it.wobble || 0) > 0.35; // ease off or a box slides off
         if (o.userData.warn.visible) o.userData.warn.material.opacity = 0.5 + Math.abs(Math.sin(t * (6 + it.wobble * 10))) * 0.5;
@@ -857,9 +863,14 @@ export class GameScene {
           }
           o.position.x = damp(o.position.x, dv.obj.position.x + ox, 16, dt);
           o.position.z = damp(o.position.z, dv.obj.position.z + oz, 16, dt);
-          o.position.y = damp(o.position.y, 0.36 + (dv.data?.y || 0) + (k >= 0 && (dv.data?.wobble || 0) > 0.35 ? Math.sin(t * 22 + k) * 0.04 * dv.data.wobble : 0), 14, dt);
+          // the piece: long-ways (long side along the push: the dolly's local x) or sideways (rot 1), overhanging the deck;
+          // a bed rides on its long edge, as it's carried by hand (its model is long along z, every other piece along x)
+          const tp = ITEM_TYPES[it.type], onEdge = k < 0 && it.type === 'bed';
+          o.position.y = damp(o.position.y, 0.36 + (onEdge ? 1.0 : 0) + (dv.data?.y || 0) + (k >= 0 && (dv.data?.wobble || 0) > 0.35 ? Math.sin(t * 22 + k) * 0.04 * dv.data.wobble : 0), 14, dt);
           o.visible = seen(o.userData.seeObj = dv.data || it);
-          o.rotation.y = dv.obj.rotation.y;
+          const yaw = dv.obj.rotation.y + (k < 0 ? ((tp?.d > tp?.w ? 1 : 0) + (dv.data?.rot ? 1 : 0)) * Math.PI / 2 : 0);
+          if (onEdge) { o.rotation.set(0, yaw, 0); o.rotateZ(Math.PI / 2); o.userData.tallA = yaw; } // (tallA: set back flat once it's off the dolly)
+          else o.rotation.y = yaw;
         }
         continue;
       }
@@ -928,8 +939,10 @@ export class GameScene {
         const it = snap.items.find(i => i.id === p.task.id);
         if (it) {
           const sc = this.dustScale(it.type);
+          this.fxAt = it;
           if (Math.random() < dt * (5 + 7 * sc)) this.dustCloud(it.x, it.z, it.type, p.task.kind, 1);
           if (p.task.kind === 'disassemble' && Math.random() < dt * 3) this.burst(it.x, 0.9, it.z, [0x9aa3b8], 1, 2.2, 0.6, 0.45); // a stray bolt
+          this.fxAt = null;
         }
       }
     }
@@ -938,6 +951,7 @@ export class GameScene {
       const u = m.userData; u.t += dt;
       const k = u.t / u.life;
       m.position.x += u.vx * dt; m.position.z += u.vz * dt; m.position.y += u.vy * dt;
+      m.visible = (u.fl || 0) === myFl; // dust from another floor stays there
       u.vx *= 0.97; u.vz *= 0.97;
       m.scale.setScalar(u.s0 * (1 + k * u.grow));
       m.material.opacity = 0.9 * (1 - k * k) * Math.min(1, u.t * 8);
@@ -947,7 +961,8 @@ export class GameScene {
     this.parts = this.parts.filter(m => {
       const u = m.userData; u.t += dt;
       u.v.y -= 9.8 * dt; m.position.addScaledVector(u.v, dt);
-      if (m.position.y < 0.05) { m.position.y = 0.05; u.v.y *= -0.3; u.v.x *= 0.7; u.v.z *= 0.7; }
+      m.visible = (u.fl || 0) === myFl;
+      if (m.position.y < 0.05 + (u.y0 || 0)) { m.position.y = 0.05 + (u.y0 || 0); u.v.y *= -0.3; u.v.x *= 0.7; u.v.z *= 0.7; }
       m.rotation.x += u.spin * dt; m.rotation.y += u.spin * dt;
       m.material.opacity = Math.max(0, 1 - u.t / u.life);
       if (u.t > u.life) { this.scene.remove(m); m.material.dispose(); return false; }
@@ -1022,7 +1037,8 @@ export class GameScene {
       this.truckGroup.position.y = go > 0 && !this.calm ? Math.abs(Math.sin(d.t * 18)) * 0.05 : 0;
       for (const v of this.items.values()) {
         if (v.data?.state !== 'loaded') continue;
-        v.obj.position.x = (v.obj.userData.baseX ?? v.obj.position.x) + dx;
+        v.obj.userData.baseX ??= v.obj.position.x; // a piece that appeared after the close began
+        v.obj.position.x = v.obj.userData.baseX + dx;
         if (d.damaged.has(v.data.id) && d.t > 3.4 && v.obj.visible) {
           if (!d.burst) { d.burst = true; if (!this.noShake) this.shakeT = 0.5; }
           const b = sprite('💥', { font: '700 70px "Barlow Semi Condensed", system-ui, sans-serif', w: 96, h: 96 }, [1.4, 1.4]);
