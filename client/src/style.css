@@ -1535,3 +1535,12 @@ input.vol { width: 130px; accent-color: var(--tape); }
 
 /* controller navigation: a clear highlight on whatever the d-pad is on */
 .padnav :focus { outline: 4px solid #55ffcc !important; outline-offset: 3px !important; border-radius: 6px; box-shadow: 0 0 0 7px rgba(85,255,204,.28) !important; position: relative; z-index: 3; }
+
+/* Settings → Controller */
+.pad-box { display: grid; gap: 8px; margin: 4px 0 10px; }
+.pad-state { margin: 0; display: grid; gap: 2px; padding: 10px 12px; border: 2px solid var(--charcoal, #252826); border-radius: 4px; background: #fffdf7; color: var(--charcoal, #252826); }
+.pad-state b { font-family: var(--f-ui); font-weight: 700; font-size: 17px; } .pad-state span { font-size: 14px; opacity: .8; }
+.pad-state.ok { border-color: #2c6b45; background: #e6f3ea; } .pad-state.wait { border-color: #b8860b; background: #fff4d6; } .pad-state.off { border-color: #7a3b30; }
+.pad-live { margin: 0; font-family: var(--f-mono); font-size: 13px; min-height: 2.6em; color: var(--charcoal, #252826); overflow-wrap: anywhere; }
+.pad-tips { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
+#game-menu .pad-state { background: rgba(255,255,255,.08); color: inherit; } #game-menu .pad-live { color: inherit; }

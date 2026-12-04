@@ -24,7 +24,7 @@ import { rankFor } from '../../shared/ranks.js';
 import { sfx, setMuted, isMuted, setMusic, isMusicOn, musicMood, musicDuck, setVolume, getVolumes } from './audio.js';
 import { Feel, mixFor } from './feel.js';
 import { drawMinimap } from './minimap.js';
-import { PadNav, activePad } from './gamepad.js';
+import { PadNav, activePad, sample, isSony } from './gamepad.js';
 import { Couch, PadSlot, listPads, padLabel, paneLayout, MAX_LOCAL } from './couch.js';
 { // the voxel crew's rendered portraits for the four classic movers
   document.body.classList.add('voxel');
@@ -1552,6 +1552,53 @@ async function leaveToMenu(askFeedback) {
 }
 
 // ---------- in-game menu: resume, settings, quit ----------
+// ---------- Settings → Controller: is one connected, what does the game see, and a Connect now button ----------
+const BTN_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', '↑', '↓', '←', '→', 'Home'];
+const SONY_NAMES = ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L2', 'R2', 'Create', 'Options', 'L3', 'R3', '↑', '↓', '←', '→', 'PS'];
+let padScan = { state: 'idle', until: 0 }, padBoxKey = '';
+function renderPadBoxes() {
+  const boxes = [...document.querySelectorAll('[data-padbox]')].filter(b => b.offsetParent !== null);
+  if (!boxes.length) return;
+  const g = activePad(), now = performance.now();
+  if (!g && padScan.state === 'scan' && now > padScan.until) padScan.state = 'miss';
+  if (g && padScan.state !== 'idle') { padScan.state = 'idle'; toast('🎮 Controller connected.'); }
+  const key = g ? `on:${g.id}:${g.mapping}` : padScan.state;
+  if (key !== padBoxKey || boxes.some(b => !b.firstChild)) {
+    padBoxKey = key;
+    const html = g
+      ? `<p class="pad-state ok"><b>🎮 Controller connected</b><span>${esc(padLabel(g.id))}${g.mapping === 'standard' ? '' : ' · adapted layout'}</span></p>
+         <p class="pad-live" aria-live="off">Press a button or move a stick to test it.</p>
+         <p class="fine">Menus: d-pad or left stick to move, A (Cross) to select, B (Circle) to go back. In a round: left stick moves, A grabs.</p>`
+      : padScan.state === 'scan'
+        ? `<p class="pad-state wait"><b>🔎 Looking for a controller…</b><span>Press any button on it now.</span></p>
+           <p class="fine">Using Bluetooth? Pair it in your computer's Bluetooth settings first (PlayStation controllers: hold <b>PS + Create</b> until the light bar flashes).</p>`
+        : padScan.state === 'miss'
+          ? `<p class="pad-state off"><b>No controller found</b><span>The browser can't see one yet.</span></p>
+             <ul class="pad-tips"><li>Press a button on the controller while this tab is open (browsers hide controllers until you do).</li>
+             <li>Make sure it is paired and shows as <i>Connected</i> in your computer's Bluetooth settings. Try removing it and pairing again.</li>
+             <li>Close Steam, DS4Windows or other apps that take control of the controller.</li>
+             <li>Use Chrome, Edge or Firefox and reload this page after connecting.</li></ul>
+             <button class="gm-btn" data-padconnect>Try again</button>`
+          : `<p class="pad-state off"><b>No controller connected</b><span>Plug one in or pair it by Bluetooth, then connect.</span></p>
+             <button class="gm-btn" data-padconnect>Connect now</button>`;
+    for (const b of boxes) b.innerHTML = html;
+  }
+  if (g) {
+    const s = sample(g), names = isSony(g.id) ? SONY_NAMES : BTN_NAMES;
+    const down = names.filter((_, i) => s.btn(i)), a = s.axes.map(v => v.toFixed(1));
+    const stick = Math.hypot(s.axes[0], s.axes[1]) > 0.25 || Math.hypot(s.axes[2], s.axes[3]) > 0.25;
+    const txt = down.length || stick ? `Pressed: ${down.join(' + ') || '—'}  ·  L stick ${a[0]}, ${a[1]}  ·  R stick ${a[2]}, ${a[3]}` : 'Press a button or move a stick to test it.';
+    for (const b of boxes) { const l = b.querySelector('.pad-live'); if (l && l.textContent !== txt) l.textContent = txt; }
+  }
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest?.('[data-padconnect]')) return;
+  padScan = { state: 'scan', until: performance.now() + 20000 }; padBoxKey = ''; renderPadBoxes();
+});
+setInterval(renderPadBoxes, 150);
+addEventListener('gamepadconnected', () => { padBoxKey = ''; });
+addEventListener('gamepaddisconnected', () => { padBoxKey = ''; });
+
 // controller in the menus: d-pad / stick moves a highlight, A selects, B goes back (only when the controller isn't driving a mover)
 const padNav = new PadNav({
   active: () => !(snap?.phase === 'playing' && !$('hud').classList.contains('hidden') && !menuOpen) && !(couchRun && snap?.phase === 'playing'),
