@@ -8,7 +8,7 @@ export const MOVE_CODES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown
 export const ACTIONS = [
   { id: 'action',  label: 'Grab / drop (hold: wrap, take apart)', def: 'KeyE' },
   { id: 'dash',    label: 'Dash (in the truck: back out)',        def: 'ShiftLeft' },
-  { id: 'rotate',  label: 'Rotate (in the truck)',                def: 'KeyR' },
+  { id: 'rotate',  label: 'Rotate (truck, dolly)',               def: 'KeyR' },
   { id: 'flip',    label: 'Flip onto another side (in the truck)', def: 'KeyT' },
   { id: 'help',    label: 'Call for help',                        def: 'KeyH' },
   { id: 'callout', label: 'Call out a crunch',                    def: 'KeyQ' },
