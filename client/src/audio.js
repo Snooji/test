@@ -1,26 +1,39 @@
 // Tiny synth sound effects and music: no audio files to download.
-let ctx = null, comp = null, sfxBus = null;
-let muted = false, sfxVol = 1, musicVol = 0.8;
+// Mix: sfx, music and ambient each have a gain bus into a master compressor (a soft limiter), so stacked sounds don't clip.
+let ctx = null, comp = null, sfxBus = null, ambientBus = null, musicGain = null, musicFilter = null, pauseGain = null, duckGain = null;
+let audioDead = false; // no usable AudioContext (missing, or it threw while being built): every call quietly does nothing
+let muted = false, sfxVol = 1, musicVol = 1;
+const SFX_LEVEL = 0.8, MUSIC_LEVEL = 0.35, AMBIENT_LEVEL = 0.5;
+const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
 try { muted = localStorage.getItem('sm_mute') === '1'; } catch {}
 try { const v = parseFloat(localStorage.getItem('sm_sfxvol')); if (v >= 0 && v <= 1) sfxVol = v; const m = parseFloat(localStorage.getItem('sm_musvol')); if (m >= 0 && m <= 1) musicVol = m; } catch {}
 export const isMuted = () => muted;
 export function setMuted(m) { muted = !!m; try { localStorage.setItem('sm_mute', muted ? '1' : '0'); } catch {} }
 export const getVolumes = () => ({ sfx: sfxVol, music: musicVol });
-/** 0–1 each; saved on the device */
-export function setVolume(which, v) {
-  v = Math.max(0, Math.min(1, Number(v) || 0));
-  if (which === 'sfx') { sfxVol = v; if (sfxBus) sfxBus.gain.value = 0.9 * v; try { localStorage.setItem('sm_sfxvol', String(v)); } catch {} }
-  else { musicVol = v; if (musicGain) musicGain.gain.value = 0.8 * v; try { localStorage.setItem('sm_musvol', String(v)); } catch {} }
-}
+/** 0–1 each (clamped); saved on the device */
+export function setSfxVolume(v) { sfxVol = clamp01(v); if (sfxBus) sfxBus.gain.value = SFX_LEVEL * sfxVol; try { localStorage.setItem('sm_sfxvol', String(sfxVol)); } catch {} }
+export function setMusicVolume(v) { musicVol = clamp01(v); if (musicGain) musicGain.gain.value = MUSIC_LEVEL * musicVol; try { localStorage.setItem('sm_musvol', String(musicVol)); } catch {} }
+export function setVolume(which, v) { if (which === 'sfx') setSfxVolume(v); else setMusicVolume(v); }
 const ac = () => {
-  if (!ctx) {
-    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
-    // everything goes through a gentle compressor so a pile-up of sounds never clips
-    comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.2;
-    comp.connect(ctx.destination);
-    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.9 * sfxVol; sfxBus.connect(comp);
+  if (!ctx && !audioDead) {
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      // master: a compressor used as a soft limiter, so a pile-up of sounds never clips
+      comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.15;
+      comp.connect(ctx.destination);
+      // one gain bus per kind of sound
+      sfxBus = ctx.createGain(); sfxBus.gain.value = SFX_LEVEL * sfxVol; sfxBus.connect(comp);
+      ambientBus = ctx.createGain(); ambientBus.gain.value = AMBIENT_LEVEL; ambientBus.connect(comp);
+      // music: bus -> lowpass (pause menu muffles it) -> pause level -> duck (big sounds) -> master
+      musicGain = ctx.createGain(); musicGain.gain.value = MUSIC_LEVEL * musicVol;
+      musicFilter = ctx.createBiquadFilter(); musicFilter.type = 'lowpass'; musicFilter.frequency.value = 20000;
+      pauseGain = ctx.createGain(); duckGain = ctx.createGain();
+      musicGain.connect(musicFilter); musicFilter.connect(pauseGain); pauseGain.connect(duckGain); duckGain.connect(comp);
+    } catch {
+      ctx = comp = sfxBus = ambientBus = musicGain = musicFilter = pauseGain = duckGain = null; audioDead = true; return null;
+    }
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx && ctx.state === 'suspended') { try { const p = ctx.resume?.(); p?.catch?.(() => {}); } catch {} }
   return ctx;
 };
 addEventListener('pointerdown', () => ac(), { once: true });
@@ -89,17 +102,27 @@ const SOUNDS = {
   close: () => tone(520, 0.06, 'triangle', 0.05, -140),
 };
 export const SOUND_NAMES = Object.keys(SOUNDS);
+// the big moments (stamp, crash/break, win/lose, countdown) dip the music to 65% for 300 ms, then it swells back
+const IMPORTANT = new Set(['stamp', 'crunch', 'glass', 'fanfare', 'lose', 'count', 'go']);
+function duck() {
+  if (!ctx || !duckGain) return;
+  try {
+    const t = ctx.currentTime, g = duckGain.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(0.65, t); g.setValueAtTime(0.65, t + 0.27); g.linearRampToValueAtTime(1, t + 0.3);
+  } catch {}
+}
 /** play a sound; opts: { vol, pan } (positional), n (for the ticking clock) */
 export function sfx(name, opts = {}) {
   if (muted || sfxVol <= 0) return;
   const f = SOUNDS[name]; if (!f) return;
+  if (IMPORTANT.has(name)) duck();
   mix = { v: opts.vol ?? 1, p: opts.pan ?? 0, r: name === 'step' || name === 'drop' || name === 'pickup' ? 1 + (Math.random() - 0.5) * 0.14 : 1 };
   try { f(opts.n); } catch {}
   mix = { v: 1, p: 0, r: 1 };
 }
 
 // ---------- background music: a tiny procedural loop (no files) ----------
-let musicOn = true, mood = 'calm', musicTimer = null, nextNote = 0, step = 0, musicGain = null, musicFilter = null;
+let musicOn = true, mood = 'calm', musicTimer = null, nextNote = 0, step = 0;
 try { musicOn = localStorage.getItem('sm_music') !== '0'; } catch {}
 export const isMusicOn = () => musicOn;
 export function setMusic(on) { musicOn = !!on; try { localStorage.setItem('sm_music', musicOn ? '1' : '0'); } catch {} if (!musicOn) stopMusic(); else startMusic(); }
@@ -133,8 +156,10 @@ function drum(kind, t) {
 /** the pause menu muffles the music (and sits it back); resuming opens it up again */
 export function musicDuck(on) {
   if (!ctx || !musicFilter) return;
-  musicFilter.frequency.setTargetAtTime(on ? 500 : 20000, ctx.currentTime, 0.08);
-  if (musicGain) musicGain.gain.setTargetAtTime((on ? 0.45 : 0.8) * musicVol, ctx.currentTime, 0.1);
+  try {
+    musicFilter.frequency.setTargetAtTime(on ? 500 : 20000, ctx.currentTime, 0.08);
+    pauseGain.gain.setTargetAtTime(on ? 0.56 : 1, ctx.currentTime, 0.1);
+  } catch {}
 }
 function schedule() {
   const c = ac(); if (!c || !musicOn || muted) return;
@@ -153,8 +178,7 @@ function schedule() {
 }
 export function startMusic() {
   if (musicTimer || !musicOn) return;
-  const c = ac(); if (!c) return;
-  if (!musicGain) { musicGain = c.createGain(); musicGain.gain.value = 0.8 * musicVol; musicFilter = c.createBiquadFilter(); musicFilter.type = 'lowpass'; musicFilter.frequency.value = 20000; musicGain.connect(musicFilter); musicFilter.connect(comp); }
+  if (!ac()) return;
   musicTimer = setInterval(schedule, 100);
 }
 export function stopMusic() { clearInterval(musicTimer); musicTimer = null; }
