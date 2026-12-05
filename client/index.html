@@ -350,6 +350,7 @@
   <section id="lobby" class="screen hidden">
     <section id="lobby-stage" aria-label="Live mover preview" data-i18n-attr="aria-label:lobby.preview">
       <div id="lobby-spin" tabindex="0" role="group" aria-label="Rotate mover" data-i18n-attr="aria-label:lobby.rotate"></div>
+      <p class="hidden" id="lobby-pad-help" data-i18n="lobby.padHelp">LB / RB picks your mover · Right stick turns</p>
       <div class="lobby-stage-controls">
         <button type="button" id="lobby-prev" aria-label="Previous mover" data-i18n-attr="aria-label:lobby.previous">‹</button>
         <div class="lobby-stage-label" aria-live="polite"><strong id="lobby-mover-name"></strong><small id="lobby-mover-status"></small></div>
@@ -436,6 +437,7 @@
         <button class="big alt hidden" id="btn-ready-lobby">I'm ready</button>
         <button class="big" id="btn-start">Start the move</button>
         <p class="fine" id="lobby-wait"></p>
+        <button type="button" class="link" id="btn-lobby-leave" data-i18n="lobby.leave">Leave lobby</button>
         <p class="tip" id="lobby-tip"></p>
       </footer>
     </div>

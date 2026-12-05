@@ -858,7 +858,7 @@ async function couchAddLocal(padIndex) {
     if (couchRun !== run) { r.leave(true).catch(() => {}); return; }
     const say = (t) => () => r.send(t);
     entry.room = r; entry.id = r.sessionId;
-    entry.pad = new PadSlot(padIndex, { onHelp: say('help'), onCallout: say('callout'), onSab: say('sab'), onMenu: padMenu });
+    entry.pad = new PadSlot(padIndex, { onHelp: say('help'), onCallout: say('callout'), onSab: say('sab'), onMenu: () => { if (snap?.phase !== 'lobby') padMenu(); } });
     r.onMessage('*', () => {}); // only the main connection draws the world
     r.onLeave(() => { if (couchRun !== run) return; run.slots = run.slots.filter(x => x !== entry); couch.leave(padIndex); toast(`🎮 Player ${slot + 1} left the couch crew`); couchPanes(); });
     couchPanes(); track('couch_player_joined');
@@ -890,7 +890,7 @@ function couchHudBuild() {
   el.innerHTML = Array.from({ length: n === 3 ? 4 : n }, (_, i) => i < n
     ? `<div class="cp cp${i}"><span class="cp-tag"><i class="cp-dot"></i><b>P${i + 1}</b><em></em></span><span class="cp-bar"><i></i></span><span class="cp-msg"></span></div>`
     : '<div class="cp cp-empty"><span>Press <kbd>Start</kbd> on a controller<br>to join (before the round)</span></div>').join('');
-  show('couch-hud', true); document.body.classList.add('couch');
+  show('couch-hud', snap?.phase !== 'lobby'); document.body.classList.add('couch');
 }
 let couchHudAt = 0;
 function couchTick(dt, now) {
@@ -898,7 +898,7 @@ function couchTick(dt, now) {
   const duelOf = (id) => (snap?.duels || []).some(d => d.a === id || d.b === id);
   run.slots.forEach((sl, i) => {
     if (!sl.pad) return;
-    sl.pad.enabled = !menuOpen && snap?.phase !== 'meeting';
+    sl.pad.enabled = !menuOpen && snap?.phase !== 'meeting' && snap?.phase !== 'lobby';
     sl.pad.mash = duelOf(sl.id) ? () => sl.room.send('duelTap') : null; // A mashes in a tap battle
     sl.pad.poll();
     const pa = scene.panes?.[i + 1];
@@ -1038,13 +1038,15 @@ function selectLobbyTab(tab) {
     $(button.getAttribute('aria-controls')).hidden = !selected;
   }
 }
-lobbyTabs.forEach((tab, index) => {
+lobbyTabs.forEach(tab => {
   tab.onclick = () => selectLobbyTab(tab);
   tab.onkeydown = (event) => {
-    const targets = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: lobbyTabs.length - 1 };
+    const tabs = lobbyTabs.filter(button => !button.classList.contains('hidden'));
+    const position = tabs.indexOf(tab);
+    const targets = { ArrowLeft: position - 1, ArrowRight: position + 1, Home: 0, End: tabs.length - 1 };
     if (!(event.key in targets)) return;
     event.preventDefault();
-    const next = lobbyTabs.at(targets[event.key] % lobbyTabs.length);
+    const next = tabs.at(targets[event.key] % tabs.length);
     selectLobbyTab(next);
     next.focus();
   };
@@ -1064,6 +1066,7 @@ function onPhase(phase, prev) {
   if (phase !== 'playing') show('coach', false);
   if (phase === 'lobby' || phase === 'countdown') scene.resetDrive();
   show('lobby', phase === 'lobby');
+  if (couchRun) show('couch-hud', phase !== 'lobby');
   show('hud', playing);
   show('controls', playing && isTouch);
   show('joyzone', playing && isTouch);
@@ -1078,7 +1081,8 @@ function onPhase(phase, prev) {
   if (!['playing', 'countdown', 'meeting', 'driveoff'].includes(phase)) closeGameMenu();
   if (phase === 'meeting') { myVote = null; sfx('alarm'); }
   if (phase === 'lobby') {
-    lobbyPeek = null;
+    lobbyPicks.clear();
+    lobbyPadButtons.clear();
     selectLobbyTab(lobbyTabs[0]);
     $('lobby-tip').textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
   }
@@ -1135,6 +1139,7 @@ function renderLobby(s, me) {
   renderLobbyMover(s, me);
   $('lobby-code').textContent = room.roomId;
   $('lobby').classList.toggle('ranked-lobby', !!s.ranked);
+  show('lobby-pad-help', !!couchRun);
   show('lb-ranked-rules', !!s.ranked);
   if (s.ranked) {
     const contract = CONTRACTS().find(entry => entry.id === s.ranked);
@@ -1147,28 +1152,25 @@ function renderLobby(s, me) {
   const link = inviteLink(publicOrigin(), location.pathname, room.roomId, refTag); // the ref says which invite brought a new mover (anonymous)
   if ($('share-link').value !== link) $('share-link').value = link;
   const host = s.hostId === myId;
+  show('lb-tab-job', host);
+  if (!host && $('lb-tab-job').getAttribute('aria-selected') === 'true') selectLobbyTab($('lb-tab-crew'));
   const lv = s.level;
   const key = JSON.stringify([s.players.map(p => [p.id, p.name, p.char, p.bot, p.suit, p.ready, p.setup, p.team]), s.hostId, s.mode, s.difficulty, s.level?.seed, s.game, s.twist, s.floors, s.crewSize, s.teamN, (s.kicked || []).map(k => k.id), social.friends.map(f => f.name), social.friends.length, scene.pal]);
   if ($('lobby').dataset.key === key) return;
   $('lobby').dataset.key = key;
   for (const b of $('modes').children) { b.classList.toggle('on', b.dataset.mode === s.mode); b.disabled = !host || !!s.ranked; }
   for (const b of $('games').children) { b.classList.toggle('on', b.dataset.game === s.game); b.disabled = !host || !!s.ranked; }
-  // house setup: everyone picks (your pick is highlighted); the crew chief's pick is the house shown; one pick is drawn at start
-  const mine = me?.setup || (host ? { floors: s.level?.floors || 1, twist: s.twist } : null);
-  for (const b of $('twists').children) { b.classList.toggle('on', b.dataset.twist === mine?.twist); b.disabled = !me || me.bot || !!s.daily; }
+  const mine = { floors: s.level?.floors || 1, twist: s.twist };
+  for (const b of $('twists').children) { b.classList.toggle('on', b.dataset.twist === mine.twist); b.disabled = !host || !!s.daily; }
   for (const b of $('teams').children) { const n = Number(b.dataset.teams); b.classList.toggle('on', n === (s.teamN || 0)); b.disabled = !host || !!s.ranked || s.game === 'sabotage' || (n === 3 && (s.crewSize || 4) < 6) || !!s.level?.tutorial; }
   for (const b of $('crew').children) { b.classList.toggle('on', Number(b.dataset.crew) === (s.crewSize || 4)); b.disabled = !host || !!s.ranked || !!s.level?.tutorial; } // the crew chief's call
-  for (const b of $('floors').children) { b.classList.toggle('on', Number(b.dataset.floors) === mine?.floors); b.disabled = !me || !!s.daily || !!s.level?.classic; }
+  for (const b of $('floors').children) { b.classList.toggle('on', Number(b.dataset.floors) === mine?.floors); b.disabled = !host || !!s.daily || !!s.level?.classic; }
   { // in Simple view, say so when Advanced options are changing the job
     const on = []; if ((s.level?.floors || 1) > 1) on.push(`${s.level.floors} floors`); if (s.twist && s.twist !== 'none') on.push(TWIST_LABEL[s.twist] || s.twist);
     if (s.teamN) on.push(`${s.teamN} teams`); if ((s.crewSize || 4) !== 4) on.push(`${s.crewSize} movers`);
     setText('adv-summary', setupLevel === 'simple' && on.length ? `Advanced options on: ${on.join(' · ')}` : '');
   }
-  const TW = TWIST_LABEL;
-  const picks = s.players.filter(p => !p.bot && !p.spectator).map(p => ({ p, x: p.setup || (p.id === s.hostId ? { floors: s.level?.floors || 1, twist: s.twist } : null) })).filter(o => o.x);
-  $('setup-note').innerHTML = s.daily ? '' : picks.length > 1
-    ? `House setup picks: ${picks.map(o => `<b>${esc(o.p.name)}</b> ${o.x.floors} floor${o.x.floors > 1 ? 's' : ''}, ${TW[o.x.twist]}`).join(' · ')}. One pick is drawn at random when the round starts.`
-    : 'Pick floors and a twist. With friends, everyone picks and one pick is drawn at random when the round starts.';
+  setText('setup-note', s.daily ? '' : t('lobby.hostSetup', 'The crew chief picks the floors and twist.'));
   $('house-code').textContent = lv?.code || '';
   show('code-form', !!lv?.code && !s.daily);
   $('code-input').disabled = !host; $('code-form').querySelector('button').disabled = !host;
@@ -1235,36 +1237,51 @@ function renderLobby(s, me) {
 }
 // the mover picker: pinned custom row, a grid of portrait tiles, one detail strip (same helper as the Locker)
 const STAGE_ROSTER = [...CREW_ORDER, 'custom'];
-let lobbyPeek = null;
+const lobbyPicks = new Map();
+const lobbyPadButtons = new Map();
 let lobbyDrag = null;
 function renderLobbyMover(s, me) {
-  const id = lobbyPeek || me?.char || prefChar || 'nova';
+  const id = lobbyPicks.get(myId) || me?.char || prefChar || 'nova';
   const custom = id === 'custom';
   const locked = !custom && !charUnlocked(id, myProfile) && me?.char !== id;
-  const taken = !custom && s.players.find(p => p.id !== myId && p.char === id);
+  const taken = !custom && s.players.find(p => p.id !== myId && !p.bot && p.char === id);
   setText('lobby-mover-name', custom ? customName() : charInfo(id).name);
   setText('lobby-mover-status', locked ? `🔒 ${unlockText(id)}` : taken
     ? t('mv.taken_by', 'Taken by {name}', { name: taken.name })
     : me?.char === id ? t('your_mover', 'Your mover') : '');
   show('lobby-edit', custom && !me?.spectator);
-  scene.showLobbyMover({
-    id, locked, stage: $('lobby-stage'), suit: me?.suit || prefSuit,
-    custom: custom ? customOpts().custom : null,
-  });
+  const localIds = couchRun?.slots.map(slot => slot.id) || [];
+  const crew = s.players.filter(p => !p.spectator);
+  const lineup = me && !me.spectator ? [me, ...crew.filter(p => p.id !== myId)] : crew;
+  scene.showLobbyCrew(lineup.map(p => {
+    const own = p.id === myId;
+    const local = localIds.includes(p.id);
+    const pick = own ? id : local ? lobbyPicks.get(p.id) || p.char : p.char;
+    return {
+      playerId: p.id, id: pick, suit: p.suit,
+      custom: pick === 'custom' ? own ? customOpts().custom : p.custom : null,
+      locked: own ? locked : local && pick !== 'custom' && !charUnlocked(pick, null),
+      name: p.bot ? `${p.name} · AI` : local ? `P${couchRun.slots.find(slot => slot.id === p.id).slot + 1} · ${p.name}` : own && couchRun ? `P1 · ${p.name}` : p.name,
+    };
+  }), $('lobby-stage'));
 }
-function stepLobbyMover(direction) {
-  if (!room || snap?.phase !== 'lobby') return;
-  const me = meNow();
-  const index = Math.max(0, STAGE_ROSTER.indexOf(lobbyPeek || me?.char || prefChar));
+function stepLobbyMover(direction, connection = room) {
+  if (!connection || snap?.phase !== 'lobby') return;
+  const player = snap.players.find(p => p.id === connection.sessionId);
+  if (!player || player.spectator) return;
+  const own = player.id === myId;
+  const index = Math.max(0, STAGE_ROSTER.indexOf(lobbyPicks.get(player.id) || player.char));
   const id = STAGE_ROSTER[(index + direction + STAGE_ROSTER.length) % STAGE_ROSTER.length];
-  lobbyPeek = id;
-  const taken = id !== 'custom' && snap.players.some(p => p.id !== myId && p.char === id);
-  if (!me?.spectator && !taken && (id === 'custom' || charUnlocked(id, myProfile))) {
-    room.send('char', { id, ...(id === 'custom' ? customOpts() : {}) });
-    prefChar = id;
-    try { localStorage.setItem('sm_char', id); } catch {}
+  lobbyPicks.set(player.id, id);
+  const taken = id !== 'custom' && snap.players.some(p => p.id !== player.id && !p.bot && p.char === id);
+  if (!taken && (id === 'custom' || charUnlocked(id, own ? myProfile : null))) {
+    connection.send('char', { id, ...(id === 'custom' && own ? customOpts() : {}) });
+    if (own) {
+      prefChar = id;
+      try { localStorage.setItem('sm_char', id); } catch {}
+    }
   }
-  renderLobbyMover(snap, me);
+  renderLobbyMover(snap, meNow());
   sfx('blip');
 }
 $('lobby-prev').onclick = () => stepLobbyMover(-1);
@@ -1306,6 +1323,7 @@ $('suits').addEventListener('click', (e) => {
 $('games').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && room) room.send('game', { game: b.dataset.game }); });
 $('modes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && room) room.send('mode', { mode: b.dataset.mode }); });
 $('btn-start').onclick = () => room?.send('start');
+$('btn-lobby-leave').onclick = () => leaveToMenu(false);
 $('btn-reroll').onclick = () => { room?.send('reroll'); sfx('blip'); };
 $('btn-addbot').onclick = () => room?.send('addBot');
 $('btn-rmbot').onclick = () => room?.send('removeBot');
@@ -2311,8 +2329,22 @@ function loop(now) {
   if (input.pad.cam && snap?.phase === 'playing' && !menuOpen) turnCam(-input.pad.cam * dt * 2.4);
   couchTick(dt, now);
   if (snap?.phase === 'lobby' && !$('lobby').classList.contains('hidden') && !document.getElementById('cb')) {
-    const axis = sample(activePad())?.axes[2] || 0;
-    if (Math.abs(axis) > 0.18) scene.rotateLobbyMover(axis * dt * 3.2);
+    const pads = navigator.getGamepads?.() || [];
+    const controls = [{ connection: room, pad: couchRun ? pads[couch.pads[0]] : activePad() }];
+    for (const slot of couchRun?.slots || []) controls.push({ connection: slot.room, pad: pads[slot.padIndex] });
+    for (const { connection, pad } of controls) {
+      if (!connection) continue;
+      const state = sample(pad);
+      const left = !!(state?.btn(4) || (connection !== room && state?.btn(14)));
+      const right = !!(state?.btn(5) || (connection !== room && state?.btn(15)));
+      const mask = Number(left) + 2 * Number(right);
+      const previous = lobbyPadButtons.get(connection.sessionId) || 0;
+      lobbyPadButtons.set(connection.sessionId, mask);
+      if ((mask & ~previous) === 1) stepLobbyMover(-1, connection);
+      if ((mask & ~previous) === 2) stepLobbyMover(1, connection);
+      const axis = state?.axes[2] || 0;
+      if (Math.abs(axis) > 0.18) scene.rotateLobbyMover(axis * dt * 3.2, connection.sessionId);
+    }
   } else if (snap?.phase !== 'lobby') scene.clearLobbyMover();
   scene.frame(dt);
   const inPlay = snap && !$('hud').classList.contains('hidden');

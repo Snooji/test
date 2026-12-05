@@ -1803,3 +1803,14 @@ body:has(#lobby:not(.hidden)) #chat:not(.collapsed), body:has(#lobby:not(.hidden
   #lobby .lb-foot #btn-start, #lobby .lb-foot #btn-ready-lobby { min-height: 40px; padding-block: 5px; font-size: 18px; }
   #lobby .lb-foot { padding-block: 5px; }
 }
+#lobby-pad-help {
+  position: relative;
+  align-self: center;
+  margin: 0 0 4px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: #221d1dee;
+  color: #fff4dc;
+  font-size: 12px;
+}
+#btn-lobby-leave { margin-top: 2px; color: var(--charcoal); }

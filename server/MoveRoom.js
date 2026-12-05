@@ -166,10 +166,17 @@ export class MoveRoom extends Room {
     this.onMessage('duelTap', (c) => this.duelTap(this.players.get(c.sessionId)));
     this.onMessage('char', (c, m) => {
       const p = this.players.get(c.sessionId);
-      if (!p || this.phase === 'playing' || this.phase === 'meeting') return;
-      if (m?.id === 'custom') return this.setCustom(p, m.custom || p.custom); // custom movers: any number at once, parts checked against the profile
-      if (!ALL_CHAR_IDS.includes(m?.id) || [...this.players.values()].some(o => o !== p && o.char === m.id)) return;
+      if (!p || p.spectator || !['lobby', 'results'].includes(this.phase)) return;
+      if (m?.id === 'custom') return this.setCustom(p, m.custom || p.custom || ''); // custom movers: any number at once, parts checked against the profile
+      if (!ALL_CHAR_IDS.includes(m?.id)) return;
       if (!charUnlocked(m.id, p.profile)) return this.tell(p, `🔒 ${rosterEntry(m.id)?.name} unlocks when you ${unlockText(m.id).toLowerCase()}.`);
+      const rival = [...this.players.values()].find(o => o !== p && o.char === m.id);
+      if (rival && !rival.bot) return;
+      if (rival) {
+        const available = ALL_CHAR_IDS.find(id => ![...this.players.values()].some(o => o !== p && o.char === id));
+        if (!available) return;
+        rival.char = available;
+      }
       p.char = m.id;
     });
     this.onMessage('mode', (c, m) => {
@@ -315,21 +322,14 @@ export class MoveRoom extends Room {
         this.startRound();
       }
     });
-    // House setup (floors + twist): everyone picks; the crew chief's pick is what the lobby shows, and when the round
-    // starts one human's pick is drawn at random (drawSetup).
-    const vote = (c, patch) => {
-      const p = this.players.get(c.sessionId);
-      if (!p || p.bot || (this.phase !== 'lobby' && this.phase !== 'results') || this.daily || this.tutorialMode) return false;
-      p.setup = { floors: p.setup?.floors ?? (c.sessionId === this.hostId ? this.floors : 1), twist: p.setup?.twist ?? (c.sessionId === this.hostId ? this.twist : 'none'), ...patch };
-      return c.sessionId === this.hostId;
-    };
+    const editSetup = (c) => c.sessionId === this.hostId && ['lobby', 'results'].includes(this.phase) && !this.daily && !this.tutorialMode;
     this.onMessage('twist', (c, m) => {
-      if (!['none', ...TWISTS].includes(m?.twist) || !vote(c, { twist: m.twist })) return;
+      if (!['none', ...TWISTS].includes(m?.twist) || !editSetup(c)) return;
       this.applySetup({ floors: this.floors, twist: m.twist });
     });
     this.onMessage('floors', (c, m) => {
       const n = Math.round(Number(m?.floors));
-      if (!(n >= 1 && n <= 4) || this.classic || !vote(c, { floors: n })) return;
+      if (!(n >= 1 && n <= 4) || this.classic || !editSetup(c)) return;
       this.applySetup({ floors: n, twist: this.twist });
     });
     this.onMessage('custom', (c, m) => { const p = this.players.get(c.sessionId); if (p && this.phase !== 'playing' && this.phase !== 'meeting') this.setCustom(p, m?.custom); });
@@ -664,21 +664,7 @@ export class MoveRoom extends Room {
     return rebuild;
   }
 
-  /** Round start: draw one human's house-setup pick at random (the crew chief's current one if they didn't pick). */
-  drawSetup() {
-    if (this.daily || this.tutorialMode || this.classic) return;
-    const humans = [...this.players.values()].filter(p => !p.bot && !p.spectator);
-    const picks = humans.map(p => ({ p, s: p.setup || (p.id === this.hostId ? { floors: this.floors, twist: this.twist } : null) })).filter(x => x.s);
-    if (picks.length < 2 || picks.every(x => x.s.floors === picks[0].s.floors && x.s.twist === picks[0].s.twist)) return;
-    const { p, s } = picks[Math.floor(Math.random() * picks.length)];
-    this.applySetup(s);
-    const tw = TWIST_LABEL[s.twist];
-    this.lastDraw = { name: p.name, floors: s.floors, twist: s.twist };
-    this.event({ kind: 'toast', text: `🎲 House setup drawn from ${picks.length} picks: ${p.name}'s (${s.floors} floor${s.floors > 1 ? 's' : ''}, ${tw}).` });
-  }
-
   startRound() {
-    if (this.phase === 'lobby' || this.phase === 'results') this.drawSetup();
     this.balanceTeams();
     this.resetWorld();
     let i = 0;

@@ -853,43 +853,69 @@ export class GameScene {
     }
   }
 
-  showLobbyMover({ id, suit, custom, locked, stage }) {
-    const key = JSON.stringify([id, suit, custom, locked]);
-    if (this.lobbyMover?.key === key) return;
-    this.clearLobbyMover();
-    const root = makeMover(id, SUITS.find(entry => entry.id === suit)?.color, custom);
-    const materials = new Set();
-    const silhouette = locked ? new THREE.MeshBasicMaterial({ color: 0x111622 }) : null;
-    root.userData.body.traverse(mesh => {
-      if (!mesh.isMesh) return;
-      for (const material of [].concat(mesh.material)) materials.add(material);
-      if (silhouette) mesh.material = silhouette;
-    });
-    if (silhouette) materials.add(silhouette);
-    const bodyBounds = new THREE.Box3().setFromObject(root.userData.body);
-    const height = bodyBounds.max.y - bodyBounds.min.y;
-    const middle = (bodyBounds.max.y + bodyBounds.min.y) / 2;
-    root.position.set(13.3, 0, 4.1);
-    root.rotation.y = -0.7;
-    this.lobbyMover = { key, root, materials, stage, height, middle };
-    this.scene.add(root);
+  showLobbyCrew(entries, stage) {
+    this.lobbyCrew ??= new Map();
+    const keep = new Set(entries.map(entry => entry.playerId));
+    for (const [id, mover] of this.lobbyCrew) {
+      if (!keep.has(id)) {
+        this.disposeLobbyMover(mover);
+        this.lobbyCrew.delete(id);
+      }
+    }
+    for (const [index, entry] of entries.entries()) {
+      const { playerId, id, suit, custom, locked, name } = entry;
+      const old = this.lobbyCrew.get(playerId);
+      const key = JSON.stringify([id, suit, custom, locked, name]);
+      let mover = old;
+      if (old?.key !== key) {
+        if (old) this.disposeLobbyMover(old);
+        const root = makeMover(id, SUITS.find(entry => entry.id === suit)?.color, custom);
+        const materials = new Set();
+        const silhouette = locked ? new THREE.MeshBasicMaterial({ color: 0x111622 }) : null;
+        root.userData.body.traverse(mesh => {
+          if (!mesh.isMesh) return;
+          for (const material of [].concat(mesh.material)) materials.add(material);
+          if (silhouette) mesh.material = silhouette;
+        });
+        if (silhouette) materials.add(silhouette);
+        const box = new THREE.Box3().setFromObject(root.userData.body);
+        root.rotation.y = old?.root.rotation.y ?? -0.45;
+        const plate = sprite(locked ? `🔒 ${name}` : name, { bg: '#24201e', fg: '#fff4dc', w: 400, h: 88, font: '700 38px system-ui' }, [1.35, 0.3]);
+        plate.position.y = -0.19;
+        root.add(plate);
+        mover = { key, root, plate, materials, stage, height: box.max.y - box.min.y, middle: (box.max.y + box.min.y) / 2 };
+        this.lobbyCrew.set(playerId, mover);
+        this.scene.add(root);
+      }
+      mover.root.position.set(14.1 + (index - (entries.length - 1) / 2) * 1.58, 0, 4.3);
+    }
+    this.lobbyMover = this.lobbyCrew.get(entries[0]?.playerId) || null;
   }
 
-  rotateLobbyMover(angle) {
-    if (this.lobbyMover) this.lobbyMover.root.rotation.y += angle;
+  rotateLobbyMover(angle, playerId = this.myId) {
+    const mover = this.lobbyCrew?.get(playerId);
+    if (mover) mover.root.rotation.y += angle;
+  }
+
+  disposeLobbyMover({ root, materials, plate }) {
+    this.scene.remove(root);
+    for (const material of materials) material.dispose();
+    plate.material.map.dispose();
+    plate.material.dispose();
   }
 
   clearLobbyMover() {
     if (!this.lobbyMover) return;
-    const { root, materials } = this.lobbyMover;
-    this.scene.remove(root);
-    for (const material of materials) material.dispose();
+    for (const mover of this.lobbyCrew.values()) this.disposeLobbyMover(mover);
+    this.lobbyCrew.clear();
     this.lobbyMover = null;
     this.camera.clearViewOffset();
   }
 
   frameLobbyMover(t) {
-    const { root, stage, height, middle } = this.lobbyMover;
+    const { stage } = this.lobbyMover;
+    const crew = [...this.lobbyCrew.values()];
+    const highest = Math.max(...crew.map(m => m.middle + m.height / 2));
     const w = this.renderer.domElement.clientWidth, h = this.renderer.domElement.clientHeight;
     const bounds = stage.firstElementChild.getBoundingClientRect(); // visible area above the mover controls
     if (w && h && bounds.width && bounds.height) {
@@ -900,11 +926,16 @@ export class GameScene {
         this.camera.setViewOffset(w, h, x, y, w, h);
       }
       const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-      const distance = height * h / (2 * tan * Math.min(bounds.height * 0.78, bounds.width * 0.9));
-      this.camTarget.set(root.position.x, middle, root.position.z);
-      this.camOff = [-Math.min(2.5, distance * 0.3), distance * 0.24, distance * 0.92];
+      const distance = Math.max(
+        (highest + 0.55) * h / (2 * tan * bounds.height * 0.78),
+        (1.55 + (crew.length - 1) * 1.58) * h / (2 * tan * bounds.width * 0.86),
+      );
+      this.camTarget.set(14.1, (highest - 0.3) / 2, 4.3);
+      this.camOff = [-Math.min(crew.length > 1 ? 1.1 : 2.5, distance * 0.3), distance * 0.19, distance * 0.96];
     }
-    root.userData.body.position.y = this.calm ? 0 : 0.025 * Math.sin(t * 2);
+    for (const mover of crew) {
+      mover.root.userData.body.position.y = this.calm ? 0 : 0.025 * Math.sin(t * 2);
+    }
   }
 
   frame(dt) {

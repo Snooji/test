@@ -387,3 +387,17 @@ Verified: 208 unit tests; all voxel e2e suites, smoke and the accessibility scan
   short in a standalone app: black bar at the bottom); safe-area insets are CSS variables; the Menu button was pinned 6 px from
   the top (under the status bar) and the crew chips overlapped the top bar. Phone HUD now: pills left, Menu right, minimap and
   a column of crew chips down the right, all below the notch (checked with a simulated notch)
+
+## Separate Colyseus playtest (2026-12-05)
+
+- Updated the neighborhood, seeded house exteriors and interiors, and hover truck without changing the gameplay camera. The truck turns down the street on departure and its full-height sides become translucent during loading.
+- Added a tabbed lobby, contextual control hints, overlapping-name handling, a compact landscape layout, and a shorter approach in training. The live lobby preview supports character arrows, touch and right-stick rotation, locked silhouettes, and editing the custom mover.
+- Added round map replays, seasonal ranked and weekly tournament solo contracts, and a crew-credit shop with 30 suits and five builder accessories. Spanish covers the new UI, with French and Portuguese covering the main interface.
+- Built and indexed the playtest with Graphify. The private build, graph preview, and source ZIP are separate from the live Render deployment.
+
+### Crew lineup follow-up
+
+- Human movers and AI stand together in front of the truck. Each nameplate follows its mover, and locked previews keep the player’s existing selection.
+- Couch controllers choose independently. LB / RB cycles movers and the right stick turns each controller’s own mover. A human can choose an AI’s character, which moves the AI to an available character.
+- The crew chief owns match settings and the start button. Player 1 is the crew chief in couch co-op. Guests can browse the Crew and Your Mover tabs, pick a mover, and ready up.
+- Verified the host-only floor and twist rules in room tests. In Chromium with two simulated controllers, both players changed characters at the same time, an AI appeared in the lineup, player 2 rotated independently, player 2 could not change settings or start, and player 1 started the split-screen round.
