@@ -1118,7 +1118,7 @@ function stepperize() {
     g.dataset.stepper = '1'; g.classList.add('stepped');
     const st = document.createElement('div');
     st.className = 'stepper'; st.dataset.for = id;
-    st.innerHTML = `<button type="button" class="st-prev" aria-label="Previous">◀</button><span class="st-val" aria-live="polite"></span><button type="button" class="st-next" aria-label="Next">▶</button>`;
+    st.innerHTML = `<button type="button" class="st-prev" aria-label="Previous">‹</button><span class="st-val" aria-live="polite"></span><button type="button" class="st-next" aria-label="Next">›</button>`;
     g.after(st);
     st.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;

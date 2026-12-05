@@ -401,3 +401,10 @@ Verified: 208 unit tests; all voxel e2e suites, smoke and the accessibility scan
 - Couch controllers choose independently. LB / RB cycles movers and the right stick turns each controller’s own mover. A human can choose an AI’s character, which moves the AI to an available character.
 - The crew chief owns match settings and the start button. Player 1 is the crew chief in couch co-op. Guests can browse the Crew and Your Mover tabs, pick a mover, and ready up.
 - Verified the host-only floor and twist rules in room tests. In Chromium with two simulated controllers, both players changed characters at the same time, an AI appeared in the lineup, player 2 rotated independently, player 2 could not change settings or start, and player 1 started the split-screen round.
+
+### Open menu layout demo
+
+- Reviewed the compact chef picker in [Overcooked! All You Can Eat](https://steamcommunity.com/app/1243830/discussions/1/3108022489663941862/), the category-based [Fall Guys wardrobe](https://fallguysultimateknockout.fandom.com/wiki/Customization), and the [Deep Rock Galactic Space Rig](https://deeprockgalactic.wiki.gg/wiki/Space_Rig) wardrobe and mission terminals.
+- Reworked the home menu, crew setup, Locker, and custom mover editor around the Starside truck's loading lane. Removed the enclosing backplates from home, crew setup, and the editor. Nearby gradients support legibility while the actual game scene remains visible. Amber marks the primary actions and teal marks selections.
+- Grouped home actions into a grid, gave the editor a larger full-body preview, and kept the crew, session options, and match start available on their existing tabs and controls. The dispatch camera now looks across the truck and driveway. In-round camera behavior is unchanged.
+- Kept this design in the demo checkout for review before any live rollout.

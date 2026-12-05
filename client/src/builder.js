@@ -248,7 +248,7 @@ export function openBuilder() {
   root.innerHTML = `<div class="cb-box"><header><h2>${esc(tt('cb.title', 'Custom mover'))}</h2><span class="cb-hbtns"><button class="primary" data-act="close" data-k="close">${esc(tt('cb.done', 'Done'))}</button><button data-act="exit" data-k="exit" aria-label="${esc(tt('cb.exit', 'Close the Locker'))}">✕</button></span></header>
     <div class="cb-body"><div class="cb-left">
       <div class="cb-stage"><canvas id="cb-canvas" tabindex="0" role="img" aria-label="${esc(tt('cb.preview', 'Live preview. Drag or use the arrow keys to turn.'))}"></canvas></div>
-      <div class="cb-turn"><button data-turn="-0.6" data-k="tl" aria-label="${esc(tt('cb.turn_left', 'Turn left'))}">◀</button><div class="cb-prog"></div><button data-turn="0.6" data-k="tr" aria-label="${esc(tt('cb.turn_right', 'Turn right'))}">▶</button></div>
+      <div class="cb-turn"><button data-turn="-0.6" data-k="tl" aria-label="${esc(tt('cb.turn_left', 'Turn left'))}">‹</button><div class="cb-prog"></div><button data-turn="0.6" data-k="tr" aria-label="${esc(tt('cb.turn_right', 'Turn right'))}">›</button></div>
     </div><div class="cb-right"></div></div></div>`;
   document.body.append(root);
   document.getElementById('sheet')?.setAttribute('inert', '');

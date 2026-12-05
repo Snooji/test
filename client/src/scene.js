@@ -1206,13 +1206,11 @@ export class GameScene {
     else if (me) {
       if (me.loadMode) { this.camTarget.set(15.2, 1.5, 0); this.camOff = [-6, 11, 9]; }
       else { this.camTarget.set(me.x, me.y || 0, me.z); this.camOff = [0, 13, 8]; } // close in: you see your room and the next, not the whole house
-    } else if (this.demoMode && this.players.size) {
-      // menu backdrop: drift between the AI movers; nudge left on wide screens so the action sits beside the menu
-      const list = [...this.players.values()];
-      const v = list[Math.floor(performance.now() / 16000) % list.length];
-      const wide = innerWidth > 760;
-      this.camTarget.set(v.root.position.x - (wide ? 7 : 0), 0, v.root.position.z + (wide ? 0 : 3));
-      this.camOff = [-4, 15, 14];
+    } else if (this.demoMode) {
+      // Frame the dispatch lane and the truck beside the menu.
+      const portrait = this.camera.aspect < 1;
+      this.camTarget.set(portrait ? 16 : 10, 1.2, portrait ? 5 : 1);
+      this.camOff = [-7, 9, 16];
     } else { this.camTarget.set(-2, 0, 0); this.camOff = [0, 34, 20]; }
     const zoom = me && !me.loadMode && !this.lobbyMover ? (this.camZoom || 1) : 1; // settings: Close / Normal / Far (walking around only)
     let [ox, oy, oz] = this.camOff.map(v => v * zoom);
