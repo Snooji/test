@@ -408,3 +408,9 @@ Verified: 208 unit tests; all voxel e2e suites, smoke and the accessibility scan
 - Reworked the home menu, crew setup, Locker, and custom mover editor around the Starside truck's loading lane. Removed the enclosing backplates from home, crew setup, and the editor. Nearby gradients support legibility while the actual game scene remains visible. Amber marks the primary actions and teal marks selections.
 - Grouped home actions into a grid, gave the editor a larger full-body preview, and kept the crew, session options, and match start available on their existing tabs and controls. The dispatch camera now looks across the truck and driveway. In-round camera behavior is unchanged.
 - Kept this design in the demo checkout for review before any live rollout.
+
+### Crew stage and main-menu references
+
+- Reviewed the [Rocket League main menu](https://interfaceingame.com/screenshots/rocket-league-main-menu/), [Fall Guys lobby](https://interfaceingame.com/screenshots/fall-guys-ultimate-knockout-lobby/), [Apex Legends main menu](https://interfaceingame.com/screenshots/apex-legends-main-menu/), and [Brawl Stars main menu](https://interfaceingame.com/screenshots/brawl-stars-main-menu/). The shared pattern is a visible character or vehicle, controls grouped toward the edges, and a prominent play action.
+- Gave the crew and truck a larger open stage with a narrower setup rail on desktop and landscape. Portrait keeps the mover controls directly below the lineup and the start or ready action at the bottom.
+- Added painted rings under movers and ready checks to the nameplates. Assigned local movers use teal rings, locked previews use amber, and ready checks follow the lobby snapshot without replacing or resetting the mover. The live release was left untouched.

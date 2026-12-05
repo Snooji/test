@@ -251,3 +251,33 @@
 #home .sheet:has([data-pane="locker"]:not(.hidden)) .sheet-head,
 #home [data-pane="locker"] { background: transparent; }
 #lobby .stepper button, #cb[role="dialog"] .cb-turn button { font-size: 24px; }
+
+/* Keep the full-body lineup in the clear while the crew chief works at the edge. */
+#lobby .lb-tabs {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: none;
+}
+#lobby .lb-foot { box-shadow: none; }
+@media (min-width: 760px), (orientation: landscape) {
+  body:has(#lobby:not(.hidden)) #lobby .lobby-card {
+    width: min(380px, 46vw) !important;
+  }
+  #lobby.screen:not(.hidden) {
+    background: linear-gradient(90deg, transparent 48%, #081321cd 75%, #081321f2);
+  }
+  #lobby-stage { min-width: 0; }
+  #lobby-spin { bottom: calc(55px + 12vh); }
+  #lobby .lobby-stage-controls { margin-bottom: 12vh; }
+  #lobby .lb-head .share { gap: 6px; }
+}
+@media (max-width: 759px) and (orientation: portrait) {
+  #lobby-stage { flex-basis: 43%; }
+  #lobby .lobby-card { max-height: 56%; }
+  #lobby .lb-sec { padding-block: 7px; }
+  #lobby :is(#lobby-wait, #btn-lobby-leave) { margin-inline-start: 40px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #lobby .lobby-stage-controls { margin-bottom: 2vh; }
+  #lobby-spin { bottom: calc(55px + 2vh); }
+}

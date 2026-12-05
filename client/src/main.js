@@ -1258,7 +1258,8 @@ function renderLobbyMover(s, me) {
     const local = localIds.includes(p.id);
     const pick = own ? id : local ? lobbyPicks.get(p.id) || p.char : p.char;
     return {
-      playerId: p.id, id: pick, suit: p.suit,
+      playerId: p.id, id: pick, suit: p.suit, selected: own || local,
+      ready: p.ready || p.bot || p.local || p.id === s.hostId,
       custom: pick === 'custom' ? own ? customOpts().custom : p.custom : null,
       locked: own ? locked : local && pick !== 'custom' && !charUnlocked(pick, null),
       name: p.bot ? `${p.name} · AI` : local ? `P${couchRun.slots.find(slot => slot.id === p.id).slot + 1} · ${p.name}` : own && couchRun ? `P1 · ${p.name}` : p.name,

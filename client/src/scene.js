@@ -863,9 +863,9 @@ export class GameScene {
       }
     }
     for (const [index, entry] of entries.entries()) {
-      const { playerId, id, suit, custom, locked, name } = entry;
+      const { playerId, id, suit, custom, locked, name, selected, ready } = entry;
       const old = this.lobbyCrew.get(playerId);
-      const key = JSON.stringify([id, suit, custom, locked, name]);
+      const key = JSON.stringify([id, suit, custom, locked]);
       let mover = old;
       if (old?.key !== key) {
         if (old) this.disposeLobbyMover(old);
@@ -880,14 +880,35 @@ export class GameScene {
         if (silhouette) materials.add(silhouette);
         const box = new THREE.Box3().setFromObject(root.userData.body);
         root.rotation.y = old?.root.rotation.y ?? -0.45;
-        const plate = sprite(locked ? `🔒 ${name}` : name, { bg: '#24201e', fg: '#fff4dc', w: 400, h: 88, font: '700 38px system-ui' }, [1.35, 0.3]);
-        plate.position.y = -0.19;
-        root.add(plate);
-        mover = { key, root, plate, materials, stage, height: box.max.y - box.min.y, middle: (box.max.y + box.min.y) / 2 };
+        const marker = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.63, 32),
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.86, depthWrite: false }));
+        marker.rotation.x = -Math.PI / 2;
+        marker.position.y = 0.04;
+        mover = { key, root, marker, materials, stage, height: box.max.y - box.min.y, middle: (box.max.y + box.min.y) / 2 };
+        this.scene.add(marker);
         this.lobbyCrew.set(playerId, mover);
         this.scene.add(root);
       }
+      const plateKey = JSON.stringify([name, selected, ready, locked]);
+      if (mover.plateKey !== plateKey) {
+        if (mover.plate) {
+          mover.root.remove(mover.plate);
+          mover.plate.material.map.dispose();
+          mover.plate.material.dispose();
+        }
+        const text = locked ? `🔒 ${name}` : ready ? `✓ ${name}` : name;
+        mover.plate = sprite(text, {
+          bg: selected ? '#16404a' : '#101b2b', fg: '#f2f6fb',
+          w: 400, h: 88, font: '700 38px system-ui',
+        }, [1.43, 0.31]);
+        mover.plate.position.y = -0.19;
+        mover.root.add(mover.plate);
+        mover.plateKey = plateKey;
+        mover.marker.material.color.set(locked ? 0xffcb69 : selected ? 0x72e9d5 : 0x788ea6);
+      }
       mover.root.position.set(14.1 + (index - (entries.length - 1) / 2) * 1.58, 0, 4.3);
+      mover.marker.position.x = mover.root.position.x;
+      mover.marker.position.z = mover.root.position.z;
     }
     this.lobbyMover = this.lobbyCrew.get(entries[0]?.playerId) || null;
   }
@@ -897,8 +918,10 @@ export class GameScene {
     if (mover) mover.root.rotation.y += angle;
   }
 
-  disposeLobbyMover({ root, materials, plate }) {
-    this.scene.remove(root);
+  disposeLobbyMover({ root, materials, plate, marker }) {
+    this.scene.remove(root, marker);
+    marker.geometry.dispose();
+    marker.material.dispose();
     for (const material of materials) material.dispose();
     plate.material.map.dispose();
     plate.material.dispose();
@@ -927,11 +950,11 @@ export class GameScene {
       }
       const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
       const distance = Math.max(
-        (highest + 0.55) * h / (2 * tan * bounds.height * 0.78),
-        (1.55 + (crew.length - 1) * 1.58) * h / (2 * tan * bounds.width * 0.86),
+        (highest + 0.85) * h / (2 * tan * bounds.height * 0.69),
+        (1.55 + (crew.length - 1) * 1.58) * h / (2 * tan * bounds.width * 0.78),
       );
-      this.camTarget.set(14.1, (highest - 0.3) / 2, 4.3);
-      this.camOff = [-Math.min(crew.length > 1 ? 1.1 : 2.5, distance * 0.3), distance * 0.19, distance * 0.96];
+      this.camTarget.set(14.1, (highest + 0.35) / 2, 4.3);
+      this.camOff = [-Math.min(crew.length > 1 ? 1.1 : 2.5, distance * 0.3), distance * 0.26, distance * 0.96];
     }
     for (const mover of crew) {
       mover.root.userData.body.position.y = this.calm ? 0 : 0.025 * Math.sin(t * 2);
