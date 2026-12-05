@@ -414,3 +414,9 @@ Verified: 208 unit tests; all voxel e2e suites, smoke and the accessibility scan
 - Reviewed the [Rocket League main menu](https://interfaceingame.com/screenshots/rocket-league-main-menu/), [Fall Guys lobby](https://interfaceingame.com/screenshots/fall-guys-ultimate-knockout-lobby/), [Apex Legends main menu](https://interfaceingame.com/screenshots/apex-legends-main-menu/), and [Brawl Stars main menu](https://interfaceingame.com/screenshots/brawl-stars-main-menu/). The shared pattern is a visible character or vehicle, controls grouped toward the edges, and a prominent play action.
 - Gave the crew and truck a larger open stage with a narrower setup rail on desktop and landscape. Portrait keeps the mover controls directly below the lineup and the start or ready action at the bottom.
 - Added painted rings under movers and ready checks to the nameplates. Assigned local movers use teal rings, locked previews use amber, and ready checks follow the lobby snapshot without replacing or resetting the mover. The live release was left untouched.
+
+### Full-screen home and lobby demo
+
+- Used the [Brawl Stars main menu reference](https://interfaceingame.com/screenshots/brawl-stars-main-menu/) for the composition. The home screen now showcases the player's equipped mover in 3D beside the truck, puts the account badge in the top corner, and groups navigation and Quick Play along the bottom.
+- Replaced the persistent lobby settings rail with a full-width crew stage. Game, Crew, and Your Mover open separate panels from the bottom action bar. Panel close works by button, Escape, or controller Back. Start, ready, and invitation controls keep their existing permissions.
+- Kept the new layout in the demo. The in-round camera and the live deployment were left untouched.

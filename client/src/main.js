@@ -279,7 +279,7 @@ $('locker-suits').addEventListener('click', (e) => {
   const b = e.target.closest('.lk-suit'); if (!b) return;
   if (b.classList.contains('locked')) { toast('🔒 Keep moving to unlock this suit.'); return; }
   prefSuit = b.dataset.suit; try { localStorage.setItem('sm_suit', prefSuit); } catch {}
-  sfx('blip'); renderLocker();
+  sfx('blip'); renderLocker(); renderBadge();
 });
 
 // ---------- sheets: one menu page at a time ----------
@@ -319,7 +319,9 @@ $('sheet-close').onclick = () => closeSheet();
 $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
 for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.addEventListener('click', () => (sheetOpen === b.dataset.sheet ? closeSheet() : openSheet(b.dataset.sheet)));
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen && !room) { e.preventDefault(); closeSheet(); } });
+let homeMoverDirty = true;
 function renderBadge() {
+  homeMoverDirty = true;
   $('badge-photo').innerHTML = prefChar === 'custom' ? customBadge() : portrait(prefChar && charUnlocked(prefChar, myProfile) ? prefChar : 'nova');
   $('home-hi').textContent = (gate?.name || t('m.b.not', 'Not clocked in yet')) + (gate ? ' ' + PATCHES.filter(p => p.earned()).map(p => p.icon).join('') : '');
   $('home-rank').textContent = gate ? `${rankFor(myProfile.xp || 0).name} · ${myProfile.xp || 0} XP` : t('m.b.look', 'Look around, then clock in to play');
@@ -607,17 +609,17 @@ async function startDemo() {
     d.onMessage('snap', (s) => { mergeItems(s, demoCache); if (!room && s.phase !== 'lobby' && !s.itemsDelta) scene.apply(s, null); });
     d.onMessage('evt', (e) => {
       if (room) return;
-      if (e.kind === 'driveoff') scene.startDriveOff(e.damaged.map(x => x.id));
-      else if (e.kind === 'start') scene.resetDrive();
+      if (e.kind === 'start') scene.resetDrive();
       else if (e.kind === 'crunch') scene.crunchFx();
       else if (e.kind === 'emote') scene.emote(e.id, e.e);
     });
     d.onMessage('chat', () => {});
-    d.onLeave(() => { if (demoRoom === d) demoRoom = null; });
+    d.onLeave(() => { if (demoRoom === d) stopDemo(); });
   } catch { /* the menu still works without the demo */ }
   finally { demoConnecting = false; }
 }
 function stopDemo() {
+  if (scene.demoMode) scene.clearLobbyMover();
   scene.demoMode = false;
   const d = demoRoom; demoRoom = null;
   d?.leave(true).catch(() => {});
@@ -1030,26 +1032,27 @@ $('dispatch-ai').onclick = () => { track('matchmaking_ai_fallback'); room?.send(
 $('dispatch-cancel').onclick = () => { track('matchmaking_cancelled'); show('dispatch', false); leaveToMenu(false); };
 
 const lobbyTabs = [...document.querySelectorAll('[data-lobby-tab]')];
-function selectLobbyTab(tab) {
+function selectLobbyTab(tab = null) {
+  $('lobby-options').hidden = !tab;
   for (const button of lobbyTabs) {
     const selected = button === tab;
-    button.setAttribute('aria-selected', String(selected));
-    button.tabIndex = selected ? 0 : -1;
+    button.setAttribute('aria-expanded', String(selected));
     $(button.getAttribute('aria-controls')).hidden = !selected;
   }
 }
 lobbyTabs.forEach(tab => {
-  tab.onclick = () => selectLobbyTab(tab);
-  tab.onkeydown = (event) => {
-    const tabs = lobbyTabs.filter(button => !button.classList.contains('hidden'));
-    const position = tabs.indexOf(tab);
-    const targets = { ArrowLeft: position - 1, ArrowRight: position + 1, Home: 0, End: tabs.length - 1 };
-    if (!(event.key in targets)) return;
-    event.preventDefault();
-    const next = tabs.at(targets[event.key] % tabs.length);
-    selectLobbyTab(next);
-    next.focus();
-  };
+  tab.onclick = () => selectLobbyTab(tab.getAttribute('aria-expanded') === 'true' ? null : tab);
+});
+function closeLobbyOptions() {
+  const open = lobbyTabs.find(tab => tab.getAttribute('aria-expanded') === 'true');
+  if (!open || $('lobby').classList.contains('hidden')) return false;
+  selectLobbyTab();
+  open.focus();
+  return true;
+}
+$('lobby-options-close').onclick = closeLobbyOptions;
+addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !event.defaultPrevented && closeLobbyOptions()) event.preventDefault();
 });
 
 function onPhase(phase, prev) {
@@ -1083,7 +1086,7 @@ function onPhase(phase, prev) {
   if (phase === 'lobby') {
     lobbyPicks.clear();
     lobbyPadButtons.clear();
-    selectLobbyTab(lobbyTabs[0]);
+    selectLobbyTab();
     $('lobby-tip').textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
   }
   if (phase === 'countdown') {
@@ -1153,7 +1156,7 @@ function renderLobby(s, me) {
   if ($('share-link').value !== link) $('share-link').value = link;
   const host = s.hostId === myId;
   show('lb-tab-job', host);
-  if (!host && $('lb-tab-job').getAttribute('aria-selected') === 'true') selectLobbyTab($('lb-tab-crew'));
+  if (!host && $('lb-tab-job').getAttribute('aria-expanded') === 'true') selectLobbyTab();
   const lv = s.level;
   const key = JSON.stringify([s.players.map(p => [p.id, p.name, p.char, p.bot, p.suit, p.ready, p.setup, p.team]), s.hostId, s.mode, s.difficulty, s.level?.seed, s.game, s.twist, s.floors, s.crewSize, s.teamN, (s.kicked || []).map(k => k.id), social.friends.map(f => f.name), social.friends.length, scene.pal]);
   if ($('lobby').dataset.key === key) return;
@@ -2036,7 +2039,7 @@ addEventListener('gamepaddisconnected', () => { padBoxKey = ''; });
 const padNav = new PadNav({
   active: () => !padCap.id && !(snap?.phase === 'playing' && !$('hud').classList.contains('hidden') && !menuOpen) && !(couchRun && snap?.phase === 'playing'),
   padFor: () => { const g = input.padIndex != null ? navigator.getGamepads?.()[input.padIndex] : activePad(); return g && g.connected ? g : null; },
-  back: () => { for (const id of ['gm-resume', 'dispatch-cancel']) { const b = $(id); if (b && b.offsetParent !== null && !b.closest('.hidden')) { b.click(); return true; } } return false; },
+  back: () => { if (closeLobbyOptions()) return true; for (const id of ['gm-resume', 'dispatch-cancel']) { const b = $(id); if (b && b.offsetParent !== null && !b.closest('.hidden')) { b.click(); return true; } } return false; },
 });
 padNav.start();
 // a controller that was already on when the page loaded only shows up after a button press: attach it as soon as it does
@@ -2345,6 +2348,15 @@ function loop(now) {
       if ((mask & ~previous) === 2) stepLobbyMover(1, connection);
       const axis = state?.axes[2] || 0;
       if (Math.abs(axis) > 0.18) scene.rotateLobbyMover(axis * dt * 3.2, connection.sessionId);
+    }
+  } else if (scene.demoMode && !$('home').classList.contains('hidden')) {
+    if (homeMoverDirty || !scene.lobbyMover) {
+      const id = prefChar === 'custom' || charUnlocked(prefChar, myProfile) ? prefChar : 'nova';
+      scene.showLobbyCrew([{
+        playerId: 'home', id, suit: prefSuit, custom: id === 'custom' ? customOpts().custom : null,
+        name: id === 'custom' ? customName() : charInfo(id).name, selected: true,
+      }], $('home-display'));
+      homeMoverDirty = false;
     }
   } else if (snap?.phase !== 'lobby') scene.clearLobbyMover();
   scene.frame(dt);
