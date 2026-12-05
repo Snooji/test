@@ -33,7 +33,7 @@ import { RoundReplay } from './replay.js';
 import { PadNav, activePad, sample, isSony, PAD_ACTIONS, padName, pressedAssignable } from './gamepad.js';
 import { setColourAssist, setTextSize, normCb, normText, reducedMotion, teamMark, assistOn } from './a11y.js';
 import { Couch, PadSlot, listPads, padLabel, paneLayout, MAX_LOCAL } from './couch.js';
-import { initBuilder, openBuilder, customOpts, customBadge } from './builder.js';
+import { initBuilder, openBuilder, customOpts, customBadge, customName } from './builder.js';
 import { moverPicker, keepFocus, view as pickView } from './moverpick.js'; // custom mover (Locker editor)
 import { t, tr, initLang, setLang, getLang, onLang, applyDom } from './i18n.js';
 import { saveRejoin, clearRejoin, pendingRejoin, tokenFor, rejoinError, HEARTBEAT_MS } from './rejoin.js';
@@ -71,7 +71,6 @@ const LIVE_PHASES = ['countdown', 'playing', 'meeting'];
 let myRole = null; // sabotage: true = saboteur, false = crew; told privately by the server
 let myRoleName = null, myPartners = [], myJobs = [], meetingInfo = null, myHold = null, myMeet = null; // pack the house: my role, my partner(s), my job list, the last meeting's evidence
 let myProfile = { games: 0, wins: 0, loaded: 0, xp: 0 }, myStreak = { streak: 0, best: 0, today: false };
-let autoStartSent = false;
 const todayUTC = () => new Date().toISOString().slice(0, 10);
 
 // ---- funnel + error reporting (anonymous counters; no personal data) ----
@@ -708,7 +707,6 @@ async function connect(roomId, extra = {}) {
 function attach(r) {
   show('joining', false);
   room = r;
-  autoStartSent = false;
   myId = r.sessionId;
   if (r.reconnection) r.reconnection.maxRetries = Math.max(r.reconnection.maxRetries || 0, 30); // ~2 min of retries, as long as the server holds the mover
   keepRejoin();
@@ -1080,6 +1078,7 @@ function onPhase(phase, prev) {
   if (!['playing', 'countdown', 'meeting', 'driveoff'].includes(phase)) closeGameMenu();
   if (phase === 'meeting') { myVote = null; sfx('alarm'); }
   if (phase === 'lobby') {
+    lobbyPeek = null;
     selectLobbyTab(lobbyTabs[0]);
     $('lobby-tip').textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
   }
@@ -1133,7 +1132,7 @@ function stepperize() {
 }
 
 function renderLobby(s, me) {
-  if (s.level?.tutorial && s.hostId === myId && !autoStartSent) { autoStartSent = true; room.send('start'); return; } // training starts right away
+  renderLobbyMover(s, me);
   $('lobby-code').textContent = room.roomId;
   $('lobby').classList.toggle('ranked-lobby', !!s.ranked);
   show('lb-ranked-rules', !!s.ranked);
@@ -1152,7 +1151,6 @@ function renderLobby(s, me) {
   const key = JSON.stringify([s.players.map(p => [p.id, p.name, p.char, p.bot, p.suit, p.ready, p.setup, p.team]), s.hostId, s.mode, s.difficulty, s.level?.seed, s.game, s.twist, s.floors, s.crewSize, s.teamN, (s.kicked || []).map(k => k.id), social.friends.map(f => f.name), social.friends.length, scene.pal]);
   if ($('lobby').dataset.key === key) return;
   $('lobby').dataset.key = key;
-  renderCrewCarousel(s);
   for (const b of $('modes').children) { b.classList.toggle('on', b.dataset.mode === s.mode); b.disabled = !host || !!s.ranked; }
   for (const b of $('games').children) { b.classList.toggle('on', b.dataset.game === s.game); b.disabled = !host || !!s.ranked; }
   // house setup: everyone picks (your pick is highlighted); the crew chief's pick is the house shown; one pick is drawn at start
@@ -1236,26 +1234,63 @@ function renderLobby(s, me) {
   stepperize();
 }
 // the mover picker: pinned custom row, a grid of portrait tiles, one detail strip (same helper as the Locker)
-function renderCrewCarousel(s) {
-  const mine = s.players.find(p => p.id === myId)?.char;
-  if (pickView.peek === mine) pickView.peek = null;
-  keepFocus($('chars'), () => { $('chars').innerHTML = moverPicker({ mode: 'lobby', sel: mine, profile: myProfile, players: s.players, myId, t }); });
+const STAGE_ROSTER = [...CREW_ORDER, 'custom'];
+let lobbyPeek = null;
+let lobbyDrag = null;
+function renderLobbyMover(s, me) {
+  const id = lobbyPeek || me?.char || prefChar || 'nova';
+  const custom = id === 'custom';
+  const locked = !custom && !charUnlocked(id, myProfile) && me?.char !== id;
+  const taken = !custom && s.players.find(p => p.id !== myId && p.char === id);
+  setText('lobby-mover-name', custom ? customName() : charInfo(id).name);
+  setText('lobby-mover-status', locked ? `🔒 ${unlockText(id)}` : taken
+    ? t('mv.taken_by', 'Taken by {name}', { name: taken.name })
+    : me?.char === id ? t('your_mover', 'Your mover') : '');
+  show('lobby-edit', custom && !me?.spectator);
+  scene.showLobbyMover({
+    id, locked, stage: $('lobby-stage'), suit: me?.suit || prefSuit,
+    custom: custom ? customOpts().custom : null,
+  });
 }
-function sendChar(id) {
-  if (!room) return;
-  room.send('char', { id, ...(id === 'custom' ? customOpts() : {}) });
-  try { localStorage.setItem('sm_char', id); } catch {}
+function stepLobbyMover(direction) {
+  if (!room || snap?.phase !== 'lobby') return;
+  const me = meNow();
+  const index = Math.max(0, STAGE_ROSTER.indexOf(lobbyPeek || me?.char || prefChar));
+  const id = STAGE_ROSTER[(index + direction + STAGE_ROSTER.length) % STAGE_ROSTER.length];
+  lobbyPeek = id;
+  const taken = id !== 'custom' && snap.players.some(p => p.id !== myId && p.char === id);
+  if (!me?.spectator && !taken && (id === 'custom' || charUnlocked(id, myProfile))) {
+    room.send('char', { id, ...(id === 'custom' ? customOpts() : {}) });
+    prefChar = id;
+    try { localStorage.setItem('sm_char', id); } catch {}
+  }
+  renderLobbyMover(snap, me);
+  sfx('blip');
 }
-$('chars').addEventListener('click', (e) => {
-  if (e.target.closest('[data-more]')) { pickView.showLocked = !pickView.showLocked; sfx('blip'); if (snap) renderCrewCarousel(snap); return; }
-  const b = e.target.closest('[data-edit], .char'); if (!b) return;
-  const id = b.hasAttribute('data-edit') ? 'custom' : b.dataset.char;
-  if (b.classList.contains('locked')) { pickView.peek = id; toast(`🔒 ${charInfo(id).name} unlocks when you ${unlockText(id).toLowerCase()}.`); sfx('blip'); if (snap) renderCrewCarousel(snap); return; }
-  if (!room) return;
-  pickView.peek = null;
-  sendChar(id); sfx('blip');
-  if (id === 'custom') { prefChar = 'custom'; if (b.hasAttribute('data-edit')) openBuilder(); }
-});
+$('lobby-prev').onclick = () => stepLobbyMover(-1);
+$('lobby-next').onclick = () => stepLobbyMover(1);
+$('lobby-edit').onclick = () => {
+  openBuilder();
+};
+const spinStage = $('lobby-spin');
+spinStage.onpointerdown = event => {
+  if (event.button !== 0 || lobbyDrag) return;
+  lobbyDrag = { id: event.pointerId, x: event.clientX };
+  spinStage.setPointerCapture(event.pointerId);
+};
+spinStage.onpointermove = event => {
+  if (event.pointerId !== lobbyDrag?.id) return;
+  scene.rotateLobbyMover((event.clientX - lobbyDrag.x) * 0.018);
+  lobbyDrag.x = event.clientX;
+};
+spinStage.onlostpointercapture = event => {
+  if (event.pointerId === lobbyDrag?.id) lobbyDrag = null;
+};
+spinStage.onkeydown = event => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  event.preventDefault();
+  scene.rotateLobbyMover(event.key === 'ArrowLeft' ? -0.24 : 0.24);
+};
 $('code-form').addEventListener('submit', (e) => { e.preventDefault(); const v = $('code-input').value.trim(); if (v && room) { room.send('seed', { code: v }); $('code-input').value = ''; } });
 $('teams').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && room) { room.send('teams', { n: Number(b.dataset.teams) }); sfx('blip'); } });
 $('lobby-players').addEventListener('click', (e) => { const b = e.target.closest('.tjoin'); if (b && room) { room.send('team', { t: Number(b.dataset.team) }); sfx('blip'); } });
@@ -2275,6 +2310,10 @@ function loop(now) {
   last = now;
   if (input.pad.cam && snap?.phase === 'playing' && !menuOpen) turnCam(-input.pad.cam * dt * 2.4);
   couchTick(dt, now);
+  if (snap?.phase === 'lobby' && !$('lobby').classList.contains('hidden') && !document.getElementById('cb')) {
+    const axis = sample(activePad())?.axes[2] || 0;
+    if (Math.abs(axis) > 0.18) scene.rotateLobbyMover(axis * dt * 3.2);
+  } else if (snap?.phase !== 'lobby') scene.clearLobbyMover();
   scene.frame(dt);
   const inPlay = snap && !$('hud').classList.contains('hidden');
   if (inPlay) scene.adapt(dt);

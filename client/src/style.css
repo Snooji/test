@@ -1734,3 +1734,72 @@ body { position: fixed; inset: 0; width: 100%; } html, body { -webkit-touch-call
   #lobby .lb-foot #btn-start, #lobby .lb-foot #btn-ready-lobby { min-height: 38px; padding-block: 4px; font-size: 18px; }
   #lobby #quick-note, #lobby #lobby-wait { margin-block: 2px; font-size: 12px; }
 }
+
+/* The canvas is the lobby's stage. Keep the interactive preview clear of the job card. */
+#lobby:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+  background: transparent;
+  overflow: hidden;
+}
+#lobby-stage {
+  position: relative;
+  flex: 1 0 38%;
+  min-height: 142px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+#lobby-spin { position: absolute; inset: 0 0 55px; cursor: grab; touch-action: none; }
+#lobby-spin:active { cursor: grabbing; }
+.lobby-stage-controls {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-inline: auto;
+  max-width: 100%;
+}
+.lobby-stage-controls button, .lobby-stage-label {
+  border: 1px solid #fff5;
+  background: #221d1dee;
+  color: #fff4dc;
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 5px 10px;
+}
+#lobby-prev, #lobby-next { min-width: 44px; font-size: 28px; line-height: 1; }
+.lobby-stage-label { min-width: min(38vw, 170px); text-align: center; }
+.lobby-stage-label strong, .lobby-stage-label small { display: block; }
+.lobby-stage-label small { font-size: 11px; }
+#lobby .lobby-card { flex: 0 1 auto; min-height: 0; max-height: 59%; }
+#lobby #dispatch { position: static; display: block; padding: 0; background: transparent; z-index: auto; }
+#lobby #dispatch.hidden { display: none; }
+#lobby #dispatch .dispatch-slip { width: 100%; margin: 0; padding: 10px 14px; box-shadow: none; }
+#lobby #dispatch-title { font-size: 18px; }
+body:has(#lobby:not(.hidden)) #chat:not(.collapsed), body:has(#lobby:not(.hidden)) #couch-hud { max-width: 30vw; }
+@media (min-width: 760px), (orientation: landscape) {
+  #lobby:not(.hidden) { flex-direction: row; align-items: center; }
+  #lobby-stage { align-self: stretch; flex: 1 1 44%; }
+  #lobby .lobby-card, body:has(#lobby:not(.hidden)) #lobby .lobby-card {
+    width: min(620px, 53%) !important;
+    margin-left: 0;
+    max-height: calc(100dvh - 32px - var(--sat) - var(--sab));
+  }
+  .lobby-stage-controls { margin-bottom: 12vh; }
+  #lobby-spin { bottom: 19vh; }
+}
+@media (max-width: 759px) and (orientation: portrait) {
+  #lobby .lb-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 6px; }
+  #lobby .lb-head .lb-title { font-size: clamp(18px, 5vw, 26px); margin: 0; }
+  #lobby .lb-head .lb-title b { font-size: 13px; }
+  #lobby .lb-head .share { margin: 0 0 0 auto; }
+  #lobby .lb-head .share input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  #lobby #btn-copy { min-height: 36px; padding: 4px 8px; font-size: 12px; }
+  #lobby .lb-foot #btn-start, #lobby .lb-foot #btn-ready-lobby { min-height: 40px; padding-block: 5px; font-size: 18px; }
+  #lobby .lb-foot { padding-block: 5px; }
+}

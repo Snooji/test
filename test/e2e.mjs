@@ -32,8 +32,11 @@ await b.click('#btn-clockin').catch(() => {}); await b.fill('#gate-name', 'Bo');
 await b.fill('#gate-email', 'bo@example.com');
 await b.click('#gate-submit');
 await b.waitForFunction(() => window.__sm.snap?.players?.length === 2);
-await b.click('#lb-tab-mover');
-await b.click('.char[data-char="zibble"]');
+for (let i = 0; i < 4; i++) {
+  if (await b.evaluate(() => window.__sm.snap.players.find(p => p.id === window.__sm.myId)?.char === 'zibble')) break;
+  await b.click('#lobby-next');
+  await wait(180);
+}
 await wait(400);
 await a.screenshot({ path: `${out}/02-lobby.png` });
 await b.screenshot({ path: `${out}/03-lobby-phone.png` });

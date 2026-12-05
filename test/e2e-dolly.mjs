@@ -15,6 +15,7 @@ const tp = (x, z) => p.evaluate(([x, z]) => window.__sm.send('debug_tp', { x, z 
 
 // ---- training complete box ----
 await p.click('#btn-train');
+await p.click('#btn-start');
 await p.waitForSelector('#coach:not(.hidden)', { timeout: 10000 });
 await p.evaluate(() => window.__sm.send('debug_tutorial_done'));
 await p.waitForSelector('#train-done:not(.hidden)', { timeout: 8000 }).catch(() => errors.push('training complete box did not appear'));

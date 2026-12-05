@@ -289,16 +289,7 @@
   <div id="invite-banner" class="hidden" role="status" aria-live="polite"><span id="invite-text"></span><button id="invite-join" class="stamp-btn" data-i18n="join">Join</button><button id="invite-x" aria-label="Dismiss" data-i18n-attr="aria-label:dismiss">✕</button></div>
 
   <!-- Quick Play dispatch: matchmaking as sending out a crew -->
-  <div id="dispatch" class="hidden" role="dialog" aria-labelledby="dispatch-title" aria-live="polite">
-    <div class="dispatch-slip">
-      <p class="form-no" data-i18n="dispatch_quick_play">Dispatch · Quick Play</p>
-      <h2 id="dispatch-title">Finding available movers…</h2>
-      <p class="dispatch-job" id="dispatch-job"></p>
-      <p class="dispatch-crew" id="dispatch-crew"></p>
-      <p class="dispatch-count" id="dispatch-count"></p>
-      <div class="dispatch-btns"><button class="stamp-btn" id="dispatch-ai" data-i18n="start_now_with_ai_movers">Start now with AI movers</button><button class="ghost" id="dispatch-cancel" data-i18n="cancel">Cancel</button></div>
-    </div>
-  </div>
+
 
   <!-- In-game menu (the round keeps going: it's a crew game) -->
   <div id="game-menu" class="gm hidden" role="dialog" aria-modal="true" aria-labelledby="gm-title">
@@ -357,6 +348,15 @@
 
   <!-- Lobby -->
   <section id="lobby" class="screen hidden">
+    <section id="lobby-stage" aria-label="Live mover preview" data-i18n-attr="aria-label:lobby.preview">
+      <div id="lobby-spin" tabindex="0" role="group" aria-label="Rotate mover" data-i18n-attr="aria-label:lobby.rotate"></div>
+      <div class="lobby-stage-controls">
+        <button type="button" id="lobby-prev" aria-label="Previous mover" data-i18n-attr="aria-label:lobby.previous">‹</button>
+        <div class="lobby-stage-label" aria-live="polite"><strong id="lobby-mover-name"></strong><small id="lobby-mover-status"></small></div>
+        <button type="button" id="lobby-next" aria-label="Next mover" data-i18n-attr="aria-label:lobby.next">›</button>
+        <button type="button" id="lobby-edit" class="hidden" data-i18n="mv.edit">Edit</button>
+      </div>
+    </section>
     <div class="card wide lobby-card">
       <header class="lb-head">
         <h1 class="lb-title"><span data-i18n="crew">Crew</span> <b id="lobby-code"></b></h1>
@@ -369,6 +369,16 @@
         <button id="lb-tab-mover" role="tab" aria-selected="false" aria-controls="lb-panel-mover" tabindex="-1" data-lobby-tab="mover" data-i18n="your_mover">Your mover</button>
       </div>
       <div id="lb-panel-job" class="lb-panel" role="tabpanel" aria-labelledby="lb-tab-job">
+        <div id="dispatch" class="hidden" role="region" aria-labelledby="dispatch-title" aria-live="polite">
+    <div class="dispatch-slip">
+      <p class="form-no" data-i18n="dispatch_quick_play">Dispatch · Quick Play</p>
+      <h2 id="dispatch-title">Finding available movers…</h2>
+      <p class="dispatch-job" id="dispatch-job"></p>
+      <p class="dispatch-crew" id="dispatch-crew"></p>
+      <p class="dispatch-count" id="dispatch-count"></p>
+      <div class="dispatch-btns"><button class="stamp-btn" id="dispatch-ai" data-i18n="start_now_with_ai_movers">Start now with AI movers</button><button class="ghost" id="dispatch-cancel" data-i18n="cancel">Cancel</button></div>
+    </div>
+  </div>
         <div class="lb-sec hidden" id="lb-ranked-rules"><h2 id="lb-ranked-title"></h2><p id="lb-ranked-body"></p></div>
       <section class="lb-sec" aria-labelledby="lb-game">
         <h2 id="lb-game" data-i18n="game">Game</h2>
@@ -412,7 +422,6 @@
       <div id="lb-panel-mover" class="lb-panel" role="tabpanel" aria-labelledby="lb-tab-mover" hidden>
       <section class="lb-sec" aria-labelledby="lb-mover">
         <h2 id="lb-mover" data-i18n="your_mover">Your mover</h2>
-        <div class="chars" id="chars"></div>
         <div class="lrow"><span class="lb-label" data-i18n="suit">Suit</span><div class="suits" id="suits"></div></div>
       </section>
 

@@ -32,17 +32,15 @@ for (const [tag, viewport] of [['desktop', { width: 1280, height: 800 }], ['phon
   // lobby (solo)
   await p.evaluate(() => document.querySelector('#btn-jobs').click()); await p.click('[data-job="standard"][data-how="solo"]');
   await p.waitForFunction(() => window.__sm.snap?.phase === 'lobby'); await wait(500);
-  await p.click('#lb-tab-mover');
-  check(await p.evaluate(() => document.querySelector('#chars .mv-pick').firstElementChild.classList.contains('mv-custom')), `${tag}: lobby pins the custom mover first`);
-  check(await p.evaluate(() => !!document.querySelector('#chars [data-char="custom"] img, #chars [data-char="custom"] svg') && !!document.querySelector('#chars [data-edit]')), `${tag}: lobby custom card has thumbnail + Edit`);
-  check(await p.evaluate(() => window.__sm.snap.players.find(x => x.id === window.__sm.myId).char) === 'custom', `${tag}: the room has me as the custom mover (picked in the Locker)`);
-  await p.click('#chars .char:not(.locked):not(.on):not([data-char="custom"]):not(:disabled) >> nth=0'); await wait(400);
-  const other = await p.evaluate(() => window.__sm.snap.players.find(x => x.id === window.__sm.myId).char);
-  check(other !== 'custom', `${tag}: picking another mover in the lobby works (${other})`);
-  await p.click('#chars [data-char="custom"]'); await wait(400);
-  check(await p.evaluate(() => window.__sm.snap.players.find(x => x.id === window.__sm.myId).char) === 'custom', `${tag}: tapping the custom card selects it`);
+  await p.waitForSelector('#lobby-edit:not(.hidden)');
+  check(await p.evaluate(() => !!window.__sm.scene.lobbyMover?.root), `${tag}: custom mover is rendered on the lobby stage`);
+  check(await p.evaluate(() => window.__sm.snap.players.find(x => x.id === window.__sm.myId).char) === 'custom', `${tag}: the room has me as the custom mover`);
+  await p.click('#lobby-next');
+  await p.waitForFunction(() => window.__sm.snap.players.find(x => x.id === window.__sm.myId).char === 'nova');
+  await p.click('#lobby-prev');
+  await p.waitForFunction(() => window.__sm.snap.players.find(x => x.id === window.__sm.myId).char === 'custom');
   await p.screenshot({ path: `${out}/picker-lobby-${tag}.png` });
-  await p.click('#chars [data-edit]'); await p.waitForSelector('#cb #cb-canvas');
+  await p.click('#lobby-edit'); await p.waitForSelector('#cb #cb-canvas');
   await p.click('[data-tab="hat"]'); await p.click('[data-k="hat.antenna"]'); await p.click('[data-act="close"]'); await wait(500);
   check(await p.evaluate(() => { const me = window.__sm.snap.players.find(x => x.id === window.__sm.myId); return me.char === 'custom' && JSON.stringify(me.custom || null).includes('antenna'); }), `${tag}: closing the editor re-sends the loadout to the room`);
   check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tag}: no horizontal scroll`);

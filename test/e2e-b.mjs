@@ -20,6 +20,7 @@ await wait(800);
 if (!(await a.isVisible('#btn-train'))) errors.push('training button not offered to a brand-new player');
 await a.screenshot({ path: `${out}/b01-home.png` });
 await a.click('#btn-train');
+await a.click('#btn-start');
 await a.waitForSelector('#coach:not(.hidden)', { timeout: 10000 });
 log('coach says:', await a.textContent('#coach-text'));
 await wait(600);

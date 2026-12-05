@@ -4,6 +4,7 @@ import { TRUCK, CELL, gridToWorld } from '../../shared/world.js';
 import { levelFromSnapshot, STOREY_H, FLOOR_DZ } from '../../shared/level.js';
 import { makeMover, makeItem, makeCat, sprite, labelTexture, mat } from './models.js';
 import * as VX from './voxel.js';
+import { truckDeparture } from './truck-departure.js';
 import { newPose, newState, targetPose, smoothPose, advancePhase, stepBob, armAngle, legAngle, legSplay, stepLength, taskCode, dropInY, SPEED, THROW_SECS, PLACE_SECS } from './anim.js';
 const RAIN_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lite') === '1'; // lite mode: no rain streaks
 import { TEAM_COLORS, status, teamMark, assistOn } from './a11y.js';
@@ -173,15 +174,29 @@ export class GameScene {
     if (this.loadSign) this.loadSign.visible = false; // the LOAD ZONE marking disappears as the truck leaves
     for (const v of this.items.values()) {
       if (v.obj.userData.dropTo !== undefined) v.obj.position.y = v.obj.userData.dropTo; // the last piece may still be dropping in
-      v.obj.userData.baseX = v.obj.position.x;
+      if (v.data?.state === 'loaded') this.rememberCargoPose(v.obj);
     }
     this.shutter.visible = true;
     if (this.truckParts) { this.truckParts.shell.visible = true; for (const m of [...Object.values(this.truckParts.sides), ...this.truckParts.front]) m.visible = true; } // a closed box truck for the drive
   }
+  rememberCargoPose(obj) {
+    obj.userData.drivePose ??= { x: obj.position.x, z: obj.position.z, yaw: obj.rotation.y };
+    return obj.userData.drivePose;
+  }
+
   resetDrive() {
-    if (!this.drive && this.truckGroup.position.x === 0) return;
+    if (!this.drive) return;
     this.drive = null;
-    this.truckGroup.position.x = 0;
+    this.truckGroup.position.set(0, 0, 0);
+    this.truckGroup.rotation.y = 0;
+    for (const { obj } of this.items.values()) {
+      const pose = obj.userData.drivePose;
+      if (!pose) continue;
+      obj.position.x = pose.x;
+      obj.position.z = pose.z;
+      obj.rotation.y = pose.yaw;
+      delete obj.userData.drivePose;
+    }
     if (this.loadSign) this.loadSign.visible = true;
     this.shutter.visible = false; this.shutter.scale.y = 0.001;
     if (this.truckParts) this.truckParts.shell.visible = false;
@@ -664,7 +679,7 @@ export class GameScene {
     else if (me.loadMode) { tgt = [15.2, 1.5, 0]; off = [-6, 11, 9]; }
     else { tgt = [me.x, me.y || 0, me.z]; off = [0, 13, 8]; }
     pa.target.set(tgt.x ?? tgt[0], tgt.y ?? tgt[1], tgt.z ?? tgt[2]);
-    const zoom = me && !me.loadMode ? (this.camZoom || 1) : 1;
+    const zoom = me && !me.loadMode && !this.lobbyMover ? (this.camZoom || 1) : 1;
     let [ox, oy, oz] = off.map(v => v * zoom);
     const yaw = !me || this.drive ? 0 : me.loadMode ? pa.tyaw : pa.yaw;
     if (yaw) { const c = Math.cos(yaw), sn = Math.sin(yaw); [ox, oz] = [ox * c + oz * sn, -ox * sn + oz * c]; }
@@ -829,10 +844,61 @@ export class GameScene {
     }
   }
 
+  showLobbyMover({ id, suit, custom, locked, stage }) {
+    const key = JSON.stringify([id, suit, custom, locked]);
+    if (this.lobbyMover?.key === key) return;
+    this.clearLobbyMover();
+    const root = makeMover(id, SUITS.find(entry => entry.id === suit)?.color, custom);
+    const materials = new Set();
+    const silhouette = locked ? new THREE.MeshBasicMaterial({ color: 0x111622 }) : null;
+    root.userData.body.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      for (const material of [].concat(mesh.material)) materials.add(material);
+      if (silhouette) mesh.material = silhouette;
+    });
+    if (silhouette) materials.add(silhouette);
+    root.position.set(12, 0, 3.9);
+    root.rotation.y = -0.7;
+    this.lobbyMover = { key, root, materials, stage };
+    this.scene.add(root);
+  }
+
+  rotateLobbyMover(angle) {
+    if (this.lobbyMover) this.lobbyMover.root.rotation.y += angle;
+  }
+
+  clearLobbyMover() {
+    if (!this.lobbyMover) return;
+    const { root, materials } = this.lobbyMover;
+    this.scene.remove(root);
+    for (const material of materials) material.dispose();
+    this.lobbyMover = null;
+    this.camera.clearViewOffset();
+  }
+
+  frameLobbyMover(t) {
+    const { root, stage } = this.lobbyMover;
+    const w = this.renderer.domElement.clientWidth, h = this.renderer.domElement.clientHeight;
+    const bounds = stage.getBoundingClientRect();
+    if (w && h && bounds.width && bounds.height) {
+      const x = w / 2 - (bounds.left + bounds.width / 2);
+      const y = h / 2 - (bounds.top + bounds.height * 0.40);
+      const view = this.camera.view;
+      if (!view?.enabled || view.fullWidth !== w || view.fullHeight !== h || view.offsetX !== x || view.offsetY !== y) {
+        this.camera.setViewOffset(w, h, x, y, w, h);
+      }
+      const scale = Math.max(1, h / (bounds.height * 1.65));
+      this.camTarget.set(root.position.x, 1.08, root.position.z);
+      this.camOff = [-4.8 * scale, 2.5 * scale, 5.9 * scale];
+    }
+    root.userData.body.position.y = this.calm ? 0 : 0.025 * Math.sin(t * 2);
+  }
+
   frame(dt) {
     this.fc = (this.fc || 0) + 1;
     const snap = this.snap;
     const t = performance.now() / 1000;
+    if (snap?.phase !== 'lobby') this.clearLobbyMover();
     let me = null;
     const myFl = snap?.players.find(p => p.id === this.myId)?.fl || 0;
     // only your floor's movers and things show (plus anyone on the stairs next to it); the floor below stays under the floorboards.
@@ -848,7 +914,7 @@ export class GameScene {
       r.position.x = damp(r.position.x, p.x, 14, dt);
       r.position.z = damp(r.position.z, p.z, 14, dt);
       r.position.y = damp(r.position.y, p.y || 0, 14, dt);
-      r.visible = seen(r.userData.seeObj = p);
+      r.visible = seen(r.userData.seeObj = p) && !this.lobbyMover;
       let df = p.face - v.face; df = Math.atan2(Math.sin(df), Math.cos(df));
       v.face += df * Math.min(1, dt * 12);
       this.animate(v, p, snap, t, dt, Math.hypot(r.position.x - ox, r.position.z - oz) / Math.max(dt, 1e-4));
@@ -1067,13 +1133,17 @@ export class GameScene {
       }
       this.shutter.scale.y = Math.max(0.001, seg(1.3, 2.5));
       const go = Math.max(0, d.t - 2.7);
-      const dx = Math.min(80, 3 * go * go);
-      this.truckGroup.position.x = dx;
+      const path = truckDeparture(d.t);
+      this.truckGroup.position.x = path.x;
+      this.truckGroup.position.z = path.z;
+      this.truckGroup.rotation.y = path.yaw;
       this.truckGroup.position.y = go > 0 && !this.calm ? Math.abs(Math.sin(d.t * 18)) * 0.05 : 0;
       for (const v of this.items.values()) {
         if (v.data?.state !== 'loaded') continue;
-        v.obj.userData.baseX ??= v.obj.position.x; // a piece that appeared after the close began
-        v.obj.position.x = v.obj.userData.baseX + dx;
+        const base = this.rememberCargoPose(v.obj);
+        v.obj.position.x = path.x + base.x * path.cos - base.z * path.sin;
+        v.obj.position.z = path.z + base.x * path.sin + base.z * path.cos;
+        v.obj.rotation.y = base.yaw + path.yaw;
         if (d.damaged.has(v.data.id) && d.t > 3.4 && v.obj.visible) {
           if (!d.burst) { d.burst = true; if (!this.noShake) this.shakeT = 0.5; }
           const b = sprite('💥', { font: '700 70px "Barlow Semi Condensed", system-ui, sans-serif', w: 96, h: 96 }, [1.4, 1.4]);
@@ -1082,12 +1152,13 @@ export class GameScene {
           v.obj.visible = false;
         }
       }
-      this.camTarget.set(15.4 + dx * 0.6, 1, 0); this.camOff = [-9, 13, 14];
+      this.camTarget.set(path.centerX, 1, path.laneZ); this.camOff = [-12, 13, 11];
     }
 
     if (this.houseRoof) this.houseRoof.visible = !!this.drive || !me;
     // camera
     if (this.drive) { /* following the truck (set above) */ }
+    else if (this.lobbyMover) this.frameLobbyMover(t);
     else if (me) {
       if (me.loadMode) { this.camTarget.set(15.2, 1.5, 0); this.camOff = [-6, 11, 9]; }
       else { this.camTarget.set(me.x, me.y || 0, me.z); this.camOff = [0, 13, 8]; } // close in: you see your room and the next, not the whole house
@@ -1099,9 +1170,9 @@ export class GameScene {
       this.camTarget.set(v.root.position.x - (wide ? 7 : 0), 0, v.root.position.z + (wide ? 0 : 3));
       this.camOff = [-4, 15, 14];
     } else { this.camTarget.set(-2, 0, 0); this.camOff = [0, 34, 20]; }
-    const zoom = me && !me.loadMode ? (this.camZoom || 1) : 1; // settings: Close / Normal / Far (walking around only)
+    const zoom = me && !me.loadMode && !this.lobbyMover ? (this.camZoom || 1) : 1; // settings: Close / Normal / Far (walking around only)
     let [ox, oy, oz] = this.camOff.map(v => v * zoom);
-    const yaw = !me || this.drive ? 0 : me.loadMode ? this.truckYaw || 0 : this.camYaw || 0; // turned by the player (walking around and in the truck)
+    const yaw = !me || this.drive || this.lobbyMover ? 0 : me.loadMode ? this.truckYaw || 0 : this.camYaw || 0; // turned by the player (walking around and in the truck)
     if (yaw) {
       const c = Math.cos(yaw), sn = Math.sin(yaw);
       [ox, oz] = [ox * c + oz * sn, -ox * sn + oz * c];
@@ -1132,7 +1203,7 @@ export class GameScene {
     // keep the sun (and its shadow map) centred on what the camera looks at, snapped to whole metres so shadows don't shimmer
     const fx = Math.round(this.camTarget.x), fz = Math.round(this.camTarget.z);
     this.sun.target.position.set(fx, 0, fz); this.sun.position.set(fx + 12, 30, fz + 14);
-    if (this.panes) this.renderPanes(dt, t);
+    if (this.panes && !this.lobbyMover) this.renderPanes(dt, t);
     else {
       this.arrangeNameTags(this.camera, this.players.get(this.myId), snap?.game === 'sabotage');
       this.renderer.render(this.scene, this.camera);
