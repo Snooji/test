@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
-import { isContractKey } from '../shared/logic.js';
+import { isContractKey, SHOP_SUITS, suitCredits } from '../shared/logic.js';
 import { sendMail, confirmEmail, codeEmail, mailerEnabled } from './mailer.js';
 /** swappable in tests (so no real email goes out) */
 export const mail = { send: sendMail, enabled: mailerEnabled };
@@ -266,7 +266,17 @@ export function signupRoutes(app, express, store) {
     const { email, token } = creds(req);
     if (!verifyToken(email, token)) return res.status(401).json({ error: 'sign in first' });
     const p = await store.getProfile(email);
-    res.json({ games: p.games, wins: p.wins, loaded: p.loaded, xp: p.xp || 0 });
+    res.json({ games: p.games, wins: p.wins, loaded: p.loaded, xp: p.xp || 0, ownedSuits: p.ownedSuits || [], credits: suitCredits(p) });
+  });
+
+  app.post('/api/shop/suit', express.json({ limit: '1kb' }), async (req, res) => {
+    const { email, token, account } = creds(req);
+    if (!verifyToken(email, token) || !verifyAccount(email, account)) return res.status(401).json({ error: 'Sign in to buy a suit.' });
+    const suit = SHOP_SUITS.find(entry => entry.id === req.body?.id);
+    if (!suit) return res.status(404).json({ error: 'Suit not found.' });
+    const profile = await store.buySuit(email, suit);
+    if (!profile) return res.status(409).json({ error: 'You need more crew credits.' });
+    res.json({ credits: suitCredits(profile), ownedSuits: profile.ownedSuits });
   });
 
   // ---- business conversions: quote requests + confirmed bookings from the booking site ----

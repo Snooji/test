@@ -454,14 +454,49 @@ export function flatLoadDims(type, rot = 0) {
 /** can this piece be turned between long-ways and sideways on the furniture dolly? */
 export const flatTurns = (type) => { const [a, b] = flatLoadDims(type, 0); return a !== b; };
 
+
+export const SHOP_SUITS = [
+  { id: 'apricot', label: 'Apricot', color: 0xf39a73, cost: 60 },
+  { id: 'sage', label: 'Sage', color: 0xa7bc8a, cost: 60 },
+  { id: 'glacier', label: 'Glacier', color: 0x99c5df, cost: 60 },
+  { id: 'mulberry', label: 'Mulberry', color: 0x885b85, cost: 60 },
+  { id: 'ochre', label: 'Ochre', color: 0xbd8d48, cost: 60 },
+  { id: 'coral', label: 'Coral', color: 0xe57575, cost: 60 },
+  { id: 'dusty-rose', label: 'Dusty Rose', color: 0xc891a1, cost: 60 },
+  { id: 'sea-glass', label: 'Sea Glass', color: 0x79b6af, cost: 60 },
+  { id: 'clay', label: 'Clay', color: 0xb06d50, cost: 60 },
+  { id: 'dune', label: 'Dune', color: 0xd8bd89, cost: 60 },
+  { id: 'aurora', label: 'Aurora', color: 0x6ab89c, cost: 120 },
+  { id: 'ember', label: 'Ember', color: 0xf05443, cost: 120 },
+  { id: 'blue-nova', label: 'Blue Nova', color: 0x536fde, cost: 120 },
+  { id: 'violet-orbit', label: 'Violet Orbit', color: 0x8c6de0, cost: 120 },
+  { id: 'lunar-silver', label: 'Lunar Silver', color: 0xbfc4cb, cost: 120 },
+  { id: 'pulsar', label: 'Pulsar', color: 0xf0d669, cost: 120 },
+  { id: 'cobalt', label: 'Cobalt', color: 0x406598, cost: 120 },
+  { id: 'rosette', label: 'Rosette', color: 0xc05782, cost: 120 },
+  { id: 'mint-comet', label: 'Mint Comet', color: 0x99d8bc, cost: 120 },
+  { id: 'graphite', label: 'Graphite', color: 0x626578, cost: 120 },
+  { id: 'solar-flare', label: 'Solar Flare', color: 0xff7938, cost: 210 },
+  { id: 'nebula', label: 'Nebula', color: 0xd76bcb, cost: 210 },
+  { id: 'event-horizon', label: 'Event Horizon', color: 0x303557, cost: 210 },
+  { id: 'moonstone', label: 'Moonstone', color: 0xe4d8fa, cost: 210 },
+  { id: 'ice-giant', label: 'Ice Giant', color: 0x51ccf0, cost: 210 },
+  { id: 'red-dwarf', label: 'Red Dwarf', color: 0xaa353f, cost: 210 },
+  { id: 'starlight', label: 'Starlight', color: 0xfff3b6, cost: 210 },
+  { id: 'titan', label: 'Titan', color: 0xc19bcb, cost: 210 },
+  { id: 'europa', label: 'Europa', color: 0xbadae8, cost: 210 },
+  { id: 'supernova', label: 'Supernova', color: 0xe895e6, cost: 210 },
+];
+export const suitCredits = (profile) => Math.max(0, 30 * (profile?.games || 0) + 10 * (profile?.wins || 0) - (profile?.suitSpent || 0));
 export const SUITS = [
   { id: 'classic', label: 'Classic', color: null, games: 0, wins: 0 },
   { id: 'gold', label: 'Gold', color: 0xffc43d, games: 3, wins: 0 },
   { id: 'chrome', label: 'Chrome', color: 0xc9d2e3, games: 10, wins: 0 },
   { id: 'galaxy', label: 'Galaxy', color: 0x4b2fd1, games: 0, wins: 3 },
   { id: 'neon', label: 'Neon', color: 0x39ff88, games: 0, wins: 10 },
+  ...SHOP_SUITS,
 ];
-export const suitUnlocked = (id, profile) => { const s = SUITS.find(x => x.id === id); return !!s && (profile?.games || 0) >= s.games && (profile?.wins || 0) >= s.wins; };
+export const suitUnlocked = (id, profile) => { const s = SUITS.find(x => x.id === id); return !!s && (s.cost ? !!profile?.ownedSuits?.includes(id) : (profile?.games || 0) >= s.games && (profile?.wins || 0) >= s.wins); };
 
 /** Everyone gets the same house on the same UTC day. */
 export function dailySeed(day) {
@@ -492,7 +527,16 @@ export function weekKey(d = new Date()) {
 }
 export const isDayKey = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 export const isWeekKey = (s) => /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/.test(String(s || ''));
-export const isContractKey = (s) => isDayKey(s) || isWeekKey(s);
+export const rankedKey = (kind, date = new Date()) => kind === 'season'
+  ? `season-${date.toISOString().slice(0, 7)}`
+  : `tournament-${weekKey(date)}`;
+export function rankedKind(key) {
+  if (typeof key !== 'string') return null;
+  if (/^season-\d{4}-(0[1-9]|1[0-2])$/.test(key)) return 'season';
+  if (key.startsWith('tournament-') && isWeekKey(key.slice(11))) return 'tournament';
+  return null;
+}
+export const isContractKey = (s) => isDayKey(s) || isWeekKey(s) || !!rankedKind(s);
 /** consecutive days played ending today (or yesterday: today's contract may still be waiting) from a list of YYYY-MM-DD days */
 export function streakFrom(days, today = new Date().toISOString().slice(0, 10)) {
   const set = new Set((days || []).filter(isDayKey));

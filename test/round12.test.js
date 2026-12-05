@@ -90,7 +90,7 @@ test('Runaway Pup: dashes at the nearest carrier and forces a drop; an empty-han
   const r = playing({ twist: 'pup' });
   const a = r.players.get('A'), b = r.players.get('B');
   const boxes = [...r.items.values()].filter(i => i.type === 'standard');
-  a.x = 0; a.z = 0; b.x = 3; b.z = 3; r.cat.x = 1; r.cat.z = 1;
+  a.x = 4; a.z = 0; b.x = 7; b.z = 3; r.cat.x = 5; r.cat.z = 1; // clear yard, outside all generated walls
   r.pup.cd = 0.1; for (let i = 0; i < 10; i++) r.tick(0.05);
   assert.equal(r.pup.dash, null, 'nobody carries anything: no dash');
   assert.ok(!r.events.some(e => /pup/i.test(e.text || '')));
@@ -102,7 +102,7 @@ test('Runaway Pup: dashes at the nearest carrier and forces a drop; an empty-han
   target = r.pup.dash.target;
   assert.equal(target, 'A', 'the nearest carrier (A at distance ~1.4 vs B ~2.8)');
   a.in.mx = 0; b.in.mx = 0;
-  for (let i = 0; i < 80 && r.pup.dash; i++) { a.x = 0; a.z = 0; r.tick(0.05); }
+  for (let i = 0; i < 80 && r.pup.dash; i++) { a.x = 4; a.z = 0; r.tick(0.05); }
   assert.equal(a.carry, null, 'A dropped the box');
   assert.equal(boxes[0].state, 'floor');
   assert.ok(r.events.some(e => /pup bumped/i.test(e.text || '')));

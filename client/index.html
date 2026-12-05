@@ -86,7 +86,7 @@
     <div id="scoreboard"></div>
     <div id="toasts"></div>
     <div id="prompt" class="hidden"></div>
-    <div id="keyhelp">WASD move · <kbd>E</kbd> tap = grab/drop, hold = wrap/disassemble · <kbd>Shift</kbd> dash/back · <kbd>R</kbd> rotate/flip · <kbd>H</kbd> call for help · <kbd>Q</kbd> call out · <kbd>Enter</kbd> chat · in the truck you can also click the grid</div>
+    <div id="keyhelp"></div>
     <div id="flash"></div>
     <div id="vignette" aria-hidden="true"></div>
   </div>
@@ -197,6 +197,13 @@
           <div class="locker-chars" id="locker-chars"></div>
           <h3 class="pane-sub" data-i18n="suit">Suit</h3>
           <div class="locker-suits" id="locker-suits"></div>
+          <details class="locker-shop">
+            <summary data-i18n="shop.title">Suit shop</summary>
+            <p id="shop-credit"></p>
+            <p data-i18n="shop.earn">Earn 30 crew credits per completed job and 10 extra for a win.</p>
+            <div class="locker-suits" id="shop-suits"></div>
+            <p id="shop-status" role="status"></p>
+          </details>
           <h3 class="pane-sub" data-i18n="patches">Patches</h3>
           <div class="locker-patches" id="locker-patches"></div>
           <p class="fine" data-i18n="saved_automatically_looks_only_no">Saved automatically. Looks only: no mover or suit plays any differently.</p>
@@ -206,7 +213,7 @@
           <div class="record" id="home-stats"></div>
           <p class="streak" id="streak" aria-live="polite"></p>
           <h3 class="pane-sub"><span data-i18n="contract_boards">Contract boards</span> <small id="daily-label"></small></h3>
-          <div class="board-tabs" role="group" aria-label="Board" data-i18n-attr="aria-label:board"><button type="button" data-board-kind="daily" class="on" data-i18n="daily">Daily</button><button type="button" data-board-kind="weekly" data-i18n="weekly">Weekly</button><span class="gap"></span><button type="button" data-board-who="all" class="on" data-i18n="everyone">Everyone</button><button type="button" data-board-who="friends" data-i18n="friends">Friends</button></div>
+          <div class="board-tabs" role="group" aria-label="Board" data-i18n-attr="aria-label:board"><button type="button" data-board-kind="daily" class="on" data-i18n="daily">Daily</button><button type="button" data-board-kind="weekly" data-i18n="weekly">Weekly</button><button type="button" data-board-kind="season" data-i18n="board.season">Season</button><button type="button" data-board-kind="tournament" data-i18n="board.tournament">Tournament</button><span class="gap"></span><button type="button" data-board-who="all" class="on" data-i18n="everyone">Everyone</button><button type="button" data-board-who="friends" data-i18n="friends">Friends</button></div>
           <div class="board" id="daily-board"></div>
         </div>
 
@@ -253,7 +260,7 @@
           </ul>
           <h3 class="pane-sub" data-i18n="graphics_comfort">Graphics &amp; comfort</h3>
           <ul class="gm-list">
-            <li><span data-i18n="lang">Language</span><select class="gm-select" data-lang-select aria-label="Language" data-i18n-attr="aria-label:lang"><option value="en">English</option><option value="es">Español</option></select></li>
+            <li><span data-i18n="lang">Language</span><select class="gm-select" data-lang-select aria-label="Language" data-i18n-attr="aria-label:lang"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option></select></li>
             <li><span data-i18n="graphics">Graphics</span><div class="gm-seg" data-set="gfx" role="group" aria-label="Graphics quality" data-i18n-attr="aria-label:graphics_quality"><button data-v="auto" data-i18n="auto">Auto</button><button data-v="high" data-i18n="sharp">Sharp</button><button data-v="low" data-i18n="fast">Fast</button></div></li>
             <li><span data-i18n="camera">Camera</span><div class="gm-seg" data-set="cam" role="group" aria-label="Camera distance" data-i18n-attr="aria-label:camera_distance"><button data-v="close" data-i18n="close">Close</button><button data-v="normal" data-i18n="normal">Normal</button><button data-v="far" data-i18n="far">Far</button></div></li>
             <li><span data-i18n-html="reduced_motion_no_screen_shake">Reduced motion <small class="gm-sub">No screen shake, bounce or big particle bursts; calmer menus</small></span><div class="gm-seg" data-set="motion" role="group" aria-label="Reduced motion" data-i18n-attr="aria-label:reduced_motion"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
@@ -302,7 +309,7 @@
       <div class="gm-pane" data-pane="set">
       <div class="pad-box" data-padbox></div>
       <ul class="gm-list">
-        <li><span data-i18n="lang">Language</span><select class="gm-select" data-lang-select aria-label="Language" data-i18n-attr="aria-label:lang"><option value="en">English</option><option value="es">Español</option></select></li>
+        <li><span data-i18n="lang">Language</span><select class="gm-select" data-lang-select aria-label="Language" data-i18n-attr="aria-label:lang"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option></select></li>
         <li><span data-i18n="sound_effects">Sound effects</span><div class="gm-seg" data-set="sound" role="group" aria-label="Sound effects" data-i18n-attr="aria-label:sound_effects"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
         <li><span data-i18n="music">Music</span><div class="gm-seg" data-set="music" role="group" aria-label="Music" data-i18n-attr="aria-label:music"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
         <li><span data-i18n="effects_volume">Effects volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="sfx" aria-label="Sound effects volume"  data-i18n-attr="aria-label:sound_effects_volume"/></li>
@@ -356,21 +363,22 @@
         <div class="share"><input id="share-link" readonly aria-label="Invite link"  data-i18n-attr="aria-label:invite_link"/><button id="btn-copy" data-i18n="m.copyinvite">Copy invite link</button><button id="btn-share" class="hidden" data-i18n="share">Share</button></div>
       </header>
 
-      <section class="lb-sec" aria-labelledby="lb-mover">
-        <h2 id="lb-mover" data-i18n="your_mover">Your mover</h2>
-        <div class="chars" id="chars"></div>
-        <div class="lrow"><span class="lb-label" data-i18n="suit">Suit</span><div class="suits" id="suits"></div></div>
-      </section>
-
+      <div class="lb-tabs" role="tablist" aria-label="Crew setup">
+        <button id="lb-tab-job" role="tab" aria-selected="true" aria-controls="lb-panel-job" data-lobby-tab="job" data-i18n="game">Game</button>
+        <button id="lb-tab-crew" role="tab" aria-selected="false" aria-controls="lb-panel-crew" tabindex="-1" data-lobby-tab="crew" data-i18n="crew">Crew</button>
+        <button id="lb-tab-mover" role="tab" aria-selected="false" aria-controls="lb-panel-mover" tabindex="-1" data-lobby-tab="mover" data-i18n="your_mover">Your mover</button>
+      </div>
+      <div id="lb-panel-job" class="lb-panel" role="tabpanel" aria-labelledby="lb-tab-job">
+        <div class="lb-sec hidden" id="lb-ranked-rules"><h2 id="lb-ranked-title"></h2><p id="lb-ranked-body"></p></div>
       <section class="lb-sec" aria-labelledby="lb-game">
         <h2 id="lb-game" data-i18n="game">Game</h2>
-        <div class="lrow setup-level-row"><span class="lb-label"><span data-i18n="setup">Setup</span> <small id="setup-desc"></small></span><div class="modes two" id="setup-level" role="group" aria-label="Setup detail" data-i18n-attr="aria-label:setup_detail"><button data-setup="simple" data-i18n="simple">Simple</button><button data-setup="adv" data-i18n="advanced">Advanced</button></div></div>
-        <p class="fine lb-note" id="adv-summary"></p>
         <div class="lrow"><span class="lb-label" data-i18n="mode">Mode</span><div class="modes two" id="games" role="group" aria-label="Game mode" data-i18n-attr="aria-label:game_mode">
           <button data-game="classic" data-i18n="competitive">Competitive</button><button data-game="sabotage" data-i18n="sabotage">Sabotage</button></div></div>
         <p class="fine lb-note" id="game-desc"></p>
         <div class="lrow"><span class="lb-label" data-i18n="round">Round</span><div class="modes" id="modes" role="group" aria-label="Round length" data-i18n-attr="aria-label:round_length">
           <button data-mode="3min" data-i18n="3_min">3 min</button><button data-mode="5min" data-i18n="5_min">5 min</button><button data-mode="load" data-i18n="full_load">Full load</button></div></div>
+        <div class="lrow setup-level-row"><span class="lb-label"><span data-i18n="setup">Setup</span> <small id="setup-desc"></small></span><div class="modes two" id="setup-level" role="group" aria-label="Setup detail" data-i18n-attr="aria-label:setup_detail"><button data-setup="simple" data-i18n="simple">Simple</button><button data-setup="adv" data-i18n="advanced">Advanced</button></div></div>
+        <p class="fine lb-note" id="adv-summary"></p>
       </section>
 
       <section class="lb-sec" aria-labelledby="lb-house">
@@ -395,14 +403,25 @@
         <div class="row botrow adv-only"><button class="ghost small" id="btn-addbot" data-i18n="add_an_ai_mover">Add an AI mover</button><button class="ghost small" id="btn-rmbot" data-i18n="remove_one">Remove one</button></div>
       </section>
 
+      </div>
+      <div id="lb-panel-crew" class="lb-panel" role="tabpanel" aria-labelledby="lb-tab-crew" hidden>
+      <section class="lb-sec"><div class="lobby-players" id="lobby-players"></div></section>
+      <section class="lb-sec hidden" id="kicked-sec"><h2 data-i18n-html="removed_from_this_crew_they">Removed from this crew <small>they can't rejoin with this code</small></h2><ul class="kicked-list" id="kicked-list"></ul><button class="ghost small" id="btn-kick-clear" data-i18n="clear_the_kicked_list">Clear the kicked list</button></section>
+      <section class="lb-sec hidden" id="invite-sec"><h2 data-i18n="invite_a_friend">Invite a friend</h2><div class="invite-list" id="invite-list"></div></section>
+      </div>
+      <div id="lb-panel-mover" class="lb-panel" role="tabpanel" aria-labelledby="lb-tab-mover" hidden>
+      <section class="lb-sec" aria-labelledby="lb-mover">
+        <h2 id="lb-mover" data-i18n="your_mover">Your mover</h2>
+        <div class="chars" id="chars"></div>
+        <div class="lrow"><span class="lb-label" data-i18n="suit">Suit</span><div class="suits" id="suits"></div></div>
+      </section>
+
       <section class="lb-sec" aria-labelledby="lb-you">
         <h2 id="lb-you" data-i18n="just_for_you">Just for you</h2>
         <div class="lobby-pref"><span data-i18n-html="guidance_arrow_points_to_the">Guidance arrow <small>points to the nearest piece, then the truck</small></span><div class="gm-seg" data-set="arrow" role="group" aria-label="Guidance arrow" data-i18n-attr="aria-label:guidance_arrow"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></div>
       </section>
 
-      <section class="lb-sec"><div class="lobby-players" id="lobby-players"></div></section>
-      <section class="lb-sec hidden" id="kicked-sec"><h2 data-i18n-html="removed_from_this_crew_they">Removed from this crew <small>they can't rejoin with this code</small></h2><ul class="kicked-list" id="kicked-list"></ul><button class="ghost small" id="btn-kick-clear" data-i18n="clear_the_kicked_list">Clear the kicked list</button></section>
-      <section class="lb-sec hidden" id="invite-sec"><h2 data-i18n="invite_a_friend">Invite a friend</h2><div class="invite-list" id="invite-list"></div></section>
+      </div>
       <p class="fine" id="quick-note"></p>
       <footer class="lb-foot">
         <button class="big alt hidden" id="btn-ready-lobby">I'm ready</button>
@@ -458,6 +477,17 @@
       </details>
       <div class="res-reward hidden" id="res-reward"></div>
       <div class="res-guest hidden" id="res-guest"><p data-i18n-html="this_round_wasn_t_saved"><b>This round wasn't saved.</b> Clock in to start your employee record, keep your progress and claim the rewards you earn.</p><button class="big" id="btn-res-clockin" data-i18n="clock_in">Clock in</button></div>
+      <details id="res-replay" class="replay hidden">
+        <summary data-i18n="replay.title">Round replay</summary>
+        <canvas id="replay-map" width="420" height="190"></canvas>
+        <div class="replay-controls">
+          <button id="replay-play" type="button" data-i18n="replay.play">Play</button>
+          <input id="replay-seek" type="range" min="0" max="0" value="0" aria-label="Replay timeline" data-i18n-attr="aria-label:replay.timeline">
+          <output id="replay-time"></output>
+        </div>
+        <p id="replay-highlight"></p>
+        <div id="replay-moments" class="replay-controls"></div>
+      </details>
       <div class="res-actions">
         <div class="res-buttons">
           <button class="big" id="btn-ready">Play again</button>
@@ -484,6 +514,7 @@
       <h2 id="td-title" class="td-title" data-i18n="training_complete">Training complete!</h2>
       <p id="td-text" class="td-text" data-i18n="you_can_lift_stack_wrap">You can lift, stack, wrap and team-carry like a pro. Time for a real move.</p>
       <button class="cta-main" id="td-menu" data-i18n="back_to_main_menu">Back to main menu</button>
+      <p id="td-briefing" data-i18n="training.brief">Your first job is a three-minute move with Easy AI. Use the guidance arrow to find cargo. Wrap furniture before putting it on the truck.</p>
       <button class="link" id="td-play" data-i18n="play_a_real_move_vs">Play a real move vs AI</button>
     </div>
   </section>

@@ -8,7 +8,7 @@ import { PLAYER_SPAWNS, inRamp, TRUCK } from '../shared/world.js';
 import { generateLevel, classicLevel, newSeed, freeSpot, tutorialLevel, houseCode, seedFromCode } from '../shared/level.js';
 import { createNav } from './nav.js';
 import { verifyToken, cleanName, cleanEmail, guestsAllowed, verifyGuest } from './signups.js';
-import { needsTwo, isContractKey, isWeekKey, TWISTS, TWIST_LABEL, RAIN, handTruckPiece, flatLoadDims, flatTurns } from '../shared/logic.js';
+import { needsTwo, isContractKey, isWeekKey, rankedKey, rankedKind, TWISTS, TWIST_LABEL, RAIN, handTruckPiece, flatLoadDims, flatTurns } from '../shared/logic.js';
 import { xpForRound } from '../shared/ranks.js';
 import { requestFriend, getSocial, pushInvite } from './social.js';
 import { rewardsAfterRound } from './rewards.js';
@@ -61,6 +61,9 @@ export class MoveRoom extends Room {
     if (this.players && this.players.size >= (this.crewSize || DEFAULT_CREW) + 2) throw new ServerError(409, 'That crew is full.');
     const kickedOut = (key) => { if (this.kicked?.has(key)) throw new ServerError(403, 'The crew chief removed you from this crew.'); };
     // a guest pass (onboarding version B: one round before clocking in); no email, so nothing about them is recorded
+    if (this.ranked && (options?.guest || options?.local !== undefined || [...this.players.values()].some(p => !p.bot))) {
+      throw new ServerError(409, 'Ranked contracts are solo.');
+    }
     if (options?.guest) {
       if (!guestsAllowed() || !verifyGuest(options.guest, options.token)) throw new ServerError(401, 'Sign in at the gate first.');
       kickedOut(String(options.guest));
@@ -106,10 +109,23 @@ export class MoveRoom extends Room {
     this.dollyOn = options.dolly !== false;
     this.quick = !!options.quick;
     this.daily = isContractKey(options.daily) ? options.daily : null; // a day (YYYY-MM-DD) or a week (YYYY-Www)
+    this.ranked = rankedKind(this.daily);
+    if (this.ranked && this.daily !== rankedKey(this.ranked)) throw new ServerError(400, 'This ranked contract has closed.');
     this.twist = TWISTS.includes(options.twist) ? options.twist : 'none';
     if (this.daily) { this.seedOverride = dailySeed(this.daily); this.soloPending = true; this.solo = true; }
     // floors (1–4): the crew chief picks in the lobby; the daily house picks 1 or 2 from its seed
     this.floors = this.daily ? (isWeekKey(this.daily) ? 2 : 1 + (this.seedOverride % 2)) : Math.max(1, Math.min(4, Math.round(Number(options.floors) || 1)));
+    if (this.ranked) {
+      this.mode = this.ranked === 'tournament' ? '5min' : '3min';
+      this.floors = this.ranked === 'tournament' ? 3 : 2;
+      this.game = 'classic';
+      this.crewSize = DEFAULT_CREW;
+      this.maxClients = 1;
+      this.classic = this.tutorialMode = this.quick = false;
+      this.twist = 'none';
+      this.dollyOn = true;
+      this.difficulty = 'hard';
+    }
     if (this.quick) { this.soloPending = true; this.autoStartAt = 0; }
     if (this.tutorialMode) { this.soloPending = false; this.solo = true; }
     this.zeroG = false; this.zeroT = 0;
@@ -157,7 +173,7 @@ export class MoveRoom extends Room {
       p.char = m.id;
     });
     this.onMessage('mode', (c, m) => {
-      if (c.sessionId !== this.hostId || !RULES.MODES[m?.mode] || this.inRound()) return;
+      if (this.ranked || c.sessionId !== this.hostId || !RULES.MODES[m?.mode] || this.inRound()) return;
       const wasExact = this.isExact();
       this.mode = m.mode;
       if (this.isExact() !== wasExact && !this.classic) { this.newLevel(false); this.resetWorld(); } // Full load needs an exact-fill house (same seed)
@@ -179,7 +195,7 @@ export class MoveRoom extends Room {
     this.onMessage('kick', (c, m) => {
       if (c.sessionId !== this.hostId || this.phase === 'meeting') return;
       const t = this.players.get(String(m?.id || ''));
-      if (!t || t.id === c.sessionId) return;
+      if (!t || t.id === c.sessionId || this.ranked) return;
       if (t.bot) { this.removeBot(t.id); return; }
       this.kicked.set(t.key, { id: 'k' + (++this.kickSeq), name: t.name });
       const cl = this.clients.find(x => x.sessionId === t.id);
@@ -228,7 +244,7 @@ export class MoveRoom extends Room {
       if (c.sessionId === this.hostId && this.phase === 'lobby' && !this.classic) { this.newLevel(); this.resetWorld(); }
     });
     this.onMessage('skipTutorial', (c) => { if (this.tutorialMode && this.tutorial && this.phase === 'playing' && this.players.get(c.sessionId) && !this.players.get(c.sessionId).bot) this.endRound('Training skipped. You can always replay it from the main menu.'); });
-    if (debugHooksOn()) { // automated tests only: never in production (server/security.js)
+    if (debugHooksOn() && !this.ranked) { // automated tests only: never in production (server/security.js)
       this.onMessage('debug_end', () => { if (this.phase === 'playing') this.timeLeft = 0.01; });
       this.onMessage('debug_tp', (c, m) => { const p = this.players.get(c.sessionId); if (p) { p.x = Number(m.x); p.z = Number(m.z); } });
       this.onMessage('debug_tutorial_done', () => { if (this.tutorial && this.phase === 'playing') this.completeTutorial(); });
@@ -333,7 +349,7 @@ export class MoveRoom extends Room {
     });
     this.onMessage('vote', (c, m) => this.castVote(this.players.get(c.sessionId), m?.target));
     this.onMessage('chat', (c, m) => this.say(this.players.get(c.sessionId), m?.text));
-    const hostInLobby = (c) => c.sessionId === this.hostId && (this.phase === 'lobby' || this.phase === 'results');
+    const hostInLobby = (c) => !this.ranked && c.sessionId === this.hostId && (this.phase === 'lobby' || this.phase === 'results');
     this.onMessage('difficulty', (c, m) => {
       if (!hostInLobby(c) || !DIFFICULTY[m?.level]) return;
       this.difficulty = m.level;
@@ -2162,7 +2178,7 @@ export class MoveRoom extends Room {
   /** Save stats + leaderboard entries for human players (never blocks the game). */
   recordResults() {
     const store = MoveRoom.store, r = this.results;
-    if (!store || !r || this.demo) return;
+    if (!store || !r || this.demo || this.tutorialMode) return;
     r.xp = {};
     const saves = [], earners = [];
     store.event('round_end').catch(() => {});
@@ -2190,7 +2206,8 @@ export class MoveRoom extends Room {
   }
 
   onUncaughtException(err, method) {
-    console.error('room error in', method, err);
+    // Colyseus wraps auth failures with the client object and its sign-in options.
+    console.error('room error in', method, err.message);
     MoveRoom.store?.logError({ where: 'room:' + method, message: err.message, stack: err.stack, ua: '' }).catch(() => {});
   }
 
@@ -2213,7 +2230,7 @@ export class MoveRoom extends Room {
   snapshot() {
     const players = [...this.players.values()].map(p => ({
       id: p.id, name: p.name, char: p.char, x: +p.x.toFixed(2), z: +p.z.toFixed(2), face: +p.face.toFixed(2),
-      carry: p.carry, loadMode: p.loadMode, cursor: p.loadMode ? p.cursor : null, score: p.score, strikes: p.strikes,
+      carry: p.carry, loadMode: p.loadMode, cursor: p.loadMode ? p.cursor : null, score: p.score, loaded: p.loaded || 0, strikes: p.strikes,
       out: p.out, spectator: p.spectator, task: p.task, team: p.team || 0, ...(p.ghost ? { ghost: true } : {}), unloading: !!p.unloading, dolly: p.dolly || null, flatDolly: p.flatDolly || null, dashCd: +p.dashCd.toFixed(1), dashing: p.dashT > 0, energy: +(p.energy ?? 1).toFixed(2), injured: +(p.injuredT || 0).toFixed(1),
       room: this.level.roomAt(p.x, p.z), setup: p.setup || null, bot: !!p.bot, away: !!p.away, suit: p.suit || 'classic', ...(p.char === 'custom' && p.custom ? { custom: p.custom } : {}), ready: !!p.ready, ...(p.local ? { local: true } : {}),
     }));
@@ -2230,7 +2247,7 @@ export class MoveRoom extends Room {
       game: this.game, overtime: !!this.overtime, sab: this.sab ? this.sab.snapshot() : null, crewScore: this.game === 'sabotage' ? this.crewScore() : null,
       duels: [...(this.duels?.values() || [])].map(d => ({ item: d.item, a: d.a, b: d.b, t: +Math.max(0, d.t).toFixed(1), ca: +d.ca.toFixed(1), cb: +d.cb.toFixed(1) })),
       quick: this.quick, autoStart: this.quick && this.autoStartAt > 0 ? Math.ceil(this.autoStartAt) : 0, twist: this.twist, zeroG: this.zeroG,
-      daily: this.daily, tutorial: this.tutorial && this.tutorial.step >= 0 ? { step: this.tutorial.step, total: this.tutorial.total, text: this.tutorial.text, target: this.tutorial.target, completed: !!this.tutorial.completed } : null,
+      daily: this.daily, ranked: this.ranked, tutorial: this.tutorial && this.tutorial.step >= 0 ? { step: this.tutorial.step, total: this.tutorial.total, text: this.tutorial.text, target: this.tutorial.target, completed: !!this.tutorial.completed } : null,
       floors: this.floors,
       level: { seed: this.level.seed, code: this.level.classic || this.level.tutorial ? null : houseCode(this.level.seed), classic: !!this.level.classic, exact: !!this.level.exact, mansion: !!this.level.mansion, floors: this.level.floors || 1, theme: this.level.theme?.name || null, tutorial: !!this.level.tutorial, daily: this.level.daily || null, name: this.level.name, rooms: this.level.rooms.length, yard: this.level.yardDistance }, difficulty: this.difficulty, solo: this.solo, crewSize: this.crewSize, teamN: this.teamN, teams: this.teamScores(),
       loadedCount: [...this.items.values()].filter(i => i.state === 'loaded').length, totalItems: this.items.size,

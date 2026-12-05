@@ -18,8 +18,10 @@ test('Zero-G: one mover grabs a couch and walks off at a normal pace, with no "w
     r.startRound(); for (let i = 0; i < 90 && r.phase !== 'playing'; i++) r.tick(0.05);
     const a = r.players.get('A'), couch = [...r.items.values()].find(i => i.type === 'couch');
     couch.state = 'carried'; couch.carriers = ['A']; a.carry = couch.id;
-    const x0 = a.x; a.x = 0; a.z = 0; a.in.mx = 1; for (let i = 0; i < 20; i++) r.tick(0.05); a.in.mx = 0;
-    assert.equal(a.x > 0.5, moves, `${twist}: moved ${a.x.toFixed(2)}`);
-    void x0;
+    const x0 = 4; // the open yard, clear of the procedural front wall and of the loading ramp
+    a.x = x0; a.z = 0; a.in.mx = 1;
+    for (let i = 0; i < 20; i++) r.tick(0.05);
+    a.in.mx = 0;
+    assert.equal(a.x - x0 > 0.5, moves, `${twist}: moved ${(a.x - x0).toFixed(2)}`);
   }
 });

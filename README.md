@@ -12,6 +12,15 @@ crewmate who did it in a crew meeting. Two strikes and you're off the truck.
 - Games: **🏆 Competitive** (most points still on the truck wins) or **🕵️ Sabotage** (one secret saboteur).
 - Rounds: **3 min**, **5 min**, or **🧩 Full load** (the house holds exactly one truckload; pack it perfectly).
 
+## Playtest edition
+
+This branch runs as a standalone Colyseus game. Use its own host, data directory, and credentials for any deployment. The Render blueprint uses the service name `starside-movers-next`.
+
+- The Job Board includes Seasonal Ranked and Weekly Tournament. These are solo score competitions with fixed houses and Hard AI. The monthly and weekly boards track each player’s best attempt.
+- Open **Locker → Suit shop** to spend the crew credits earned from completed jobs and wins. The shop sells cosmetic suit colors, and the mover builder includes additional accessories.
+- The results screen includes a map replay of the current tab’s round, with jumps to the first load and the best scoring moment.
+- English and Spanish cover the new controls and features. French and Portuguese cover the main interface, with English fallback for text still awaiting translation.
+
 ## Controls
 | | Desktop | Phone |
 |---|---|---|

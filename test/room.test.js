@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { rankedKey } from '../shared/logic.js';
 import { MoveRoom } from '../server/MoveRoom.js';
 
 function makeRoom(opts = { level: 'classic' }) {
@@ -1044,4 +1045,26 @@ test('orientation distinguishes skipping from completing the exercises', () => {
   assert.equal(completed.room.phase, 'results');
   assert.equal(completed.room.tutorial.completed, true);
   assert.ok(completed.events.some(e => e.kind === 'tutorial' && e.done));
+});
+
+
+test('ranked contracts fix the house, rules and AI despite room options or host requests', () => {
+  const daily = rankedKey('tournament');
+  const { room, join, send } = makeRoom({ daily, floors: 1, mode: 'load', game: 'sabotage', crew: 6, level: 'classic', quick: true });
+  join('A', 'Ada');
+  const seed = room.level.seed;
+  send('A', 'mode', { mode: 'load' });
+  send('A', 'difficulty', { level: 'easy' });
+  send('A', 'crew', { n: 2 });
+  send('A', 'game', { game: 'sabotage' });
+  send('A', 'reroll');
+  assert.equal(room.level.seed, seed);
+  assert.equal(room.game, 'classic');
+  assert.equal(room.mode, '5min');
+  assert.equal(room.difficulty, 'hard');
+  assert.equal(room.floors, 3);
+  assert.equal(room.crewSize, 4);
+  assert.equal(room.quick, false);
+  assert.equal(room.maxClients, 1);
+  assert.equal(room.ranked, 'tournament');
 });

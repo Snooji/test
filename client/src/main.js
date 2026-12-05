@@ -19,7 +19,7 @@ import { mergeItems } from '../../shared/snap.js';
 import { PORTRAITS, CHARACTERS, portrait, charInfo, CREW_ORDER, setPortrait } from './portraits.js';
 import { renderClassicPortraits } from './voxel.js';
 import { charUnlocked, unlockText, unlockProgress } from '../../shared/roster.js';
-import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, suitUnlocked, weekKey, TWIST_LABEL, handTruckPiece, flatTurns, DOLLY_BOXES } from '../../shared/logic.js';
+import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, SHOP_SUITS, suitUnlocked, weekKey, rankedKey, TWIST_LABEL, handTruckPiece, flatTurns, DOLLY_BOXES } from '../../shared/logic.js';
 import { inRamp } from '../../shared/world.js';
 import { SAB } from '../../shared/sabotage.js';
 import { FLOOR_DZ } from '../../shared/level.js';
@@ -29,6 +29,7 @@ import { shareCard } from './card.js';
 import { sfx, setMuted, isMuted, setMusic, isMusicOn, musicMood, musicDuck, setVolume, getVolumes } from './audio.js';
 import { Feel, mixFor } from './feel.js';
 import { drawMinimap } from './minimap.js';
+import { RoundReplay } from './replay.js';
 import { PadNav, activePad, sample, isSony, PAD_ACTIONS, padName, pressedAssignable } from './gamepad.js';
 import { setColourAssist, setTextSize, normCb, normText, reducedMotion, teamMark, assistOn } from './a11y.js';
 import { Couch, PadSlot, listPads, padLabel, paneLayout, MAX_LOCAL } from './couch.js';
@@ -185,6 +186,8 @@ const CONTRACTS = () => [
   { id: 'sabotage', name: 'Sabotage', tag: '4–6 movers', rule: 'Pack the house as a crew while a saboteur wrecks it. Catch them before the truck leaves.', level: 3, opts: { game: 'sabotage', crew: 6 }, how: ['solo', 'public', 'private'] },
   { id: 'daily', name: 'Daily Contract', tag: todayUTC(), rule: 'Today\'s house, the same for every mover. Post a score on the daily board.', level: 2, opts: { daily: todayUTC(), difficulty: 'normal' }, how: ['solo'] },
   { id: 'weekly', name: 'Weekly Contract', tag: weekKey(), rule: 'This week\'s big two-floor house, the same for every mover. Worth double the XP. Post a score on the weekly board.', level: 3, opts: { daily: weekKey(), difficulty: 'normal' }, how: ['solo'] },
+  { id: 'season', name: 'Seasonal Ranked', tag: rankedKey('season').slice(7), rule: 'A fixed two-floor house for the month. Compete for the highest score on Hard.', level: 3, opts: { daily: rankedKey('season') }, how: ['solo'] },
+  { id: 'tournament', name: 'Weekly Tournament', tag: weekKey(), rule: 'A fixed three-floor house each week. Take on Hard AI and post your best score.', level: 3, opts: { daily: rankedKey('tournament') }, how: ['solo'] },
   { id: 'custom', name: 'Custom Contract', tag: 'Your rules', rule: 'A private crew with every setting: mode, house code, floors, twists, teams, AI.', level: 1, opts: {}, how: ['private'] },
 ];
 const HOW = { solo: 'Solo vs AI', public: 'Public', private: 'Private crew' };
@@ -201,6 +204,11 @@ $('contracts').addEventListener('click', (e) => {
   const c = CONTRACTS().find(x => x.id === b.dataset.job), how = b.dataset.how;
   try { localStorage.setItem('sm_job', c.id); } catch {}
   sfx('stamp');
+  if (['season', 'tournament'].includes(c.id) && !gate?.token) {
+    pendingAction = () => connect(null, { solo: true, ...c.opts });
+    openSheet('hire');
+    return;
+  }
   play(() => {
     if (how === 'public') return quickPlay(c.id === 'standard' ? {} : c.opts);
     if (how === 'solo') { track('solo_click'); return connect(null, { solo: true, difficulty: prefDiff, ...c.opts }); }
@@ -212,12 +220,41 @@ function renderQuickSummary() { $('qp-summary').textContent = t('qp.summary', 'S
 // ---------- the Locker: mover + suit (saved on this device, sent when joining; looks only) ----------
 function renderLocker() {
   keepFocus($('locker-chars'), () => { $('locker-chars').innerHTML = moverPicker({ mode: 'locker', sel: prefChar || 'nova', profile: myProfile, t }); });
-  $('locker-suits').innerHTML = SUITS.map(x => {
+  $('locker-suits').innerHTML = SUITS.filter(x => !x.cost || suitUnlocked(x.id, myProfile)).map(x => {
     const open = suitUnlocked(x.id, myProfile), on = prefSuit === x.id;
     const need = x.wins ? `${x.wins} wins` : x.games ? `${x.games} moves` : '';
     return `<button class="lk-suit ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-suit="${x.id}" aria-pressed="${on}"><i style="--sc:#${(x.color ?? 0xf5f0e3).toString(16).padStart(6, '0')}"></i><b>${esc(x.label)}</b><small>${open ? (on ? 'Equipped' : 'Unlocked') : '🔒 ' + need}</small></button>`;
   }).join('');
+  $('shop-credit').textContent = t('shop.balance', '{credits} crew credits', { credits: myProfile.credits || 0 });
+  $('shop-suits').innerHTML = SHOP_SUITS.map(suit => {
+    const owned = suitUnlocked(suit.id, myProfile);
+    return `<button class="lk-suit" type="button" data-buy-suit="${suit.id}" ${owned ? 'disabled' : ''}><i style="--sc:#${suit.color.toString(16).padStart(6, '0')}"></i><b>${esc(suit.label)}</b><small>${owned ? t('shop.owned', 'Owned') : t('shop.cost', 'Buy · {credits}', { credits: suit.cost })}</small></button>`;
+  }).join('');
 }
+$('shop-suits').onclick = async (event) => {
+  const button = event.target.closest('[data-buy-suit]');
+  if (!button || button.disabled) return;
+  const status = $('shop-status');
+  if (!gate?.account) { status.textContent = t('shop.signin', 'Clock in on this device to buy a suit.'); return; }
+  if ($('shop-suits').dataset.pending) return;
+  $('shop-suits').dataset.pending = '1';
+  button.disabled = true;
+  try {
+    const response = await fetch(`${httpBase}/api/shop/suit`, {
+      method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ id: button.dataset.buySuit }),
+    });
+    if (!response.ok) { status.textContent = response.status === 409 ? t('shop.short', 'You need more crew credits.') : t('shop.try', 'Purchase could not be completed. Try again.'); return; }
+    Object.assign(myProfile, await response.json());
+    renderLocker();
+    status.textContent = t('shop.bought', 'Suit unlocked. Equip it in the Locker.');
+  } catch {
+    status.textContent = t('shop.try', 'Purchase could not be completed. Try again.');
+  } finally {
+    delete $('shop-suits').dataset.pending;
+    button.disabled = false;
+  }
+};
 initBuilder({ getProfile: () => myProfile, toast: (x) => toast(x), sfx: (n) => sfx(n), t, onChange: (c) => { if (prefChar === 'custom') { renderBadge(); if (room && snap?.phase === 'lobby') room.send('custom', { custom: c }); } }, onClose: () => { renderLocker(); renderBadge(); if (room && snap?.phase === 'lobby' && prefChar === 'custom') room.send('char', { id: 'custom', ...customOpts() }); }, onExit: () => closeSheet() });
 // employee patches: earned on this device, shown on the badge (looks only)
 const PATCHES = [
@@ -463,21 +500,24 @@ async function loadHome() {
 }
 // boards: Daily / Weekly, among everyone or just friends
 let boardKind = 'daily', boardWho = 'all';
-const boardKey = () => (boardKind === 'weekly' ? weekKey() : todayUTC());
+const boardKey = () => boardKind === 'weekly' ? weekKey() : boardKind === 'daily' ? todayUTC() : rankedKey(boardKind);
 async function renderBoard(el, day, n, who = 'all') {
   try {
     const friends = who === 'friends' && gate?.token;
     const r = await fetch(`${httpBase}/api/leaderboard${friends ? '/friends' : ''}?day=${day}`, { headers: friends ? authHeaders() : {} });
-    const j = await r.json(), rows = j.rows || [], weekly = /W/.test(day);
-    const title = `${weekly ? 'This week\'s house' : 'Today\'s house'}${friends ? ' · friends' : ''}`;
-    el.innerHTML = rows.length ? `🏆 ${title}<ol>${rows.slice(0, n).map(x => `<li class="${x.me || x.name === gate?.name ? 'me' : ''}">${esc(x.name)} · ${x.score} pts</li>`).join('')}</ol>`
-      : `<span class="fine">${friends ? 'None of your friends have posted yet. Add friends from Play with Friends, then beat their score.' : `No scores yet ${weekly ? 'this week' : 'today'}. Be the first!`}</span>`;
-  } catch { el.innerHTML = ''; }
+    const { rows = [] } = await r.json();
+    const kind = day.startsWith('season-') ? 'season' : day.startsWith('tournament-') ? 'tournament' : /W/.test(day) ? 'weekly' : 'daily';
+    const title = t(kind === 'season' || kind === 'tournament' ? 'board.' + kind : kind, kind);
+    const empty = friends ? t('board.friendsEmpty', 'No friends have posted a score for this contract.')
+      : t('board.empty', 'No scores yet. Be the first!');
+    el.innerHTML = rows.length ? `🏆 ${esc(title)}<ol>${rows.slice(0, n).map(x => `<li class="${x.me || x.name === gate?.name ? 'me' : ''}">${esc(x.name)} · ${x.score} pts</li>`).join('')}</ol>`
+      : `<span class="fine">${esc(empty)}</span>`;
+  } catch { if (el.dataset.boardQuery === query) el.innerHTML = ''; }
 }
 function renderBoards() {
   for (const b of document.querySelectorAll('[data-board-kind]')) b.classList.toggle('on', b.dataset.boardKind === boardKind);
   for (const b of document.querySelectorAll('[data-board-who]')) b.classList.toggle('on', b.dataset.boardWho === boardWho);
-  $('daily-label').textContent = boardKind === 'weekly' ? `${weekKey()} · same house all week` : `${todayUTC()} · same house for everyone`;
+  $('daily-label').textContent = t('board.shared', '{period} · Same house for everyone', { period: boardKey() });
   renderBoard($('daily-board'), boardKey(), 8, boardWho);
 }
 document.addEventListener('click', (e) => {
@@ -922,9 +962,40 @@ function playFeel(e, s, me) {
 }
 /** restart a one-shot CSS pulse on an element */
 function pulse(el, cls = 'pulse') { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+const replay = new RoundReplay();
+let replayTimer = null;
+const stopReplay = () => {
+  clearInterval(replayTimer);
+  replayTimer = null;
+  $('replay-play').textContent = t('replay.play', 'Play');
+};
+function paintReplay() {
+  const frame = replay.draw($('replay-map'), Number($('replay-seek').value), myId);
+  if (!frame) return;
+  $('replay-time').textContent = `${Math.floor(frame.at / 60)}:${String(frame.at % 60).padStart(2, '0')}`;
+  $('replay-highlight').textContent = t('replay.score', '{loaded} loaded · {score} points', {
+    loaded: frame.mover?.loaded || 0, score: frame.mover?.score || 0,
+  });
+}
+$('replay-seek').oninput = paintReplay;
+$('res-replay').ontoggle = () => { if ($('res-replay').open && snap?.phase === 'results') paintReplay(); else stopReplay(); };
+$('replay-play').onclick = () => {
+  if (replayTimer !== null) return stopReplay();
+  const seek = $('replay-seek');
+  if (Number(seek.value) >= Number(seek.max)) seek.value = '0';
+  paintReplay();
+  $('replay-play').textContent = t('replay.pause', 'Pause');
+  replayTimer = setInterval(() => {
+    if (snap?.phase !== 'results') return stopReplay();
+    seek.stepUp();
+    paintReplay();
+    if (seek.value === seek.max) stopReplay();
+  }, 300);
+};
 function onSnap(s) {
   snap = s;
   scene.apply(s, myId);
+  replay.capture(s, scene.level, myId, performance.now());
   const me = s.players.find(p => p.id === myId);
   try { for (const e of feel.update(s, myId)) playFeel(e, s, me); } catch (err) { console.error('feel', err.message); }
   if (s.phase !== lastPhase) onPhase(s.phase, lastPhase);
@@ -960,7 +1031,34 @@ function renderDispatch(s) {
 $('dispatch-ai').onclick = () => { track('matchmaking_ai_fallback'); room?.send('start'); sfx('stamp'); };
 $('dispatch-cancel').onclick = () => { track('matchmaking_cancelled'); show('dispatch', false); leaveToMenu(false); };
 
+const lobbyTabs = [...document.querySelectorAll('[data-lobby-tab]')];
+function selectLobbyTab(tab) {
+  for (const button of lobbyTabs) {
+    const selected = button === tab;
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+    $(button.getAttribute('aria-controls')).hidden = !selected;
+  }
+}
+lobbyTabs.forEach((tab, index) => {
+  tab.onclick = () => selectLobbyTab(tab);
+  tab.onkeydown = (event) => {
+    const targets = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: lobbyTabs.length - 1 };
+    if (!(event.key in targets)) return;
+    event.preventDefault();
+    const next = lobbyTabs.at(targets[event.key] % lobbyTabs.length);
+    selectLobbyTab(next);
+    next.focus();
+  };
+});
+
 function onPhase(phase, prev) {
+  if (phase === 'countdown' || phase === 'lobby') {
+    stopReplay();
+    replay.reset();
+    $('res-replay').open = false;
+    $('replay-seek').value = '0';
+  }
   if (phase === 'countdown' || phase === 'playing') show('res-reward', false);
   const playing = phase === 'playing' || phase === 'meeting' || phase === 'countdown' || phase === 'driveoff';
   show('countdown', phase === 'countdown');
@@ -981,7 +1079,10 @@ function onPhase(phase, prev) {
   input.enabled = phase !== 'meeting' && !menuOpen;
   if (!['playing', 'countdown', 'meeting', 'driveoff'].includes(phase)) closeGameMenu();
   if (phase === 'meeting') { myVote = null; sfx('alarm'); }
-  if (phase === 'lobby') $('lobby-tip').textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
+  if (phase === 'lobby') {
+    selectLobbyTab(lobbyTabs[0]);
+    $('lobby-tip').textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
+  }
   if (phase === 'countdown') {
     $('toasts').innerHTML = '';
     const lv = snap?.level;
@@ -1034,7 +1135,16 @@ function stepperize() {
 function renderLobby(s, me) {
   if (s.level?.tutorial && s.hostId === myId && !autoStartSent) { autoStartSent = true; room.send('start'); return; } // training starts right away
   $('lobby-code').textContent = room.roomId;
-  $('quick-note').textContent = tr(s.quick && s.autoStart ? `⚡ Quick Play: starting in ${s.autoStart}s. Friends who join take an AI's seat.` : s.daily ? `📅 Daily House ${s.daily}: best score today goes on the leaderboard.` : '');
+  $('lobby').classList.toggle('ranked-lobby', !!s.ranked);
+  show('lb-ranked-rules', !!s.ranked);
+  if (s.ranked) {
+    const contract = CONTRACTS().find(entry => entry.id === s.ranked);
+    setText('lb-ranked-title', jobText(contract, 'name'));
+    setText('lb-ranked-body', jobText(contract, 'rule'));
+  }
+  $('quick-note').textContent = s.ranked
+    ? t('ranked.rule', 'Solo · Hard AI · Best attempt counts')
+    : tr(s.quick && s.autoStart ? `⚡ Quick Play: starting in ${s.autoStart}s. Friends who join take an AI's seat.` : s.daily ? `📅 Daily House ${s.daily}: best score today goes on the leaderboard.` : '');
   const link = inviteLink(publicOrigin(), location.pathname, room.roomId, refTag); // the ref says which invite brought a new mover (anonymous)
   if ($('share-link').value !== link) $('share-link').value = link;
   const host = s.hostId === myId;
@@ -1043,13 +1153,13 @@ function renderLobby(s, me) {
   if ($('lobby').dataset.key === key) return;
   $('lobby').dataset.key = key;
   renderCrewCarousel(s);
-  for (const b of $('modes').children) { b.classList.toggle('on', b.dataset.mode === s.mode); b.disabled = !host; }
-  for (const b of $('games').children) { b.classList.toggle('on', b.dataset.game === s.game); b.disabled = !host; }
+  for (const b of $('modes').children) { b.classList.toggle('on', b.dataset.mode === s.mode); b.disabled = !host || !!s.ranked; }
+  for (const b of $('games').children) { b.classList.toggle('on', b.dataset.game === s.game); b.disabled = !host || !!s.ranked; }
   // house setup: everyone picks (your pick is highlighted); the crew chief's pick is the house shown; one pick is drawn at start
   const mine = me?.setup || (host ? { floors: s.level?.floors || 1, twist: s.twist } : null);
   for (const b of $('twists').children) { b.classList.toggle('on', b.dataset.twist === mine?.twist); b.disabled = !me || me.bot || !!s.daily; }
-  for (const b of $('teams').children) { const n = Number(b.dataset.teams); b.classList.toggle('on', n === (s.teamN || 0)); b.disabled = !host || s.game === 'sabotage' || (n === 3 && (s.crewSize || 4) < 6) || !!s.level?.tutorial; }
-  for (const b of $('crew').children) { b.classList.toggle('on', Number(b.dataset.crew) === (s.crewSize || 4)); b.disabled = !host || !!s.level?.tutorial; } // the crew chief's call
+  for (const b of $('teams').children) { const n = Number(b.dataset.teams); b.classList.toggle('on', n === (s.teamN || 0)); b.disabled = !host || !!s.ranked || s.game === 'sabotage' || (n === 3 && (s.crewSize || 4) < 6) || !!s.level?.tutorial; }
+  for (const b of $('crew').children) { b.classList.toggle('on', Number(b.dataset.crew) === (s.crewSize || 4)); b.disabled = !host || !!s.ranked || !!s.level?.tutorial; } // the crew chief's call
   for (const b of $('floors').children) { b.classList.toggle('on', Number(b.dataset.floors) === mine?.floors); b.disabled = !me || !!s.daily || !!s.level?.classic; }
   { // in Simple view, say so when Advanced options are changing the job
     const on = []; if ((s.level?.floors || 1) > 1) on.push(`${s.level.floors} floors`); if (s.twist && s.twist !== 'none') on.push(TWIST_LABEL[s.twist] || s.twist);
@@ -1066,7 +1176,7 @@ function renderLobby(s, me) {
   $('code-input').disabled = !host; $('code-form').querySelector('button').disabled = !host;
   $('code-input').placeholder = host ? 'Type a code' : 'Crew chief only';
   const mySuit = me?.suit || 'classic';
-  $('suits').innerHTML = SUITS.map(x => {
+  $('suits').innerHTML = SUITS.filter(x => !x.cost || suitUnlocked(x.id, myProfile)).map(x => {
     const open = suitUnlocked(x.id, myProfile);
     const col = x.color === null ? 'conic-gradient(#ff8a3d 0 25%,#2ec4b6 0 50%,#7bd84a 0 75%,#a66cff 0)' : '#' + x.color.toString(16).padStart(6, '0');
     const need = x.games ? `${x.games} moves` : `${x.wins} wins`;
@@ -1108,7 +1218,7 @@ function renderLobby(s, me) {
   $('btn-ready-lobby').textContent = tr(meReadyL ? 'Ready (tap to undo)' : 'I\'m ready');
   $('lobby-house').innerHTML = lv ? `🏠 <b>${esc(lv.name)}</b><small class="house-meta">${lv.rooms} rooms${(lv.floors || 1) > 1 ? ` on ${lv.floors} floors` : ''} · ${Math.round(lv.yard)} m to the truck</small>` : '';
   show('btn-reroll', host && lv && !lv.classic);
-  show('bot-controls', host || bots.length > 0);
+  show('bot-controls', !s.ranked && (host || bots.length > 0));
   markDiff($('lobby-diff'), s.difficulty);
   for (const b of $('lobby-diff').children) b.disabled = !host;
   show($('btn-addbot').parentElement, host);
@@ -1210,6 +1320,7 @@ $('btn-invite-no').onclick = () => { history.replaceState(null, '', location.pat
 // ---------- HUD ----------
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function renderHud(s, me) {
+  renderContextKeys(s, me);
   const vg = $('vignette').classList; // screen edges: tired (blue-grey), hurt (red), the last 20 seconds (a slow red pulse)
   vg.toggle('tired', !!me && (me.energy ?? 1) < 0.25 && !(me.injured > 0));
   vg.toggle('hurt', !!me && me.injured > 0);
@@ -1657,6 +1768,26 @@ function renderResults(s, me) {
   $('res-reason').textContent = tr(r.reason);
   setText('res-invoice', `Moving invoice · Job ${s.level?.code || (s.level?.daily ? 'Daily ' + s.level.daily : 'Training')} · ${s.level?.name || ''}`);
   show('res-guest', !gate?.token);
+  show('res-replay', replay.frames.length > 1);
+  $('replay-seek').max = String(Math.max(0, replay.frames.length - 1));
+  const moments = $('replay-moments');
+  moments.replaceChildren();
+  const milestones = [
+    ['replay.firstLoad', 'First load', replay.frames.findIndex(frame => frame.players.some(p => p.id === myId && p.loaded > 0))],
+    ['replay.peak', 'Personal best in this round', replay.frames.reduce((best, frame, index, frames) => {
+      const score = frame.players.find(p => p.id === myId)?.score ?? -Infinity;
+      const high = frames[best]?.players.find(p => p.id === myId)?.score ?? -Infinity;
+      return best < 0 || score > high ? index : best;
+    }, -1)],
+  ];
+  for (const [id, label, index] of milestones) {
+    if (index < 0 || replay.frames.length < 2) continue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = t(id, label);
+    button.onclick = () => { stopReplay(); $('replay-seek').value = String(index); paintReplay(); };
+    moments.append(button);
+  }
   show('btn-tocrew', s.hostId === myId && !s.quick && !s.daily);
   if (r.game === 'sabotage') myRole = null; myHold = null;
   const w = r.players.find(p => p.id === r.winnerId), live0 = new Map(s.players.map(p => [p.id, p]));
@@ -1928,11 +2059,20 @@ onLang(() => {
 applyDom(document);
 
 // ---------- controls: keyboard keys (movement is always W A S D / arrows) + controller ----------
+function renderContextKeys(s, me) {
+  const bar = $('keyhelp');
+  show(bar, !isTouch && s?.phase === 'playing' && !!me && !s.level?.tutorial && !me.out && !me.spectator && !me.ghost);
+  if (bar.classList.contains('hidden')) return;
+  const pad = input.pad.connected;
+  const key = id => pad ? padName(input.padMap[id]) : keyName(input.binds[id]);
+  const hints = me.loadMode
+    ? [[key('action'), t('hint.place', 'Place')], [key('rotate'), t('rotate', 'Rotate')], [key('flip'), t('flip', 'Flip')], [key('dash'), t('hint.back', 'Back')]]
+    : [[pad ? 'Left stick' : 'WASD', t('hint.move', 'Move')], [key('action'), me.carry ? t('hint.drop', 'Set down') : t('hint.grab', 'Grab nearby item')]];
+  const html = hints.map(([button, label]) => `<span><kbd>${esc(button)}</kbd> ${esc(label)}</span>`).join('');
+  if (bar.innerHTML !== html) bar.innerHTML = html;
+}
 function renderKeyHelp() {
-  const k = (id) => `<kbd>${esc(keyName(input.binds[id]))}</kbd>`, pb = (id) => `<kbd>${esc(padName(input.padMap[id]))}</kbd>`;
-  $('keyhelp').innerHTML = input.pad.connected
-    ? `🎮 Left stick move · ${pb('action')} tap = grab/drop, hold = wrap/disassemble · ${pb('dash')} dash/back · ${pb('rotate')} rotate · ${pb('flip')} flip · ${pb('help')} call for help · ${pb('callout')} call out · ${pb('menu')} menu`
-    : `<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · ${k('action')} or <kbd>Left click</kbd> grab/drop, hold = wrap/disassemble · <kbd>Right click</kbd> place in truck · <kbd>Wheel drag</kbd> turn camera · ${k('dash')} dash/back · ${k('rotate')} rotate · ${k('flip')} flip · ${k('help')} call for help · ${k('callout')} call out · ${k('chat')} chat · <kbd>Esc</kbd> menu`;
+  renderContextKeys(snap, snap?.players.find(p => p.id === myId));
   $('hud-callout').innerHTML = `📣 CALL OUT <kbd>${esc(keyName(input.binds.callout))}</kbd>`;
   $('hud-help').innerHTML = `🆘 NEED A HAND <kbd>${esc(keyName(input.binds.help))}</kbd>`;
   $('gm-keys').innerHTML = ACTIONS.map(a => `<li><span>${a.label}</span><span class="gm-key"><kbd>${esc(keyName(input.binds[a.id]))}</kbd>${a.id in input.padMap ? `<small>🎮 ${esc(padName(input.padMap[a.id]))}</small>` : ''}<button class="gm-change" data-act="${a.id}">Change</button></span></li>`).join('');
@@ -2126,7 +2266,7 @@ function renderTrainingDone(s) {
   if (completed) scene.setBanner(myId, '✅ TRAINING COMPLETE');
 }
 $('td-menu').onclick = () => leaveToMenu(false);
-$('td-play').onclick = async () => { await leaveToMenu(); connect(null, { solo: true, difficulty: 'easy' }); };
+$('td-play').onclick = async () => { await leaveToMenu(); connect(null, { solo: true, mode: '3min', difficulty: 'easy' }); };
 
 // ---------- loop ----------
 let last = performance.now(), lastMap = 0;

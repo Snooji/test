@@ -4,7 +4,7 @@
 // or truck is a single draw call. A faint grid texture draws the block lines without extra triangles.
 import * as THREE from 'three';
 import { ITEM_TYPES, GRID } from '../../shared/logic.js';
-import { CELL, TRUCK } from '../../shared/world.js';
+import { CELL, TRUCK, WORLD } from '../../shared/world.js';
 import { STOREY_H, FLOOR_DZ } from '../../shared/level.js';
 import { sprite, labelTexture } from './models.js';
 import { buildCrewBody, CREW } from './crew.js';
@@ -401,8 +401,15 @@ export function makeItem(type, { wrapped = false, assembled = false, loaded = fa
     desk: ['desk', null, 0, [2.0, 0.95, 1.25]], table: ['table', null, 0, [2.0, 1.1, 0.85]],
   }[type];
   const flatNow = t.needsDisassemble && !assembled;
-  if (ASSET && !flatNow && !(wrapped && type === 'bed')) { // a wrapped bed is the plain blue slab below, not the model
-    const tint = wrapped && t.furniture ? 0x5b86ff : ASSET[1] ?? null; // pad-wrapped = under a blue moving blanket
+  if (ASSET && !flatNow && (wrapped ? type !== 'bed' : look % 4 < 2)) { // a wrapped bed is the plain blue slab below, not the model
+    const palettes = {
+      couch: [0xd7b388, 0x8ea69f, 0xb590ae, 0xa16653],
+      bed: [0xc2d0ce, 0xbba98b, 0xa9aecb, 0xb78678],
+      lamp: [0xffe4b3, 0x9edbd4, 0xffa98f, 0xb9b2ee],
+      desk: [0xd5ad80, 0x9f9daf, 0x976d55, 0xbcc5b5],
+      table: [0xbc986a, 0x956c54, 0xd2c8aa, 0xaba2af],
+    };
+    const tint = wrapped && t.furniture ? 0x5b86ff : palettes[type][look % 4]; // pad-wrapped = under a blue moving blanket
     attachModel(g, `/models/items/${ASSET[0]}.glb`, { tint, rot: ASSET[2], fit: ASSET[3] });
     return g;
   }
@@ -416,36 +423,38 @@ export function makeItem(type, { wrapped = false, assembled = false, loaded = fa
     return g;
   }
   const W = (hex) => wrapped ? QUILT : hex;
+  const woodTone = [0x9a6948, 0xc0a57c, 0x685151, 0x9a806d][look % 4];
+  const textile = [0x9f885f, 0x779e94, 0xb17370, 0x8e8ab3][look % 4];
   const v = new Vox();
   let glow = null;
   if (type === 'couch') {
-    v.box(0, 0.32, 0, 3.0, 0.4, 0.9, W(t.color)).box(0, 0.78, -0.33, 3.0, 0.56, 0.26, W(t.color));
-    for (const s of [-1, 1]) v.box(s * 1.4, 0.5, 0, 0.2, 0.6, 0.9, W(shade(t.color, 0.85)));
-    if (!wrapped) { for (const s of [-0.75, 0.75]) v.box(s, 0.6, 0.06, 1.3, 0.14, 0.7, 0x7d97ff); for (const sx of [-1.35, 1.35]) for (const sz of [-0.35, 0.35]) v.box(sx, 0.06, sz, 0.1, 0.12, 0.1, 0x2a2640); }
+    v.box(0, 0.32, 0, 3.0, 0.4, 0.9, W(textile)).box(0, 0.78, -0.33, 3.0, look % 2 ? 0.56 : 0.45, 0.26, W(textile));
+    for (const s of [-1, 1]) v.box(s * 1.4, 0.5, 0, 0.2, 0.6, 0.9, W(shade(textile, 0.85)));
+    if (!wrapped) { for (const s of [-0.75, 0.75]) v.box(s, 0.6, 0.06, 1.3, 0.14, 0.7, shade(textile, 1.25)); for (const sx of [-1.35, 1.35]) for (const sz of [-0.35, 0.35]) v.box(sx, 0.06, sz, 0.1, 0.12, 0.1, 0x2a2640); }
   } else if (type === 'bed') {
     if (wrapped) v.box(0, 0.32, 0, 2.0, 0.64, 3.0, QUILT); // wrapped for the move: one plain padded slab (no headboard frame, no pillow)
-    else v.box(0, 0.2, 0, 2.0, 0.3, 3.0, 0x6b4f8a).box(0, 0.48, 0, 1.9, 0.26, 2.9, 0xf4f1ff).box(0, 0.62, -1.5, 2.0, 0.9, 0.12, 0x6b4f8a)
-      .box(0, 0.64, 0.5, 1.7, 0.08, 1.8, 0xa78bfa).box(0, 0.68, -1.1, 1.5, 0.14, 0.5, 0xffffff);
+    else v.box(0, 0.2, 0, 2.0, 0.3, 3.0, woodTone).box(0, 0.48, 0, 1.9, 0.26, 2.9, 0xf4f1ff).box(0, 0.62, -1.5, 2.0, 0.9, 0.12, woodTone)
+      .box(0, 0.64, 0.5, 1.7, 0.08, 1.8, textile).box(0, 0.68, -1.1, 1.5, 0.14, 0.5, 0xffffff);
   } else if (type === 'lamp') {
     v.cyl(-0.45, 0.06, 0, 0.3, 0.12, W(0x444466)).box(-0.45, 0.9, 0, 0.1, 1.7, 0.1, W(0xcccccc)).box(0.05, 1.72, 0, 1.0, 0.1, 0.1, W(0xcccccc));
     if (wrapped) v.cyl(0.55, 1.45, 0, 0.36, 0.42, QUILT, 'y', 0.18);
-    else glow = new Vox().cyl(0.55, 1.45, 0, 0.36, 0.42, 0xff9ad5, 'y', 0.18);
+    else glow = new Vox().cyl(0.55, 1.45, 0, 0.36, 0.42, look % 2 ? 0xffcb8a : 0xb3dce6, 'y', 0.18);
   } else if (type === 'dresser') { // three drawers with brass knobs; wrapped = under the blue blanket
-    const wood = 0x8b5e3c, dark = 0x6a4429;
+    const wood = woodTone, dark = shade(woodTone, 0.75);
     v.box(0, 0.75, 0, 0.9, 1.5, 0.6, W(wood));
     if (!wrapped) {
       v.box(0, 1.52, 0, 0.96, 0.06, 0.66, dark); v.box(0, 0.03, 0, 0.92, 0.06, 0.62, dark);
       for (const y of [0.32, 0.75, 1.18]) { v.box(0, y, 0.31, 0.8, 0.34, 0.04, 0x9c6b45); v.box(-0.18, y, 0.35, 0.08, 0.06, 0.04, 0xe0b23c); v.box(0.18, y, 0.35, 0.08, 0.06, 0.04, 0xe0b23c); }
     }
   } else if (type === 'coffeetable') { // low wooden table with a book and a mug on top
-    const wood = 0xa9744a;
+    const wood = woodTone;
     v.box(0, 0.42, 0, 1.8, 0.1, 0.8, wood);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) v.box(sx * 0.8, 0.2, sz * 0.32, 0.1, 0.4, 0.1, shade(wood, 0.75));
     v.box(0, 0.12, 0, 1.6, 0.04, 0.6, shade(wood, 0.85)); // lower shelf
     v.box(-0.4, 0.5, 0.05, 0.4, 0.06, 0.3, 0x3a7ca5).box(-0.4, 0.55, 0.05, 0.36, 0.04, 0.26, 0xe63946); // books
     v.box(0.45, 0.53, -0.1, 0.12, 0.14, 0.12, 0xf3efe6); // mug
   } else if (type === 'armchair') { // a squashy single seat with fat arms
-    const c = t.color;
+    const c = textile;
     v.box(0, 0.3, 0.05, 0.9, 0.34, 0.8, W(c)).box(0, 0.72, -0.32, 0.9, 0.6, 0.22, W(c));
     for (const sx of [-1, 1]) v.box(sx * 0.4, 0.52, 0.02, 0.14, 0.38, 0.78, W(shade(c, 0.85)));
     if (!wrapped) { v.box(0, 0.5, 0.08, 0.62, 0.1, 0.6, 0xe9a46b); for (const sx of [-1, 1]) for (const sz of [-1, 1]) v.box(sx * 0.38, 0.06, sz * 0.32, 0.08, 0.12, 0.08, 0x3a2a1f); }
@@ -461,8 +470,9 @@ export function makeItem(type, { wrapped = false, assembled = false, loaded = fa
     if (!wrapped) { const books = [0xe63946, 0x3a7ca5, 0xe9c46a, 0x6b9e8a, 0xb5654a, 0xf4ead8]; [0.3, 0.82, 1.33].forEach((y, r) => { for (let i = 0; i < 6; i++) v.box(-0.32 + i * 0.13, y, 0.02, 0.1, 0.4 - ((i + r) % 3) * 0.06, 0.32, books[(i + r * 2) % books.length]); }); }
   } else { // desk / table, assembled
     const top = type === 'desk' ? [2.0, 0.12, 0.9] : [2.0, 0.1, 1.1];
-    v.box(0, 0.82, 0, ...top, t.color);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) v.box(sx * 0.9, 0.4, sz * (top[2] / 2 - 0.08), 0.1, 0.8, 0.1, shade(t.color, 0.8));
+    v.box(0, 0.82, 0, ...top, woodTone);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) v.box(sx * 0.9, 0.4, sz * (top[2] / 2 - 0.08), 0.1, 0.8, 0.1, shade(woodTone, 0.8));
+    if (type === 'desk' && look % 2) v.box(0.56, 0.41, 0, 0.53, 0.7, 0.71, shade(woodTone, 0.8));
     if (type === 'desk') { v.box(-0.4, 0.95, -0.15, 0.1, 0.12, 0.1, 0x222244); glow = new Vox().box(-0.4, 1.2, -0.15, 0.5, 0.36, 0.1, 0x3355ff); }
   }
   g.add(v.mesh());
@@ -542,21 +552,36 @@ export function makeDog() {
 // ---------- world ----------
 export function buildWorld(scene) {
   const s = scene.scene, b = new Batch();
-  b.box(-95, -0.05, -45, 75, 0, 45, 0x4a4038, 2);                                   // moon ground (warm regolith), 2 m blocks
-  for (let i = 0; i < 26; i++) { // craters: sunken dark squares
-    const r = 0.6 + Math.random() * 1.8; let x, z;
-    do { x = -70 + Math.random() * 110; z = -40 + Math.random() * 80; } while (x > -46 && x < 26 && z > -17 && z < 17);
-    b.box(x - r, 0, z - r, x + r, 0.03, z + r, 0x3a322b, 0.5);
+  const rng = mulberryFor(823);
+  b.box(-145, -0.15, -145, 145, -0.015, 145, 0x465b45, 5);
+  // The truck parks on a through street. Neighbours sit beyond the existing world collision walls.
+  b.box(9.4, -0.02, -110, 24.4, 0.005, 110, 0x353b4c, 8);
+  for (const x of [8.3, 24.4]) {
+    b.box(x, 0, -110, x + 1.1, 0.09, 110, 0xad9e8b, 4);
+    for (let z = -106; z < 109; z += 2.5) b.box(x, 0.091, z, x + 1.1, 0.094, z + 0.04, 0x71695f, 1);
+  }
+  for (let z = -105; z < 106; z += 5) b.box(18.7, 0.006, z, 18.83, 0.009, z + 2.5, 0xe8bd77, 1);
+  for (const x of [-33, -14, 5, 30, 48]) for (const side of [-1, 1]) {
+    const z = side * (WORLD.z1 + 10 + rng() * 11);
+    const w = 4 + rng() * 2, h = 2.4 + rng() * 2;
+    const wall = [0x9d6752, 0x6d8c93, 0xa69c7b, 0x7f8078][Math.floor(rng() * 4)];
+    b.box(x - w, 0, z - 4, x + w, h, z + 4, wall, 2);
+    for (let tier = 0; tier < 4; tier++) b.box(x - w - 0.25, h + tier * 0.34, z - 4.3 + tier, x + w + 0.25, h + (tier + 1) * 0.34, z + 4.3 - tier, 0x484552, 2);
+    for (const shift of [-2.5, 2.5]) {
+      const face = z - side * 4.02;
+      b.box(x + shift - 0.65, 0.95, face - 0.08, x + shift + 0.65, 1.9, face + 0.08, 0xffca78, 1);
+    }
+  }
+  for (let i = 0; i < 20; i++) {
+    const x = -90 + i * 9, h = 4 + rng() * 15;
+    b.box(x, 0, -89, x + 5 + rng() * 3, h, -80, 0x514c64, 4);
   }
   const ground = new THREE.Mesh(b.geometry(), voxMat); ground.receiveShadow = true; s.add(ground);
-  // warm night sky: a dome from deep charcoal overhead to an amber glow at the horizon, and a pale moon
-  const dome = new THREE.SphereGeometry(160, 24, 12), col = [], top = new THREE.Color(0x0e0a08), mid = new THREE.Color(0x2a1d15), hor = new THREE.Color(0x6a4128);
-  for (let i = 0; i < dome.attributes.position.count; i++) {
-    const t = Math.max(0, dome.attributes.position.getY(i) / 160), c = t < 0.18 ? hor.clone().lerp(mid, t / 0.18) : mid.clone().lerp(top, Math.min(1, (t - 0.18) / 0.5));
-    col.push(c.r, c.g, c.b);
-  }
-  dome.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  s.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })));
+  const dome = new THREE.SphereGeometry(160, 24, 12);
+  dome.setAttribute('color', new THREE.BufferAttribute(new Float32Array(dome.attributes.position.count * 3), 3));
+  scene.skyDome = new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+  s.add(scene.skyDome);
+  updateSky(scene, 0);
   const moon = new THREE.Mesh(new THREE.SphereGeometry(7, 20, 14), new THREE.MeshBasicMaterial({ color: 0xf2e6c8, fog: false }));
   moon.position.set(-60, 70, -120); s.add(moon);
   const starGeo = new THREE.BufferGeometry(), pts = [];
@@ -567,6 +592,26 @@ export function buildWorld(scene) {
   planet.castShadow = planet.receiveShadow = false;
   planet.position.set(-30, 25, -60); s.add(planet);
   scene.buildTruck();
+}
+
+function updateSky(scene, style) {
+  const palettes = [
+    [0x262e52, 0x765c7c, 0xc58266],
+    [0x365e94, 0x8aacc8, 0xd3bd9c],
+    [0x292949, 0x686683, 0xce9a99],
+    [0x4b486a, 0xad7a75, 0xe6ab7d],
+  ];
+  const [top, middle, horizon] = palettes[style].map(hex => new THREE.Color(hex));
+  const { position, color } = scene.skyDome.geometry.attributes;
+  const mix = new THREE.Color();
+  for (let i = 0; i < position.count; i++) {
+    const height = Math.max(0, position.getY(i) / 160);
+    if (height < 0.18) mix.lerpColors(horizon, middle, height / 0.18);
+    else mix.lerpColors(middle, top, Math.min(1, (height - 0.18) / 0.5));
+    color.setXYZ(i, mix.r, mix.g, mix.b);
+  }
+  color.needsUpdate = true;
+  scene.scene.fog.color.copy(horizon).lerp(top, 0.55);
 }
 
 export const WALL_H = 2.4; // tall enough to hide what's in the next room
@@ -688,7 +733,11 @@ export function buildHouse(scene, level) {
   const n = level.floors || 1, H = STOREY_H, DZ = FLOOR_DZ;
   const rng = mulberryFor((level.seed ?? 7) * 31 + 5);
   const roomAt = (x, z) => level.rooms.find(r => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
-  const OUT = { wall: 0xe3cfae, skirt: 0x7a5a3a };
+  const exterior = mulberryFor((level.seed ?? 7) + 1824);
+  updateSky(scene, Math.floor(exterior() * 4));
+  const OUT = { wall: [0xe3cfae, 0xb2c8c2, 0xdeb394, 0xb1abc7][Math.floor(exterior() * 4)], skirt: 0x716053 };
+  const roofColor = [0x5d4655, 0x556c73, 0x815b4d, 0x4c555d][Math.floor(exterior() * 4)];
+  const sidingStep = 0.26 + Math.floor(exterior() * 3) * 0.1;
   const fd = level.frontDoor;
   const pots = [], foods = [];
   for (let k = 0; k < n; k++) {
@@ -699,6 +748,9 @@ export function buildHouse(scene, level) {
     if (k === 0) {
       const walkLen = Math.max(0.1, 9.4 - fd.x);
       b.box(fd.x, 0, fd.z - 1.5, fd.x + walkLen, 0.03, fd.z + 1.5, 0x8a7f70, 0.75);                    // walkway
+      b.box(fd.x, 0.04, fd.z - 1.7, fd.x + 1.6, 0.15, fd.z + 1.7, OUT.skirt, 0.5);
+      b.box(fd.x, 2.25, fd.z - 1.75, fd.x + 1.65, 2.43, fd.z + 1.75, roofColor, 0.6);
+      for (const z of [fd.z - 1.62, fd.z + 1.62]) b.box(fd.x + 1.4, 0.15, z - 0.06, fd.x + 1.53, 2.25, z + 0.06, OUT.skirt, 0.5);
       const dz = Math.abs(fd.z) + 2.6;
       b.box(5.4, 0, -dz, 9.4, 0.025, dz, 0x6e665b, 0.75);                                              // driveway
     }
@@ -706,7 +758,7 @@ export function buildHouse(scene, level) {
     for (const r of level.rooms.filter(r => (r.storey || 0) === k)) {
       for (const [x0, z0, x1, z1] of cutHoles([r.x0, r.z0, r.x1, r.z1], holes)) {
         b.box(x0, k ? -SLAB : 0, z0, x1, 0.035, z1, k ? 0x6b5a48 : 0x3a2f26, 1);                      // upstairs: a real slab under the floor
-        floorPattern(fb, { ...r, x0, z0, x1, z1 }, rng);
+        floorPattern(fb, { ...r, x0, z0, x1, z1, finish: 0.88 + rng() * 0.24 }, rng);
       }
     }
     // a smaller upper floor: a flat roof over each room of the floor below that has nothing on top of it (seen when you're up here)
@@ -725,9 +777,26 @@ export function buildHouse(scene, level) {
         const a0 = (alongX ? w.x0 : w.z0) + i * step, a1 = a0 + step, mid = (a0 + a1) / 2;
         for (const side of [-1, 1]) {
           const tx = alongX ? mid : (side < 0 ? w.x0 - 0.3 : w.x1 + 0.3), tz = alongX ? (side < 0 ? w.z0 - 0.3 : w.z1 + 0.3) : mid;
-          const tiles = roomAt(tx, tz)?.tiles || OUT;
+          const room = roomAt(tx, tz), tiles = room?.tiles || OUT;
           const [hx0, hz0, hx1, hz1] = alongX ? [a0, side < 0 ? w.z0 : (w.z0 + w.z1) / 2, a1, side < 0 ? (w.z0 + w.z1) / 2 : w.z1] : [side < 0 ? w.x0 : (w.x0 + w.x1) / 2, a0, side < 0 ? (w.x0 + w.x1) / 2 : w.x1, a1];
           b.box(hx0, k ? -SLAB : 0, hz0, hx1, WALL_H, hz1, tiles.wall, 0.42);
+          const faceX = side < 0 ? hx0 : hx1, faceZ = side < 0 ? hz0 : hz1;
+          if (!room) {
+            const siding = shade(OUT.wall, 0.84);
+            for (let y = 0.27; y < WALL_H - 0.16; y += sidingStep) {
+              b.box(alongX ? hx0 : faceX - 0.012, y, alongX ? faceZ - 0.012 : hz0,
+                alongX ? hx1 : faceX + 0.012, y + 0.018, alongX ? faceZ + 0.012 : hz1, siding, 0.42);
+            }
+          }
+          // Seeded wainscoting or a painted band, drawn on the room-facing side only.
+          const panelStyle = room && (((level.seed ?? 1) ^ Math.round(room.x0 * 13 + room.z0 * 17)) >>> 0) % 4;
+          if (room && panelStyle < 3) {
+            const y = panelStyle === 0 ? 0.16 : panelStyle === 1 ? 1.02 : 1.94;
+            const top = panelStyle === 0 ? 0.92 : y + 0.08;
+            b.box(alongX ? hx0 : faceX - 0.009, y, alongX ? faceZ - 0.009 : hz0,
+              alongX ? hx1 : faceX + 0.009, top, alongX ? faceZ + 0.009 : hz1,
+              shade(tiles.wall, panelStyle === 1 ? 0.68 : 0.83), 0.42);
+          }
           const pad = 0.02; // skirting sticks out a touch on its own side only
           b.box(alongX ? hx0 : (side < 0 ? hx0 - pad : hx0), 0, alongX ? (side < 0 ? hz0 - pad : hz0) : hz0, alongX ? hx1 : (side < 0 ? hx1 : hx1 + pad), 0.16, alongX ? (side < 0 ? hz1 : hz1 + pad) : hz1, tiles.skirt, 0.42);
         }
@@ -775,7 +844,25 @@ export function buildHouse(scene, level) {
   }
   for (let q = 0; q < 4; q++) instanceModels(g, `/models/env/pot${q}.glb`, pots.filter(p => p.n === q).map(p => ({ x: p.x, y: p.y, z: p.z, rot: rng() * 6.28, h: 1.0 })));
   instanceModels(g, '/models/env/food1.glb', foods);
-  if (!LITE) decorateYard(g, level, rng);
+  const roof = new Batch();
+  for (const r of level.rooms.filter(r => (r.storey || 0) === n - 1)) {
+    const y = (n - 1) * H + WALL_H, z = DZ * (n - 1);
+    const steps = 1 + Math.floor(exterior() * 4);
+    for (let i = 0; i < steps; i++) {
+      const inset = i * 0.38 - 0.12;
+      roof.box(r.x0 + inset, y + i * 0.2, r.z0 - z + inset, r.x1 - inset, y + (i + 1) * 0.2, r.z1 - z - inset, roofColor, 0.7);
+    }
+  }
+  const topRoom = level.rooms.find(r => (r.storey || 0) === n - 1);
+  if (topRoom) {
+    const x = (topRoom.x0 + topRoom.x1) / 2, z = (topRoom.z0 + topRoom.z1) / 2 - DZ * (n - 1), y = (n - 1) * H + WALL_H;
+    roof.box(x - 0.3, y, z - 0.3, x + 0.3, y + 1.55, z + 0.3, OUT.skirt, 0.42);
+    roof.box(x - 0.38, y + 1.45, z - 0.38, x + 0.38, y + 1.59, z + 0.38, roofColor, 0.42);
+  }
+  scene.houseRoof = new THREE.Mesh(roof.geometry(), voxMat);
+  scene.houseRoof.visible = false;
+  g.add(scene.houseRoof);
+  decorateYard(g, level, rng);
   scene.scene.add(g);
 }
 
@@ -814,6 +901,16 @@ export function buildTruck(scene) {
   g.add(cab);
   const pads = new Batch();
   for (const px of [x0 + 0.8, x1 - 0.8, TRUCK.cabX1 - 1.2]) for (const sz of [-1, 1]) pads.box(px - 0.45, 0.12, sz * (wid / 2 + 0.15) - 0.3, px + 0.45, 0.22, sz * (wid / 2 + 0.15) + 0.3, 0x55ffcc, 0.3);
+  for (const sign of [-1, 1]) {
+    const z = sign * (wid / 2 - 0.16);
+    pads.box(x0 + 0.14, fy + 0.006, z - 0.045, x1 - 0.2, fy + 0.019, z + 0.045, 0x79e5ed, 1);
+    pads.box(TRUCK.cabX1 - 0.18, 0.8, sign * wid * 0.34 - 0.18, TRUCK.cabX1, 1.02, sign * wid * 0.34 + 0.18, 0xffe2ae, 0.3);
+    for (const x of [x0 + 0.9, x1 - 0.75, TRUCK.cabX1 - 1.2]) {
+      const pod = new Vox(0.13).ell(0, 0, 0, 0.61, 0.39, 0.36, 0x202839).ring(0, 0, sign * 0.22, 0.28, 0.06, 0x62cee3).mesh();
+      pod.position.set(x, 0.42, sign * (wid / 2 + 0.18));
+      g.add(pod);
+    }
+  }
   g.add(new THREE.Mesh(pads.geometry(), glowMat));
   const logo = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: labelTexture('★ STARSIDE MOVERS', { fg: '#fff', font: '700 34px "Barlow Semi Condensed", system-ui, sans-serif', w: 420, h: 100 }), transparent: true }));
   logo.rotation.x = -Math.PI / 2; logo.rotation.z = Math.PI / 2; logo.position.set((x1 + TRUCK.cabX1) / 2 + 0.1, 2.92, 0); g.add(logo);
@@ -865,7 +962,7 @@ const PAL = {
 /** top-of-floor quads: planks, checker tiles, carpet speckle or concrete slabs */
 function floorPattern(fb, r, rng) {
   const style = r.tiles?.floor || FLOOR_STYLE[r.name] || 'wood', y = 0.04, top = (x0, z0, x1, z1, hex) => fb.face(1, 1, [x0, y, z0], z1 - z0, x1 - x0, hex, 1);
-  const pal = PAL[style];
+  const pal = PAL[style].map(color => shade(color, r.finish ?? 1));
   if (style.endsWith('wood')) { // planks run along x, staggered
     for (let z = r.z0; z < r.z1 - 1e-6; z += 0.3) {
       let x = r.x0 - rng() * 1.2; const z1 = Math.min(r.z1, z + 0.3);
@@ -885,8 +982,16 @@ function decorateYard(g, level, rng) {
   const hx0 = Math.min(...xs), hx1 = Math.max(...xs), hz0 = Math.min(...zs), hz1 = Math.max(...zs);
   const L = { x0: hx0 - 8, x1: Math.min(hx1 + 9, 8.4), z0: hz0 - 8, z1: hz1 + 8 };
   const lawn = new Batch(), G = [0x4f9a4a, 0x5aa654, 0x4a9145];
-  for (let x = L.x0; x < L.x1 - 1e-6; x += 1) for (let z = L.z0; z < L.z1 - 1e-6; z += 1) lawn.face(1, 1, [x, 0.012, z], Math.min(1, L.z1 - z), Math.min(1, L.x1 - x), G[Math.floor(rng() * G.length)], 1);
+  for (let x = L.x0; x < L.x1 - 1e-6; x += 1) for (let z = L.z0; z < L.z1 - 1e-6; z += 1) lawn.face(1, 1, [x, 0.012, z], Math.min(1, L.z1 - z), Math.min(1, L.x1 - x), G[((Math.floor((z - L.z0) / 2) & 1) + (rng() < 0.13 ? 1 : 0)) % G.length], 1);
   const lm = new THREE.Mesh(lawn.geometry(), plainMat); lm.receiveShadow = true; g.add(lm);
+  const beds = new Batch();
+  for (const sign of [-1, 1]) {
+    const z = level.frontDoor.z + sign * 3.15, x = level.frontDoor.x + 0.75;
+    beds.box(x - 0.44, 0.02, z - 1, x + 0.44, 0.18, z + 1, 0x76533d, 0.5);
+    for (let i = 0; i < 5; i++) beds.box(x - 0.2, 0.18, z - 0.75 + i * 0.32, x + 0.2, 0.34 + rng() * 0.2, z - 0.61 + i * 0.32, i % 2 ? 0xdab36d : 0xb77b7d, 0.3);
+  }
+  g.add(new THREE.Mesh(beds.geometry(), voxMat));
+  if (LITE) return;
   const fd = level.frontDoor, dz = Math.abs(fd.z) + 2.6;
   const taken = [];
   const free = (x, z, r) => {

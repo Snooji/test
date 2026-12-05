@@ -67,6 +67,18 @@ for (const [label, make] of [['file', fileStore], ['postgres', pgStore]]) {
     assert.deepEqual([p.games, p.wins, p.loaded], [2, 1, 15]);
   });
 
+  test(`${label}: suit purchases debit only once and require enough earned credits`, async () => {
+    const s = await make(), email = 'mover@x.io';
+    const suit = { id: 'aurora', cost: 60 };
+    assert.equal(await s.buySuit(email, suit), null);
+    await s.recordGame(email, { won: false, loaded: 1 });
+    await s.recordGame(email, { won: false, loaded: 1 });
+    const [first, retry] = await Promise.all([s.buySuit(email, suit), s.buySuit(email, suit)]);
+    assert.deepEqual(first.ownedSuits, ['aurora']);
+    assert.equal(retry.suitSpent, 60);
+    assert.equal(await s.buySuit(email, { id: 'ember', cost: 60 }), null);
+  });
+
   test(`${label}: errors are kept (most recent first, capped)`, async () => {
     const s = await make();
     for (let i = 0; i < 5; i++) await s.logError({ where: 'client', message: 'boom ' + i, stack: '', ua: 'test' });

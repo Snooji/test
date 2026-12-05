@@ -23,6 +23,7 @@ await join();
 await guest.waitForFunction(() => window.__sm.snap?.phase === 'lobby', null, { timeout: 10000 });
 await host.waitForFunction(() => window.__sm.snap?.players?.filter(p => !p.bot).length === 2);
 // 1. friends from the lobby: Hosty asks, Guesty accepts by asking back
+await host.click('#lb-tab-crew'); await guest.click('#lb-tab-crew');
 await host.waitForSelector('[data-friend]'); await host.click('[data-friend]');
 await guest.waitForFunction(() => [...document.querySelectorAll('#toasts *')].some(e => /wants to be friends/.test(e.textContent)), null, { timeout: 6000 }).catch(() => errors.push('Guesty is told about the friend request'));
 await guest.waitForSelector('[data-friend]'); await guest.click('[data-friend]');

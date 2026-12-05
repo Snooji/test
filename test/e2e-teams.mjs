@@ -22,6 +22,7 @@ await p.waitForFunction((t) => window.__sm.snap.players.find(x => x.id === windo
 const sizes = await p.evaluate(() => [1, 2, 3].map(t => window.__sm.snap.players.filter(x => x.team === t).length));
 log('switched to', other, 'sizes', sizes.join('/'));
 if (sizes.some(n => n !== 2)) errors.push('teams not even: ' + sizes);
+await p.click('#lb-tab-crew');
 await p.locator('#lobby-players').scrollIntoViewIfNeeded();
 await p.screenshot({ path: `${out}/tm01-lobby.png` });
 await p.click('#btn-start');

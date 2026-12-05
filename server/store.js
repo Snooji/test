@@ -2,6 +2,7 @@
 // PgStore when DATABASE_URL is set (survives redeploys anywhere); FileStore otherwise (a JSON file in DATA_DIR).
 import fs from 'node:fs';
 import path from 'node:path';
+import { suitCredits } from '../shared/logic.js';
 
 const now = () => new Date().toISOString();
 const today = () => now().slice(0, 10);
@@ -70,6 +71,17 @@ export class FileStore {
   }
   async playedDays(email) { return Object.entries(this.d.scores).filter(([day, by]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && by[email]).map(([day]) => day); }
   async getProfile(email) { return { email, games: 0, wins: 0, loaded: 0, xp: 0, ...(this.d.profiles[email] || {}) }; }
+  async buySuit(email, suit) {
+    const p = this.d.profiles[email];
+    if (!p || (!p.ownedSuits?.includes(suit.id) && suitCredits(p) < suit.cost)) return null;
+    p.ownedSuits ??= [];
+    if (!p.ownedSuits.includes(suit.id)) {
+      p.ownedSuits.push(suit.id);
+      p.suitSpent = (p.suitSpent || 0) + suit.cost;
+      this.save(true);
+    }
+    return this.getProfile(email);
+  }
   async recordGame(email, { won, loaded, xp = 0 }) {
     const p = (this.d.profiles[email] ||= { games: 0, wins: 0, loaded: 0, xp: 0 });
     p.games++; if (won) p.wins++; p.loaded += loaded || 0; p.xp = (p.xp || 0) + (xp || 0);
@@ -115,6 +127,8 @@ export class PgStore {
     await this.q(`create table if not exists conversions (id serial primary key, at text, type text, email text, name text, value integer, source text, note text)`);
     for (const col of ['consent_at', 'consent_source', 'variant', 'sid', 'ref']) await this.q(`alter table signups add column if not exists ${col} text`);
     await this.q('alter table profiles add column if not exists xp integer default 0');
+    await this.q('alter table profiles add column if not exists suit_spent integer not null default 0');
+    await this.q("alter table profiles add column if not exists owned_suits text not null default ','");
     await this.q(`create table if not exists settings (k text primary key, v jsonb)`);
     await this.q(`create table if not exists rewards (id text primary key, email text, campaign_id text, code text unique, data jsonb)`);
     await this.q(`create table if not exists leads (email text primary key, data jsonb)`);
@@ -152,9 +166,9 @@ export class PgStore {
     return (await this.q('select day, name, n from events where day >= $1', [since])).rows;
   }
   async addScore({ day, email, name, score, detail }) {
-    const { rows } = await this.q('select score from scores where day = $1 and email = $2', [day, email]);
-    if (!rows.length) await this.q('insert into scores (day, email, name, score, detail, at) values ($1, $2, $3, $4, $5, $6)', [day, email, name, score, detail, now()]);
-    else if (score > rows[0].score) await this.q('update scores set score = $3, name = $4, detail = $5, at = $6 where day = $1 and email = $2', [day, email, score, name, detail, now()]);
+    await this.q(`insert into scores (day, email, name, score, detail, at) values ($1, $2, $3, $4, $5, $6)
+      on conflict (day, email) do update set name = excluded.name, score = excluded.score, detail = excluded.detail, at = excluded.at
+      where excluded.score > scores.score`, [day, email, name, score, detail, now()]);
   }
   async topScores(day, limit, emails = null) {
     if (emails === null) return (await this.q('select name, score, detail, email from scores where day = $1 order by score desc limit $2', [day, limit])).rows;
@@ -162,12 +176,21 @@ export class PgStore {
   }
   async playedDays(email) { return (await this.q("select day from scores where email = $1 and day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'", [email])).rows.map(r => r.day); }
   async getProfile(email) {
-    const { rows } = await this.q('select games, wins, loaded, coalesce(xp, 0) as xp from profiles where email = $1', [email]);
-    return { email, games: 0, wins: 0, loaded: 0, xp: 0, ...(rows[0] || {}) };
+    const { rows } = await this.q('select games, wins, loaded, coalesce(xp, 0) as xp, suit_spent, owned_suits from profiles where email = $1', [email]);
+    const { suit_spent: suitSpent = 0, owned_suits = '', ...stats } = rows[0] || {};
+    return { email, games: 0, wins: 0, loaded: 0, xp: 0, ...stats, suitSpent, ownedSuits: owned_suits.split(',').filter(Boolean) };
+  }
+  async buySuit(email, suit) {
+    await this.q(`update profiles set suit_spent = suit_spent + $2, owned_suits = owned_suits || $3 || ','
+      where email = $1 and games * 30 + wins * 10 - suit_spent >= $2 and owned_suits not like $4`,
+    [email, suit.cost, suit.id, '%,' + suit.id + ',%']);
+    const profile = await this.getProfile(email);
+    return profile.ownedSuits.includes(suit.id) ? profile : null;
   }
   async recordGame(email, { won, loaded, xp = 0 }) {
-    const { rowCount } = await this.q('update profiles set games = games + 1, wins = wins + $2, loaded = loaded + $3, xp = coalesce(xp, 0) + $4 where email = $1', [email, won ? 1 : 0, loaded || 0, xp || 0]);
-    if (!rowCount) await this.q('insert into profiles (email, games, wins, loaded, xp) values ($1, 1, $2, $3, $4)', [email, won ? 1 : 0, loaded || 0, xp || 0]);
+    await this.q(`insert into profiles (email, games, wins, loaded, xp) values ($1, 1, $2, $3, $4)
+      on conflict (email) do update set games = profiles.games + 1, wins = profiles.wins + excluded.wins,
+      loaded = profiles.loaded + excluded.loaded, xp = coalesce(profiles.xp, 0) + excluded.xp`, [email, won ? 1 : 0, loaded || 0, xp || 0]);
   }
   async logError({ where, message, stack, ua }) {
     await this.q('insert into errors (at, where_, message, stack, ua) values ($1, $2, $3, $4, $5)', [now(), where, String(message).slice(0, 500), String(stack || '').slice(0, 2000), String(ua || '').slice(0, 300)]);

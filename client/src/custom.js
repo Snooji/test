@@ -92,6 +92,13 @@ const eyes = (v, c, col = EYE) => { for (const i of [-3, 1]) { F(v, i, i + 2, 14
 const sym2 = (v, i0, i1, j0, j1, k0, k1, c) => { F(v, i0, i1, j0, j1, k0, k1, c); F(v, -i1, -i0, j0, j1, k0, k1, c); };
 
 const FACES = {
+  scanner: (v, c) => {
+    eyes(v, c);
+    F(v, 1, 5, 14, 17, 5, 6, DARK);
+    F(v, 2, 4, 15, 17, 6, 7, 0x67e3d5);
+    F(v, 4, 6, 16, 17, -1, 5, METAL);
+    v.set(5, 17, 0, 0xf4b400);
+  },
   plain: (v, c) => eyes(v, c),
   visor: (v, c) => { eyes(v, c); F(v, -4, 4, 13, 19, 5, 6, 0xe0a526); F(v, -5, 5, 12, 13, 5, 6, 0x9aa3b5); F(v, -5, 5, 19, 20, 5, 6, 0x9aa3b5); v.set(-3, 17, 5, 0xfff3b0); v.set(-2, 17, 5, 0xfff3b0); v.set(-3, 16, 5, 0xfff3b0); },
   shades: (v, c) => { eyes(v, c); F(v, -5, 5, 14, 17, 5, 6, 0x15151c); F(v, -1, 1, 16, 17, 5, 6, 0x15151c); F(v, -5, 5, 16, 17, -5, 5, 0x15151c); v.set(-4, 16, 5, 0x6a6a8a); v.set(2, 16, 5, 0x6a6a8a); },
@@ -104,6 +111,16 @@ const FACES = {
 
 // ---------- hats ----------
 const HATS = {
+  hardhat: (v, c) => {
+    v.ell(0, 20 * U, 0, 6.5 * U, 3.5 * U, 6 * U, c.hat);
+    F(v, -6, 6, 19, 20, -6, 7, shade(c.hat, 0.8));
+    F(v, -1, 1, 22, 24, -4, 4, c.trim);
+  },
+  halo: (v, c) => {
+    v.ring(0, 24 * U, 0, 6.6 * U, 1 * U, c.hat);
+    F(v, -1, 1, 20, 24, -6, -4, METAL);
+    v.set(0, 25, 6, 0xffdb94);
+  },
   none: () => {},
   cap: (v, c) => { F(v, -5, 5, 20, 22, -5, 5, c.hat); F(v, -5, 5, 19, 20, -5, 5, c.hat); F(v, -4, 4, 22, 23, -4, 4, c.hat); F(v, -4, 4, 20, 21, 5, 8, shade(c.hat, 0.8)); F(v, -1, 1, 23, 24, -1, 1, c.trim); },
   bubble: (v, c) => { // a hollow glass dome drawn as a lattice of ribs on a collar ring
@@ -123,6 +140,18 @@ const HATS = {
 
 // ---------- back slot ----------
 const BACKS = {
+  toolcase: (v, c) => {
+    F(v, -4, 4, 5, 10, -6, -2, c.pack);
+    F(v, -4, 4, 8, 9, -7, -6, c.trim);
+    F(v, -2, 2, 10, 11, -5, -3, METAL);
+    for (const x of [-3, 2]) v.set(x, 8, -7, GOLD);
+  },
+  beacon: (v, c) => {
+    F(v, -3, 3, 5, 10, -5, -2, c.pack);
+    F(v, -2, 2, 7, 9, -6, -5, 0x75c4dc);
+    F(v, 1, 2, 10, 15, -5, -4, METAL);
+    F(v, 0, 3, 15, 16, -6, -3, 0xffa960);
+  },
   none: () => {},
   pack: (v, c) => { F(v, -3, 3, 5, 11, -5, -2, c.pack); F(v, -3, 3, 8, 9, -5, -2, c.trim); F(v, -2, 2, 5, 8, -6, -5, shade(c.pack, 0.85)); F(v, -3, -2, 6, 11, 2, 3, c.trim); F(v, 2, 3, 6, 11, 2, 3, c.trim); },
   jet: (v, c) => { for (const s of [-1, 1]) { v.cyl(s * 2.4 * U, 8.5 * U, -4 * U, 1.9 * U, 9 * U, c.pack); v.cyl(s * 2.4 * U, 13.4 * U, -4 * U, 1.5 * U, 1.2 * U, c.trim); F(v, s < 0 ? -4 : 1, s < 0 ? -1 : 4, 3, 4, -6, -3, 0xe63946); F(v, s < 0 ? -3 : 2, s < 0 ? -2 : 3, 1, 3, -5, -4, 0xffd166); } F(v, -2, 2, 6, 10, -6, -5, c.trim); },

@@ -18,6 +18,8 @@ export const PARTS = {
     { id: 'headband', label: 'Headband', from: 'v10' },
     { id: 'phones', label: 'Headphones', from: 'v02' },
     { id: 'ponytail', label: 'Ponytail', from: 'v20' },
+    { id: 'hardhat', label: 'Dock helmet', from: null },
+    { id: 'halo', label: 'Orbital halo', from: 'nova' },
   ],
   face: [
     { id: 'plain', label: 'Plain', from: null },
@@ -28,6 +30,7 @@ export const PARTS = {
     { id: 'beard', label: 'Big beard', from: 'v00' },
     { id: 'mask', label: 'Night mask', from: 'v19' },
     { id: 'eyes', label: 'Frog eyes', from: 'c01' },
+    { id: 'scanner', label: 'Cargo scanner', from: 'cosmo' },
   ],
   back: [
     { id: 'none', label: 'Nothing', from: null },
@@ -39,6 +42,8 @@ export const PARTS = {
     { id: 'bolts', label: 'Bolt pack', from: 'v09' },
     { id: 'map', label: 'Route map', from: 'c03' },
     { id: 'hauler', label: 'Hauler harness', from: 'v08' },
+    { id: 'toolcase', label: 'Tool case', from: null },
+    { id: 'beacon', label: 'Rescue beacon', from: 'nova' },
   ],
   body: [
     { id: 'suit', label: 'Space suit', from: null },

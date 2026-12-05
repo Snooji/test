@@ -32,6 +32,7 @@ for (const [tag, viewport] of [['desktop', { width: 1280, height: 800 }], ['phon
   // lobby (solo)
   await p.evaluate(() => document.querySelector('#btn-jobs').click()); await p.click('[data-job="standard"][data-how="solo"]');
   await p.waitForFunction(() => window.__sm.snap?.phase === 'lobby'); await wait(500);
+  await p.click('#lb-tab-mover');
   check(await p.evaluate(() => document.querySelector('#chars .mv-pick').firstElementChild.classList.contains('mv-custom')), `${tag}: lobby pins the custom mover first`);
   check(await p.evaluate(() => !!document.querySelector('#chars [data-char="custom"] img, #chars [data-char="custom"] svg') && !!document.querySelector('#chars [data-edit]')), `${tag}: lobby custom card has thumbnail + Edit`);
   check(await p.evaluate(() => window.__sm.snap.players.find(x => x.id === window.__sm.myId).char) === 'custom', `${tag}: the room has me as the custom mover (picked in the Locker)`);

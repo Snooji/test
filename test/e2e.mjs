@@ -32,6 +32,7 @@ await b.click('#btn-clockin').catch(() => {}); await b.fill('#gate-name', 'Bo');
 await b.fill('#gate-email', 'bo@example.com');
 await b.click('#gate-submit');
 await b.waitForFunction(() => window.__sm.snap?.players?.length === 2);
+await b.click('#lb-tab-mover');
 await b.click('.char[data-char="zibble"]');
 await wait(400);
 await a.screenshot({ path: `${out}/02-lobby.png` });

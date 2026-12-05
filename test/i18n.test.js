@@ -79,8 +79,10 @@ test('setLang persists the choice, and detectLang reads it back or the browser l
     assert.equal(detectLang(null, 'es'), 'es');
     assert.equal(detectLang(null, 'en-GB'), 'en');
     assert.equal(detectLang(null, 'est-EE'), 'en', 'not Spanish just because it starts with es');
-    assert.equal(detectLang('fr', 'es-MX'), 'es', 'an unknown saved code is ignored');
+    assert.equal(detectLang('fr', 'es-MX'), 'fr');
+    assert.equal(detectLang('unavailable', 'es-MX'), 'es', 'an unknown saved code is ignored');
+    assert.equal(detectLang(null, 'pt-BR'), 'pt');
     assert.equal(detectLang(null, undefined), 'en');
   } finally { delete globalThis.localStorage; setLang('en', { persist: false }); }
-  assert.deepEqual(LANGS.map(l => l.id), ['en', 'es']);
+  assert.deepEqual(LANGS.map(l => l.id), ['en', 'es', 'fr', 'pt']);
 });

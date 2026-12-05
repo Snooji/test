@@ -25,7 +25,9 @@ await p.waitForFunction(() => window.__sm.snap?.level?.floors === 2, null, { tim
 if (await p.evaluate(() => window.__sm.snap.level.code) !== 'MOON42') errors.push('changing floors lost the house code');
 if (!/Pick floors|picks/.test(await p.textContent('#setup-note'))) errors.push('no setup note');
 // guidance arrow off from the lobby
+await p.click('#lb-tab-mover');
 await p.click('.lobby-pref .gm-seg button[data-v="off"]');
+await p.click('#lb-tab-job');
 if (await p.evaluate(() => window.__sm.scene.showArrow) !== false) errors.push('arrow toggle did not apply');
 await p.screenshot({ path: `${out}/controls-lobby.png` });
 await p.click('#btn-start');

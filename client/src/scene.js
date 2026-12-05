@@ -38,9 +38,9 @@ function addXray(body) {
 export class GameScene {
   constructor(container) {
     const mobile = matchMedia('(pointer: coarse)').matches;
-    this.renderer = new THREE.WebGLRenderer({ antialias: !mobile || devicePixelRatio < 2, /* a 2x+ phone screen is already smooth: skip the costly MSAA */ powerPreference: 'high-performance', stencil: true }); // stencil: movers show through walls
-    this.mobile = mobile; this.maxPR = Math.min(devicePixelRatio, mobile ? 1.75 : 2.5); this.minPR = mobile ? Math.min(1.25, this.maxPR) : 1; // phones: never drop below 1.25x (that is what looked blurry); get speed from cheaper shadows/AA instead // sharp by default (phones render up to 2x); auto steps down only when frames are slow
     this.safe = (() => { try { return localStorage.getItem('sm_safe') === '1'; } catch { return false; } })();
+    this.renderer = new THREE.WebGLRenderer({ antialias: !this.safe && (!mobile || devicePixelRatio < 2), powerPreference: 'high-performance', stencil: true }); // stencil: movers show through walls
+    this.mobile = mobile; this.maxPR = Math.min(devicePixelRatio, mobile ? 1.75 : 2.5); this.minPR = mobile ? Math.min(1.25, this.maxPR) : 1; // phones: never drop below 1.25x (that is what looked blurry); get speed from cheaper shadows/AA instead // sharp by default (phones render up to 2x); auto steps down only when frames are slow
     if (this.safe) { this.maxPR = Math.min(this.maxPR, 1.25); this.minPR = 1; } // safe mode after a crash
     this.renderer.setPixelRatio(this.maxPR);
     this.renderer.shadowMap.enabled = !this.safe;
@@ -221,7 +221,7 @@ export class GameScene {
       seen.add(p.id);
       let v = this.players.get(p.id);
       const partner = !!this.partners?.has(p.id); // sabotage: my fellow saboteur (only I see this)
-      if (!v || v.char !== p.char || v.suit !== p.suit || v.custom !== p.custom || (v.team || 0) !== (p.team || 0) || !!v.partner !== partner || v.pal !== this.pal) {
+      if (!v || v.char !== p.char || v.name !== p.name || v.suit !== p.suit || v.custom !== p.custom || (v.team || 0) !== (p.team || 0) || !!v.partner !== partner || v.pal !== this.pal) {
         if (v) this.scene.remove(v.root);
         const root = makeMover(p.char, SUITS.find(x => x.id === p.suit)?.color ?? null, p.custom);
         const label = sprite(teamMark(p.team) + p.name, { fg: p.team ? TEAM_COLORS[p.team - 1] : '#fff', stroke: '#000', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif' }); // team games: names in team colours
@@ -235,7 +235,7 @@ export class GameScene {
           ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; root.add(ring);
         }
         if (partner) { const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.58, 28), new THREE.MeshBasicMaterial({ color: 0xe63946, transparent: true, opacity: 0.9, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; root.add(ring); }
-        v = { root, char: p.char, suit: p.suit, custom: p.custom, team: p.team || 0, partner, label, ready, face: p.face, pal: this.pal };
+        v = { root, char: p.char, name: p.name, suit: p.suit, custom: p.custom, team: p.team || 0, partner, label, ready, face: p.face, pal: this.pal };
         this.players.set(p.id, v);
       }
       v.ready.visible = !!p.ready && (snap.phase === 'results' || snap.phase === 'lobby');
@@ -259,14 +259,15 @@ export class GameScene {
     for (const it of snap.items) {
       seenI.add(it.id);
       const prevData = this.items.get(it.id)?.data; // before any rebuild below (for the before/after swap)
-      const key = `${it.state === 'loaded'}|${it.wrapped}|${it.assembled}|${it.type}|${it.tell || ''}|${it.count ?? ''}`; // a relabelled box or a new tell redraws it
+      const look = it.look ?? (((snap.level?.seed ?? 1) + [...String(it.id)].reduce((hash, c) => Math.imul(hash, 31) + c.charCodeAt(0), 0)) >>> 0);
+      const key = `${look}|${it.state === 'loaded'}|${it.wrapped}|${it.assembled}|${it.type}|${it.tell || ''}|${it.count ?? ''}`; // a relabelled box or a new tell redraws it
       let v = this.items.get(it.id);
       if (!v || v.key !== key) {
         // before → after under a dust cloud: keep the old look until the cloud is thick, then swap
         const transform = v && prevData?.state === 'floor' && it.state === 'floor' && (prevData.assembled !== it.assembled || prevData.wrapped !== it.wrapped);
         if (v && !transform) this.scene.remove(v.obj);
         if (v?.oldObj) this.scene.remove(v.oldObj);
-        const obj = makeItem(it.type, { wrapped: it.wrapped, assembled: it.assembled, loaded: it.state === 'loaded', dims: it.g, count: it.count, look: it.look });
+        const obj = makeItem(it.type, { wrapped: it.wrapped, assembled: it.assembled, loaded: it.state === 'loaded', dims: it.g, count: it.count, look });
         if (it.tell) addTell(obj, it.tell);
         obj.position.set(it.x, 0, it.z);
         this.scene.add(obj);
@@ -775,8 +776,15 @@ export class GameScene {
     if (p.char === 'glorp') y += (Math.sin(t * 3) * 0.04 + 0.04) * breathe;
     if (snap?.zeroG && !p.out) y = 0.45 + Math.sin(t * 2.5 + v.root.position.x) * 0.2;
     else if (p.out) y = 0.6 + Math.sin(t * 2) * 0.15;
+    const atResults = snap?.phase === 'results' && !this.calm && !p.out;
+    const result = snap?.results;
+    const won = atResults && (result?.teams ? result.winTeam && p.team === result.winTeam
+      : result?.sabotage ? result.winners === 'saboteur' && result.sabotage.saboteurs.some(mover => mover.id === p.id)
+        || result.winners === 'crew' && !result.sabotage.saboteurs.some(mover => mover.id === p.id)
+        : result?.winnerId === p.id);
+    if (won) y += Math.max(0, Math.sin(bt * 4.2)) * 0.18;
     body.position.y = a.bob = y;
-    const pitch = c.lean + (c.wob ? Math.sin(a.work) * c.wob * 1.3 : 0) + (snap?.zeroG && !p.out ? Math.sin(t * 1.3 + a.idle) * 0.15 : 0);
+    const pitch = (atResults && !won ? 0.13 : 0) + c.lean + (c.wob ? Math.sin(a.work) * c.wob * 1.3 : 0) + (snap?.zeroG && !p.out ? Math.sin(t * 1.3 + a.idle) * 0.15 : 0);
     const roll = sinP * c.rollStep + c.limp * 0.07 * Math.sin(a.phase * 0.5 + 0.8) * Math.min(1, a.speed) + Math.sin(bt * 0.9) * 0.022 * breathe + (c.wob ? Math.sin(t * 7.5) * c.wob : 0);
     body.rotation.set(pitch, v.face - (lite ? 0 : sinP * c.twist), roll);
     let sy = 1 - c.crouch * 0.9 + Math.sin(bt * 2.3) * 0.012 * breathe, sx = 1 + c.crouch * 0.25;
@@ -786,11 +794,38 @@ export class GameScene {
     for (let i = 0; i < arms.length; i++) {
       const o = arms[i], side = o.userData.arm;
       o.rotation.x = armAngle(c, side, a.phase, a.work) + (breathe ? Math.sin(bt * 1.7 + side) * 0.05 * breathe : 0);
-      o.rotation.z = side < 0 ? c.armZL : c.armZR;
+      o.rotation.z = (side < 0 ? c.armZL : c.armZR) + (won ? side * (0.8 + Math.sin(bt * 4.2) * 0.15) : 0);
     }
     if (a.legL) { // procedural movers: legs alternate from the gait phase (roster models have no separate legs)
       a.legL.rotation.x = legAngle(c, -1, a.phase); a.legL.rotation.z = legSplay(c, -1);
       a.legR.rotation.x = legAngle(c, 1, a.phase); a.legR.rotation.z = legSplay(c, 1);
+    }
+  }
+
+  arrangeNameTags(camera, viewer, sabotage) {
+    const labels = [];
+    const p = new THREE.Vector3();
+    camera.updateMatrixWorld();
+    const crew = [...this.players.values()].sort((a, b) =>
+      Number(b.data.id === viewer?.id) - Number(a.data.id === viewer?.id) ||
+      (viewer ? a.root.position.distanceToSquared(viewer.root.position) - b.root.position.distanceToSquared(viewer.root.position) : 0));
+    for (const mover of crew) {
+      const root = mover.root.position;
+      const own = mover === viewer;
+      mover.label.visible = false;
+      if (!mover.root.visible) continue;
+      if (sabotage && viewer && !own) {
+        const here = viewer.root.position, floor = mover.data.fl || 0;
+        if (floor !== (viewer.data.fl || 0) || this.level?.lineBlocked(here.x, here.z + floor * FLOOR_DZ, root.x, root.z + floor * FLOOR_DZ)) continue;
+      }
+      p.copy(root); p.y += mover.label.position.y; p.project(camera);
+      if (Math.abs(p.x) > 1.06 || Math.abs(p.y) > 1.06 || p.z < -1 || p.z > 1) continue;
+      const depth = Math.max(2, camera.position.distanceTo(root));
+      const h = 0.8 / (depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+      const w = h * 4 / camera.aspect;
+      if (labels.some(q => Math.abs(q.x - p.x) < (q.w + w) / 2 && Math.abs(q.y - p.y) < (q.h + h) / 2)) continue;
+      labels.push({ x: p.x, y: p.y, w, h });
+      mover.label.visible = true;
     }
   }
 
@@ -1050,6 +1085,7 @@ export class GameScene {
       this.camTarget.set(15.4 + dx * 0.6, 1, 0); this.camOff = [-9, 13, 14];
     }
 
+    if (this.houseRoof) this.houseRoof.visible = !!this.drive || !me;
     // camera
     if (this.drive) { /* following the truck (set above) */ }
     else if (me) {
@@ -1058,7 +1094,7 @@ export class GameScene {
     } else if (this.demoMode && this.players.size) {
       // menu backdrop: drift between the AI movers; nudge left on wide screens so the action sits beside the menu
       const list = [...this.players.values()];
-      const v = list[Math.floor(performance.now() / 9000) % list.length];
+      const v = list[Math.floor(performance.now() / 16000) % list.length];
       const wide = innerWidth > 760;
       this.camTarget.set(v.root.position.x - (wide ? 7 : 0), 0, v.root.position.z + (wide ? 0 : 3));
       this.camOff = [-4, 15, 14];
@@ -1097,7 +1133,10 @@ export class GameScene {
     const fx = Math.round(this.camTarget.x), fz = Math.round(this.camTarget.z);
     this.sun.target.position.set(fx, 0, fz); this.sun.position.set(fx + 12, 30, fz + 14);
     if (this.panes) this.renderPanes(dt, t);
-    else this.renderer.render(this.scene, this.camera);
+    else {
+      this.arrangeNameTags(this.camera, this.players.get(this.myId), snap?.game === 'sabotage');
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 }
 

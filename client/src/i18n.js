@@ -6,17 +6,20 @@
 // and data-i18n-attr="aria-label:key,placeholder:key". Dictionaries: lang/en.js and lang/es.js (same keys).
 import en from './lang/en.js';
 import es from './lang/es.js';
+import fr from './lang/fr.js';
+import pt from './lang/pt.js';
 
-export const LANGS = [{ id: 'en', name: 'English' }, { id: 'es', name: 'Español' }];
-const DICTS = { en, es };
+export const LANGS = [{ id: 'en', name: 'English' }, { id: 'es', name: 'Español' }, { id: 'fr', name: 'Français' }, { id: 'pt', name: 'Português' }];
+const DICTS = { en, es, fr, pt };
 const KEY = 'sm_lang';
 let lang = 'en';
 const listeners = new Set();
 
 /** the language to start in: a saved choice, else Spanish for Spanish browsers, else English (pure, so it is unit-tested) */
 export function detectLang(stored, nav) {
-  if (stored && DICTS[stored]) return stored;
-  return /^es(\b|-|_)/i.test(String(nav || '')) ? 'es' : 'en';
+  if (stored && Object.hasOwn(DICTS, stored)) return stored;
+  const preferred = String(nav || '').toLowerCase().split(/[-_]/)[0];
+  return LANGS.some(language => language.id === preferred) ? preferred : 'en';
 }
 
 const fill = (s, vars) => (vars ? String(s).replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined && vars[k] !== null ? vars[k] : m)) : s);
@@ -83,7 +86,7 @@ export function applyDom(root) {
 }
 
 export function setLang(code, { persist = true } = {}) {
-  lang = DICTS[code] ? code : 'en';
+  lang = Object.hasOwn(DICTS, code) ? code : 'en';
   cache.clear();
   if (persist) { try { localStorage.setItem(KEY, lang); } catch {} }
   if (typeof document !== 'undefined') { document.documentElement.lang = lang; applyDom(document); }
