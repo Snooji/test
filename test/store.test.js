@@ -52,6 +52,9 @@ for (const [label, make] of [['file', fileStore], ['postgres', pgStore]]) {
     await s.addScore({ day: '2026-11-21', email: 'c@x.io', name: 'Cy', score: 999, detail: '' });
     const top = await s.topScores('2026-11-22', 10);
     assert.deepEqual(top.map(t => [t.name, t.score]), [['Ada', 80], ['Bo', 60]]);
+    const friends = await s.topScores('2026-11-22', 1, ['b@x.io', 'c@x.io']);
+    assert.deepEqual(friends.map(t => [t.name, t.score]), [['Bo', 60]]);
+    assert.deepEqual(await s.topScores('2026-11-22', 20, []), []);
   });
 
   test(`${label}: profiles track games, wins and unlocked suits`, async () => {

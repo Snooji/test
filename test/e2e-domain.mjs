@@ -3,8 +3,8 @@
 // node test/e2e-domain.mjs [port]   (server with DEBUG_HOOKS=1 on that port, client built)
 import { chromium } from 'playwright';
 const port = process.argv[2] || '2567';
-const OLD = `http://starside-test.onrender.com:${port}`, NEW = `http://play.starsidemovers.com:${port}`;
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-proxy-server', '--host-resolver-rules=MAP starside-test.onrender.com 127.0.0.1, MAP play.starsidemovers.com 127.0.0.1'] });
+const OLD = `http://starside-movers-game.onrender.com:${port}`, NEW = `http://play.starsidemovers.com:${port}`;
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-proxy-server', '--host-resolver-rules=MAP starside-movers-game.onrender.com 127.0.0.1, MAP play.starsidemovers.com 127.0.0.1'] });
 const errors = [], wait = (ms) => new Promise(r => setTimeout(r, ms));
 const check = (ok, m) => { console.log(ok ? 'ok  ' : 'FAIL', m); if (!ok) errors.push(m); };
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, bypassCSP: true });

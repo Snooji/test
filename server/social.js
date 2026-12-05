@@ -128,8 +128,8 @@ export function socialRoutes(app, express, store) {
     const me = await who(req); if (!me) return res.status(401).json({ error: 'Clock in first.' });
     const day = isContractKey(req.query.day) ? req.query.day : new Date().toISOString().slice(0, 10);
     const d = await raw(store, me.email), mine = new Set([me.email, ...d.friends.map(f => cleanEmail(f.email))]);
-    const rows = (await store.topScores(day, 500)).filter(r => mine.has(cleanEmail(r.email)));
-    res.json({ day, rows: rows.slice(0, 20).map(r => ({ name: r.name, score: r.score, detail: r.detail, me: cleanEmail(r.email) === me.email })) });
+    const rows = await store.topScores(day, 20, [...mine]);
+    res.json({ day, rows: rows.map(r => ({ name: r.name, score: r.score, detail: r.detail, me: cleanEmail(r.email) === me.email })) });
   });
   // consecutive days with a daily contract finished
   app.get('/api/streak', async (req, res) => {

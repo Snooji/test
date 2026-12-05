@@ -8,7 +8,9 @@ test('share links use the new domain from either game address, and keep local or
   assert.equal(publicOrigin({ hostname: 'starside-movers-game.onrender.com', origin: 'https://starside-movers-game.onrender.com' }, {}), 'https://' + NEW_HOST);
   assert.equal(publicOrigin({ hostname: NEW_HOST, origin: 'https://' + NEW_HOST }, {}), 'https://' + NEW_HOST);
   assert.equal(publicOrigin({ hostname: 'localhost', origin: 'http://localhost:5173' }, {}), 'http://localhost:5173');
-  assert.ok(isOldHost('x.onrender.com') && !isOldHost(NEW_HOST) && isGameHost(NEW_HOST) && !isGameHost('example.com'));
+  const copy = { hostname: 'starside-movers-next.onrender.com', origin: 'https://starside-movers-next.onrender.com' };
+  assert.equal(publicOrigin(copy, {}), copy.origin);
+  assert.ok(!isOldHost(copy.hostname) && isOldHost('starside-movers-game.onrender.com') && !isOldHost(NEW_HOST) && isGameHost(NEW_HOST) && !isGameHost('example.com'));
 });
 test('the move fragment carries preferences but never sign-in secrets, and only accepts well-formed input', () => {
   const store = new Map([['sm_char', 'atlas'], ['sm_custom_slots', '[{"name":"Ünï"}]'], ['sm_gate', 'SECRET'], ['sm_accts', 'SECRET'], ['other', 'x']]);

@@ -170,7 +170,7 @@ async function play(action) {
 // Quick Play: the standard move, or any job-board mode (each mode matches only with its own kind)
 const quickPlay = (opts = {}) => { track('quickplay_click'); track('matchmaking_started'); connect(null, { difficulty: prefDiff, ...opts, quick: opts.game || opts.mode || true }); };
 $('btn-quick').onclick = () => play(() => quickPlay());
-$('coach-skip').onclick = () => { try { localStorage.setItem('sm_trained', '1'); } catch {} track('tutorial_skipped'); room?.send('skipTutorial'); };
+$('coach-skip').onclick = () => { track('tutorial_skipped'); room?.send('skipTutorial'); };
 $('btn-create').onclick = () => play(() => { track('create_click'); track('crew_created'); connect(null); });
 const startTraining = () => { track('tutorial_start'); track('training_started'); connect(null, { tutorial: true }); };
 $('btn-train').onclick = () => play(startTraining);
@@ -948,7 +948,11 @@ function renderDispatch(s) {
   show('dispatch', on); if (!on) return;
   const movers = s.players.filter(p => !p.spectator), humans = movers.filter(p => !p.bot).length, ai = movers.length - humans;
   setText('dispatch-title', DISPATCH_LINES[Math.floor(Date.now() / 2600) % DISPATCH_LINES.length]);
-  setText('dispatch-job', t('qp.job', 'Standard Move · {level} AI · 3 min', { level: diffName(s.difficulty) }));
+  const contractId = s.game === 'sabotage' ? 'sabotage' : s.mode === 'load' ? 'full' : 'standard';
+  const contract = CONTRACTS().find(c => c.id === contractId);
+  setText('dispatch-job', t('qp.contract', '{job} · {level} AI', {
+    job: jobText(contract, 'name'), level: diffName(s.difficulty),
+  }));
   setText('dispatch-crew', `Crew: ${humans} mover${humans === 1 ? '' : 's'}${ai ? ` + ${ai} AI` : ''} of ${s.crewSize || 4}`); // (setText translates it)
   setText('dispatch-count', s.autoStart ? `Leaving in ${s.autoStart} s · open seats go to AI movers (marked AI)` : 'Waiting for the crew chief…');
   show('dispatch-ai', s.hostId === myId);
@@ -2114,7 +2118,12 @@ function renderTrainingDone(s) {
   $('train-done').dataset.done = '1';
   const me = s.players.find(p => p.id === myId);
   $('td-portrait').innerHTML = portrait(me?.char || 'nova');
-  scene.setBanner(myId, '✅ TRAINING COMPLETE');
+  const completed = s.tutorial?.completed === true;
+  $('td-title').textContent = completed ? t('training_complete', 'Training complete!') : t('training_ended', 'Training ended');
+  $('td-text').textContent = completed
+    ? t('you_can_lift_stack_wrap', 'You can lift, stack, wrap and team-carry like a pro. Time for a real move.')
+    : t('training_replay', 'You can replay training from the main menu.');
+  if (completed) scene.setBanner(myId, '✅ TRAINING COMPLETE');
 }
 $('td-menu').onclick = () => leaveToMenu(false);
 $('td-play').onclick = async () => { await leaveToMenu(); connect(null, { solo: true, difficulty: 'easy' }); };

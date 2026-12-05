@@ -1,8 +1,8 @@
-// The game lives at play.starsidemovers.com and still answers on its original *.onrender.com address.
+// Keep the live game’s domain migration scoped to its original Render service.
 // Share/invite links always use the new domain once we are on either of the two (local/dev hosts keep their own origin).
 export const NEW_HOST = 'play.starsidemovers.com';
 export const WEBSITE = 'https://www.starsidemovers.com';
-export const isOldHost = (host) => /\.onrender\.com$/i.test(String(host || ''));
+export const isOldHost = (host) => String(host || '').toLowerCase() === 'starside-movers-game.onrender.com';
 export const isGameHost = (host) => String(host || '').toLowerCase() === NEW_HOST || isOldHost(host);
 /** the origin to put in links people share (tests can point it elsewhere with window.__SM_NEW_ORIGIN) */
 export function publicOrigin(loc = globalThis.location, win = globalThis) {

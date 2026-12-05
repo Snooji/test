@@ -231,7 +231,7 @@ export class MoveRoom extends Room {
     if (debugHooksOn()) { // automated tests only: never in production (server/security.js)
       this.onMessage('debug_end', () => { if (this.phase === 'playing') this.timeLeft = 0.01; });
       this.onMessage('debug_tp', (c, m) => { const p = this.players.get(c.sessionId); if (p) { p.x = Number(m.x); p.z = Number(m.z); } });
-      this.onMessage('debug_tutorial_done', () => { if (this.tutorial && this.phase === 'playing') this.endRound('Training complete! You’re ready for a real move.'); });
+      this.onMessage('debug_tutorial_done', () => { if (this.tutorial && this.phase === 'playing') this.completeTutorial(); });
       this.onMessage('debug_place', (c, m) => { // load an item straight into the truck (for drive-off tests)
         const p = this.players.get(c.sessionId);
         const it = [...this.items.values()].find(i => i.state === 'floor' && i.type === m?.type);
@@ -841,10 +841,17 @@ export class MoveRoom extends Room {
     }
     if (step !== T.step) {
       T.step = step;
-      if (step >= steps.length) { this.event({ kind: 'tutorial', step, total: steps.length, done: true }); return this.endRound('Training complete! You’re ready for a real move.'); }
+      if (step >= steps.length) return this.completeTutorial();
       T.text = steps[step].text; T.targetType = steps[step].target; T.total = steps.length;
       this.event({ kind: 'tutorial', step, total: steps.length, text: T.text });
     }
+  }
+
+  completeTutorial() {
+    const tutorial = this.tutorial;
+    tutorial.completed = true;
+    this.event({ kind: 'tutorial', step: tutorial.total, total: tutorial.total, done: true });
+    this.endRound('Training complete! You’re ready for a real move.');
   }
 
   /** Soft push so movers never stand inside each other (names stay readable). */
@@ -2223,7 +2230,7 @@ export class MoveRoom extends Room {
       game: this.game, overtime: !!this.overtime, sab: this.sab ? this.sab.snapshot() : null, crewScore: this.game === 'sabotage' ? this.crewScore() : null,
       duels: [...(this.duels?.values() || [])].map(d => ({ item: d.item, a: d.a, b: d.b, t: +Math.max(0, d.t).toFixed(1), ca: +d.ca.toFixed(1), cb: +d.cb.toFixed(1) })),
       quick: this.quick, autoStart: this.quick && this.autoStartAt > 0 ? Math.ceil(this.autoStartAt) : 0, twist: this.twist, zeroG: this.zeroG,
-      daily: this.daily, tutorial: this.tutorial && this.tutorial.step >= 0 ? { step: this.tutorial.step, total: this.tutorial.total, text: this.tutorial.text, target: this.tutorial.target } : null,
+      daily: this.daily, tutorial: this.tutorial && this.tutorial.step >= 0 ? { step: this.tutorial.step, total: this.tutorial.total, text: this.tutorial.text, target: this.tutorial.target, completed: !!this.tutorial.completed } : null,
       floors: this.floors,
       level: { seed: this.level.seed, code: this.level.classic || this.level.tutorial ? null : houseCode(this.level.seed), classic: !!this.level.classic, exact: !!this.level.exact, mansion: !!this.level.mansion, floors: this.level.floors || 1, theme: this.level.theme?.name || null, tutorial: !!this.level.tutorial, daily: this.level.daily || null, name: this.level.name, rooms: this.level.rooms.length, yard: this.level.yardDistance }, difficulty: this.difficulty, solo: this.solo, crewSize: this.crewSize, teamN: this.teamN, teams: this.teamScores(),
       loadedCount: [...this.items.values()].filter(i => i.state === 'loaded').length, totalItems: this.items.size,

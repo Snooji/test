@@ -1024,3 +1024,24 @@ test('a dropped mover is worked by an AI stand-in, never removed as idle, and le
   room.game = 'sabotage';
   assert.equal(room.addStandIn(room.players.get('B')), null);
 });
+
+test('orientation distinguishes skipping from completing the exercises', () => {
+  const skipped = makeRoom({ tutorial: true });
+  skipped.join('A', 'Ada');
+  skipped.send('A', 'start');
+  skipped.send('A', 'skipTutorial');
+  assert.equal(skipped.room.phase, 'results');
+  assert.equal(skipped.room.tutorial.completed, undefined);
+  assert.ok(!skipped.events.some(e => e.kind === 'tutorial' && e.done));
+
+  const completed = makeRoom({ tutorial: true });
+  completed.join('A', 'Ada');
+  completed.send('A', 'start');
+  for (const item of completed.room.items.values()) {
+    if (['standard', 'heavy', 'fragile', 'couch'].includes(item.type)) item.state = 'loaded';
+  }
+  completed.room.updateTutorial();
+  assert.equal(completed.room.phase, 'results');
+  assert.equal(completed.room.tutorial.completed, true);
+  assert.ok(completed.events.some(e => e.kind === 'tutorial' && e.done));
+});

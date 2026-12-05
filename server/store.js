@@ -62,7 +62,12 @@ export class FileStore {
     if (!cur || score > cur.score) byDay[email] = { email, name, score, detail, at: now() };
     this.save();
   }
-  async topScores(day, limit) { return Object.values(this.d.scores[day] || {}).sort((a, b) => b.score - a.score).slice(0, limit); }
+  async topScores(day, limit, emails = null) {
+    return Object.values(this.d.scores[day] || {})
+      .filter(row => emails === null || emails.includes(row.email))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit);
+  }
   async playedDays(email) { return Object.entries(this.d.scores).filter(([day, by]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && by[email]).map(([day]) => day); }
   async getProfile(email) { return { email, games: 0, wins: 0, loaded: 0, xp: 0, ...(this.d.profiles[email] || {}) }; }
   async recordGame(email, { won, loaded, xp = 0 }) {
@@ -151,7 +156,10 @@ export class PgStore {
     if (!rows.length) await this.q('insert into scores (day, email, name, score, detail, at) values ($1, $2, $3, $4, $5, $6)', [day, email, name, score, detail, now()]);
     else if (score > rows[0].score) await this.q('update scores set score = $3, name = $4, detail = $5, at = $6 where day = $1 and email = $2', [day, email, score, name, detail, now()]);
   }
-  async topScores(day, limit) { return (await this.q('select name, score, detail, email from scores where day = $1 order by score desc limit $2', [day, limit])).rows; }
+  async topScores(day, limit, emails = null) {
+    if (emails === null) return (await this.q('select name, score, detail, email from scores where day = $1 order by score desc limit $2', [day, limit])).rows;
+    return (await this.q('select name, score, detail, email from scores where day = $1 and email = any($3::text[]) order by score desc limit $2', [day, limit, emails])).rows;
+  }
   async playedDays(email) { return (await this.q("select day from scores where email = $1 and day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'", [email])).rows.map(r => r.day); }
   async getProfile(email) {
     const { rows } = await this.q('select games, wins, loaded, coalesce(xp, 0) as xp from profiles where email = $1', [email]);

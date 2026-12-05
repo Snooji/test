@@ -1,7 +1,7 @@
 # One-click deploy on Render: Dashboard → New → Blueprint → pick this repo.
 services:
   - type: web
-    name: starside-movers-game
+    name: starside-movers-next
     runtime: node
     plan: starter            # a paid plan keeps the disk (your signup list); free works but loses signups on redeploy
     buildCommand: npm ci --include=dev && npm run build
@@ -12,8 +12,6 @@ services:
         value: "22"
       - key: NODE_ENV           # production: no debug hooks, no stack traces, secure cookies (the build still installs dev tools)
         value: production
-      - key: PUBLIC_URL         # links in emails always point here, whatever Host header a request sends
-        value: https://play.starsidemovers.com   # the original https://starside-movers-game.onrender.com keeps working (links in emails use whichever of the two the request came in on)
       - key: DATA_DIR
         value: /data
       - key: GATE_SECRET
