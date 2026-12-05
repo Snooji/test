@@ -177,7 +177,7 @@ export class GameScene {
       if (v.data?.state === 'loaded') this.rememberCargoPose(v.obj);
     }
     this.shutter.visible = true;
-    if (this.truckParts) { this.truckParts.shell.visible = true; for (const m of [...Object.values(this.truckParts.sides), ...this.truckParts.front]) m.visible = true; } // a closed box truck for the drive
+    if (this.truckParts) { this.truckParts.shell.visible = true; this.truckWalls(this.camera, null); }
   }
   rememberCargoPose(obj) {
     obj.userData.drivePose ??= { x: obj.position.x, z: obj.position.z, yaw: obj.rotation.y };
@@ -691,12 +691,21 @@ export class GameScene {
     pa.look.lerp(pa.target, 1 - Math.exp(-k * dt));
     cam.lookAt(pa.look);
   }
-  /** the truck's near wall steps aside for a camera looking in from that side */
+  /** Apply the loading cutaway independently for each viewport. */
   truckWalls(cam, me) {
     if (!this.truckParts) return;
-    const tp = this.truckParts, look = !!me?.loadMode && !this.drive, c = cam.position, w = (TRUCK.z1 - TRUCK.z0) / 2;
-    for (const sz of [-1, 1]) tp.sides[sz].visible = !(look && c.z * sz > w + 0.2);
-    for (const m of tp.front) m.visible = !(look && c.x > TRUCK.bayX1 - 0.5);
+    const { sides, bulkhead, front } = this.truckParts;
+    const loading = !!me?.loadMode && !this.drive;
+    for (const mesh of [sides[-1], sides[1], bulkhead]) {
+      const material = mesh.material;
+      if (material.transparent === loading) continue;
+      material.transparent = loading;
+      material.opacity = loading ? 0.16 : 1;
+      material.depthWrite = !loading;
+      mesh.castShadow = !loading;
+      material.needsUpdate = true;
+    }
+    for (const mesh of front) mesh.visible = !(loading && cam.position.x > TRUCK.bayX1 - 0.5);
   }
   /** draw every pane (the main player's last, so the HUD's ghost and prompts follow them) */
   renderPanes(dt, t) {
@@ -857,9 +866,12 @@ export class GameScene {
       if (silhouette) mesh.material = silhouette;
     });
     if (silhouette) materials.add(silhouette);
-    root.position.set(12, 0, 3.9);
+    const bodyBounds = new THREE.Box3().setFromObject(root.userData.body);
+    const height = bodyBounds.max.y - bodyBounds.min.y;
+    const middle = (bodyBounds.max.y + bodyBounds.min.y) / 2;
+    root.position.set(13.3, 0, 4.1);
     root.rotation.y = -0.7;
-    this.lobbyMover = { key, root, materials, stage };
+    this.lobbyMover = { key, root, materials, stage, height, middle };
     this.scene.add(root);
   }
 
@@ -877,19 +889,20 @@ export class GameScene {
   }
 
   frameLobbyMover(t) {
-    const { root, stage } = this.lobbyMover;
+    const { root, stage, height, middle } = this.lobbyMover;
     const w = this.renderer.domElement.clientWidth, h = this.renderer.domElement.clientHeight;
-    const bounds = stage.getBoundingClientRect();
+    const bounds = stage.firstElementChild.getBoundingClientRect(); // visible area above the mover controls
     if (w && h && bounds.width && bounds.height) {
       const x = w / 2 - (bounds.left + bounds.width / 2);
-      const y = h / 2 - (bounds.top + bounds.height * 0.40);
+      const y = h / 2 - (bounds.top + bounds.height / 2);
       const view = this.camera.view;
       if (!view?.enabled || view.fullWidth !== w || view.fullHeight !== h || view.offsetX !== x || view.offsetY !== y) {
         this.camera.setViewOffset(w, h, x, y, w, h);
       }
-      const scale = Math.max(1, h / (bounds.height * 1.65));
-      this.camTarget.set(root.position.x, 1.08, root.position.z);
-      this.camOff = [-4.8 * scale, 2.5 * scale, 5.9 * scale];
+      const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+      const distance = height * h / (2 * tan * Math.min(bounds.height * 0.78, bounds.width * 0.9));
+      this.camTarget.set(root.position.x, middle, root.position.z);
+      this.camOff = [-Math.min(2.5, distance * 0.3), distance * 0.24, distance * 0.92];
     }
     root.userData.body.position.y = this.calm ? 0 : 0.025 * Math.sin(t * 2);
   }
@@ -1184,12 +1197,7 @@ export class GameScene {
     this.lookAt = this.lookAt || this.camTarget.clone();
     this.lookAt.lerp(this.camTarget, 1 - Math.exp(-k * dt));
     this.camera.lookAt(this.lookAt);
-    // in the truck with the view turned: the wall between the camera and the load steps aside
-    if (this.truckParts) {
-      const tp = this.truckParts, look = !!me?.loadMode && !this.drive, c = this.camera.position, w = (TRUCK.z1 - TRUCK.z0) / 2;
-      for (const sz of [-1, 1]) tp.sides[sz].visible = !(look && c.z * sz > w + 0.2);
-      for (const m of tp.front) m.visible = !(look && c.x > TRUCK.bayX1 - 0.5);
-    }
+    this.truckWalls(this.camera, me);
     if (this.shakeT > 0) {
       this.shakeT -= dt;
       this.camera.position.x += (Math.random() - 0.5) * (this.shakeAmp || 0.5);
