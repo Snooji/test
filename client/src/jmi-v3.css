@@ -142,6 +142,27 @@ html.jmi-v3 #hud :is(#hud-sab,#hud-callout){background:var(--jmi-danger);color:v
 @media(max-width:374px) and (orientation:portrait){
   html.jmi-v3[data-text=xl] #hud .topbar{padding-inline-end:90px}
 }
+@media(max-width:480px) and (orientation:portrait) and (pointer:coarse){
+  html.jmi-v3 body.aiming #hud .topbar{
+    position:relative;
+    inset:auto;
+    margin-block-start:max(10px,var(--sat));
+    padding-inline-end:90px;
+  }
+  html.jmi-v3 body.aiming #hud #minimap{
+    position:relative;
+    inset:auto;
+    display:block;
+    margin-block-start:8px;
+    margin-inline:auto max(10px,var(--sar));
+  }
+  html.jmi-v3 body.aiming #hud #prompt{
+    position:relative;
+    inset:auto;
+    transform:none;
+    margin:8px auto 0;
+  }
+}
 html.jmi-v3 #controls button,html.jmi-v3 #dpad button{background:transparent url('/jmi-v3/trace-circle-rest.png') center/contain no-repeat!important;border:0!important;color:var(--jmi-ink)!important;box-shadow:none!important;text-shadow:none!important}
 html.jmi-v3 #controls button.down,html.jmi-v3 #dpad button:active{background-image:url('/jmi-v3/trace-circle-pressed.png')!important;transform:none!important}
 html.jmi-v3 #controls button:disabled,html.jmi-v3 #dpad button:disabled{background-image:url('/jmi-v3/trace-circle-disabled.png')!important}
@@ -177,6 +198,19 @@ html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#l
 html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary):hover:not(:disabled){color:var(--jmi-ink)!important;text-shadow:none!important}
 html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary):active:not(:disabled){color:#fff4e3!important;text-shadow:0 1px 1px #101b2890!important}
 html.jmi-v3 #controls button,html.jmi-v3 #dpad button{background-size:140% 140%!important}
+html.jmi-v3 #dpad button[data-dir]{font-size:0}
+html.jmi-v3 #dpad button[data-dir]::before{
+  content:"";
+  display:block;
+  width:16px;
+  height:16px;
+  margin:auto;
+  background:currentColor;
+  clip-path:polygon(50% 0,100% 100%,0 100%);
+}
+html.jmi-v3 #dpad button[data-dir=right]::before{transform:rotate(90deg)}
+html.jmi-v3 #dpad button[data-dir=down]::before{transform:rotate(180deg)}
+html.jmi-v3 #dpad button[data-dir=left]::before{transform:rotate(270deg)}
 /* Fixture visual review: keep localized text clear of chamfer and shipping stripes. */
 html.jmi-v3 #home .nv{padding:12px 30px 12px 20px;min-height:66px;align-content:center}
 html.jmi-v3 #home .nv small{font-size:13px;line-height:1.2}
