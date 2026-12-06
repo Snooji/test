@@ -70,6 +70,8 @@ html.jmi-v3 #lobby :is(#btn-start,#btn-ready-lobby){
 html.jmi-v3 :is(#home .sheet-paper,#lobby .lobby-card,#game-menu .gm-sheet,#meeting .meeting,#results .results-card,#train-done .td-card,#feedback .card,#netbox .nb-card,#dispatch .dispatch-slip,#cb .cb-box){background:var(--jmi-paper)!important;color:var(--jmi-ink)!important;border:3px solid var(--jmi-ink);border-radius:8px;box-shadow:0 4px 0 #101b2870}
 html.jmi-v3 :is(#home .sheet-head,#game-menu .gm-head,#meeting .mt-head,#cb .cb-box>header){background:var(--jmi-panel);color:var(--jmi-paper);padding:12px;border-bottom:3px solid var(--jmi-ink)}
 html.jmi-v3 :is(#home .sheet-head h2,#game-menu .gm-head h2,#meeting .mt-head h2,#cb .cb-box>header h2,#train-done .td-title){font:var(--jmi-type-h2);font-size:clamp(20px,3vw,32px);line-height:1.125}
+html.jmi-v3 #sheet:has([data-pane=locker]:not(.hidden)) .sheet-head{background:var(--jmi-panel)}
+html.jmi-v3 #sheet [data-pane=locker] .pane-sub{color:var(--jmi-paper)}
 html.jmi-v3 :is(#lobby .lobby-card,#game-menu .gm-sheet,#home .sheet-paper,#results .results-card) :is(.fine,.lb-label,.lb-note,.gm-note,.gm-list li,.lobby-pref,.ccount,.gm-key small){color:#35465b!important}
 html.jmi-v3 #lobby .lobby-card :is(.lb-sec h2,.lb-label,.code-row label,.code-row b,#lobby-house,.lobby-players b,.lobby-players small,.lobby-players span){color:var(--jmi-ink)!important}
 /* The dock applies a dark, ID-specific background to the live lobby options. */
@@ -136,6 +138,9 @@ html.jmi-v3 #hud :is(#hud-sab,#hud-callout){background:var(--jmi-danger);color:v
   html.jmi-v3[data-text=xl] #hud #toasts{
     max-inline-size:calc((100vw - 146px) / var(--ts))!important;
   }
+}
+@media(max-width:374px) and (orientation:portrait){
+  html.jmi-v3[data-text=xl] #hud .topbar{padding-inline-end:90px}
 }
 html.jmi-v3 #controls button,html.jmi-v3 #dpad button{background:transparent url('/jmi-v3/trace-circle-rest.png') center/contain no-repeat!important;border:0!important;color:var(--jmi-ink)!important;box-shadow:none!important;text-shadow:none!important}
 html.jmi-v3 #controls button.down,html.jmi-v3 #dpad button:active{background-image:url('/jmi-v3/trace-circle-pressed.png')!important;transform:none!important}
@@ -213,6 +218,21 @@ html.jmi-v3 #home .nv small{font-size:13px;line-height:1.2}
     width:auto;
   }
   html.jmi-v3 #sheet .sheet-head{padding-inline:4px}
+  html.jmi-v3[data-text=xl] #sheet:has(:is([data-pane=hire],[data-pane=couch],[data-pane=rewards]):not(.hidden)),
+  html.jmi-v3[data-text=xl]:lang(pt) #sheet:has(:is([data-pane=record],[data-pane=settings]):not(.hidden)){
+    --jmi-sheet-heading-display:grid;
+    --jmi-sheet-title-area:2/1/3/-1;
+    --jmi-sheet-close-area:1/2;
+  }
+  html.jmi-v3[data-text=xl] #sheet .sheet-head{
+    display:var(--jmi-sheet-heading-display,flex);
+    grid-template-columns:minmax(0,1fr) auto;
+  }
+  html.jmi-v3[data-text=xl] #sheet #sheet-title{grid-area:var(--jmi-sheet-title-area,auto)}
+  html.jmi-v3[data-text=xl] #sheet #sheet-close{grid-area:var(--jmi-sheet-close-area,auto)}
+  html.jmi-v3[data-text=xl] #sheet [data-pane=locker] .mv-custom{grid-template-columns:minmax(0,1fr)}
+  html.jmi-v3[data-text=xl] #sheet [data-pane=locker] .mv-edit{justify-self:end}
+  html.jmi-v3[data-text=xl] #sheet [data-pane=locker] .mv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 /* Short portrait phones need the source two-row footer to clear the mover. */
 @media(max-width:374px) and (orientation:portrait){
@@ -331,7 +351,7 @@ html.jmi-v3 #coach #coach-skip{color:#216452;opacity:1}
 html.jmi-v3 #feedback :is(.tag,#fb-skip),
 html.jmi-v3 #results :is(#btn-res-clockin,#btn-ready):not(:disabled),
 html.jmi-v3 #lobby :is(#dispatch-ai,#btn-start,#btn-ready-lobby):not(:disabled),
-html.jmi-v3 #game-menu :is(#gm-resume:not(:disabled),.gm-key kbd,.gm-note kbd,.gm-h4){
+html.jmi-v3 #game-menu :is(#gm-resume:not(:disabled),#gm-resume kbd,.gm-key kbd,.gm-note kbd,.gm-h4){
   color:var(--jmi-ink)!important;
   text-shadow:none!important;
 }
