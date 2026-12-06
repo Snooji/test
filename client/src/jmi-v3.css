@@ -209,6 +209,24 @@ html.jmi-v3 #hud :is(#hud-sab,#hud-callout){background:var(--jmi-danger);color:v
     max-inline-size:100%!important;
   }
 }
+@media(max-width:374px) and (orientation:portrait) and (pointer:coarse){
+  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)){
+    grid-template-rows:repeat(4,max-content) minmax(0,1fr);
+  }
+  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) #sab-jobs-box{
+    position:relative;
+    inset:auto;
+    grid-area:4/1;
+    justify-self:start;
+    margin-inline-start:max(12px,var(--sal));
+    max-inline-size:calc(100% - 20px);
+  }
+  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) #scoreboard{
+    display:grid;
+    grid-template-columns:repeat(2,max-content);
+  }
+  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) #toasts{grid-area:5/1}
+}
 html.jmi-v3 #controls button,html.jmi-v3 #dpad button{background:transparent url('/jmi-v3/trace-circle-rest.png') center/contain no-repeat!important;border:0!important;color:var(--jmi-ink)!important;box-shadow:none!important;text-shadow:none!important}
 html.jmi-v3 #controls button.down,html.jmi-v3 #dpad button:active{background-image:url('/jmi-v3/trace-circle-pressed.png')!important;transform:none!important}
 html.jmi-v3 #controls button:disabled,html.jmi-v3 #dpad button:disabled{background-image:url('/jmi-v3/trace-circle-disabled.png')!important}
