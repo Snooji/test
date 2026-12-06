@@ -174,6 +174,41 @@ html.jmi-v3 #hud :is(#hud-sab,#hud-callout){background:var(--jmi-danger);color:v
     height:58px;
   }
 }
+@media(max-width:480px) and (orientation:portrait) and (pointer:coarse){
+  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)){
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:repeat(3,max-content) minmax(0,1fr);
+    row-gap:8px;
+    align-items:start;
+  }
+  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) :is(.topbar,#minimap,#prompt,#scoreboard,#toasts){
+    position:relative;
+    inset:auto;
+    margin:0;
+  }
+  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) .topbar{
+    grid-area:1/1/2/-1;
+    margin-block-start:max(10px,var(--sat));
+    padding-inline-end:90px;
+  }
+  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) #minimap{grid-area:2/2}
+  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) #prompt{
+    grid-area:3/1/4/-1;
+    justify-self:center;
+    transform:none;
+  }
+  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) #scoreboard{grid-area:4/2}
+  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) :is(#minimap,#scoreboard){
+    justify-self:end;
+    margin-inline-end:max(10px,var(--sar));
+  }
+  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) #toasts{
+    grid-area:4/1;
+    margin-inline-start:max(10px,var(--sal));
+    max-inline-size:100%!important;
+  }
+}
 html.jmi-v3 #controls button,html.jmi-v3 #dpad button{background:transparent url('/jmi-v3/trace-circle-rest.png') center/contain no-repeat!important;border:0!important;color:var(--jmi-ink)!important;box-shadow:none!important;text-shadow:none!important}
 html.jmi-v3 #controls button.down,html.jmi-v3 #dpad button:active{background-image:url('/jmi-v3/trace-circle-pressed.png')!important;transform:none!important}
 html.jmi-v3 #controls button:disabled,html.jmi-v3 #dpad button:disabled{background-image:url('/jmi-v3/trace-circle-disabled.png')!important}
