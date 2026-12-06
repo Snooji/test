@@ -1,0 +1,302 @@
+/* JMI V3 candidate — loaded AFTER style.css and dock-ui.css, opt-in html.jmi-v3 only.
+   Existing JS, state, scene, pointer event and layout contracts remain authoritative.
+   Source-specific styling; do not replace existing DOM or import gallery JS. */
+html.jmi-v3{--jmi-ink:#101b28;--jmi-panel:#23364c;--jmi-paper:#f4eadb;--jmi-board:#c69a60;--jmi-action:#ff8a30;--jmi-hover:#ffcb69;--jmi-focus:#72e9d5;--jmi-danger:#e5534b;--f-display:'Bungee',sans-serif;--f-ui:'Barlow Semi Condensed',sans-serif;--f-mono:'IBM Plex Mono',monospace;--dock:#101b28;--dock-deep:#101b28;--dock-panel:#23364c;--dock-control:#23364c;--dock-ink:#f4eadb;--dock-action:#ff8a30;--dock-light:#72e9d5;--dock-muted:#c7d1db;--dock-line:#101b28;--gm-bg:#23364c;--gm-ink:#f4eadb;--gm-accent:#ff8a30;--gm-gold:#72e9d5;--gm-dim:#c7d1db;--gm-line:#101b28}
+/* Reference roles use only bundled font weights. */
+html.jmi-v3 {
+  --jmi-type-h1:400 48px/56px var(--f-display);
+  --jmi-type-h2:400 32px/36px var(--f-display);
+  --jmi-type-h3:700 20px/28px var(--f-ui);
+  --jmi-type-body:400 16px/24px var(--f-ui);
+  --jmi-type-button:700 22px/24px var(--f-ui);
+  --jmi-type-mono:600 16px/24px var(--f-mono);
+  font-synthesis:none;
+  font-kerning:normal;
+}
+/* Each skin has fixed corners and transparent exterior margin. Border-image scales center only. */
+html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary){--skin:url('/jmi-v3/trace-primary-rest.png');--skin-hover:url('/jmi-v3/trace-primary-hover.png');--skin-pressed:url('/jmi-v3/trace-primary-pressed.png');--skin-focus:url('/jmi-v3/trace-primary-focused.png');--skin-disabled:url('/jmi-v3/trace-primary-disabled.png');--jmi-fg:#101b28;--jmi-h:62px;--jmi-slice:30 38 30 24;--jmi-width:20px 28px 20px 18px}
+html.jmi-v3 :is(#home .nv,#sheet .rowbtn,#sheet .join-row button,#home .ghost,#lobby .ghost,#lobby .share button,#lobby .rowbtn,#lobby #lobby-edit,#game-menu .gm-btn:not(.gm-primary):not(.gm-quit),#game-menu .gm-change,#meeting #btn-skip,#results .big.alt,#netbox-menu,#fb-up,#fb-down,#cb .cb-tools button,#cb .acts button){--skin:url('/jmi-v3/trace-secondary-rest.png');--skin-hover:url('/jmi-v3/trace-secondary-hover.png');--skin-pressed:url('/jmi-v3/trace-secondary-pressed.png');--skin-focus:url('/jmi-v3/trace-secondary-focused.png');--skin-disabled:url('/jmi-v3/trace-secondary-disabled.png');--jmi-fg:#101b28;--jmi-h:52px;--jmi-slice:30 38 30 24;--jmi-width:18px 24px 18px 16px}
+html.jmi-v3 :is(#lobby #btn-lobby-leave,#lobby .rowbtn.kick,#gm-quit,#gm-quit-yes){--skin:url('/jmi-v3/trace-danger-rest.png');--skin-hover:url('/jmi-v3/trace-danger-hover.png');--skin-pressed:url('/jmi-v3/trace-danger-pressed.png');--skin-focus:url('/jmi-v3/trace-danger-focused.png');--skin-disabled:url('/jmi-v3/trace-danger-disabled.png');--jmi-fg:#101b28;--jmi-h:52px;--jmi-slice:30 38 30 24;--jmi-width:18px 24px 18px 16px}
+/* Explicit selector set, not all buttons; no changes to type, disabled, hidden, focus, or JS bindings. */
+html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary,#home .nv,#sheet .rowbtn,#sheet .join-row button,#home .ghost,#lobby .ghost,#lobby .share button,#lobby .rowbtn,#lobby #lobby-edit,#game-menu .gm-btn:not(.gm-primary):not(.gm-quit),#game-menu .gm-change,#meeting #btn-skip,#results .big.alt,#netbox-menu,#fb-up,#fb-down,#cb .cb-tools button,#cb .acts button,#lobby #btn-lobby-leave,#gm-quit,#gm-quit-yes){box-sizing:border-box;background:transparent!important;border:0!important;border-image:var(--skin) var(--jmi-slice) fill / var(--jmi-width)!important;min-height:var(--jmi-h,52px);min-width:44px;padding:10px 24px 10px 16px;color:var(--jmi-fg,#101b28)!important;box-shadow:none!important;text-shadow:none!important;font-family:var(--f-ui);font-weight:700;line-height:1.15;white-space:normal;word-break:normal;overflow-wrap:normal;filter:none!important;transition:none}
+html.jmi-v3 :is(#home .qp,#home .nv)::before,html.jmi-v3 #home .qp::after{content:none!important}
+@media (hover:hover) and (pointer:fine){html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary,#home .nv,#sheet .rowbtn,#sheet .join-row button,#home .ghost,#lobby .ghost,#lobby .share button,#lobby .rowbtn,#lobby #lobby-edit,#game-menu .gm-btn:not(.gm-primary):not(.gm-quit),#game-menu .gm-change,#meeting #btn-skip,#results .big.alt,#netbox-menu,#fb-up,#fb-down,#cb .cb-tools button,#cb .acts button,#lobby #btn-lobby-leave,#gm-quit,#gm-quit-yes):hover:not(:disabled){border-image-source:var(--skin-hover)!important}}
+html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary,#home .nv,#sheet .rowbtn,#sheet .join-row button,#home .ghost,#lobby .ghost,#lobby .share button,#lobby .rowbtn,#lobby #lobby-edit,#game-menu .gm-btn:not(.gm-primary):not(.gm-quit),#game-menu .gm-change,#meeting #btn-skip,#results .big.alt,#netbox-menu,#fb-up,#fb-down,#cb .cb-tools button,#cb .acts button,#lobby #btn-lobby-leave,#gm-quit,#gm-quit-yes):active:not(:disabled){border-image-source:var(--skin-pressed)!important}
+html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary,#home .nv,#sheet .rowbtn,#sheet .join-row button,#home .ghost,#lobby .ghost,#lobby .share button,#lobby .rowbtn,#lobby #lobby-edit,#game-menu .gm-btn:not(.gm-primary):not(.gm-quit),#game-menu .gm-change,#meeting #btn-skip,#results .big.alt,#netbox-menu,#fb-up,#fb-down,#cb .cb-tools button,#cb .acts button,#lobby #btn-lobby-leave,#gm-quit,#gm-quit-yes):disabled{border-image-source:var(--skin-disabled)!important;color:#414953!important;opacity:1!important}
+/* Shared focus: also remains visible during pressed/selected. Do not remove source focus on unmapped controls. */
+html.jmi-v3 :is(#home,#lobby,#game-menu,#cb,#meeting,#results,#train-done,#feedback,#chat,#netbox,#hud,#controls,#dpad,#duel) :is(button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--jmi-focus)!important;outline-offset:2px!important}
+/* Home — maintain live stage and original layout. No global display/position override. */
+/* The deployed showcase uses .ship-label as a full-viewport layout grid. Keep its scene opening clear. */
+html.jmi-v3 #home.menu-screen .ship-label{background:transparent;border:0;box-shadow:none}
+html.jmi-v3 #home .sl-logo{font-family:var(--f-display);font-weight:400;color:var(--jmi-paper)}
+@media(min-width:1100px) and (min-height:620px){
+  html.jmi-v3 #home.menu-screen .sl-logo{font:var(--jmi-type-h1)}
+}
+html.jmi-v3 #home .sl-logo span{color:var(--jmi-action)}
+html.jmi-v3 #home .badge{background:var(--jmi-panel);border:2px solid var(--jmi-ink);border-radius:5px}
+html.jmi-v3 #home .nv small{color:#37465a;white-space:normal}
+html.jmi-v3 #home .nv b{font-size:clamp(15px,2vw,19px);line-height:1.15}
+html.jmi-v3 #home .qp small{color:#101b28}
+html.jmi-v3 #home #btn-quick{
+  transform:none!important;
+  min-height:84px;
+  padding:15px 32px 16px 24px;
+}
+html.jmi-v3 #home #qp-summary{
+  padding-inline-end:0;
+  font-size:14px;
+  line-height:1.25;
+}
+html.jmi-v3 #home.menu-screen .qp-word{
+  font:var(--jmi-type-button);
+  text-transform:uppercase;
+  letter-spacing:.02em;
+}
+html.jmi-v3 #home.menu-screen .qp-word::before{
+  content:"";
+  display:inline-block;
+  inline-size:12px;
+  block-size:14px;
+  margin-inline-end:8px;
+  background:currentColor;
+  clip-path:polygon(0 0,100% 50%,0 100%);
+}
+html.jmi-v3 #lobby :is(#btn-start,#btn-ready-lobby){
+  font:var(--jmi-type-button)!important;
+  letter-spacing:.02em;
+  text-transform:uppercase;
+}
+/* Sheets, lobby options and result overlays; leave source position and stacking untouched. */
+html.jmi-v3 :is(#home .sheet-paper,#lobby .lobby-card,#game-menu .gm-sheet,#meeting .meeting,#results .results-card,#train-done .td-card,#feedback .card,#netbox .nb-card,#dispatch .dispatch-slip,#cb .cb-box){background:var(--jmi-paper)!important;color:var(--jmi-ink)!important;border:3px solid var(--jmi-ink);border-radius:8px;box-shadow:0 4px 0 #101b2870}
+html.jmi-v3 :is(#home .sheet-head,#game-menu .gm-head,#meeting .mt-head,#cb .cb-box>header){background:var(--jmi-panel);color:var(--jmi-paper);padding:12px;border-bottom:3px solid var(--jmi-ink)}
+html.jmi-v3 :is(#home .sheet-head h2,#game-menu .gm-head h2,#meeting .mt-head h2,#cb .cb-box>header h2,#train-done .td-title){font:var(--jmi-type-h2);font-size:clamp(20px,3vw,32px);line-height:1.125}
+html.jmi-v3 :is(#lobby .lobby-card,#game-menu .gm-sheet,#home .sheet-paper,#results .results-card) :is(.fine,.lb-label,.lb-note,.gm-note,.gm-list li,.lobby-pref,.ccount,.gm-key small){color:#35465b!important}
+html.jmi-v3 #lobby .lobby-card :is(.lb-sec h2,.lb-label,.code-row label,.code-row b,#lobby-house,.lobby-players b,.lobby-players small,.lobby-players span){color:var(--jmi-ink)!important}
+/* The dock applies a dark, ID-specific background to the live lobby options. */
+html.jmi-v3 #lobby #lobby-options{color:var(--jmi-paper)!important}
+html.jmi-v3 #lobby #lobby-options :is(.lb-sec h2,.lb-label,.code-row label,.code-row b,#lobby-house,.lobby-players b,.lobby-players span){
+  color:var(--jmi-paper)!important;
+}
+html.jmi-v3 #lobby #lobby-options :is(.fine,.lb-note,.lobby-pref,.ccount,.lobby-players small){
+  color:var(--dock-muted)!important;
+}
+html.jmi-v3 #lobby .lobby-card :is(.lrow,.house-row,.lobby-pref){gap:8px;flex-wrap:wrap}
+html.jmi-v3 :is(#home .sheet-x,#lobby #lobby-options-close,#lobby #lobby-prev,#lobby #lobby-next,#cb .cb-turn button,#cb .cb-hbtns button:not(.primary),#hud-menu){min-height:44px;min-width:44px;background:var(--jmi-panel)!important;color:var(--jmi-paper)!important;border:2px solid var(--jmi-ink)!important;border-radius:9px;box-shadow:none}
+/* Source-native segments, dynamic steppers and builder chips. Selected is distinct from hover. */
+html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#lobby .stepper button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg,#chat .quickchat button){background:transparent!important;border:0!important;border-image:url('/jmi-v3/trace-chip-rest.png') 22 22 22 22 fill / 18px!important;color:var(--jmi-ink)!important;min-width:44px;min-height:44px;padding:8px 12px;line-height:1.15;white-space:normal;word-break:normal;box-shadow:none!important;filter:none!important}
+html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg):is(.on,[aria-pressed=true],[aria-selected=true],[aria-expanded=true]){border-image-source:url('/jmi-v3/trace-chip-selected.png')!important;font-weight:700}
+html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#lobby .stepper button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg,#chat .quickchat button):disabled{border-image-source:url('/jmi-v3/trace-chip-disabled.png')!important;opacity:1;color:#414953!important}
+@media(hover:hover) and (pointer:fine){html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg):hover:not(:disabled):not(.on):not([aria-pressed=true]):not([aria-selected=true]):not([aria-expanded=true]){border-image-source:url('/jmi-v3/trace-chip-hover.png')!important}}
+html.jmi-v3 :is(#sheet .seg,#sheet .gm-seg,#game-menu .gm-seg,#lobby .modes,#lobby .diff,#lobby .gm-seg,#lobby .lb-tabs,#cb .cb-tabs,#cb .cb-chips){flex-wrap:wrap;overflow:visible;gap:4px;background:none;border:0}
+html.jmi-v3 #lobby .stepper{grid-template-columns:44px minmax(0,1fr) 44px;min-width:min(100%,180px)}
+/* Dynamic contract and portrait cards: no baked labels, no replacement of actual portraits. */
+html.jmi-v3 :is(#contracts .contract,#sheet .reward,#sheet .rankcard,#sheet .slip){background:transparent!important;border:0!important;border-image:url('/jmi-v3/trace-contract-rest.png') 24 20 30 20 fill / 20px 16px 24px 16px!important;color:var(--jmi-ink)!important;padding:14px 16px 24px;box-shadow:none;min-width:0}
+html.jmi-v3 #contracts .contract h3{
+  font:var(--jmi-type-h3);
+  text-transform:uppercase;
+}
+html.jmi-v3 #contracts .contract > p{font:var(--jmi-type-body)}
+html.jmi-v3 #contracts .contract:focus-within{border-image-source:url('/jmi-v3/trace-contract-focused.png')!important}
+html.jmi-v3 :is(#locker-chars .mv-tile,#locker-chars .mv-detail,#locker-chars .mv-more,#locker-chars .mv-edit,#sheet .lk-suit,#sheet .lk-patch,#lobby .crew-list li,#meeting .vote,#results .res-row,#cb .cb-slot){background:var(--jmi-panel)!important;border:2px solid var(--jmi-ink)!important;color:var(--jmi-paper)!important;border-radius:7px;box-shadow:none;min-width:0}
+html.jmi-v3 :is(#locker-chars .mv-tile,#locker-chars .mv-more,#locker-chars .mv-edit,#sheet .lk-suit,#meeting .vote,#cb .cb-sw,#cb .cb-reg){min-height:44px;min-width:44px}
+html.jmi-v3 :is(#locker-chars .mv-tile,#sheet .lk-suit,#meeting .vote,#cb .cb-sw,#cb .cb-slot):is(.on,.picked,[aria-pressed=true]){border-color:var(--jmi-focus)!important;outline:2px solid var(--jmi-focus);outline-offset:1px}
+html.jmi-v3 #home [data-pane=locker]{background:var(--jmi-ink);color:var(--jmi-paper)}
+/* Only fields, not their wrapping labels. Preserve readonly/type/required and native semantics. */
+html.jmi-v3 :is(#sheet,#lobby,#game-menu,#cb,#chat) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){background:#f4eadb!important;color:var(--jmi-ink)!important;border:2px solid var(--jmi-ink)!important;border-radius:7px;min-height:44px;min-width:0;font:600 16px/1.3 var(--f-ui);box-shadow:none;max-width:100%}
+html.jmi-v3 :is(#sheet,#lobby,#game-menu,#cb,#chat) :is(input,select,textarea)[aria-invalid=true]{border-color:var(--jmi-danger)!important}
+html.jmi-v3 :is(#sheet,#game-menu,#results) input[type=range]{accent-color:var(--jmi-action);min-height:44px;max-width:100%;touch-action:pan-y}
+html.jmi-v3 :is(#sheet,#game-menu) input:is([type=checkbox],[type=radio]){accent-color:var(--jmi-action);width:24px;height:24px}
+html.jmi-v3 :is(#sheet,#game-menu) :is(label.check,.gm-list li){min-height:44px}
+html.jmi-v3 :is(#sheet,#results) :is(.rankbar,.mv-bar){background:var(--jmi-panel);border:2px solid var(--jmi-ink);border-radius:5px;overflow:hidden}
+html.jmi-v3 :is(#sheet,#results) :is(.rankbar,.mv-bar)>i{background:repeating-linear-gradient(132deg,#ff8a30 0 14px,#ffcb69 14px 24px)}
+/* HUD — intentionally style-only. Preserve existing canvas, touch area, position and z-index. */
+html.jmi-v3 #hud .pill{background:var(--jmi-panel);color:var(--jmi-paper);border:2px solid var(--jmi-ink);border-radius:6px;box-shadow:none}
+html.jmi-v3 #hud :is(#hud-timer,#hud-score,#hud-truck,#sab-lost,#sab-safety),html.jmi-v3 :is(#duel-t,#meeting-timer,#dispatch-count,#countdown,#replay-time){font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+html.jmi-v3 #hud :is(#hud-timer,#hud-score,#hud-truck,#sab-lost,#sab-safety){font-weight:600}
+@media(min-width:1100px) and (min-height:620px){
+  html.jmi-v3 #hud :is(#hud-timer,#hud-score,#hud-truck){font:var(--jmi-type-mono)}
+}
+html.jmi-v3 #hud #hud-timer.low{color:#ffb0a9}
+html.jmi-v3 #hud :is(#hud-menu,#hud-sound,#hud-music,#hud-callout,#hud-sab,#hud-help){min-width:44px;min-height:44px}
+html.jmi-v3 #hud :is(#hud-sab,#hud-callout){background:var(--jmi-danger);color:var(--jmi-ink)}
+html.jmi-v3 #controls button,html.jmi-v3 #dpad button{background:transparent url('/jmi-v3/trace-circle-rest.png') center/contain no-repeat!important;border:0!important;color:var(--jmi-ink)!important;box-shadow:none!important;text-shadow:none!important}
+html.jmi-v3 #controls button.down,html.jmi-v3 #dpad button:active{background-image:url('/jmi-v3/trace-circle-pressed.png')!important;transform:none!important}
+html.jmi-v3 #controls button:disabled,html.jmi-v3 #dpad button:disabled{background-image:url('/jmi-v3/trace-circle-disabled.png')!important}
+html.jmi-v3 #controls button :is(b,small){color:var(--jmi-ink)!important;font-weight:700;text-shadow:none}
+html.jmi-v3 #duel #duel-btn{background:var(--jmi-action);color:var(--jmi-ink);border:3px solid var(--jmi-ink);border-radius:50%;min-height:88px;min-width:88px}
+html.jmi-v3 :is(#coach,#drive,#joining,#chat){background:var(--jmi-panel);color:var(--jmi-paper);border-color:var(--jmi-ink)}
+html.jmi-v3 #role .card{
+  background:var(--jmi-paper)!important;
+  color:var(--jmi-ink);
+  border:3px solid var(--jmi-ink)!important;
+  border-radius:8px!important;
+}
+html.jmi-v3 #role h2{color:#216452;text-shadow:none}
+html.jmi-v3 #role.sab h2{color:#9c302a}
+html.jmi-v3 #meeting .meeting{
+  max-block-size:calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+  overflow-y:auto;
+}
+html.jmi-v3 #meeting #meeting-sub{color:var(--jmi-ink)}
+html.jmi-v3 #meeting .vote-grid{gap:8px}
+@media(orientation:landscape) and (max-height:520px){
+  html.jmi-v3 #meeting .vote-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+html.jmi-v3 #results .res-row :is(b,small){color:var(--jmi-paper)}
+html.jmi-v3 #results .res-actions .res-buttons{gap:8px;flex-wrap:wrap}
+html.jmi-v3 #chat-toggle,html.jmi-v3 #coach-skip,html.jmi-v3 #replay-play,html.jmi-v3 #results .res-links button,html.jmi-v3 #feedback #fb-skip,html.jmi-v3 #train-done #td-play{min-height:44px;min-width:44px}
+/* Fit labels without scaling the game canvas. Only scoped panel layout changes. */
+@media(max-width:480px){html.jmi-v3 #home .nv{min-height:56px;padding:9px 18px 9px 12px}html.jmi-v3 :is(#sheet,#game-menu,#lobby .lobby-card) :is(.gm-list li,.lobby-pref,.lrow){flex-wrap:wrap;gap:8px}html.jmi-v3 :is(#sheet,#game-menu,#lobby .lobby-card) :is(.gm-seg,.modes,.diff){max-width:100%}html.jmi-v3 #lobby .stepper{max-width:100%}}
+@media(orientation:landscape) and (max-height:520px){html.jmi-v3 #lobby .lobby-card{max-height:calc(100dvh - 32px);overflow-y:auto}html.jmi-v3 #game-menu .gm-sheet{max-height:calc(100dvh - 24px);overflow-y:auto}}
+@media(prefers-reduced-motion:reduce){html.jmi-v3 :is(#home,#lobby,#game-menu,#cb,#meeting,#results,#train-done,#feedback) :is(button,input,select,textarea){transition:none!important;animation:none!important}}
+/* Source primary and danger labels are cream/white. Dark text is the reference primary hover state. */
+html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary,#lobby #btn-lobby-leave,#lobby .rowbtn.kick,#gm-quit,#gm-quit-yes):not(:disabled){color:#fff4e3!important;text-shadow:0 1px 1px #101b2890!important}
+html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary):hover:not(:disabled){color:var(--jmi-ink)!important;text-shadow:none!important}
+html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary):active:not(:disabled){color:#fff4e3!important;text-shadow:0 1px 1px #101b2890!important}
+html.jmi-v3 #controls button,html.jmi-v3 #dpad button{background-size:140% 140%!important}
+/* Fixture visual review: keep localized text clear of chamfer and shipping stripes. */
+html.jmi-v3 #home .nv{padding:12px 30px 12px 20px;min-height:66px;align-content:center}
+html.jmi-v3 #home .nv small{font-size:13px;line-height:1.2}
+@media(max-width:480px) and (orientation:portrait){
+  html.jmi-v3 #home .sl-nav{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  html.jmi-v3 #home :is(#btn-jobs,#btn-friends,#btn-couch,#btn-train,#btn-locker,#btn-record,#btn-rewards,#btn-settings){
+    min-height:44px;
+    padding:7px 20px 7px 15px;
+  }
+  html.jmi-v3 #home .sl-nav .nv b{font-size:14px}
+  html.jmi-v3 #home #btn-quick{padding:13px 26px 14px 20px}
+}
+
+@media(max-width:480px){
+  html.jmi-v3 #sheet :is(.sheet-head,.pane,.gm-list li){
+    box-sizing:border-box;
+    min-inline-size:0;
+  }
+  html.jmi-v3 #sheet .sheet-head{
+    padding-inline:8px;
+    gap:6px;
+  }
+  html.jmi-v3 #sheet .sheet-head h2{
+    min-inline-size:0;
+    margin-inline:0;
+  }
+  html.jmi-v3 #sheet .sheet-x{flex:none}
+  html.jmi-v3 #sheet .gm-list .gm-select{
+    box-sizing:border-box;
+    inline-size:100%;
+    max-inline-size:100%;
+  }
+}
+@media(max-width:374px) and (orientation:portrait){
+  html.jmi-v3 #home #sheet{
+    inset-inline:max(6px,var(--sal)) max(6px,var(--sar));
+    width:auto;
+  }
+  html.jmi-v3 #sheet .sheet-head{padding-inline:4px}
+}
+/* Short portrait phones need the source two-row footer to clear the mover. */
+@media(max-width:374px) and (orientation:portrait){
+  html.jmi-v3 #home.menu-screen .sl-from{padding-inline-start:0}
+  html.jmi-v3 #home.menu-screen .sl-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+  html.jmi-v3 #home.menu-screen :is(#btn-jobs,#btn-friends,#btn-couch,#btn-train,#btn-locker,#btn-record,#btn-rewards,#btn-settings){
+    --jmi-width:12px 12px 12px 10px;
+    padding:7px 10px 7px 8px;
+  }
+  html.jmi-v3 #home.menu-screen .sl-nav .nv b{font-size:12px}
+  html.jmi-v3 #home.menu-screen #btn-quick{min-height:64px;padding:10px 18px 12px}
+  html.jmi-v3 #home.menu-screen #qp-summary{font-size:11px}
+  html.jmi-v3 #home.menu-screen .sl-foot{font-size:11px;line-height:1.2}
+}
+
+/* Longer translated labels need two columns and a separate showcase slot. */
+@media(max-width:374px) and (orientation:portrait){
+  html.jmi-v3:is(:lang(es),:lang(fr),:lang(pt)) #home.menu-screen .sl-nav{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  html.jmi-v3:is(:lang(es),:lang(fr),:lang(pt)) #home.menu-screen #home-display>div{
+    inset-block:17% 57%;
+  }
+}
+
+/* Give lengthy localized words more room in narrow two-part footers. */
+@media(orientation:landscape) and (max-height:520px) and (max-width:900px),
+       (orientation:portrait) and (min-width:481px) and (max-width:900px){
+  html.jmi-v3:is(:lang(es),:lang(fr),:lang(pt)) #home.menu-screen .sl-nav{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  html.jmi-v3:is(:lang(es),:lang(fr),:lang(pt)) #home.menu-screen .home-actions{
+    grid-template-columns:minmax(0,1fr) minmax(165px,24%);
+  }
+  html.jmi-v3:is(:lang(es),:lang(fr),:lang(pt)) #home.menu-screen
+    :is(#btn-jobs,#btn-friends,#btn-couch,#btn-train,#btn-locker,#btn-record,#btn-rewards,#btn-settings){
+    padding-inline:12px 15px;
+  }
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:900px){
+  html.jmi-v3 #home.menu-screen .sl-logo{white-space:nowrap}
+  html.jmi-v3:is(:lang(es),:lang(fr),:lang(pt)) #home.menu-screen #home-display>div{
+    inset-block:13% 55%;
+  }
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:720px){
+  html.jmi-v3 #home.menu-screen .badge{
+    grid-template-columns:52px auto;
+    row-gap:4px;
+  }
+  html.jmi-v3 #home.menu-screen .badge-id{
+    grid-column:1/-1;
+    grid-row:2;
+  }
+}
+@media(max-width:900px){
+  html.jmi-v3 #lobby .crew-list li{
+    grid-template-columns:32px minmax(0,1fr);
+    gap:4px 8px;
+    padding-block:7px;
+  }
+  html.jmi-v3 #lobby .crew-list b{
+    white-space:normal;
+    overflow:visible;
+    text-overflow:clip;
+  }
+  html.jmi-v3 #lobby .crew-list :is(.cl-st,.cl-acts){
+    grid-column:2;
+  }
+  html.jmi-v3 #lobby .crew-list .cl-acts{
+    flex-wrap:wrap;
+    margin-inline-start:0;
+  }
+}
+@media(max-width:374px) and (orientation:portrait){
+  html.jmi-v3 #lobby .crew-list b{grid-column:1/-1;grid-row:2}
+  html.jmi-v3 #lobby .crew-list .cl-st{grid-row:1}
+}
+@media(max-width:760px) and (orientation:portrait){
+  html.jmi-v3 #lobby #lobby-stage{grid-column:1}
+  html.jmi-v3 #lobby #lobby-options{
+    position:relative;
+    grid-area:2/1;
+    inset:auto;
+    align-self:end;
+    margin:8px 0;
+    max-block-size:calc(100% - 16px);
+  }
+}
+
+/* The game sets dark pause headings for its original paper header. */
+html.jmi-v3 #game-menu #gm-title{color:var(--jmi-paper)!important}
+html.jmi-v3 #game-menu .gm-head p{color:var(--jmi-paper)!important}
+html.jmi-v3 #coach .coach-head{color:#216452}
+html.jmi-v3 #coach #coach-step{color:#35465b}
+html.jmi-v3 #coach #coach-skip{color:#216452;opacity:1}
+
+/* Paper feedback and orange result actions need dark lettering. */
+html.jmi-v3 #feedback :is(.tag,#fb-skip),
+html.jmi-v3 #results :is(#btn-res-clockin,#btn-ready):not(:disabled),
+html.jmi-v3 #lobby :is(#dispatch-ai,#btn-start,#btn-ready-lobby):not(:disabled){
+  color:var(--jmi-ink)!important;
+  text-shadow:none!important;
+}
+html.jmi-v3 #dispatch .form-no{color:#963625}
