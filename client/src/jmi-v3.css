@@ -284,6 +284,23 @@ html.jmi-v3 #home .nv small{font-size:13px;line-height:1.2}
     max-block-size:calc(100% - 16px);
   }
 }
+@media(max-width:374px) and (orientation:portrait){
+  html.jmi-v3 body:has(#lobby:not(.hidden)) #chat-toggle{
+    top:max(88px,calc(var(--sat) + 72px));
+  }
+  html.jmi-v3 #lobby #lobby-options{
+    margin-block-start:52px;
+    max-block-size:calc(100% - 60px);
+  }
+  html.jmi-v3 #lobby #lobby-options-close{
+    position:static;
+    flex:none;
+    align-self:start;
+    margin-block-end:6px;
+  }
+  html.jmi-v3 #lobby #lobby-options .lb-panel{padding-block-start:0}
+  html.jmi-v3 #lobby #setup-level{flex-basis:100%}
+}
 
 /* The game sets dark pause headings for its original paper header. */
 html.jmi-v3 #game-menu #gm-title{color:var(--jmi-paper)!important}
@@ -300,3 +317,7 @@ html.jmi-v3 #lobby :is(#dispatch-ai,#btn-start,#btn-ready-lobby):not(:disabled){
   text-shadow:none!important;
 }
 html.jmi-v3 #dispatch .form-no{color:#963625}
+html.jmi-v3 #lobby #btn-lobby-leave:not(:disabled){
+  color:#090b10!important;
+  text-shadow:none!important;
+}
