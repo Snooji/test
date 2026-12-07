@@ -211,5 +211,6 @@
       1057,
       945
     ]
-  }
+  },
+  "export": "2x Lanczos from original crops with mild luminance sharpening, native edge alpha preserved"
 }

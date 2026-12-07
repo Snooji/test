@@ -1172,3 +1172,24 @@ html.jmi-v3 #home.menu-screen:has(#sheet:not(.hidden) [data-pane=jobs]:not(.hidd
     padding-block-start:max(var(--sat),clamp(45px,17dvh,145px));
   }
 }
+
+/* Keep the game canvas and paper visible while the selection changes. */
+html{background-color:#101b28}
+html.jmi-v3 #contracts .job-art{
+  transition:transform 120ms ease-out;
+  -webkit-tap-highlight-color:transparent;
+}
+html.jmi-v3 #contracts .job-art:active{transform:translateY(1px)}
+html.jmi-v3 #contracts .job-art:focus:not(:focus-visible){outline:none}
+html.jmi-v3 #contracts .job-content{isolation:isolate}
+@media(prefers-reduced-motion:reduce){html.jmi-v3 #contracts .job-art{transition:none}}
+html.jmi-v3.calm #contracts .job-art{transition:none}
+
+html.jmi-v3 body:has(#joining:not(.hidden))::after{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:44;
+  pointer-events:none;
+  background:#101b28;
+}

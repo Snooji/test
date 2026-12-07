@@ -198,7 +198,16 @@ const jobLabels = {
   daily: 'Daily', weekly: 'Weekly', tournament: 'Weekly Tournament',
   start: 'Start Move', launch: 'Launch Contract',
 };
-function renderContracts() {
+const jobArtwork = [
+  ...Object.keys(jobLabels).filter(key => key !== 'start' && key !== 'launch'),
+  'easy', 'normal', 'hard',
+].flatMap(key => [key, `${key}-on`]).concat('start', 'launch', 'art-full', 'art-sabotage', 'art-contract', 'close', 'stripe');
+for (const key of jobArtwork) {
+  const image = new Image();
+  image.src = `/jmi-components/job/${key}.png`;
+  image.decode().catch(() => {});
+}
+function renderContracts(changedGroup) {
   const { tab, mode, access, contract } = jobSelection;
   const contractsTab = tab === 'contracts';
   const entry = CONTRACTS().find(item => item.id === (contractsTab ? contract : tab));
@@ -209,7 +218,8 @@ function renderContracts() {
   const group = (name, keys, selected, label) =>
     `<div class="job-row job-${name}" role="group" aria-label="${esc(label)}">${keys.map(key => button(name, key, key === selected, name === 'difficulty' ? diffName(key) : undefined)).join('')}</div>`;
   const hero = `<article class="job-hero"><img src="/jmi-components/job/art-${image}.png" alt=""><div><h3>${esc(title)}</h3><p>${esc(jobText(entry, 'rule'))}</p></div></article>`;
-  $('contracts').innerHTML = `
+  const view = document.createElement('template');
+  view.innerHTML = `
     ${group('tab', ['full', 'sabotage', 'contracts'], tab, t('select_a_job', 'Select a Job'))}
     <div class="job-content">
       ${contractsTab ? `<div class="job-contract-grid">${group('contract', ['daily', 'weekly', 'tournament'], contract, t('contracts', 'Contracts'))}${hero}</div>` : `
@@ -220,6 +230,38 @@ function renderContracts() {
       `}
     </div>
     <div class="job-launch">${mode === 'ranked' && !contractsTab ? '' : button('launch', contractsTab ? 'launch' : 'start')}</div>`;
+  const root = $('contracts');
+  if (!root.firstElementChild || !changedGroup) {
+    root.replaceChildren(view.content);
+    return;
+  }
+  if (changedGroup === 'difficulty' || changedGroup === 'access') {
+    for (const next of view.content.querySelectorAll(`[data-job-group="${changedGroup}"]`)) {
+      const current = root.querySelector(`[data-job-group="${changedGroup}"][data-job-key="${next.dataset.jobKey}"]`);
+      current.setAttribute('aria-pressed', next.getAttribute('aria-pressed'));
+      current.style.setProperty('--job-art', next.style.getPropertyValue('--job-art'));
+    }
+    return;
+  }
+  const nextTab = view.content.querySelector('.job-tab');
+  for (const next of nextTab.children) {
+    const current = root.querySelector(`.job-tab [data-job-key="${next.dataset.jobKey}"]`);
+    current.setAttribute('aria-pressed', next.getAttribute('aria-pressed'));
+    current.style.setProperty('--job-art', next.style.getPropertyValue('--job-art'));
+  }
+  const nextContent = view.content.querySelector('.job-content');
+  const currentContent = root.querySelector('.job-content');
+  const nextLaunch = view.content.querySelector('.job-launch');
+  currentContent.replaceWith(nextContent);
+  const currentLaunch = root.querySelector('.job-launch');
+  if (!nextLaunch.isEqualNode(currentLaunch)) currentLaunch.replaceWith(nextLaunch);
+  if (!document.documentElement.classList.contains('calm')) {
+    nextContent.animate(
+      [{ opacity: 0.78, transform: 'translateY(3px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 150, easing: 'ease-out' },
+    );
+  }
+
 }
 $('contracts').addEventListener('click', (e) => {
   const b = e.target.closest('[data-job-group]');
@@ -232,7 +274,7 @@ $('contracts').addEventListener('click', (e) => {
       renderQuickSummary();
     } else jobSelection[jobGroup] = jobKey;
     sfx('blip');
-    renderContracts();
+    renderContracts(jobGroup);
     $('contracts').querySelector(`[data-job-group="${jobGroup}"][data-job-key="${jobKey}"]`).focus({ preventScroll: true });
     return;
   }
