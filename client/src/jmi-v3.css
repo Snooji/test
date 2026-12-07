@@ -15,7 +15,7 @@ html.jmi-v3 {
 }
 /* Each skin has fixed corners and transparent exterior margin. Border-image scales center only. */
 html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary){--skin:url('/jmi-artwork/derived/blank-primary-rest.png');--skin-hover:url('/jmi-artwork/derived/blank-primary-hover.png');--skin-pressed:url('/jmi-artwork/derived/blank-primary-pressed.png');--skin-focus:url('/jmi-artwork/derived/blank-primary-focused.png');--skin-disabled:url('/jmi-artwork/derived/blank-primary-disabled.png');--jmi-fg:#101b28;--jmi-h:62px;--jmi-slice:30 38 30 24;--jmi-width:20px 28px 20px 18px}
-html.jmi-v3 :is(#home .nv,#contracts .c-how button,#sheet .rowbtn,#sheet .join-row button,#home .ghost,#lobby .ghost,#lobby .share button,#lobby .rowbtn,#lobby #lobby-edit,#game-menu .gm-btn:not(.gm-primary):not(.gm-quit),#game-menu .gm-change,#meeting #btn-skip,#results .big.alt,#netbox-menu,#fb-up,#fb-down,#cb .cb-tools button,#cb .acts button){--skin:url('/jmi-artwork/derived/blank-secondary-rest.png');--skin-hover:url('/jmi-artwork/derived/blank-secondary-hover.png');--skin-pressed:url('/jmi-artwork/derived/blank-secondary-pressed.png');--skin-focus:url('/jmi-artwork/derived/blank-secondary-focused.png');--skin-disabled:url('/jmi-artwork/derived/blank-secondary-disabled.png');--jmi-fg:#101b28;--jmi-h:52px;--jmi-slice:30 38 30 24;--jmi-width:18px 24px 18px 16px}
+html.jmi-v3 :is(#home .nv,#contracts .c-how button,#sheet .rowbtn,#sheet .join-row button,#home .ghost,#lobby .ghost,#lobby .share button,#lobby .rowbtn,#lobby #lobby-edit,#game-menu .gm-btn:not(.gm-primary):not(.gm-quit),#game-menu .gm-change,#meeting #btn-skip,#results .big.alt,#netbox-menu,#fb-up,#fb-down,#cb .cb-tools button,#cb .acts button){--skin:var(--home-menu-frame,url('/jmi-artwork/derived/blank-secondary-rest.png'));--skin-hover:var(--home-menu-frame,url('/jmi-artwork/derived/blank-secondary-hover.png'));--skin-pressed:var(--home-menu-frame,url('/jmi-artwork/derived/blank-secondary-pressed.png'));--skin-focus:url('/jmi-artwork/derived/blank-secondary-focused.png');--skin-disabled:url('/jmi-artwork/derived/blank-secondary-disabled.png');--jmi-fg:#101b28;--jmi-h:52px;--jmi-slice:30 38 30 24;--jmi-width:18px 24px 18px 16px}
 html.jmi-v3 :is(#lobby #btn-lobby-leave,#lobby .rowbtn.kick,#gm-quit,#gm-quit-yes){--skin:url('/jmi-artwork/derived/blank-danger-rest.png');--skin-hover:url('/jmi-artwork/derived/blank-danger-hover.png');--skin-pressed:url('/jmi-artwork/derived/blank-danger-pressed.png');--skin-focus:url('/jmi-artwork/derived/blank-danger-focused.png');--skin-disabled:url('/jmi-artwork/derived/blank-danger-disabled.png');--jmi-fg:#101b28;--jmi-h:52px;--jmi-slice:30 38 30 24;--jmi-width:18px 24px 18px 16px}
 /* Explicit selector set, not all buttons; no changes to type, disabled, hidden, focus, or JS bindings. */
 html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary,#home .nv,#contracts .c-how button,#sheet .rowbtn,#sheet .join-row button,#home .ghost,#lobby .ghost,#lobby .share button,#lobby .rowbtn,#lobby #lobby-edit,#game-menu .gm-btn:not(.gm-primary):not(.gm-quit),#game-menu .gm-change,#meeting #btn-skip,#results .big.alt,#netbox-menu,#fb-up,#fb-down,#cb .cb-tools button,#cb .acts button,#lobby #btn-lobby-leave,#gm-quit,#gm-quit-yes){box-sizing:border-box;background:transparent!important;border:0!important;border-image:var(--skin) var(--jmi-slice) fill / var(--jmi-width)!important;min-height:var(--jmi-h,52px);min-width:44px;padding:10px 24px 10px 16px;color:var(--jmi-fg,#101b28)!important;box-shadow:none!important;text-shadow:none!important;font-family:var(--f-ui);font-weight:700;line-height:1.15;white-space:normal;word-break:normal;overflow-wrap:normal;filter:none!important;transition:none}
@@ -561,23 +561,6 @@ html.jmi-v3 :is(#joining,#netbox) .spin{
   }
 }
 
-@media (min-width: 1280px) {
-  html.jmi-v3 #home #btn-friends{--menu-glyph:url('/jmi-artwork/glyphs/glyph-crew.png')}
-  html.jmi-v3 #home #btn-locker{--menu-glyph:url('/jmi-artwork/glyphs/glyph-hanger.png')}
-  html.jmi-v3 #home #btn-record{--menu-glyph:url('/jmi-artwork/glyphs/glyph-trophy.png')}
-  html.jmi-v3 #home #btn-rewards{--menu-glyph:url('/jmi-artwork/glyphs/glyph-gift.png')}
-  html.jmi-v3 #home #btn-settings{--menu-glyph:url('/jmi-artwork/glyphs/glyph-settings.png')}
-  html.jmi-v3 #home :is(#btn-friends,#btn-locker,#btn-record,#btn-rewards,#btn-settings) b::before{
-    content:"";
-    display:inline-block;
-    inline-size:18px;
-    block-size:18px;
-    margin-inline-end:7px;
-    vertical-align:-.18em;
-    background:currentColor;
-    mask:var(--menu-glyph) center / contain no-repeat;
-  }
-}
 
 /* Keep compact controls aligned to the artwork's content area. */
 html.jmi-v3 :is(#game-menu .gm-tabs button,#lobby .lb-tabs button,#contracts .c-how button){
@@ -701,14 +684,6 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
     transform:none;
     mask:var(--phone-menu-glyph) center / contain no-repeat;
   }
-  html.jmi-v3 #home #btn-jobs{--phone-menu-glyph:url('/jmi-artwork/home-nav/jobs.png')}
-  html.jmi-v3 #home #btn-friends{--phone-menu-glyph:url('/jmi-artwork/home-nav/friends.png')}
-  html.jmi-v3 #home #btn-couch{--phone-menu-glyph:url('/jmi-artwork/home-nav/couch.png')}
-  html.jmi-v3 #home #btn-train{--phone-menu-glyph:url('/jmi-artwork/home-nav/train.png')}
-  html.jmi-v3 #home #btn-locker{--phone-menu-glyph:url('/jmi-artwork/home-nav/locker.png')}
-  html.jmi-v3 #home #btn-record{--phone-menu-glyph:url('/jmi-artwork/home-nav/record.png')}
-  html.jmi-v3 #home #btn-rewards{--phone-menu-glyph:url('/jmi-artwork/home-nav/rewards.png')}
-  html.jmi-v3 #home #btn-settings{--phone-menu-glyph:url('/jmi-artwork/home-nav/settings.png')}
   html.jmi-v3 #home.menu-screen #btn-quick{
     --jmi-width:16px 19px 16px 14px;
     min-height:62px;
@@ -723,4 +698,73 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
 }
 @media(max-width:480px) and (min-height:700px) and (orientation:portrait){
   html.jmi-v3 #home.menu-screen #home-display>div{inset-block:32% 46%}
+}
+
+/* Home actions use the outlined Select Job and orange Quick Play artwork. */
+html.jmi-v3 #home.menu-screen .sl-nav .nv{
+  --home-menu-frame:url('/jmi-artwork/derived/blank-secondary-focused.png');
+}
+html.jmi-v3 #home.menu-screen .sl-nav .nv:active:not(:disabled){transform:translateY(1px)}
+html.jmi-v3 #home.menu-screen #btn-jobs{
+  --phone-menu-glyph:url('/jmi-artwork/derived/glyph-select-box.png');
+}
+html.jmi-v3 #home.menu-screen #btn-clockin:not(:disabled){
+  color:#fff4e3!important;
+  text-shadow:0 1px 1px #101b2890!important;
+}
+html.jmi-v3 #home.menu-screen #btn-friends{--phone-menu-glyph:url('/jmi-artwork/home-nav/friends.png')}
+html.jmi-v3 #home.menu-screen #btn-couch{--phone-menu-glyph:url('/jmi-artwork/home-nav/couch.png')}
+html.jmi-v3 #home.menu-screen #btn-train{--phone-menu-glyph:url('/jmi-artwork/home-nav/train.png')}
+html.jmi-v3 #home.menu-screen #btn-locker{--phone-menu-glyph:url('/jmi-artwork/home-nav/locker.png')}
+html.jmi-v3 #home.menu-screen #btn-record{--phone-menu-glyph:url('/jmi-artwork/home-nav/record.png')}
+html.jmi-v3 #home.menu-screen #btn-rewards{--phone-menu-glyph:url('/jmi-artwork/home-nav/rewards.png')}
+html.jmi-v3 #home.menu-screen #btn-settings{--phone-menu-glyph:url('/jmi-artwork/home-nav/settings.png')}
+@media(min-width:1280px) and (min-height:620px){
+  html.jmi-v3 #home.menu-screen .sl-nav .nv{
+    --jmi-width:20px 23px 20px 18px;
+    display:grid;
+    grid-template-columns:30px minmax(0,1fr);
+    align-items:center;
+    align-content:center;
+    gap:8px;
+    width:min(100%,240px);
+    min-height:68px;
+    justify-self:center;
+    padding:10px 23px 10px 17px;
+  }
+  html.jmi-v3 #home.menu-screen .sl-nav .nv b{font-size:17px;line-height:1.05}
+  html.jmi-v3 #home.menu-screen .sl-nav .nv b::before{content:none}
+  html.jmi-v3 #home.menu-screen .sl-nav .nv::before{
+    content:""!important;
+    display:block;
+    position:static;
+    transform:none;
+    inline-size:30px;
+    block-size:30px;
+    background:currentColor;
+    mask:var(--phone-menu-glyph) center / contain no-repeat;
+  }
+  html.jmi-v3:lang(en) #home.menu-screen #btn-jobs::before{content:none!important}
+
+}
+@media(max-width:480px) and (orientation:portrait){
+  html.jmi-v3 #home.menu-screen #btn-quick.qp:not(:disabled){
+    border-image-source:none!important;
+    background:url('/jmi-artwork/derived/blank-primary-rest.png') center top / 235px 55px no-repeat!important;
+    min-height:72px;
+    padding:13px 5px 3px;
+    text-align:center;
+  }
+  html.jmi-v3:lang(en) #home.menu-screen #btn-quick.qp:not(:disabled){
+    background-image:url('/jmi-v3/native-quick-play.png')!important;
+  }
+  html.jmi-v3:lang(en) #home.menu-screen #btn-quick .qp-word{
+    opacity:0;
+  }
+  html.jmi-v3 #home.menu-screen #qp-summary{
+    display:block;
+    margin:18px 0 0;
+    color:#fff4e3;
+    text-align:center;
+  }
 }
