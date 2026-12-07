@@ -473,12 +473,7 @@ html.jmi-v3 #lobby #btn-lobby-leave:not(:disabled){
     color: #fff4e3;
     text-align: center;
   }
-  html.jmi-v3:lang(en) #home.menu-screen #btn-jobs {
-    border-image-source: none !important;
-    background: url('/jmi-v3/native-select-job.png') center / 220px 68px no-repeat !important;
-    min-height: 68px;
-  }
-  html.jmi-v3:lang(en) #home :is(#btn-quick .qp-word, #btn-jobs b) {
+  html.jmi-v3:lang(en) #home #btn-quick .qp-word {
     position: absolute;
     clip-path: inset(50%);
     inline-size: 1px;
@@ -701,24 +696,26 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
 }
 
 /* Home actions use the outlined Select Job and orange Quick Play artwork. */
-html.jmi-v3 #home.menu-screen .sl-nav .nv{
+html.jmi-v3.padnav #home.menu-screen .sl-nav .nv:focus{
   --home-menu-frame:url('/jmi-artwork/derived/blank-secondary-focused.png');
+  outline:none!important;
+  box-shadow:none!important;
 }
 html.jmi-v3 #home.menu-screen .sl-nav .nv:active:not(:disabled){transform:translateY(1px)}
 html.jmi-v3 #home.menu-screen #btn-jobs{
-  --phone-menu-glyph:url('/jmi-artwork/derived/glyph-select-box.png');
+  --phone-menu-glyph:url('/jmi-artwork/home-nav/crisp/jobs.png');
 }
 html.jmi-v3 #home.menu-screen #btn-clockin:not(:disabled){
   color:#fff4e3!important;
   text-shadow:0 1px 1px #101b2890!important;
 }
-html.jmi-v3 #home.menu-screen #btn-friends{--phone-menu-glyph:url('/jmi-artwork/home-nav/heavy/friends.png')}
-html.jmi-v3 #home.menu-screen #btn-couch{--phone-menu-glyph:url('/jmi-artwork/home-nav/heavy/couch.png')}
-html.jmi-v3 #home.menu-screen #btn-train{--phone-menu-glyph:url('/jmi-artwork/home-nav/heavy/train.png')}
-html.jmi-v3 #home.menu-screen #btn-locker{--phone-menu-glyph:url('/jmi-artwork/home-nav/heavy/locker.png')}
-html.jmi-v3 #home.menu-screen #btn-record{--phone-menu-glyph:url('/jmi-artwork/home-nav/heavy/record.png')}
-html.jmi-v3 #home.menu-screen #btn-rewards{--phone-menu-glyph:url('/jmi-artwork/home-nav/heavy/rewards.png')}
-html.jmi-v3 #home.menu-screen #btn-settings{--phone-menu-glyph:url('/jmi-artwork/home-nav/heavy/settings.png')}
+html.jmi-v3 #home.menu-screen #btn-friends{--phone-menu-glyph:url('/jmi-artwork/home-nav/crisp/friends.png')}
+html.jmi-v3 #home.menu-screen #btn-couch{--phone-menu-glyph:url('/jmi-artwork/home-nav/crisp/couch.png')}
+html.jmi-v3 #home.menu-screen #btn-train{--phone-menu-glyph:url('/jmi-artwork/home-nav/crisp/train.png')}
+html.jmi-v3 #home.menu-screen #btn-locker{--phone-menu-glyph:url('/jmi-artwork/home-nav/crisp/locker.png')}
+html.jmi-v3 #home.menu-screen #btn-record{--phone-menu-glyph:url('/jmi-artwork/home-nav/crisp/record.png')}
+html.jmi-v3 #home.menu-screen #btn-rewards{--phone-menu-glyph:url('/jmi-artwork/home-nav/crisp/rewards.png')}
+html.jmi-v3 #home.menu-screen #btn-settings{--phone-menu-glyph:url('/jmi-artwork/home-nav/crisp/settings.png')}
 @media(min-width:1280px) and (min-height:620px){
   html.jmi-v3 #home.menu-screen .sl-nav .nv{
     --jmi-width:20px 23px 20px 18px;
@@ -744,7 +741,6 @@ html.jmi-v3 #home.menu-screen #btn-settings{--phone-menu-glyph:url('/jmi-artwork
     background:currentColor;
     mask:var(--phone-menu-glyph) center / contain no-repeat;
   }
-  html.jmi-v3:lang(en) #home.menu-screen #btn-jobs::before{content:none!important}
 
 }
 @media(max-width:480px) and (orientation:portrait){
@@ -816,4 +812,9 @@ html.jmi-v3 #home.menu-screen .sl-nav .nv b{
 html.jmi-v3 #home.menu-screen #btn-quick .qp-word{
   -webkit-text-stroke:.35px currentColor;
   paint-order:stroke fill;
+}
+
+
+html.jmi-v3:not(.padnav) #home.menu-screen .sl-nav .nv:focus-visible{
+  outline-color:var(--jmi-paper)!important;
 }
