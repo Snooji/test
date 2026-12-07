@@ -1172,6 +1172,7 @@ document.addEventListener('click', event => {
   }
   sfx('blip');
 });
+$('crew-overview-invite').onclick = () => $('btn-copy').click();
 $('confirm-setup').onclick = closeLobbyOptions;
 $('lobby-options-close').onclick = closeLobbyOptions;
 addEventListener('keydown', (event) => {
@@ -1321,6 +1322,11 @@ function renderLobby(s, me) {
     : '🏆 Everyone for themselves. Most points still on the truck wins.';
   const movers = s.players.filter(p => !p.spectator);
   const bots = s.players.filter(p => p.bot);
+  $('crew-overview-count').textContent = `${t('crew', 'Crew')} ${movers.length} / ${s.crewSize || 4}`;
+  $('crew-overview-list').innerHTML = movers.slice(0, 3).map(player => {
+    const status = player.id === s.hostId ? 'Crew chief' : player.bot ? 'AI mover' : player.ready ? 'Ready' : 'Not ready';
+    return `<li>${portrait(player.char)}<span><b>${esc(player.name)}</b><small>${esc(tr(status))}</small></span></li>`;
+  }).join('');
   // the crew as a list; status is words, not icons
   const row = (p) => {
     const st = p.id === s.hostId ? 'Crew chief' : p.bot ? 'AI mover' : p.spectator ? 'Watching' : p.local ? 'On the couch' : p.ready ? 'Ready' : 'Not ready yet';

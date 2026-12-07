@@ -1,13 +1,18 @@
 import * as THREE from 'three';
 
 let renderer, scene, camera, model, modelKey, target, resize, yaw = 0, dragX;
+let lastWidth = 0, lastHeight = 0;
 
 function draw() {
   if (!target?.isConnected || !target.clientWidth || !target.clientHeight) return;
   const { clientWidth: width, clientHeight: height } = target;
-  renderer.setSize(width, height, false);
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
+  if (width !== lastWidth || height !== lastHeight) {
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    lastWidth = width;
+    lastHeight = height;
+  }
   model.rotation.y = yaw;
   renderer.render(scene, camera);
 }
@@ -15,7 +20,7 @@ function draw() {
 export function mountLockerPreview(element, id, suit, loadout, makeMover) {
   if (!element) return;
   if (!renderer) {
-    try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true }); }
+    try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); }
     catch { return; }
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);

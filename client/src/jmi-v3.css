@@ -1601,3 +1601,50 @@ html.jmi-v3 #lobby #setup-level button.on{background:#c7500c!important;color:whi
     top:max(154px,calc(var(--sat) + 144px));
   }
 }
+.crew-overview{display:none}
+@media(max-width:480px) and (orientation:portrait){
+  html.jmi-v3 #lobby:not(:has(#lobby-options:not([hidden]),#dispatch:not(.hidden))) .crew-overview{
+    display:grid;
+    width:min(100%,355px);
+    gap:5px;
+    margin-inline:auto;
+  }
+  html.jmi-v3 #lobby:not(:has(#lobby-options:not([hidden]))) .lobby-stage-controls{
+    margin-block-end:4px;
+  }
+  html.jmi-v3 #lobby .crew-overview-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  html.jmi-v3 #lobby #crew-overview-invite{
+    min-height:44px;
+    padding:4px 12px;
+    border:2px solid #243746;
+    border-radius:8px;
+    background:#fae6ca;
+    color:#142533;
+    font-weight:700;
+  }
+  html.jmi-v3 #lobby #crew-overview-list{
+    display:grid;
+    gap:3px;
+    padding:0;
+    margin:0;
+    list-style:none;
+  }
+  html.jmi-v3 #lobby #crew-overview-list li{
+    display:grid;
+    grid-template-columns:29px minmax(0,1fr);
+    align-items:center;
+    gap:7px;
+    min-height:35px;
+    padding:3px 7px;
+    border:1px solid #4b858e;
+    border-radius:8px;
+    background:#13283a;
+    color:#fff1db;
+  }
+  html.jmi-v3 #lobby #crew-overview-list svg{width:28px;height:28px}
+  html.jmi-v3 #lobby #crew-overview-list :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html.jmi-v3 #lobby #crew-overview-list small{color:#b5c5d4}
+}
+@media(max-width:480px) and (max-height:650px) and (orientation:portrait){
+  html.jmi-v3 #lobby #crew-overview-list li:nth-child(n+3){display:none}
+}
