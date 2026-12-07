@@ -460,3 +460,45 @@ html.jmi-v3 #lobby #btn-lobby-leave:not(:disabled){
   color:#090b10!important;
   text-shadow:none!important;
 }
+
+/* Native artwork trial on the isolated test branch, at source size. */
+@media (min-width: 1280px) and (min-height: 620px) {
+  html.jmi-v3:lang(en) #home #btn-quick {
+    border-image: none !important;
+    background: url('/jmi-v3/native-quick-play.png') center top / 235px 64px no-repeat !important;
+    padding-top: 62px;
+    align-content: start;
+  }
+  html.jmi-v3:lang(en) #home #btn-quick #qp-summary {
+    color: #fff4e3;
+    text-align: center;
+  }
+  html.jmi-v3:lang(en) #home.menu-screen #btn-jobs {
+    border-image: none !important;
+    background: url('/jmi-v3/native-select-job.png') center / 220px 68px no-repeat !important;
+    min-height: 68px;
+  }
+  html.jmi-v3:lang(en) #home :is(#btn-quick .qp-word, #btn-jobs b) {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+  html.jmi-v3 #lobby #btn-start:not(:disabled) {
+    min-height: 72px;
+    padding-inline-start: 96px;
+    position: relative;
+  }
+  html.jmi-v3 #lobby #btn-start:not(:disabled)::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 6px;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    width: 85px;
+    height: 64px;
+    background: url('/jmi-v3/native-play-circle.png') center / contain no-repeat;
+    pointer-events: none;
+  }
+}
