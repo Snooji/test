@@ -1700,7 +1700,7 @@ html.jmi-v3 #home #sheet [data-pane=locker] .crew-ui-tabs button::before{
 html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=movers]{--locker-icon:url('/jmi-components/locker/movers.png')}
 html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=suits]{--locker-icon:url('/jmi-components/locker/suits.png')}
 html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=patches]{--locker-icon:url('/jmi-components/locker/gear.png')}
-html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=shop]{--locker-icon:url('/jmi-components/crew/shop.png')}
+html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=shop]{--locker-icon:url('/jmi-components/locker/shop.png')}
 html.jmi-v3 #locker-chars .locker-showcase{
   position:relative;
   display:block;
