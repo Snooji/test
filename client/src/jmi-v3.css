@@ -532,3 +532,46 @@ html.jmi-v3 #dpad button[data-dir=down]{--direction-art:url('/jmi-artwork/glyphs
 html.jmi-v3 #dpad button[data-dir=left]{--direction-art:url('/jmi-artwork/glyphs/glyph-left.png')}
 html.jmi-v3 #dpad button[data-dir=right]{--direction-art:url('/jmi-artwork/glyphs/glyph-right.png')}
 html.jmi-v3 #dpad button:is([data-dir=right],[data-dir=down],[data-dir=left])::before{transform:none}
+
+html.jmi-v3 :is(#joining,#netbox) .spin{
+  border:0;
+  border-radius:0;
+  background:url('/jmi-artwork/clean/loading-spinner.png') center / contain no-repeat;
+}
+@supports selector(input::-webkit-slider-thumb) {
+  html.jmi-v3 :is(#sheet,#game-menu,#results) input[type=range]{
+    appearance:none;
+    background:transparent;
+  }
+  html.jmi-v3 :is(#sheet,#game-menu,#results) input[type=range]::-webkit-slider-runnable-track{
+    height:8px;
+    border:1px solid var(--jmi-ink);
+    border-radius:3px;
+    background:var(--jmi-panel);
+  }
+  html.jmi-v3 :is(#sheet,#game-menu,#results) input[type=range]::-webkit-slider-thumb{
+    appearance:none;
+    width:26px;
+    height:26px;
+    margin-top:-10px;
+    background:url('/jmi-artwork/derived/slider-thumb.png') center / contain no-repeat;
+  }
+}
+
+@media (min-width: 1280px) {
+  html.jmi-v3 #home #btn-friends{--menu-glyph:url('/jmi-artwork/glyphs/glyph-crew.png')}
+  html.jmi-v3 #home #btn-locker{--menu-glyph:url('/jmi-artwork/glyphs/glyph-hanger.png')}
+  html.jmi-v3 #home #btn-record{--menu-glyph:url('/jmi-artwork/glyphs/glyph-trophy.png')}
+  html.jmi-v3 #home #btn-rewards{--menu-glyph:url('/jmi-artwork/glyphs/glyph-gift.png')}
+  html.jmi-v3 #home #btn-settings{--menu-glyph:url('/jmi-artwork/glyphs/glyph-settings.png')}
+  html.jmi-v3 #home :is(#btn-friends,#btn-locker,#btn-record,#btn-rewards,#btn-settings) b::before{
+    content:"";
+    display:inline-block;
+    inline-size:18px;
+    block-size:18px;
+    margin-inline-end:7px;
+    vertical-align:-.18em;
+    background:currentColor;
+    mask:var(--menu-glyph) center / contain no-repeat;
+  }
+}
