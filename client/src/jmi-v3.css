@@ -2076,13 +2076,13 @@ html.jmi-v3 [data-pane=locker] .locker-primary{
 }
 html.jmi-v3 [data-pane=locker] .locker-actions .locker-apply{flex:2;background:#d75408;color:#fff2df}
 html.jmi-v3 [data-pane=locker] .locker-primary:disabled{opacity:.79}
-html.jmi-v3 [data-pane=locker] .locker-color-row{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:3px 1px;border-bottom:1px solid #d3c2a7}
+html.jmi-v3 [data-pane=locker] .locker-color-row{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:1px;border-bottom:1px solid #d3c2a7}
 html.jmi-v3 [data-pane=locker] .locker-color-row label{display:flex;align-items:center;gap:4px;font-weight:700}
-html.jmi-v3 [data-pane=locker] .locker-color-row input{width:35px;height:38px;padding:2px;border:0;background:none}
+html.jmi-v3 [data-pane=locker] .locker-color-row input{width:35px;height:32px;padding:2px;border:0;background:none}
 html.jmi-v3 [data-pane=locker] .locker-color-row span{display:flex;gap:3px}
-html.jmi-v3 [data-pane=locker] .locker-color-row button{width:clamp(20px,6vw,28px);height:36px;background:var(--swatch);border:1px solid #242931;border-radius:5px}
+html.jmi-v3 [data-pane=locker] .locker-color-row button{width:clamp(20px,6vw,28px);height:32px;background:var(--swatch);border:1px solid #242931;border-radius:5px}
 html.jmi-v3 [data-pane=locker] .locker-color-row button[aria-pressed=true]{outline:2px solid #067f7b}
-html.jmi-v3 [data-pane=locker] .locker-spectrum{display:grid;grid-template-columns:1fr 33px;gap:2px 7px;align-items:center;margin:4px 0}
+html.jmi-v3 [data-pane=locker] .locker-spectrum{display:grid;grid-template-columns:1fr 33px;column-gap:7px;align-items:center;margin:1px 0}
 html.jmi-v3 [data-pane=locker] .locker-spectrum span{grid-column:1/-1;font-weight:700}
 html.jmi-v3 [data-pane=locker] .locker-spectrum input{appearance:none;width:100%;height:30px;margin:0;background:transparent}
 html.jmi-v3 #sheet [data-pane=locker] .locker-spectrum input::-webkit-slider-runnable-track{height:13px;border:2px solid #101b25;border-radius:12px;background:linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red)}
