@@ -881,7 +881,9 @@ export class GameScene {
         if (silhouette) materials.add(silhouette);
         const box = new THREE.Box3().setFromObject(root.userData.body);
         root.rotation.y = old?.root.rotation.y ?? -0.45;
-        const marker = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.63, 32),
+        const locker = stage.id === 'locker-stage';
+        const ringSize = locker ? [0.96, 1.1, 48] : [0.56, 0.63, 32];
+        const marker = new THREE.Mesh(new THREE.RingGeometry(...ringSize),
           new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.86, depthWrite: false }));
         marker.rotation.x = -Math.PI / 2;
         marker.position.y = 0.04;
@@ -903,6 +905,7 @@ export class GameScene {
           w: 400, h: 88, font: '700 38px system-ui',
         }, [1.43, 0.31]);
         mover.plate.position.y = -0.19;
+        mover.plate.visible = stage.id !== 'locker-stage';
         mover.root.add(mover.plate);
         mover.plateKey = plateKey;
         mover.marker.material.color.set(locked ? 0xffcb69 : selected ? 0x72e9d5 : 0x788ea6);
@@ -939,11 +942,12 @@ export class GameScene {
   frameLobbyMover(t) {
     const { stage } = this.lobbyMover;
     const showcase = stage.id === 'home-display';
+    const locker = stage.id === 'locker-stage';
     const redesigned = document.documentElement.classList.contains('jmi-v3');
     const crew = [...this.lobbyCrew.values()];
     const highest = Math.max(...crew.map(m => m.middle + m.height / 2));
     const w = this.renderer.domElement.clientWidth, h = this.renderer.domElement.clientHeight;
-    const bounds = stage.firstElementChild.getBoundingClientRect(); // visible area above the mover controls
+    const bounds = (locker ? stage.querySelector('#locker-figure') : stage.firstElementChild).getBoundingClientRect();
     if (w && h && bounds.width && bounds.height) {
       const x = w / 2 - (bounds.left + bounds.width / 2);
       const y = h / 2 - (bounds.top + bounds.height / 2);
@@ -953,11 +957,13 @@ export class GameScene {
       }
       const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
       const distance = Math.max(
-        (highest + 0.85) * h / (2 * tan * bounds.height * (showcase ? 0.84 : redesigned ? 0.77 : 0.69)),
+        (highest + (locker ? 0.3 : 0.85)) * h / (2 * tan * bounds.height * (locker ? 0.87 : showcase ? 0.84 : redesigned ? 0.77 : 0.69)),
         (1.55 + (crew.length - 1) * 1.58) * h / (2 * tan * bounds.width * 0.78),
       );
       this.camTarget.set(14.1, (highest + 0.35) / 2, 4.3);
-      this.camOff = [-Math.min(crew.length > 1 ? 1.1 : 2.5, distance * 0.3), distance * (redesigned ? (showcase ? 0.08 : 0.16) : (showcase ? 0.15 : 0.26)), distance * 0.96];
+      this.camOff = locker
+        ? [-Math.min(1.1, distance * .14), distance * .12, distance * .98]
+        : [-Math.min(crew.length > 1 ? 1.1 : 2.5, distance * 0.3), distance * (redesigned ? (showcase ? 0.08 : 0.16) : (showcase ? 0.15 : 0.26)), distance * 0.96];
     }
     for (const mover of crew) {
       mover.root.userData.body.position.y = this.calm ? 0 : 0.025 * Math.sin(t * 2);

@@ -60,22 +60,22 @@
       468
     ],
     "tile": [
-      868,
+      1812,
       572,
-      1172,
+      2124,
       880
     ],
     "tile-on": [
-      1168,
-      552,
-      1504,
-      892
+      2823,
+      568,
+      3139,
+      884
     ],
     "tile-locked": [
-      2132,
+      3139,
       572,
-      2448,
-      880
+      3455,
+      884
     ],
     "check": [
       2732,
@@ -202,6 +202,96 @@
       2556,
       576,
       2712
+    ],
+    "stripes": [
+      3152,
+      1276,
+      3348,
+      1332
+    ],
+    "palette-0": [
+      2292,
+      2020,
+      2544,
+      2132
+    ],
+    "palette-1": [
+      2560,
+      2020,
+      2804,
+      2132
+    ],
+    "palette-2": [
+      2816,
+      2020,
+      3068,
+      2132
+    ],
+    "palette-3": [
+      3080,
+      2020,
+      3332,
+      2132
+    ],
+    "slot-head": [
+      3448,
+      1404,
+      3816,
+      1600
+    ],
+    "slot-face": [
+      3824,
+      1404,
+      4160,
+      1600
+    ],
+    "slot-back": [
+      4168,
+      1404,
+      4528,
+      1600
+    ],
+    "slot-handheld": [
+      3448,
+      1600,
+      3816,
+      1784
+    ],
+    "slot-badge": [
+      3820,
+      1600,
+      4160,
+      1784
+    ],
+    "slot-charm": [
+      4168,
+      1600,
+      4528,
+      1784
+    ],
+    "header-title": [
+      196,
+      80,
+      660,
+      200
+    ],
+    "header-stripes": [
+      736,
+      96,
+      1088,
+      200
+    ],
+    "header-close": [
+      1116,
+      64,
+      1280,
+      216
     ]
+  },
+  "processing": {
+    "stripes": "Isolated orange markings from surrounding cream and black border. Visible orange RGB values retained.",
+    "header-title": "Masked the contiguous supplied artwork away from the cream header face without resampling.",
+    "header-stripes": "Masked the contiguous supplied artwork away from the cream header face without resampling.",
+    "header-close": "Masked the contiguous supplied artwork away from the cream header face without resampling."
   }
 }
