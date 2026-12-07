@@ -591,7 +591,7 @@ html.jmi-v3 :is(#game-menu .gm-tabs button,#lobby .lb-tabs button,#contracts .c-
 }
 html.jmi-v3 #game-menu .gm-tabs{border:0!important;padding:0;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}
 html.jmi-v3 #game-menu .gm-tabs button.on{background:transparent!important;color:var(--jmi-ink)!important}
-html.jmi-v3 #contracts .c-how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+html.jmi-v3 #contracts .c-how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr) minmax(0,1.25fr);gap:5px}
 html.jmi-v3 #contracts .c-how button{border-image-width:12px 16px 12px 12px!important;padding-inline:8px 15px!important}
 html.jmi-v3 #lobby #btn-lobby-leave{text-decoration:none!important}
 html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:none}
@@ -602,7 +602,7 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
 @media(max-width:480px) and (orientation:portrait){
   html.jmi-v3 #home .sl-nav .nv{text-align:center!important;justify-content:center!important}
   html.jmi-v3 #home .sl-nav .nv b{line-height:1.15}
-  html.jmi-v3 #home #btn-quick{width:min(100%,23rem);justify-self:center}
+  html.jmi-v3 #home #btn-quick{width:100%;justify-self:center}
   html.jmi-v3 #home #qp-summary{line-height:1.2}
   html.jmi-v3 #lobby .share button{
     font:700 .875rem/1.1 var(--f-ui)!important;
@@ -619,7 +619,7 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
   html.jmi-v3 #lobby :is(#btn-start,#btn-ready-lobby){width:min(100%,19rem);margin-inline:auto}
   html.jmi-v3 #lobby #btn-lobby-leave{width:fit-content;margin-inline:auto}
   html.jmi-v3 #lobby #lobby-wait{text-align:center!important}
-  html.jmi-v3 #lobby .dispatch-slip{padding:17px 14px 12px;gap:7px}
+  html.jmi-v3 #lobby #dispatch .dispatch-slip{padding:17px 14px 12px;gap:7px}
   html.jmi-v3 #lobby .dispatch-slip h2{font-size:1.125rem;min-height:0}
   html.jmi-v3 #lobby .dispatch-btns{gap:5px;margin-top:3px}
   html.jmi-v3 #lobby .dispatch-btns > button,
@@ -650,4 +650,11 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
     flex-shrink:0;
   }
   html.jmi-v3 #hud #hud-menu{font:700 .875rem/1.15 var(--f-ui)!important}
+}
+
+@media(max-width:374px) and (orientation:portrait){
+  html.jmi-v3 body:has(#lobby:not(.hidden) #dispatch:not(.hidden)) #chat-toggle{
+    top:max(62px,calc(var(--sat) + 52px));
+  }
+  html.jmi-v3 #lobby #dispatch:not(.hidden){margin-block-start:16px}
 }
