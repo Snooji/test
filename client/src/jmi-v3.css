@@ -712,13 +712,13 @@ html.jmi-v3 #home.menu-screen #btn-clockin:not(:disabled){
   color:#fff4e3!important;
   text-shadow:0 1px 1px #101b2890!important;
 }
-html.jmi-v3 #home.menu-screen #btn-friends{--phone-menu-glyph:url('/jmi-artwork/home-nav/friends.png')}
-html.jmi-v3 #home.menu-screen #btn-couch{--phone-menu-glyph:url('/jmi-artwork/home-nav/couch.png')}
-html.jmi-v3 #home.menu-screen #btn-train{--phone-menu-glyph:url('/jmi-artwork/home-nav/train.png')}
-html.jmi-v3 #home.menu-screen #btn-locker{--phone-menu-glyph:url('/jmi-artwork/home-nav/locker.png')}
-html.jmi-v3 #home.menu-screen #btn-record{--phone-menu-glyph:url('/jmi-artwork/home-nav/record.png')}
-html.jmi-v3 #home.menu-screen #btn-rewards{--phone-menu-glyph:url('/jmi-artwork/home-nav/rewards.png')}
-html.jmi-v3 #home.menu-screen #btn-settings{--phone-menu-glyph:url('/jmi-artwork/home-nav/settings.png')}
+html.jmi-v3 #home.menu-screen #btn-friends{--phone-menu-glyph:url('/jmi-artwork/home-nav/heavy/friends.png')}
+html.jmi-v3 #home.menu-screen #btn-couch{--phone-menu-glyph:url('/jmi-artwork/home-nav/heavy/couch.png')}
+html.jmi-v3 #home.menu-screen #btn-train{--phone-menu-glyph:url('/jmi-artwork/home-nav/heavy/train.png')}
+html.jmi-v3 #home.menu-screen #btn-locker{--phone-menu-glyph:url('/jmi-artwork/home-nav/heavy/locker.png')}
+html.jmi-v3 #home.menu-screen #btn-record{--phone-menu-glyph:url('/jmi-artwork/home-nav/heavy/record.png')}
+html.jmi-v3 #home.menu-screen #btn-rewards{--phone-menu-glyph:url('/jmi-artwork/home-nav/heavy/rewards.png')}
+html.jmi-v3 #home.menu-screen #btn-settings{--phone-menu-glyph:url('/jmi-artwork/home-nav/heavy/settings.png')}
 @media(min-width:1280px) and (min-height:620px){
   html.jmi-v3 #home.menu-screen .sl-nav .nv{
     --jmi-width:20px 23px 20px 18px;
@@ -805,4 +805,15 @@ html.jmi-v3 #home.menu-screen #btn-settings{--phone-menu-glyph:url('/jmi-artwork
     color:#fff4e3;
     text-align:center;
   }
+}
+
+
+/* Bring the live menu lettering closer to the native Select Job ink weight. */
+html.jmi-v3 #home.menu-screen .sl-nav .nv b{
+  -webkit-text-stroke:.45px currentColor;
+  paint-order:stroke fill;
+}
+html.jmi-v3 #home.menu-screen #btn-quick .qp-word{
+  -webkit-text-stroke:.35px currentColor;
+  paint-order:stroke fill;
 }
