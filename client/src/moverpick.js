@@ -31,7 +31,11 @@ export function moverPicker({ mode, sel, profile, players = [], myId, t }) {
     <div class="locker-figure">${shown === 'custom' ? customThumb(192) : portrait(shown)}</div>
     <button type="button" data-locker-step="1" aria-label="${esc(t('lobby.next', 'Next mover'))}">›</button>
   </div>` : '';
-  return `<div class="mv-pick">${mode === 'locker' ? preview : row}${detail(shown, { mode, sel, profile, t })}<div class="mv-grid">${open.map(tile).join('')}</div>${shut.length ? `<button class="mv-more" data-more aria-expanded="${lockedShown}">🔒 ${esc(t('mv.locked_n', '{n} locked', { n: shut.length }))} <span aria-hidden="true">${lockedShown ? '▴' : '▾'}</span></button><div class="mv-grid mv-locked" ${lockedShown ? '' : 'hidden'}>${shut.map(tile).join('')}</div>` : ''}${mode === 'locker' ? row : ''}</div>`;
+  const info = detail(shown, { mode, sel, profile, t });
+  const identity = mode === 'locker'
+    ? `<div class="locker-identity">${info}<button type="button" data-edit class="locker-edit-icon" aria-label="${esc(t('mv.edit', 'Edit custom mover'))}"></button></div>`
+    : info;
+  return `<div class="mv-pick">${mode === 'locker' ? preview : row}${identity}<div class="mv-grid">${open.map(tile).join('')}</div>${shut.length ? `<button class="mv-more" data-more aria-expanded="${lockedShown}">🔒 ${esc(t('mv.locked_n', '{n} locked', { n: shut.length }))} <span aria-hidden="true">${lockedShown ? '▴' : '▾'}</span></button><div class="mv-grid mv-locked" ${lockedShown ? '' : 'hidden'}>${shut.map(tile).join('')}</div>` : ''}${mode === 'locker' ? row : ''}</div>`;
 }
 
 function detail(k, { mode, sel, profile, t }) {

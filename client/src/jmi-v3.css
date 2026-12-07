@@ -1648,3 +1648,122 @@ html.jmi-v3 #lobby #setup-level button.on{background:#c7500c!important;color:whi
 @media(max-width:480px) and (max-height:650px) and (orientation:portrait){
   html.jmi-v3 #lobby #crew-overview-list li:nth-child(n+3){display:none}
 }
+
+/* Locker is its own cargo bay. Keep the neutral frame behind the live stage. */
+html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)){
+  position:fixed;
+  inset:0;
+  width:100%;
+  max-width:none;
+  display:grid;
+  place-items:center;
+  padding:0;
+  background:#111311;
+}
+html.jmi-v3 #home #sheet.hidden{display:none}
+html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)) .sheet-paper{
+  width:min(100%,540px);
+  max-height:100dvh;
+  height:100dvh;
+  overflow:auto;
+  border:0;
+  border-radius:0;
+  background:#181b18!important;
+  box-shadow:none;
+  padding:max(7px,var(--sat)) max(10px,var(--sar)) max(10px,var(--sab)) max(10px,var(--sal));
+}
+html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)) .sheet-head{
+  background:#171a17!important;
+  border-bottom:3px solid #eaaa35!important;
+}
+html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)) #sheet-close{
+  background-image:url('/jmi-components/locker/prev.png')!important;
+  background-size:18px auto!important;
+}
+html.jmi-v3 #home #sheet [data-pane=locker]{background:transparent;padding:7px 0}
+html.jmi-v3 #home #sheet [data-pane=locker] .crew-ui-tabs button{
+  --panel-tab:none;
+  --panel-active:none;
+  min-height:53px;
+  background:#202520;
+  border:1px solid #485045;
+  color:#fff1da;
+}
+html.jmi-v3 #home #sheet [data-pane=locker] .crew-ui-tabs button[aria-pressed=true]{
+  background:#d95b08;
+  border-color:#f3a34d;
+}
+html.jmi-v3 #home #sheet [data-pane=locker] .crew-ui-tabs button::before{
+  content:"";
+  background:var(--locker-icon) center / contain no-repeat;
+}
+html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=movers]{--locker-icon:url('/jmi-components/locker/movers.png')}
+html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=suits]{--locker-icon:url('/jmi-components/locker/suits.png')}
+html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=patches]{--locker-icon:url('/jmi-components/locker/gear.png')}
+html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=shop]{--locker-icon:url('/jmi-components/crew/shop.png')}
+html.jmi-v3 #locker-chars .locker-showcase{
+  position:relative;
+  display:block;
+  background:#49443c;
+  border-radius:6px;
+  overflow:hidden;
+}
+html.jmi-v3 #locker-chars .locker-figure{
+  width:100%;
+  height:clamp(210px,34dvh,305px);
+}
+html.jmi-v3 #locker-chars [data-locker-step]{
+  position:absolute;
+  z-index:1;
+  top:50%;
+  translate:0 -50%;
+  width:44px;
+  background-size:24px auto;
+  filter:drop-shadow(0 2px 1px #111);
+}
+html.jmi-v3 #locker-chars [data-locker-step="-1"]{left:4px;--crew-arrow:url('/jmi-components/locker/prev.png')}
+html.jmi-v3 #locker-chars [data-locker-step="1"]{right:4px;--crew-arrow:url('/jmi-components/locker/next.png')}
+html.jmi-v3 #locker-chars .mv-detail{
+  width:min(65%,220px);
+  background:#171c18!important;
+  border:1px solid #6bd8c9!important;
+}
+html.jmi-v3 #locker-chars .mv-detail :is(p,.mv-st.on){display:none}
+html.jmi-v3 #locker-chars .mv-grid .mv-tile{
+  min-height:88px;
+  background:#202620!important;
+  border:1px solid #495148!important;
+  box-shadow:0 2px 0 #0c0e0b;
+}
+html.jmi-v3 #locker-chars .mv-grid .mv-tile.on{
+  background:#293b32!important;
+  border-color:#5bdeda!important;
+  box-shadow:inset 0 2px #db9c31,0 0 0 1px #5bdeda;
+}
+html.jmi-v3 #locker-chars .locker-identity{
+  display:grid;
+  grid-template-columns:minmax(0,205px) 44px;
+  justify-content:center;
+  align-items:center;
+  gap:6px;
+}
+html.jmi-v3 #locker-chars .locker-identity .mv-detail{
+  width:100%;
+  max-width:none;
+  box-sizing:border-box;
+}
+html.jmi-v3 #locker-chars .locker-edit-icon{
+  min-height:44px;
+  background:#252b24 url('/jmi-components/locker/edit.png') center / 21px auto no-repeat;
+  border:1px solid #535b50;
+  border-radius:7px;
+}
+html.jmi-v3 #home #locker-chars :is(.mv-detail,.mv-more,.mv-custom .mv-tile,.mv-edit){
+  background:#202620!important;
+  border:1px solid #495148!important;
+  box-shadow:none!important;
+}
+html.jmi-v3 #home #locker-chars .locker-identity .mv-detail{
+  background:#181d18!important;
+  border-color:#61cbbc!important;
+}

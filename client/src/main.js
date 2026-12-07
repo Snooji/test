@@ -19,7 +19,7 @@ const teamChip = (t) => t ? `<span class="tchip" style="--tc:${TEAM_COLORS[t - 1
 import { Input, ACTIONS, keyName, PAD_LABEL } from './input.js';
 import { mergeItems } from '../../shared/snap.js';
 import { PORTRAITS, CHARACTERS, portrait, charInfo, CREW_ORDER, setPortrait } from './portraits.js';
-import { makeMover, renderClassicPortraits } from './voxel.js';
+import { makeItem, makeMover, renderClassicPortraits } from './voxel.js';
 import { charUnlocked, unlockText, unlockProgress } from '../../shared/roster.js';
 import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, SHOP_SUITS, suitUnlocked, weekKey, rankedKey, TWIST_LABEL, handTruckPiece, flatTurns, DOLLY_BOXES } from '../../shared/logic.js';
 import { inRamp } from '../../shared/world.js';
@@ -304,7 +304,7 @@ function renderLocker() {
   keepFocus($('locker-chars'), () => { $('locker-chars').innerHTML = moverPicker({ mode: 'locker', sel: prefChar || 'nova', profile: myProfile, t }); });
   if (sheetOpen === 'locker' && document.documentElement.classList.contains('jmi-v3')) {
     const id = pickView.peek || prefChar || 'nova';
-    mountLockerPreview($('locker-chars').querySelector('.locker-figure'), id, SUITS.find(suit => suit.id === prefSuit)?.color, id === 'custom' ? customOpts().custom : null, makeMover);
+    mountLockerPreview($('locker-chars').querySelector('.locker-figure'), id, SUITS.find(suit => suit.id === prefSuit)?.color, id === 'custom' ? customOpts().custom : null, makeMover, makeItem);
   }
   $('locker-suits').innerHTML = SUITS.filter(x => !x.cost || suitUnlocked(x.id, myProfile)).map(x => {
     const open = suitUnlocked(x.id, myProfile), on = prefSuit === x.id;

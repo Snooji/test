@@ -17,7 +17,36 @@ function draw() {
   renderer.render(scene, camera);
 }
 
-export function mountLockerPreview(element, id, suit, loadout, makeMover) {
+function addStorageBay(makeItem) {
+  const box = (color, size, position) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshLambertMaterial({ color }));
+    mesh.position.set(...position);
+    scene.add(mesh);
+  };
+  box(0x49443c, [10, .14, 10], [0, -.11, -1]);
+  box(0x5b5950, [8, 4, .18], [0, 1.8, -2.1]);
+  box(0x34322c, [8, .56, .24], [0, .24, -1.96]);
+  for (const x of [-3.1, -2.02, 2.02, 3.1]) {
+    box(0x373a36, [.13, 4, .23], [x, 1.8, -1.94]);
+  }
+  box(0x3b403b, [.88, 2.25, .19], [2.05, 1.12, -1.72]);
+  for (const y of [1.1, 1.65]) {
+    for (const x of [1.79, 2.29]) {
+      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(.26, .18), new THREE.MeshLambertMaterial({ color: 0xdf990b }));
+      stripe.position.set(x, y, -1.61);
+      stripe.rotation.z = Math.PI / 4;
+      scene.add(stripe);
+    }
+  }
+  for (const [x, y, z, scale, angle] of [[-1.55,0,-.75,1.3,.13],[-1.55,.58,-.75,1.12,-.11],[1.51,0,-.63,1.18,-.18]]) {
+    const crate = makeItem('standard');
+    crate.position.set(x,y,z);
+    crate.scale.setScalar(scale);
+    crate.rotation.y = angle;
+    scene.add(crate);
+  }
+}
+export function mountLockerPreview(element, id, suit, loadout, makeMover, makeItem) {
   if (!element) return;
   if (!renderer) {
     try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); }
@@ -30,11 +59,12 @@ export function mountLockerPreview(element, id, suit, loadout, makeMover) {
     const light = new THREE.DirectionalLight(0xffffff, 1.6);
     light.position.set(2, 4, 5);
     scene.add(light);
+    addStorageBay(makeItem);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.57, 0.63, 48), new THREE.MeshBasicMaterial({ color: 0x4ce7df, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2;
     scene.add(ring);
     camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
-    camera.position.set(0.08, 1.27, 4.35);
+    camera.position.set(0.03, 1.24, 4.35);
     camera.lookAt(0, 0.77, 0);
     resize = new ResizeObserver(draw);
     const canvas = renderer.domElement;
