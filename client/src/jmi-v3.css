@@ -175,35 +175,35 @@ html.jmi-v3 #hud :is(#hud-sab,#hud-callout){background:var(--jmi-danger);color:v
   }
 }
 @media(max-width:480px) and (orientation:portrait) and (pointer:coarse){
-  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)){
+  html.jmi-v3:has(:is(#sab-lost,#btn-help):not(.hidden)) #hud{
     display:grid;
     grid-template-columns:minmax(0,1fr) auto;
     grid-template-rows:repeat(3,max-content) minmax(0,1fr);
     row-gap:8px;
     align-items:start;
   }
-  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) :is(.topbar,#minimap,#prompt,#scoreboard,#toasts){
+  html.jmi-v3:has(:is(#sab-lost,#btn-help):not(.hidden)) #hud :is(.topbar,#minimap,#prompt,#scoreboard,#toasts){
     position:relative;
     inset:auto;
     margin:0;
   }
-  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) .topbar{
+  html.jmi-v3:has(:is(#sab-lost,#btn-help):not(.hidden)) #hud .topbar{
     grid-area:1/1/2/-1;
     margin-block-start:max(10px,var(--sat));
     padding-inline-end:90px;
   }
-  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) #minimap{grid-area:2/2}
-  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) #prompt{
+  html.jmi-v3:has(:is(#sab-lost,#btn-help):not(.hidden)) #hud #minimap{grid-area:2/2}
+  html.jmi-v3:has(:is(#sab-lost,#btn-help):not(.hidden)) #hud #prompt{
     grid-area:3/1/4/-1;
     justify-self:center;
     transform:none;
   }
-  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) #scoreboard{grid-area:4/2}
-  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) :is(#minimap,#scoreboard){
+  html.jmi-v3:has(:is(#sab-lost,#btn-help):not(.hidden)) #hud #scoreboard{grid-area:4/2}
+  html.jmi-v3:has(:is(#sab-lost,#btn-help):not(.hidden)) #hud :is(#minimap,#scoreboard){
     justify-self:end;
     margin-inline-end:max(10px,var(--sar));
   }
-  html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) #toasts{
+  html.jmi-v3:has(:is(#sab-lost,#btn-help):not(.hidden)) #hud #toasts{
     grid-area:4/1;
     margin-inline-start:max(10px,var(--sal));
     max-inline-size:100%!important;
