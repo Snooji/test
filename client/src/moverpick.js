@@ -26,7 +26,12 @@ export function moverPicker({ mode, sel, profile, players = [], myId, t }) {
   const row = `<div class="mv-custom ${customOn ? 'on' : ''}"><button class="${base} mv-tile mv-ctile ${customOn ? 'on' : ''}" data-char="custom" aria-pressed="${customOn}" aria-label="${esc(t('cb.title', 'Custom mover') + ' — ' + t('cb.build', 'Build your own').toLowerCase())}"><span class="mv-thumb">${customThumb(56)}</span><span class="mv-ct"><b>${esc(t('cb.title', 'Custom mover'))}</b><small>${esc(t('cb.build', 'Build your own'))}</small></span></button><button class="mv-edit" data-edit aria-label="${esc(t('cb.title', 'Custom mover') + ': ' + t('mv.edit', 'Edit'))}"><span aria-hidden="true">✎</span> ${esc(t('mv.edit', 'Edit'))}</button></div>`;
   const shown = view.peek && CREW_ORDER.includes(view.peek) ? view.peek : sel;
   const lockedShown = view.showLocked || (shown && shut.includes(shown));
-  return `<div class="mv-pick">${row}${detail(shown, { mode, sel, profile, t })}<div class="mv-grid">${open.map(tile).join('')}</div>${shut.length ? `<button class="mv-more" data-more aria-expanded="${lockedShown}">🔒 ${esc(t('mv.locked_n', '{n} locked', { n: shut.length }))} <span aria-hidden="true">${lockedShown ? '▴' : '▾'}</span></button><div class="mv-grid mv-locked" ${lockedShown ? '' : 'hidden'}>${shut.map(tile).join('')}</div>` : ''}</div>`;
+  const preview = mode === 'locker' ? `<div class="locker-showcase">
+    <button type="button" data-locker-step="-1" aria-label="${esc(t('lobby.previous', 'Previous mover'))}">‹</button>
+    <div class="locker-figure">${shown === 'custom' ? customThumb(192) : portrait(shown)}</div>
+    <button type="button" data-locker-step="1" aria-label="${esc(t('lobby.next', 'Next mover'))}">›</button>
+  </div>` : '';
+  return `<div class="mv-pick">${mode === 'locker' ? preview : row}${detail(shown, { mode, sel, profile, t })}<div class="mv-grid">${open.map(tile).join('')}</div>${shut.length ? `<button class="mv-more" data-more aria-expanded="${lockedShown}">🔒 ${esc(t('mv.locked_n', '{n} locked', { n: shut.length }))} <span aria-hidden="true">${lockedShown ? '▴' : '▾'}</span></button><div class="mv-grid mv-locked" ${lockedShown ? '' : 'hidden'}>${shut.map(tile).join('')}</div>` : ''}${mode === 'locker' ? row : ''}</div>`;
 }
 
 function detail(k, { mode, sel, profile, t }) {
@@ -41,7 +46,7 @@ function detail(k, { mode, sel, profile, t }) {
 /** keep keyboard focus on the same control after the picker re-renders itself */
 export function keepFocus(el, render) {
   const a = document.activeElement, inside = a && el.contains(a);
-  const key = inside ? (a.dataset.char ? `[data-char="${a.dataset.char}"]` : a.hasAttribute('data-edit') ? '[data-edit]' : a.hasAttribute('data-more') ? '[data-more]' : null) : null;
+  const key = inside ? (a.dataset.char ? `[data-char="${a.dataset.char}"]` : a.hasAttribute('data-edit') ? '[data-edit]' : a.hasAttribute('data-more') ? '[data-more]' : a.dataset.lockerStep ? `[data-locker-step="${a.dataset.lockerStep}"]` : null) : null;
   render();
   if (key) el.querySelector(key + ':not(:disabled)')?.focus({ preventScroll: true });
 }

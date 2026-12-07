@@ -1048,4 +1048,4 @@ export function renderPortraits(ids, size = 256) {
   return out;
 }
 /** the four classic movers (drawn at startup; the roster's pictures are the pre-rendered PNGs) */
-export const renderClassicPortraits = () => renderPortraits(['nova', 'cosmo', 'glorp', 'zibble']);
+export const renderClassicPortraits = () => renderPortraits(['nova', 'cosmo', 'glorp', 'zibble'], 384);

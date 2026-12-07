@@ -348,6 +348,20 @@ function renderPatches() {
   $('locker-patches').innerHTML = PATCHES.map(p => `<div class="lk-patch ${p.earned() ? 'on' : 'locked'}"><i aria-hidden="true">${p.icon}</i><b>${p.name}</b><small>${p.earned() ? 'Earned' : '🔒 ' + p.how}</small></div>`).join('');
 }
 $('locker-chars').addEventListener('click', (e) => {
+  const step = e.target.closest('[data-locker-step]');
+  if (step) {
+    const index = CREW_ORDER.indexOf(pickView.peek || prefChar || 'nova');
+    const id = CREW_ORDER[(index + Number(step.dataset.lockerStep) + CREW_ORDER.length) % CREW_ORDER.length];
+    if (charUnlocked(id, myProfile)) {
+      pickView.peek = null;
+      prefChar = id;
+      try { localStorage.setItem('sm_char', id); } catch {}
+      renderBadge();
+    } else pickView.peek = id;
+    sfx('blip');
+    renderLocker();
+    return;
+  }
   if (e.target.closest('[data-more]')) { pickView.showLocked = !pickView.showLocked; sfx('blip'); renderLocker(); return; }
   const b = e.target.closest('[data-edit], .lk-char'); if (!b) return;
   const id = b.hasAttribute('data-edit') ? 'custom' : b.dataset.char;
@@ -1142,6 +1156,18 @@ function closeLobbyOptions() {
   open.focus();
   return true;
 }
+document.addEventListener('click', event => {
+  const button = event.target.closest('.crew-ui-tabs button[data-ui-tab]');
+  if (!button || button.getAttribute('aria-pressed') === 'true') return;
+  const nav = button.parentElement;
+  for (const tab of nav.children) tab.setAttribute('aria-pressed', String(tab === button));
+  for (const section of nav.parentElement.querySelectorAll(':scope > [data-ui-section]')) {
+    const audioOverview = button.dataset.uiTab === 'audio' && section.dataset.uiSection === 'graphics';
+    section.hidden = section.dataset.uiSection !== button.dataset.uiTab && !audioOverview;
+  }
+  sfx('blip');
+});
+$('confirm-setup').onclick = closeLobbyOptions;
 $('lobby-options-close').onclick = closeLobbyOptions;
 addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !event.defaultPrevented && closeLobbyOptions()) event.preventDefault();
@@ -1232,6 +1258,12 @@ function stepperize() {
 
 function renderLobby(s, me) {
   renderLobbyMover(s, me);
+  setText('setup-rules-copy', s.game === 'sabotage'
+    ? t('job.sabotage.rule', 'Pack the house as a crew while a saboteur disrupts the move.')
+    : s.mode === 'load'
+      ? t('job.full.rule', 'Pack the whole house into the truck. No clock.')
+      : t('job.standard.rule', 'Load more of the house than your crewmates before time runs out.'));
+
   $('lobby-code').textContent = room.roomId;
   $('lobby').classList.toggle('ranked-lobby', !!s.ranked);
   show('lobby-pad-help', !!couchRun);
@@ -1321,7 +1353,10 @@ function renderLobby(s, me) {
   $('btn-rmbot').disabled = bots.length === 0;
   show('btn-start', host);
   $('btn-start').disabled = host && waitingOn.length > 0;
-  if (host) $('btn-start').textContent = tr(waitingOn.length ? `Waiting for ${waitingOn.length} to get ready` : 'Start the move');
+  if (host) {
+    $('btn-start').textContent = tr(waitingOn.length ? `Waiting for ${waitingOn.length} to get ready` : 'Start the move');
+    $('btn-start').classList.toggle('start-art-ready', !waitingOn.length);
+  }
   $('lobby-wait').textContent = tr(!host ? (meReadyL ? 'You\'re ready. The crew chief 👑 starts when everyone is.' : 'Tap “I’m ready” when you are.')
     : waitingOn.length ? `Waiting on ${waitingOn.map(p => p.name).join(', ')}.`
     : s.game === 'sabotage' && movers.length < 4 ? 'Sabotage needs 4+ movers (6 is best). Add AI movers or invite friends.'
@@ -2174,7 +2209,13 @@ function closeGameMenu() {
 $('hud-menu').onclick = () => (menuOpen ? closeGameMenu() : openGameMenu());
 $('gm-resume').onclick = closeGameMenu;
 $('game-menu').addEventListener('click', (e) => { if (e.target.id === 'game-menu') closeGameMenu(); }); // tap outside the sheet
-function syncVolumes() { const v = getVolumes(); for (const r of document.querySelectorAll('input.vol')) r.value = Math.round(v[r.dataset.vol] * 100); }
+function syncVolumes() {
+  const volumes = getVolumes();
+  for (const slider of document.querySelectorAll('input.vol')) {
+    slider.value = Math.round(volumes[slider.dataset.vol] * 100);
+    slider.style.setProperty('--volume-percent', `${slider.value}%`);
+  }
+}
 for (const r of document.querySelectorAll('input.vol')) { r.addEventListener('input', () => { setVolume(r.dataset.vol, r.value / 100); syncVolumes(); }); r.addEventListener('change', () => sfx('blip')); }
 for (const seg of document.querySelectorAll('.gm-seg')) seg.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
