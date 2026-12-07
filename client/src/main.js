@@ -1575,6 +1575,7 @@ function renderPrompt(s, me) {
   const [w, sub] = WORD[action] || [action, ''];
   if ($('action-label').textContent !== w) setText('action-label', w);
   // nothing in reach (a plant, a built-in bookshelf, an empty corner): the button greys out, so it's clear what can be picked up
+  $('btn-action').classList.toggle('sheet-place', action === 'DROP');
   const idle = action === 'ACTION' && !myDuel && !me.carry && !me.dolly && !me.flatDolly;
   if ($('btn-action').classList.contains('idle') !== idle) $('btn-action').classList.toggle('idle', idle);
   const taskP = me.task ? holdP(s, me) : 0;

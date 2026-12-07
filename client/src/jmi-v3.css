@@ -515,10 +515,10 @@ html.jmi-v3 :is(#sheet,#game-menu) input:is([type=checkbox],[type=radio]){
   appearance:none;
   background:var(--choice-art) center / contain no-repeat;
 }
-html.jmi-v3 :is(#sheet,#game-menu) input[type=checkbox]{--choice-art:url('/jmi-artwork/clean/checkbox-off.png')}
-html.jmi-v3 :is(#sheet,#game-menu) input[type=checkbox]:checked{--choice-art:url('/jmi-artwork/clean/checkbox-on.png')}
-html.jmi-v3 :is(#sheet,#game-menu) input[type=radio]{--choice-art:url('/jmi-artwork/clean/radio-off.png')}
-html.jmi-v3 :is(#sheet,#game-menu) input[type=radio]:checked{--choice-art:url('/jmi-artwork/clean/radio-on.png')}
+html.jmi-v3 :is(#sheet,#game-menu) input[type=checkbox]{--choice-art:url('/jmi-components/check-off.png')}
+html.jmi-v3 :is(#sheet,#game-menu) input[type=checkbox]:checked{--choice-art:url('/jmi-components/check-on.png')}
+html.jmi-v3 :is(#sheet,#game-menu) input[type=radio]{--choice-art:url('/jmi-components/radio-off.png')}
+html.jmi-v3 :is(#sheet,#game-menu) input[type=radio]:checked{--choice-art:url('/jmi-components/radio-on.png')}
 html.jmi-v3 :is(#sheet,#game-menu) input:is([type=checkbox],[type=radio]):focus-visible{outline:2px solid var(--jmi-focus);outline-offset:2px}
 html.jmi-v3 #dpad button[data-dir]::before{
   background:var(--direction-art) center / contain no-repeat;
@@ -824,4 +824,204 @@ html.jmi-v3 #home.menu-screen #btn-quick .qp-word{
 
 html.jmi-v3:not(.padnav) #home.menu-screen .sl-nav .nv:focus-visible{
   outline-color:var(--jmi-paper)!important;
+}
+
+/* Artwork extracted from the supplied 1280 × 720 game component sheet. */
+html.jmi-v3 #home.menu-screen .sl-nav .nv{
+  --home-menu-frame:url('/jmi-components/jobs-frame.png');
+  --home-menu-frame-hover:url('/jmi-components/jobs-hover-frame.png');
+  --home-menu-frame-pressed:url('/jmi-components/jobs-pressed-frame.png');
+  --skin-disabled:url('/jmi-components/jobs-disabled-frame.png');
+  --jmi-slice:42 68 42 54;
+}
+html.jmi-v3.padnav #home.menu-screen .sl-nav .nv:focus{
+  --home-menu-frame:url('/jmi-components/jobs-focus-frame.png');
+}
+html.jmi-v3 #home #btn-quick{
+  --skin:url('/jmi-components/quick-frame.png');
+  --skin-hover:url('/jmi-components/quick-hover-frame.png');
+  --skin-pressed:url('/jmi-components/quick-pressed-frame.png');
+  --skin-disabled:url('/jmi-components/quick-disabled-frame.png');
+  --jmi-slice:44 75 44 72;
+}
+html.jmi-v3 #home.menu-screen #btn-clockin,
+html.jmi-v3 #lobby :is(#btn-start,#btn-ready-lobby){
+  --skin:url('/jmi-components/quick-frame.png');
+  --skin-hover:url('/jmi-components/quick-hover-frame.png');
+  --skin-pressed:url('/jmi-components/quick-pressed-frame.png');
+  --jmi-slice:44 75 44 72;
+}
+html.jmi-v3 #home.menu-screen #btn-friends{--phone-menu-glyph:url('/jmi-components/crew.png')}
+html.jmi-v3 #home.menu-screen #btn-locker{--phone-menu-glyph:url('/jmi-components/locker.png')}
+html.jmi-v3 #home.menu-screen #btn-record{--phone-menu-glyph:url('/jmi-components/record.png')}
+html.jmi-v3 #home.menu-screen #btn-rewards{--phone-menu-glyph:url('/jmi-components/gift.png')}
+html.jmi-v3 #home.menu-screen #btn-settings{--phone-menu-glyph:url('/jmi-components/settings.png')}
+html.jmi-v3 #home.menu-screen :is(#btn-friends,#btn-locker,#btn-record,#btn-rewards,#btn-settings)::before{
+  background:var(--phone-menu-glyph) center / contain no-repeat;
+  mask:none;
+}
+@media(min-width:1280px) and (min-height:620px){
+  html.jmi-v3:lang(en) #home.menu-screen #btn-quick{
+    background-image:url('/jmi-components/quick.png')!important;
+    background-size:235px auto!important;
+  }
+}
+@media(max-width:480px) and (orientation:portrait){
+  html.jmi-v3 #home.menu-screen #btn-quick .qp-word{
+    border-image-source:var(--skin);
+    border-image-slice:44 75 44 72 fill;
+  }
+  html.jmi-v3 #home.menu-screen #btn-quick:active .qp-word{border-image-source:var(--skin-pressed)}
+  html.jmi-v3.padnav #home.menu-screen #btn-quick:focus .qp-word{border-image-source:url('/jmi-components/quick-focus-frame.png')}
+}
+
+html.jmi-v3 #hud :is(.pill,#hud-menu){
+  background:transparent!important;
+  border:0!important;
+  border-image:var(--sheet-hud,url('/jmi-components/strikes-frame.png')) 79 71 79 71 fill / 13px 12px!important;
+  box-shadow:none!important;
+  color:#fff4e3;
+}
+html.jmi-v3 #hud-timer{--sheet-hud:url('/jmi-components/timer-frame.png')}
+html.jmi-v3 #hud-score{--sheet-hud:url('/jmi-components/score-frame.png')}
+html.jmi-v3 #hud-truck{--sheet-hud:url('/jmi-components/strikes-frame.png')}
+html.jmi-v3 #hud-menu{--sheet-hud:url('/jmi-components/menu-frame.png')}
+
+html.jmi-v3 #dpad button[data-dir]{background-size:100% 100%!important}
+html.jmi-v3 #dpad button[data-dir]::before{content:none}
+html.jmi-v3 #dpad button[data-dir=up]{--sheet-arrow:url('/jmi-components/up.png')}
+html.jmi-v3 #dpad button[data-dir=left]{--sheet-arrow:url('/jmi-components/left.png')}
+html.jmi-v3 #dpad button[data-dir=right]{--sheet-arrow:url('/jmi-components/right.png')}
+html.jmi-v3 #dpad button[data-dir=down]{--sheet-arrow:url('/jmi-components/down.png')}
+html.jmi-v3 #dpad button[data-dir]:not(:disabled){background-image:var(--sheet-arrow)!important}
+html.jmi-v3 #controls :is(#btn-rot,#btn-flip):not(:disabled){
+  background-size:contain!important;
+  background-image:var(--sheet-control)!important;
+}
+html.jmi-v3 #controls #btn-rot{--sheet-control:url('/jmi-components/rotate.png')}
+html.jmi-v3 #controls #btn-flip{--sheet-control:url('/jmi-components/flip.png')}
+html.jmi-v3:lang(en) #controls :is(#btn-rot,#btn-flip):not(:disabled) b{opacity:0}
+html.jmi-v3:not(:lang(en)) #controls :is(#btn-rot,#btn-flip):not(:disabled){background-image:url('/jmi-artwork/derived/blank-square-rest.png')!important}
+
+html.jmi-v3 :is(#sheet,#game-menu,#results) input[type=range]::-webkit-slider-runnable-track{
+  border:0;
+  background:url('/jmi-components/slider-rail.png') center / 100% 100% no-repeat;
+  height:13px;
+}
+html.jmi-v3 :is(#sheet,#game-menu,#results) input[type=range]::-webkit-slider-thumb{
+  background-image:url('/jmi-components/slider-thumb.png');
+  margin-top:-7px;
+}
+html.jmi-v3 :is(#sheet,#game-menu,#results) input[type=range]::-moz-range-track{
+  background:url('/jmi-components/slider-rail.png') center / 100% 100% no-repeat;
+  height:13px;
+}
+html.jmi-v3 :is(#sheet,#game-menu,#results) input[type=range]::-moz-range-thumb{
+  border:0;
+  width:26px;
+  height:26px;
+  background:transparent url('/jmi-components/slider-thumb.png') center / contain no-repeat;
+}
+
+/* Keep the original accessible On and Off controls under one stateful switch. */
+html.jmi-v3 :is(#game-menu,#sheet) .gm-seg:has(> [data-v=on]):has(> [data-v=off]){
+  display:grid;
+  grid-template-columns:repeat(2,44px);
+  gap:0;
+  padding:0;
+  border:0!important;
+  background:var(--sheet-switch,url('/jmi-components/switch-off.png')) center / 100% auto no-repeat!important;
+}
+html.jmi-v3 :is(#game-menu,#sheet) .gm-seg:has(> [data-v=on][aria-pressed=true]){
+  --sheet-switch:url('/jmi-components/switch-on.png');
+}
+html.jmi-v3 :is(#game-menu .gm-sheet,#home #sheet) .gm-seg:has(> [data-v=on]):has(> [data-v=off]) > button{
+  border-image-source:none!important;
+  color:transparent!important;
+  background:none!important;
+  text-shadow:none!important;
+  font-size:0!important;
+}
+html.jmi-v3 :is(#game-menu,#sheet) .gm-seg:has(> [data-v=on]):has(> [data-v=off]) > [data-v=off]{grid-area:1 / 1}
+html.jmi-v3 :is(#game-menu,#sheet) .gm-seg:has(> [data-v=on]):has(> [data-v=off]) > [data-v=on]{grid-area:1 / 2}
+
+/* The English normal-size Home uses the finished controls from the supplied close-up. */
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav :is(#btn-jobs,#btn-friends,#btn-couch,#btn-train,#btn-locker,#btn-record,#btn-rewards,#btn-settings).nv{
+  border-image-source:none!important;
+  background:var(--home-photo) center / contain no-repeat!important;
+  aspect-ratio:3.46;
+  min-block-size:0!important;
+  padding:0;
+}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav .nv b{
+  position:absolute;
+  clip-path:inset(50%);
+  width:1px;
+  height:1px;
+  overflow:hidden;
+}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav .nv::before{content:none!important}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav #btn-jobs{--home-photo:url('/jmi-components/home-jobs.png')}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav #btn-friends{--home-photo:url('/jmi-components/home-friends.png')}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav #btn-couch{--home-photo:url('/jmi-components/home-couch.png')}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav #btn-train{--home-photo:url('/jmi-components/home-train.png')}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav #btn-locker{--home-photo:url('/jmi-components/home-locker.png')}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav #btn-record{--home-photo:url('/jmi-components/home-record.png')}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav #btn-rewards{--home-photo:url('/jmi-components/home-rewards.png')}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav #btn-settings{--home-photo:url('/jmi-components/home-settings.png')}
+html.jmi-v3.padnav:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav .nv:focus{
+  outline:2px solid #61f5ff!important;
+  outline-offset:0!important;
+  border-radius:10px;
+}
+html.jmi-v3.padnav:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav #btn-friends:focus{
+  --home-photo:url('/jmi-components/home-friends-focus.png');
+  outline:none!important;
+}
+@media(max-width:480px) and (orientation:portrait){
+  html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen #btn-quick .qp-word{
+    background:url('/jmi-components/home-quick.png') center / contain no-repeat;
+    border-image-source:none;
+    color:transparent;
+    text-shadow:none;
+    -webkit-text-stroke:0;
+    width:100%;
+    min-height:0;
+    aspect-ratio:6.51;
+  }
+  html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen #btn-quick .qp-word::before{content:none}
+  html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav{row-gap:7px}
+}
+
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen #home-badge:not(.in) #btn-clockin{
+  background:url('/jmi-components/home-clock.png') center / contain no-repeat!important;
+  border-image-source:none!important;
+  color:transparent!important;
+  text-shadow:none!important;
+}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #controls #btn-action.sheet-place:not(:disabled):not(:has(#action-sub:not(:empty))){
+  background-image:url('/jmi-components/place.png')!important;
+  background-size:contain!important;
+}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #controls #btn-action.sheet-place:not(:disabled):not(:has(#action-sub:not(:empty))) b{opacity:0}
+html.jmi-v3 #dpad button[data-dir]{background-size:contain!important}
+html.jmi-v3 #home.menu-screen #home-badge{
+  background:transparent;
+  border:0;
+  border-image:url('/jmi-components/home-badge.png') 32 38 32 38 fill / 18px 20px;
+}
+@media(max-width:480px) and (orientation:portrait){
+  html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .home-actions{
+    width:min(89%,355px);
+  }
+  html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .sl-nav{
+    padding-inline:clamp(3px,1.25vw,6px);
+    gap:clamp(4px,1.35vw,6px) clamp(9px,3.2vw,14px);
+  }
+}
+
+@media(max-width:480px) and (min-height:700px) and (orientation:portrait){
+  html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home.menu-screen .ship-label{
+    padding-block-end:max(10px,var(--sab),min(80px,calc((100dvh - 177.78vw) / 2)));
+  }
 }
