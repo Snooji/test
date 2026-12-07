@@ -1,3 +1,4 @@
+import { PARTS, REGIONS, SWATCHES, defaultLoadout, encodeLoadout, partUnlocked, partLockText } from '../../shared/custom.js';
 import { mountLockerPreview } from './locker-preview.js';
 import jobAtlas from './job-atlas.json';
 // fonts are self-hosted; ask for the ones canvas labels use so they are ready before the first sprite is drawn
@@ -35,7 +36,7 @@ import { RoundReplay } from './replay.js';
 import { PadNav, activePad, sample, isSony, PAD_ACTIONS, padName, pressedAssignable } from './gamepad.js';
 import { setColourAssist, setTextSize, normCb, normText, reducedMotion, teamMark, assistOn } from './a11y.js';
 import { Couch, PadSlot, listPads, padLabel, paneLayout, MAX_LOCAL } from './couch.js';
-import { initBuilder, openBuilder, customOpts, customBadge, customName } from './builder.js';
+import { initBuilder, openBuilder, customOpts, customBadge, customName, readCustomLoadout, saveCustomLoadout } from './builder.js';
 import { moverPicker, keepFocus, view as pickView } from './moverpick.js'; // custom mover (Locker editor)
 import { t, tr, initLang, setLang, getLang, onLang, applyDom } from './i18n.js';
 import { saveRejoin, clearRejoin, pendingRejoin, tokenFor, rejoinError, HEARTBEAT_MS } from './rejoin.js';
@@ -300,16 +301,79 @@ $('contracts').addEventListener('click', (e) => {
 function renderQuickSummary() { $('qp-summary').textContent = t('qp.summary', 'Standard Move · {level} AI · 3 min · up to 4 movers', { level: diffName(prefDiff) }); }
 
 // ---------- the Locker: mover + suit (saved on this device, sent when joining; looks only) ----------
+let lockerSuit = null;
+let suitPage = 0;
+let lockerDraft = null;
+let gearSlot = 'hat';
+let gearPage = 0;
+let colorRegion = 'suit';
+const lockerColorLabels = { suit: 'Primary', trim: 'Trim', skin: 'Skin', hat: 'Headwear', pack: 'Backpack' };
+const lockerSwatchIndices = { suit: [0,1,4,6,9], trim: [5,10,3,8,13], skin: [11,10,0,1,2], hat: [4,3,5,6,13], pack: [7,0,12,8,4] };
+const lockerTab = () => document.querySelector('.locker-tabs [aria-pressed=true]')?.dataset.uiTab || 'movers';
+function refreshLockerPreview() {
+  if (sheetOpen !== 'locker') return;
+  const tab = lockerTab();
+  const customizing = tab === 'colors' || tab === 'gear';
+  const id = customizing ? 'custom' : (tab === 'movers' && pickView.peek) || prefChar || 'nova';
+  const suit = SUITS.find(item => item.id === (tab === 'suits' ? lockerSuit || prefSuit : prefSuit));
+  const figure = $('locker-figure');
+  if (!figure.querySelector('canvas')) figure.innerHTML = id === 'custom' ? customBadge() : portrait(id);
+  mountLockerPreview(figure, id, suit?.color, customizing ? encodeLoadout(lockerDraft ||= readCustomLoadout()) : id === 'custom' ? customOpts().custom : null, makeMover, makeItem);
+}
+const lockerHex = value => `#${value.toString(16).padStart(6, '0')}`;
+const gearLabels = { hat: 'Head', face: 'Face', back: 'Backpack', body: 'Body' };
+function renderLockerOptions() {
+  const tab = lockerTab();
+  if (tab !== 'colors' && tab !== 'gear') return;
+  lockerDraft ||= readCustomLoadout();
+  if (tab === 'colors') {
+    $('locker-colors').innerHTML = `<section class="locker-inventory"><h3>Color Parts</h3>
+      ${REGIONS.map(region => `<div class="locker-color-row"><label>${lockerColorLabels[region]} <input type="color" data-locker-color="${region}" value="${lockerHex(lockerDraft.colors[region])}"></label><span>${lockerSwatchIndices[region].map(index => {
+        const color = SWATCHES[index];
+        return `<button type="button" data-color-region="${region}" data-color-value="${color}" style="--swatch:${lockerHex(color)}" aria-label="${lockerColorLabels[region]} ${lockerHex(color)}" aria-pressed="${lockerDraft.colors[region] === color}"></button>`;
+      }).join('')}</span></div>`).join('')}
+      <label class="locker-spectrum"><span>Hue · ${lockerColorLabels[colorRegion]}</span><input type="range" min="0" max="359" value="${lockerHue(lockerDraft.colors[colorRegion])}" data-locker-hue><output style="--swatch:${lockerHex(lockerDraft.colors[colorRegion])}"></output></label>
+      <h3>Preset Palettes</h3><div class="locker-palettes">${['Classic','Ocean','Berry','Field'].map((label, index) => `<button type="button" data-palette="${index}">${label}</button>`).join('')}</div></section>
+      <div class="locker-actions"><button type="button" class="locker-reset">Reset</button><button type="button" class="locker-primary locker-apply" data-apply-look>Apply Colors</button></div>`;
+  } else {
+    const parts = PARTS[gearSlot];
+    const pages = Math.ceil(parts.length / 4);
+    const selected = parts.find(part => part.id === lockerDraft[gearSlot]);
+    setText('locker-gear-name', selected?.label || gearLabels[gearSlot]);
+    setText('locker-gear-description', `${gearLabels[gearSlot]} · Custom mover`);
+    setText('locker-gear-details', selected?.from ? partLockText(gearSlot, selected.id) : 'Standard custom mover gear');
+    $('locker-gear').innerHTML = `<section class="locker-inventory"><h3>Gear Slots</h3>
+      <div class="locker-gear-slots">${Object.entries(gearLabels).map(([key, label]) => `<button type="button" data-gear-slot="${key}" aria-pressed="${gearSlot === key}">${label}</button>`).join('')}</div>
+      <div class="locker-page"><h3>Inventory (${parts.length})</h3><div>
+        <button type="button" data-gear-page="-1" aria-label="Previous gear page" ${gearPage === 0 ? 'disabled' : ''}>‹</button>
+        <span aria-live="polite">${gearPage + 1}/${pages}</span>
+        <button type="button" data-gear-page="1" aria-label="Next gear page" ${gearPage + 1 === pages ? 'disabled' : ''}>›</button>
+      </div></div>
+      <div class="locker-gear-parts">${parts.slice(gearPage * 4, gearPage * 4 + 4).map(part => {
+        const unlocked = partUnlocked(gearSlot, part.id, myProfile);
+        return `<button type="button" data-gear-part="${part.id}" aria-pressed="${lockerDraft[gearSlot] === part.id}" ${unlocked ? '' : 'disabled'}>${esc(part.label)}${unlocked ? '' : `<small>${esc(partLockText(gearSlot, part.id))}</small>`}</button>`;
+      }).join('')}</div></section>`;
+  }
+}
 function renderLocker() {
   keepFocus($('locker-chars'), () => { $('locker-chars').innerHTML = moverPicker({ mode: 'locker', sel: prefChar || 'nova', profile: myProfile, t }); });
-  if (sheetOpen === 'locker' && document.documentElement.classList.contains('jmi-v3')) {
-    const id = pickView.peek || prefChar || 'nova';
-    mountLockerPreview($('locker-chars').querySelector('.locker-figure'), id, SUITS.find(suit => suit.id === prefSuit)?.color, id === 'custom' ? customOpts().custom : null, makeMover, makeItem);
-  }
-  $('locker-suits').innerHTML = SUITS.filter(x => !x.cost || suitUnlocked(x.id, myProfile)).map(x => {
-    const open = suitUnlocked(x.id, myProfile), on = prefSuit === x.id;
-    const need = x.wins ? `${x.wins} wins` : x.games ? `${x.games} moves` : '';
-    return `<button class="lk-suit ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-suit="${x.id}" aria-pressed="${on}"><i style="--sc:#${(x.color ?? 0xf5f0e3).toString(16).padStart(6, '0')}"></i><b>${esc(x.label)}</b><small>${open ? (on ? 'Equipped' : 'Unlocked') : '🔒 ' + need}</small></button>`;
+  refreshLockerPreview();
+  if (sheetOpen === 'locker') renderLockerOptions();
+  const picked = lockerSuit || prefSuit;
+  const suit = SUITS.find(item => item.id === picked);
+  setText('locker-suit-name', suit?.label || 'Classic Suit');
+  setText('locker-suit-status', picked === prefSuit ? 'Equipped' : suit && suitUnlocked(picked, myProfile) ? 'Ready to equip' : 'Locked');
+  setText('locker-suit-details', suit?.wins ? `Unlocks after ${suit.wins} wins` : suit?.games ? `Unlocks after ${suit.games} moves` : 'Standard crew uniform');
+  $('locker-equip-suit').disabled = !suit || picked === prefSuit || !suitUnlocked(picked, myProfile);
+  const suitPages = Math.ceil(SUITS.length / 6);
+  setText('locker-suit-count', `Suits (${SUITS.filter(x => suitUnlocked(x.id, myProfile)).length}/${SUITS.length})`);
+  setText('locker-suit-page', `${suitPage + 1}/${suitPages}`);
+  document.querySelector('[data-suit-page="-1"]').disabled = suitPage === 0;
+  document.querySelector('[data-suit-page="1"]').disabled = suitPage + 1 === suitPages;
+  $('locker-suits').innerHTML = SUITS.slice(suitPage * 6, suitPage * 6 + 6).map(x => {
+    const unlocked = suitUnlocked(x.id, myProfile);
+    const need = x.cost ? `${x.cost} credits` : x.wins ? `${x.wins} wins` : x.games ? `${x.games} moves` : '';
+    return `<button type="button" class="lk-suit ${picked === x.id ? 'on' : ''} ${unlocked ? '' : 'locked'}" data-suit="${x.id}" aria-pressed="${picked === x.id}"><i style="--sc:#${(x.color ?? 0xf5f0e3).toString(16).padStart(6, '0')}"></i><b>${esc(x.label)}</b><small>${unlocked ? x.id === prefSuit ? 'Equipped' : '' : esc(need)}</small></button>`;
   }).join('');
   $('shop-credit').textContent = t('shop.balance', '{credits} crew credits', { credits: myProfile.credits || 0 });
   $('shop-suits').innerHTML = SHOP_SUITS.map(suit => {
@@ -352,35 +416,101 @@ const PATCHES = [
 function renderPatches() {
   $('locker-patches').innerHTML = PATCHES.map(p => `<div class="lk-patch ${p.earned() ? 'on' : 'locked'}"><i aria-hidden="true">${p.icon}</i><b>${p.name}</b><small>${p.earned() ? 'Earned' : '🔒 ' + p.how}</small></div>`).join('');
 }
-$('locker-chars').addEventListener('click', (e) => {
-  const step = e.target.closest('[data-locker-step]');
-  if (step) {
-    const index = CREW_ORDER.indexOf(pickView.peek || prefChar || 'nova');
-    const id = CREW_ORDER[(index + Number(step.dataset.lockerStep) + CREW_ORDER.length) % CREW_ORDER.length];
-    if (charUnlocked(id, myProfile)) {
-      pickView.peek = null;
-      prefChar = id;
-      try { localStorage.setItem('sm_char', id); } catch {}
-      renderBadge();
-    } else pickView.peek = id;
-    sfx('blip');
-    renderLocker();
-    return;
-  }
-  if (e.target.closest('[data-more]')) { pickView.showLocked = !pickView.showLocked; sfx('blip'); renderLocker(); return; }
-  const b = e.target.closest('[data-edit], .lk-char'); if (!b) return;
-  const id = b.hasAttribute('data-edit') ? 'custom' : b.dataset.char;
-  if (b.classList.contains('locked')) { pickView.peek = id; toast(`🔒 ${charInfo(id).name} unlocks when you ${unlockText(id).toLowerCase()}.`); sfx('blip'); renderLocker(); return; }
-  pickView.peek = null;
-  prefChar = id; try { localStorage.setItem('sm_char', prefChar); } catch {}
-  sfx('blip'); renderLocker(); renderBadge();
-  if (prefChar === 'custom') openBuilder();
+const lockerPane = document.querySelector('[data-pane=locker]');
+function lockerHue(color) {
+  const r = color >> 16, g = color >> 8 & 255, b = color & 255;
+  const high = Math.max(r, g, b), span = high - Math.min(r, g, b);
+  if (!span) return 0;
+  const sector = high === r ? (g - b) / span : high === g ? 2 + (b - r) / span : 4 + (r - g) / span;
+  return Math.round((sector + 6) * 60) % 360;
+}
+lockerPane.addEventListener('input', event => {
+  const input = event.target;
+  if (input.dataset.lockerColor) {
+    colorRegion = input.dataset.lockerColor;
+    lockerDraft.colors[colorRegion] = Number.parseInt(input.value.slice(1), 16);
+    const spectrum = lockerPane.querySelector('.locker-spectrum');
+    spectrum.querySelector('span').textContent = `Hue · ${lockerColorLabels[colorRegion]}`;
+    spectrum.querySelector('input').value = lockerHue(lockerDraft.colors[colorRegion]);
+  } else if (input.hasAttribute('data-locker-hue')) {
+    const hue = Number(input.value) / 60;
+    const channel = offset => Math.round(255 * Math.max(0, Math.min(1, Math.abs((hue + offset) % 6 - 3) - 1)));
+    lockerDraft.colors[colorRegion] = (channel(0) << 16) | (channel(4) << 8) | channel(2);
+    lockerPane.querySelector(`[data-locker-color="${colorRegion}"]`).value = lockerHex(lockerDraft.colors[colorRegion]);
+  } else return;
+  lockerPane.querySelector('.locker-spectrum output').style.setProperty('--swatch', lockerHex(lockerDraft.colors[colorRegion]));
+  refreshLockerPreview();
 });
-$('locker-suits').addEventListener('click', (e) => {
-  const b = e.target.closest('.lk-suit'); if (!b) return;
-  if (b.classList.contains('locked')) { toast('🔒 Keep moving to unlock this suit.'); return; }
-  prefSuit = b.dataset.suit; try { localStorage.setItem('sm_suit', prefSuit); } catch {}
-  sfx('blip'); renderLocker(); renderBadge();
+lockerPane.addEventListener('click', event => {
+  const b = event.target.closest('button');
+  if (!b) return;
+  if (b.dataset.lockerPage) {
+    pickView.lockerPage += Number(b.dataset.lockerPage);
+  } else if (b.dataset.lockerStep) {
+    const index = CREW_ORDER.indexOf(pickView.peek || prefChar || 'nova');
+    pickView.peek = CREW_ORDER[(index + Number(b.dataset.lockerStep) + CREW_ORDER.length) % CREW_ORDER.length];
+    const ordered = [...CREW_ORDER.filter(id => charUnlocked(id, myProfile)), ...CREW_ORDER.filter(id => !charUnlocked(id, myProfile))];
+    pickView.lockerPage = Math.floor(ordered.indexOf(pickView.peek) / 6);
+  } else if (b.hasAttribute('data-edit') || b.dataset.char === 'custom') {
+    pickView.peek = null;
+    prefChar = 'custom';
+    try { localStorage.setItem('sm_char', prefChar); } catch {}
+    renderBadge();
+    openBuilder();
+    return;
+  } else if (b.hasAttribute('data-equip-preview')) {
+    if (!pickView.peek || !charUnlocked(pickView.peek, myProfile)) return;
+    prefChar = pickView.peek;
+    pickView.peek = null;
+    try { localStorage.setItem('sm_char', prefChar); } catch {}
+    renderBadge();
+  } else if (b.classList.contains('lk-char')) {
+    pickView.peek = b.dataset.char;
+  } else if (b.dataset.suit) {
+    lockerSuit = b.dataset.suit;
+  } else if (b.dataset.suitPage) {
+    suitPage += Number(b.dataset.suitPage);
+  } else if (b.id === 'locker-equip-suit') {
+    if (!lockerSuit || !suitUnlocked(lockerSuit, myProfile)) return;
+    prefSuit = lockerSuit;
+    try { localStorage.setItem('sm_suit', prefSuit); } catch {}
+    renderBadge();
+  } else if (b.dataset.colorRegion) {
+    colorRegion = b.dataset.colorRegion;
+    lockerDraft.colors[colorRegion] = Number(b.dataset.colorValue);
+  } else if (b.dataset.palette !== undefined) {
+    const palettes = [[0xff8a3d,0x1d2b6b,0xffc6a5,0x1d2b6b,0x9aa0a6],[0x2ec4b6,0x3a86ff,0xe8d6a8,0x1d2b6b,0x2ec4b6],[0x8d5bff,0xe63946,0xffc6a5,0x252826,0x8d5bff],[0x39ff88,0x6b4a2b,0xc68642,0x252826,0xf4b400]];
+    REGIONS.forEach((region, index) => { lockerDraft.colors[region] = palettes[Number(b.dataset.palette)][index]; });
+  } else if (b.classList.contains('locker-reset')) {
+    lockerDraft.colors = defaultLoadout().colors;
+  } else if (b.dataset.gearSlot) {
+    gearSlot = b.dataset.gearSlot;
+    gearPage = Math.floor(PARTS[gearSlot].findIndex(part => part.id === lockerDraft[gearSlot]) / 4);
+    gearPage = Math.max(0, gearPage);
+  } else if (b.dataset.gearPage) {
+    gearPage += Number(b.dataset.gearPage);
+  } else if (b.dataset.gearPart) {
+    if (!partUnlocked(gearSlot, b.dataset.gearPart, myProfile)) return;
+    lockerDraft[gearSlot] = b.dataset.gearPart;
+  } else if (b.hasAttribute('data-remove-suit')) {
+    lockerSuit = SUITS[0].id;
+    suitPage = 0;
+  } else if (b.hasAttribute('data-remove-gear')) {
+    lockerDraft[gearSlot] = PARTS[gearSlot][0].id;
+    gearPage = 0;
+  } else if (b.hasAttribute('data-apply-look')) {
+    if (lockerTab() === 'colors') saveCustomLoadout({ ...readCustomLoadout(), colors: lockerDraft.colors });
+    else {
+      const current = readCustomLoadout();
+      for (const slot of Object.keys(gearLabels)) current[slot] = lockerDraft[slot];
+      saveCustomLoadout(current);
+    }
+    prefChar = 'custom';
+    try { localStorage.setItem('sm_char', prefChar); } catch {}
+    renderBadge();
+  } else return;
+  sfx('blip');
+  renderLocker();
 });
 
 // ---------- sheets: one menu page at a time ----------
@@ -397,7 +527,7 @@ function openSheet(name) {
   for (const p of document.querySelectorAll('#sheet .pane')) show(p, p.dataset.pane === name);
   for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.setAttribute('aria-current', String(b.dataset.sheet === name));
   if (name === 'jobs') renderContracts();
-  if (name === 'locker') { renderLocker(); renderPatches(); }
+  if (name === 'locker') { lockerDraft = readCustomLoadout(); lockerSuit = prefSuit; pickView.peek = null; renderLocker(); renderPatches(); }
   if (name === 'record') { renderRecord(); loadHome(); }
   if (name === 'rewards') loadRewards();
   if (name === 'friends') { renderFriends(); loadSocial(); }
@@ -1170,6 +1300,7 @@ document.addEventListener('click', event => {
     const audioOverview = button.dataset.uiTab === 'audio' && section.dataset.uiSection === 'graphics';
     section.hidden = section.dataset.uiSection !== button.dataset.uiTab && !audioOverview;
   }
+  if (nav.classList.contains('locker-tabs')) renderLocker();
   sfx('blip');
 });
 $('crew-overview-invite').onclick = () => $('btn-copy').click();

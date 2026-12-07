@@ -199,22 +199,56 @@
         </div>
 
         <div class="pane hidden" data-pane="locker">
-<nav class="crew-ui-tabs" aria-label="Locker"><button type="button" data-ui-tab="movers" aria-pressed="true" data-i18n="movers">Movers</button><button type="button" data-ui-tab="suits" aria-pressed="false" data-i18n="suits">Suits</button><button type="button" data-ui-tab="gear" aria-pressed="false" data-i18n="gear">Gear</button><button type="button" data-ui-tab="emotes" aria-pressed="false" data-i18n="emotes">Emotes</button></nav><div data-ui-section="movers">
-          <div class="locker-chars" id="locker-chars"></div>
-</div><div data-ui-section="suits" hidden>
-          <div class="locker-suits" id="locker-suits"></div>
-</div><div data-ui-section="gear" hidden><details class="locker-shop" open>
-            <summary data-i18n="shop.title">Suit shop</summary>
-            <p id="shop-credit"></p>
-            <p data-i18n="shop.earn">Earn 30 crew credits per completed job and 10 extra for a win.</p>
-            <div class="locker-suits" id="shop-suits"></div>
-            <p id="shop-status" role="status"></p>
-          </details>
-
-          <div class="locker-patches" id="locker-patches"></div>
-          <p class="fine" data-i18n="saved_automatically_looks_only_no">Saved automatically. Looks only: no mover or suit plays any differently.</p>
-</div>
-<div data-ui-section="emotes" hidden><p class="fine">Emotes appear in the game. There are no emotes to equip in the Locker yet.</p></div>
+          <nav class="crew-ui-tabs locker-tabs" aria-label="Locker">
+            <button type="button" data-ui-tab="movers" aria-pressed="true" data-i18n="movers">Movers</button>
+            <button type="button" data-ui-tab="suits" aria-pressed="false" data-i18n="suits">Suits</button>
+            <button type="button" data-ui-tab="colors" aria-pressed="false" data-i18n="locker_colors">Colors</button>
+            <button type="button" data-ui-tab="gear" aria-pressed="false" data-i18n="gear">Gear</button>
+          </nav>
+          <div class="locker-showcase">
+            <button type="button" data-locker-step="-1" aria-label="Previous mover">‹</button>
+            <div class="locker-figure" id="locker-figure"></div>
+            <button type="button" data-locker-step="1" aria-label="Next mover">›</button>
+          </div>
+          <div data-ui-section="movers">
+            <div class="locker-chars" id="locker-chars"></div>
+          </div>
+          <div data-ui-section="suits" hidden>
+            <article class="locker-info locker-suit-info"><img src="/jmi-components/locker-hd/suit-icon.webp" alt=""><div><h3 id="locker-suit-name">Classic Suit</h3><p id="locker-suit-status" aria-live="polite"></p></div></article>
+            <section class="locker-inventory"><div class="locker-page">
+              <h3 id="locker-suit-count">Suits</h3>
+              <div><button type="button" data-suit-page="-1" aria-label="Previous suit page">‹</button><span id="locker-suit-page" aria-live="polite"></span><button type="button" data-suit-page="1" aria-label="Next suit page">›</button></div>
+            </div><div class="locker-suits" id="locker-suits"></div></section>
+            <div class="locker-actions">
+              <details><summary class="locker-details">Details</summary><p id="locker-suit-details"></p></details>
+              <button type="button" class="locker-remove" data-remove-suit>Remove</button>
+            </div>
+            <button class="locker-primary" type="button" id="locker-equip-suit">Equip Suit</button>
+          </div>
+          <div data-ui-section="colors" hidden>
+            <article class="locker-info"><img src="/jmi-components/locker-hd/colors-icon.webp" alt=""><div><h3>Custom Colors</h3><p>Change your custom mover’s color scheme.</p></div></article>
+            <div id="locker-colors"></div>
+          </div>
+          <div data-ui-section="gear" hidden>
+            <article class="locker-info"><img src="/jmi-components/locker-hd/gear-icon.webp" alt=""><div><h3 id="locker-gear-name">Gear</h3><p id="locker-gear-description" aria-live="polite">Choose parts for your custom mover.</p></div></article>
+            <div id="locker-gear"></div>
+            <div class="locker-actions">
+              <details><summary class="locker-details">Details</summary><p id="locker-gear-details"></p></details>
+              <button type="button" class="locker-remove" data-remove-gear>Remove</button>
+            </div>
+            <button class="locker-primary" type="button" data-apply-look>Equip Gear</button>
+            <details class="locker-reserves"><summary>Patches and suit shop</summary>
+              <details class="locker-shop" open>
+                <summary data-i18n="shop.title">Suit shop</summary>
+                <p id="shop-credit"></p>
+                <p data-i18n="shop.earn">Earn 30 crew credits per completed job and 10 extra for a win.</p>
+                <div class="locker-suits" id="shop-suits"></div>
+                <p id="shop-status" role="status"></p>
+              </details>
+              <div class="locker-patches" id="locker-patches"></div>
+              <p class="fine" data-i18n="saved_automatically_looks_only_no">Saved automatically. Looks only: no mover or suit plays any differently.</p>
+            </details>
+          </div>
         </div>
 
         <div class="pane hidden" data-pane="record">

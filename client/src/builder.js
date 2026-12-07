@@ -297,3 +297,10 @@ export function customBadge() {
   const url = thumbFor(loadout());
   return url ? `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><image href="${url}" x="0" y="0" width="120" height="120"/></svg>` : '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><text x="60" y="84" font-size="72" text-anchor="middle">🧑‍🚀</text></svg>';
 }
+
+export function readCustomLoadout() { return clone(loadout()); }
+export function saveCustomLoadout(value) {
+  cur = clean(value);
+  persist();
+  deps.onChange(encodeLoadout(cur));
+}

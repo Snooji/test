@@ -1,4 +1,8 @@
 export default {
+ movers: "Mudanceiros",
+ suits: "Trajes",
+ locker_colors: "Cores",
+ gear: "Equipamento",
   "lang": "Idioma",
   "menu": "Menu",
   "main_menu": "Menu principal",

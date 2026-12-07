@@ -60,12 +60,16 @@ export function mountLockerPreview(element, id, suit, loadout, makeMover, makeIt
     light.position.set(2, 4, 5);
     scene.add(light);
     addStorageBay(makeItem);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.57, 0.63, 48), new THREE.MeshBasicMaterial({ color: 0x4ce7df, side: THREE.DoubleSide }));
+    const platform = new THREE.Mesh(new THREE.CylinderGeometry(.7, .73, .055, 48), new THREE.MeshStandardMaterial({ color: 0x102936, roughness: .75 }));
+    platform.position.y = -.0275;
+    scene.add(platform);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.61, 0.69, 48), new THREE.MeshBasicMaterial({ color: 0x45ece6, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2;
+    ring.position.y = .006;
     scene.add(ring);
     camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
-    camera.position.set(0.03, 1.24, 4.35);
-    camera.lookAt(0, 0.77, 0);
+    camera.position.set(0.03, 1.49, 4.68);
+    camera.lookAt(0, 0.66, 0);
     resize = new ResizeObserver(draw);
     const canvas = renderer.domElement;
     canvas.addEventListener('pointerdown', event => {
