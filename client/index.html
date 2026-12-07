@@ -155,7 +155,6 @@
         </div>
 
         <div class="pane hidden" data-pane="jobs">
-          <div class="board-row"><span class="lbl" data-i18n="ai_skill">AI skill</span><div class="seg" id="home-diff" role="group" aria-label="AI difficulty" data-i18n-attr="aria-label:ai_difficulty"><button data-level="easy" data-i18n="easy">Easy</button><button data-level="normal" data-i18n="normal">Normal</button><button data-level="hard" data-i18n="hard">Hard</button></div></div>
           <div class="contracts" id="contracts"></div>
         </div>
 
@@ -401,10 +400,10 @@
         <div class="lb-sec hidden" id="lb-ranked-rules"><h2 id="lb-ranked-title"></h2><p id="lb-ranked-body"></p></div>
       <section class="lb-sec" aria-labelledby="lb-game">
         <h2 id="lb-game" data-i18n="game">Game</h2>
-        <div class="lrow"><span class="lb-label" data-i18n="mode">Mode</span><div class="modes two" id="games" role="group" aria-label="Game mode" data-i18n-attr="aria-label:game_mode">
+        <div class="lrow hidden"><span class="lb-label" data-i18n="mode">Mode</span><div class="modes two" id="games" role="group" aria-label="Game mode" data-i18n-attr="aria-label:game_mode">
           <button data-game="classic" data-i18n="competitive">Competitive</button><button data-game="sabotage" data-i18n="sabotage">Sabotage</button></div></div>
-        <p class="fine lb-note" id="game-desc"></p>
-        <div class="lrow"><span class="lb-label" data-i18n="round">Round</span><div class="modes" id="modes" role="group" aria-label="Round length" data-i18n-attr="aria-label:round_length">
+        <p class="fine lb-note hidden" id="game-desc"></p>
+        <div class="lrow hidden"><span class="lb-label" data-i18n="round">Round</span><div class="modes" id="modes" role="group" aria-label="Round length" data-i18n-attr="aria-label:round_length">
           <button data-mode="3min" data-i18n="3_min">3 min</button><button data-mode="5min" data-i18n="5_min">5 min</button><button data-mode="load" data-i18n="full_load">Full load</button></div></div>
         <div class="lrow setup-level-row"><span class="lb-label"><span data-i18n="setup">Setup</span> <small id="setup-desc"></small></span><div class="modes two" id="setup-level" role="group" aria-label="Setup detail" data-i18n-attr="aria-label:setup_detail"><button data-setup="simple" data-i18n="simple">Simple</button><button data-setup="adv" data-i18n="advanced">Advanced</button></div></div>
         <p class="fine lb-note" id="adv-summary"></p>
@@ -427,7 +426,7 @@
 
       <section class="lb-sec" id="bot-controls" aria-labelledby="lb-ai">
         <h2 id="lb-ai" data-i18n="ai_movers">AI movers</h2>
-        <div class="lrow"><span class="lb-label" data-i18n="skill">Skill</span><div class="diff" id="lobby-diff" role="group" aria-label="AI difficulty" data-i18n-attr="aria-label:ai_difficulty">
+        <div class="lrow hidden"><span class="lb-label" data-i18n="skill">Skill</span><div class="diff" id="lobby-diff" role="group" aria-label="AI difficulty" data-i18n-attr="aria-label:ai_difficulty">
           <button data-level="easy" data-i18n="easy">Easy</button><button data-level="normal" data-i18n="normal">Normal</button><button data-level="hard" data-i18n="hard">Hard</button></div></div>
         <div class="row botrow adv-only"><button class="ghost small" id="btn-addbot" data-i18n="add_an_ai_mover">Add an AI mover</button><button class="ghost small" id="btn-rmbot" data-i18n="remove_one">Remove one</button></div>
       </section>

@@ -1025,3 +1025,150 @@ html.jmi-v3 #home.menu-screen #home-badge{
     padding-block-end:max(10px,var(--sab),min(80px,calc((100dvh - 177.78vw) / 2)));
   }
 }
+
+/* Select a Job uses the uploaded tab, mode, access and launch artwork. */
+html.jmi-v3 #home #sheet:has([data-pane=jobs]:not(.hidden)){
+  inset:0;
+  width:100%;
+  max-width:none;
+  box-sizing:border-box;
+  display:grid;
+  place-items:center;
+  padding:max(12px,var(--sat)) max(10px,var(--sar)) max(12px,var(--sab)) max(10px,var(--sal));
+  background:transparent;
+}
+html.jmi-v3 #home #sheet.hidden{display:none}
+html.jmi-v3 #sheet:has([data-pane=jobs]:not(.hidden)) .sheet-paper{
+  width:min(100%,480px);
+  max-height:100%;
+  overflow:auto;
+  box-sizing:border-box;
+  background:#ffedd2!important;
+  border:3px solid #161615!important;
+  border-radius:17px;
+  color:#121518!important;
+  padding:8px;
+  box-shadow:0 5px 0 #21161099;
+  animation:job-open 180ms ease-out both;
+}
+@keyframes job-open{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+html.jmi-v3 #sheet:has([data-pane=jobs]:not(.hidden)) .sheet-head{
+  background:transparent!important;
+  border:0!important;
+  padding:0 1px 6px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+html.jmi-v3 #sheet:has([data-pane=jobs]:not(.hidden)) #sheet-title{
+  color:#101215!important;
+  font:400 clamp(15px,5vw,28px)/1.07 var(--f-display);
+  text-transform:uppercase;
+}
+html.jmi-v3 #sheet:has([data-pane=jobs]:not(.hidden)) .sheet-head::after{
+  content:"";
+  order:1;
+  flex:1;
+  min-inline-size:23px;
+  block-size:18px;
+  background:url('/jmi-components/job/stripe.png') right center / contain no-repeat;
+}
+html.jmi-v3 #sheet:has([data-pane=jobs]:not(.hidden)) #sheet-close{
+  order:2;
+  min-width:44px;
+  min-height:44px;
+  background:transparent url('/jmi-components/job/close.png') center / contain no-repeat!important;
+  border:0!important;
+  color:transparent!important;
+}
+html.jmi-v3 #sheet [data-pane=jobs]{padding:0}
+html.jmi-v3 #contracts{
+  display:grid;
+  gap:8px;
+  margin:0;
+}
+.job-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.job-content{display:grid;gap:6px}
+.job-hero{
+  display:grid;
+  grid-template-columns:minmax(0,.8fr) minmax(0,1.35fr);
+  gap:8px;
+  align-items:center;
+  min-width:0;
+  padding:8px 8px 12px;
+  background:#ffecd2 url('/jmi-components/job/stripe.png') right 6px bottom 4px / 53px auto no-repeat;
+  border:2px solid #181614;
+  border-radius:11px;
+  box-shadow:inset 0 -3px #cdb895;
+}
+.job-hero img{display:block;width:100%;height:clamp(54px,19vw,108px);object-fit:contain}
+.job-hero h3{font:400 clamp(15px,5vw,25px)/1.05 var(--f-display);text-transform:uppercase;margin:0 0 4px}
+.job-hero p,.job-ranked-note{font:600 clamp(13px,3.4vw,17px)/1.1 var(--f-ui);margin:0}
+.job-ranked-note{padding:8px}
+.job-ai{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px}
+.job-ai>strong{font:700 clamp(11px,3.4vw,15px)/1.05 var(--f-ui);text-transform:uppercase}
+.job-contract-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.job-contract,.job-contract-grid .job-hero{grid-auto-flow:row;align-content:start}
+.job-contract-grid .job-hero{grid-template-columns:minmax(0,1fr)}
+html.jmi-v3 #contracts .job-art{
+  display:grid;place-items:center;
+  min-width:0;min-height:44px;
+  aspect-ratio:1.8;
+  padding:6px;
+  border:0;
+  border-radius:9px;
+  color:#101419;
+  font:700 14px/1.08 var(--f-ui);
+  overflow-wrap:anywhere;
+  background:#fbe6c7;
+}
+html.jmi-v3 #contracts :is(.job-difficulty,.job-access,.job-contract) .job-art{aspect-ratio:2.8}
+html.jmi-v3 #contracts .job-launch .job-art{width:100%;aspect-ratio:7.45}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #contracts .job-art{
+  background:transparent var(--job-art) center / contain no-repeat;
+}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #contracts .job-art span{
+  position:absolute;
+  clip-path:inset(50%);
+  width:1px;
+  height:1px;
+  overflow:hidden;
+}
+html.jmi-v3 #contracts .job-art[aria-pressed=true]{color:white;background-color:#bd4807}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #contracts .job-art[aria-pressed=true]{background-color:transparent}
+@media(prefers-reduced-motion:reduce){html.jmi-v3 #sheet .sheet-paper{animation:none!important}}
+html.jmi-v3.calm #sheet .sheet-paper{animation:none!important}
+
+html.jmi-v3 :is(#sheet,#game-menu) input.vol{
+  width:clamp(126px,40vw,170px);
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+html.jmi-v3 :is(#sheet,#game-menu) input.vol::-webkit-slider-runnable-track{height:16px}
+html.jmi-v3 :is(#sheet,#game-menu) input.vol::-webkit-slider-thumb{width:30px;height:30px}
+html.jmi-v3 :is(#sheet,#game-menu) input.vol::-moz-range-track{height:16px}
+html.jmi-v3 :is(#sheet,#game-menu) input.vol::-moz-range-thumb{width:30px;height:30px}
+html.jmi-v3 :is(#game-menu,#sheet) .gm-seg:has(> [data-v=on]):has(> [data-v=off]){
+  background-size:74px auto!important;
+}
+html.jmi-v3 #sheet [data-pane=jobs],
+html.jmi-v3 #contracts,
+html.jmi-v3 #contracts :is(.job-content,.job-row,.job-contract-grid,.job-hero,.job-ai,.job-launch){
+  min-inline-size:0;
+  max-inline-size:100%;
+  box-sizing:border-box;
+}
+html.jmi-v3 #contracts,
+html.jmi-v3 #contracts .job-content{grid-template-columns:minmax(0,1fr)}
+html.jmi-v3 #contracts .job-contract{grid-template-columns:minmax(0,1fr)}
+html.jmi-v3 #contracts .job-art{width:100%;box-sizing:border-box}
+html.jmi-v3 #home.menu-screen:has(#sheet:not(.hidden) [data-pane=jobs]:not(.hidden)) .home-actions{
+  visibility:hidden;
+}
+@media(max-width:480px) and (orientation:portrait){
+  html.jmi-v3 #home #sheet:has([data-pane=jobs]:not(.hidden)){
+    align-items:start;
+    padding-block-start:max(var(--sat),clamp(45px,17dvh,145px));
+  }
+}

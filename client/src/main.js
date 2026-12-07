@@ -168,7 +168,7 @@ async function play(action) {
   pendingAction = action; openSheet('hire'); track('registration_started');
 }
 // Quick Play: the standard move, or any job-board mode (each mode matches only with its own kind)
-const quickPlay = (opts = {}) => { track('quickplay_click'); track('matchmaking_started'); connect(null, { difficulty: prefDiff, ...opts, quick: opts.game || opts.mode || true }); };
+const quickPlay = (opts = {}) => { track('quickplay_click'); track('matchmaking_started'); connect(null, { difficulty: prefDiff, ...opts, quick: opts.quick || opts.game || opts.mode || true }); };
 $('btn-quick').onclick = () => play(() => quickPlay());
 $('coach-skip').onclick = () => { track('tutorial_skipped'); room?.send('skipTutorial'); };
 $('btn-create').onclick = () => play(() => { track('create_click'); track('crew_created'); connect(null); });
@@ -189,29 +189,68 @@ const CONTRACTS = () => [
   { id: 'tournament', name: 'Weekly Tournament', tag: weekKey(), rule: 'A fixed three-floor house each week. Take on Hard AI and post your best score.', level: 3, opts: { daily: rankedKey('tournament') }, how: ['solo'] },
   { id: 'custom', name: 'Custom Contract', tag: 'Your rules', rule: 'A private crew with every setting: mode, house code, floors, twists, teams, AI.', level: 1, opts: {}, how: ['private'] },
 ];
-const HOW = { solo: 'Solo vs AI', public: 'Public', private: 'Private crew' };
-const jobText = (c, f) => t(`job.${c.id}.${f}`, c[f]); // the daily and weekly tags are dates: no key, so they stay as they are
+const jobText = (c, f) => t(`job.${c.id}.${f}`, c[f]);
+const jobSelection = { tab: 'full', mode: 'solo', access: 'public', contract: 'daily' };
+const jobLabels = {
+  full: 'Full Load', sabotage: 'Sabotage', contracts: 'Contracts',
+  solo: 'Solo vs AI', unranked: 'Unranked', ranked: 'Ranked',
+  public: 'Public', private: 'Private',
+  daily: 'Daily', weekly: 'Weekly', tournament: 'Weekly Tournament',
+  start: 'Start Move', launch: 'Launch Contract',
+};
 function renderContracts() {
-  $('contracts').innerHTML = CONTRACTS().map(c => `<article class="contract c-${c.id}">
-    <header><span class="c-tag">${esc(jobText(c, 'tag'))}</span><h3>${esc(jobText(c, 'name'))}</h3><span class="c-level" aria-label="${esc(t('difficulty.n', 'Difficulty {n} of 3', { n: c.level }))}">${'▮'.repeat(c.level)}${'▯'.repeat(3 - c.level)}</span></header>
-    <p>${esc(jobText(c, 'rule'))}</p>
-    <div class="c-how">${c.how.map(h => `<button data-job="${c.id}" data-how="${h}">${esc(t('how.' + h, HOW[h]))}</button>`).join('')}</div>
-  </article>`).join('');
+  const { tab, mode, access, contract } = jobSelection;
+  const contractsTab = tab === 'contracts';
+  const entry = CONTRACTS().find(item => item.id === (contractsTab ? contract : tab));
+  const image = contractsTab ? 'contract' : tab;
+  const title = contractsTab ? t(contract, jobLabels[contract]) : jobText(entry, 'name');
+  const button = (group, key, selected, label = t(key, jobLabels[key])) =>
+    `<button type="button" class="job-art" data-job-group="${group}" data-job-key="${key}" ${selected === undefined ? '' : `aria-pressed="${selected}"`} style="--job-art:url('/jmi-components/job/${key}${selected ? '-on' : ''}.png')"><span>${esc(label)}</span></button>`;
+  const group = (name, keys, selected, label) =>
+    `<div class="job-row job-${name}" role="group" aria-label="${esc(label)}">${keys.map(key => button(name, key, key === selected, name === 'difficulty' ? diffName(key) : undefined)).join('')}</div>`;
+  const hero = `<article class="job-hero"><img src="/jmi-components/job/art-${image}.png" alt=""><div><h3>${esc(title)}</h3><p>${esc(jobText(entry, 'rule'))}</p></div></article>`;
+  $('contracts').innerHTML = `
+    ${group('tab', ['full', 'sabotage', 'contracts'], tab, t('select_a_job', 'Select a Job'))}
+    <div class="job-content">
+      ${contractsTab ? `<div class="job-contract-grid">${group('contract', ['daily', 'weekly', 'tournament'], contract, t('contracts', 'Contracts'))}${hero}</div>` : `
+        ${hero}
+        ${group('mode', ['solo', 'unranked', 'ranked'], mode, t('game_mode', 'Game mode'))}
+        ${mode === 'unranked' ? group('access', ['public', 'private'], access, t('crew', 'Crew')) : ''}
+        ${mode !== 'ranked' ? `<div class="job-ai"><strong>${esc(t('ai_difficulty', 'AI difficulty'))}</strong>${group('difficulty', ['easy', 'normal', 'hard'], prefDiff, t('ai_difficulty', 'AI difficulty'))}</div>` : `<p class="job-ranked-note" role="status">${esc(t('job.ranked_unavailable', 'Ranked multiplayer is not available yet.'))}</p>`}
+      `}
+    </div>
+    <div class="job-launch">${mode === 'ranked' && !contractsTab ? '' : button('launch', contractsTab ? 'launch' : 'start')}</div>`;
 }
 $('contracts').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-job]'); if (!b) return;
-  const c = CONTRACTS().find(x => x.id === b.dataset.job), how = b.dataset.how;
+  const b = e.target.closest('[data-job-group]');
+  if (!b) return;
+  const { jobGroup, jobKey } = b.dataset;
+  if (jobGroup !== 'launch') {
+    if (jobGroup === 'difficulty') {
+      prefDiff = jobKey;
+      try { localStorage.setItem('sm_diff', prefDiff); } catch {}
+      renderQuickSummary();
+    } else jobSelection[jobGroup] = jobKey;
+    sfx('blip');
+    renderContracts();
+    $('contracts').querySelector(`[data-job-group="${jobGroup}"][data-job-key="${jobKey}"]`).focus({ preventScroll: true });
+    return;
+  }
+  const { tab, mode, access, contract } = jobSelection;
+  if (mode === 'ranked' && tab !== 'contracts') return;
+  const c = CONTRACTS().find(item => item.id === (tab === 'contracts' ? contract : tab));
   try { localStorage.setItem('sm_job', c.id); } catch {}
   sfx('stamp');
-  if (['season', 'tournament'].includes(c.id) && !gate?.token) {
-    pendingAction = () => connect(null, { solo: true, ...c.opts });
+  const opts = { difficulty: prefDiff, ...c.opts };
+  if (tab === 'contracts' && contract === 'tournament' && !gate?.token) {
+    pendingAction = () => connect(null, { solo: true, ...opts });
     openSheet('hire');
     return;
   }
   play(() => {
-    if (how === 'public') return quickPlay(c.id === 'standard' ? {} : c.opts);
-    if (how === 'solo') { track('solo_click'); return connect(null, { solo: true, difficulty: prefDiff, ...c.opts }); }
-    track('create_click'); track('crew_created'); connect(null, { ...c.opts });
+    if (tab === 'contracts' || mode === 'solo') return connect(null, { solo: true, ...opts });
+    if (access === 'public') return quickPlay({ ...opts, quick: `job-${tab}-${prefDiff}` });
+    return connect(null, opts);
   });
 });
 function renderQuickSummary() { $('qp-summary').textContent = t('qp.summary', 'Standard Move · {level} AI · 3 min · up to 4 movers', { level: diffName(prefDiff) }); }
@@ -287,7 +326,9 @@ const SHEET_TITLE = { hire: 'Starside Intergalactic · New hire form', jobs: 'Se
 const SHEET_EVENT = { jobs: 'job_board_viewed', locker: 'locker_viewed', record: 'record_viewed', rewards: 'rewards_viewed', settings: 'settings_viewed' };
 let sheetOpen = null;
 const keysPane = () => document.querySelector('.gm-pane[data-pane="keys"]');
+let jobCloseAnimation;
 function openSheet(name) {
+  jobCloseAnimation?.cancel();
   if (sheetOpen === 'settings' && name !== 'settings') keysBack();
   sheetOpen = name;
   $('sheet-title').textContent = SHEET_TITLE[name] ? t(name === 'hire' ? 'sheet.hire' : { jobs: 'select_a_job', friends: 'play_with_friends', locker: 'locker', record: 'employee_record', rewards: 'rewards', settings: 'settings', couch: 'couch_co_op' }[name], SHEET_TITLE[name]) : '';
@@ -311,7 +352,22 @@ function closeSheet() {
   if (sheetOpen === 'couch' && !couchRun) couch.watch(false);
   if (sheetOpen === 'settings') keysBack();
   if (sheetOpen === 'hire') pendingAction = null;
-  sheetOpen = null; show('sheet', false); document.body.classList.remove('sheet-on'); sfx('close');
+  const animateJobs = sheetOpen === 'jobs' && document.documentElement.classList.contains('jmi-v3')
+    && !document.documentElement.classList.contains('calm') && !$('home').classList.contains('hidden');
+  sheetOpen = null;
+  const hideSheet = () => { show('sheet', false); document.body.classList.remove('sheet-on'); };
+  if (animateJobs) {
+    jobCloseAnimation?.cancel();
+    jobCloseAnimation = $('sheet').querySelector('.sheet-paper').animate(
+      [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(12px)' }],
+      { duration: 140, easing: 'ease-in', fill: 'forwards' },
+    );
+    jobCloseAnimation.onfinish = () => {
+      hideSheet();
+      jobCloseAnimation.cancel();
+    };
+  } else hideSheet();
+  sfx('close');
   for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.setAttribute('aria-current', 'false');
 }
 $('badge-photo').onclick = () => openSheet('locker');
@@ -536,13 +592,6 @@ async function loadStreak() {
   } catch {}
 }
 const markDiff = (el, level) => { for (const b of el.children) b.classList.toggle('on', b.dataset.level === level); };
-markDiff($('home-diff'), prefDiff);
-$('home-diff').addEventListener('click', (e) => {
-  const b = e.target.closest('button'); if (!b) return;
-  prefDiff = b.dataset.level; markDiff($('home-diff'), prefDiff);
-  try { localStorage.setItem('sm_diff', prefDiff); } catch {}
-  renderQuickSummary(); sfx('blip');
-});
 // which onboarding version this device gets (server setting; A/B assigned once per device), then count the visit
 track('game_opened');
 fetch(httpBase + '/api/config').then(r => r.json()).then(c => {
@@ -1221,7 +1270,7 @@ function renderLobby(s, me) {
   $('btn-ready-lobby').textContent = tr(meReadyL ? 'Ready (tap to undo)' : 'I\'m ready');
   $('lobby-house').innerHTML = lv ? `🏠 <b>${esc(lv.name)}</b><small class="house-meta">${lv.rooms} rooms${(lv.floors || 1) > 1 ? ` on ${lv.floors} floors` : ''} · ${Math.round(lv.yard)} m to the truck</small>` : '';
   show('btn-reroll', host && lv && !lv.classic);
-  show('bot-controls', !s.ranked && (host || bots.length > 0));
+  show('bot-controls', !s.ranked && !s.daily && (host || bots.length > 0));
   markDiff($('lobby-diff'), s.difficulty);
   for (const b of $('lobby-diff').children) b.disabled = !host;
   show($('btn-addbot').parentElement, host);
