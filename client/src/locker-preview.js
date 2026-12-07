@@ -76,7 +76,6 @@ export function mountLockerPreview(element, id, suit, loadout, makeMover, makeIt
       if (dragX === undefined) return;
       yaw += (event.clientX - dragX) * 0.018;
       dragX = event.clientX;
-      target.closest('.locker-showcase')?.classList.add('locker-turned');
       draw();
     });
     canvas.addEventListener('lostpointercapture', () => { dragX = undefined; });

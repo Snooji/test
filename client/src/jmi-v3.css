@@ -1768,110 +1768,119 @@ html.jmi-v3 #home #locker-chars .locker-identity .mv-detail{
   border-color:#61cbbc!important;
 }
 
-/* The close-up is split into independent artwork regions, with real controls above them. */
-html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)){background:#07131c}
+/* Dedicated Locker built from live controls and the game's own 3D models. */
+html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)){
+  background:#0a1010;
+  padding:6px;
+}
 html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)) .sheet-paper{
-  width:min(100%,510px,calc(100dvh * .48));
-  border:0;
-  padding:12px;
-  background:#0b1e2b!important;
-  border-image:url('/jmi-components/locker/reference/frame.webp') 25 fill / 11px;
-  border-radius:19px;
+  width:min(100%,510px);
+  height:min(100%,920px);
+  max-height:100%;
+  padding:10px;
+  border:2px solid #7b8581;
+  border-radius:18px;
+  background:#121918!important;
 }
 html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)) .sheet-head{
-  background:#0c202d!important;
-  border-bottom:3px solid #f1bb4a!important;
+  background:#121918!important;
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr) 36px;
+  gap:8px;
+  align-items:center;
+  padding:0 0 4px;
+  border-bottom:3px solid #eeb547!important;
+  min-height:49px;
 }
-html.jmi-v3 #home #sheet [data-pane=locker] .crew-ui-tabs button{
-  background:#0c202d;
-  border-color:#788890;
+html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)) #sheet-title{
+  grid-column:2;
+  text-align:center;
+  font:800 clamp(20px,5.7vw,31px)/1 var(--f-ui);
+  letter-spacing:.035em;
+  text-transform:uppercase;
 }
-html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=gear]{--locker-icon:url('/jmi-components/locker/gear.png')}
-html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=emotes]{--locker-icon:url('/jmi-components/locker/emotes.png')}
-html.jmi-v3 #home #locker-chars .mv-grid .mv-tile{background:#0b1b28!important;border-color:#6b777e!important}
-html.jmi-v3 #home #locker-chars .mv-grid .mv-tile.on{border-color:#59ece4!important}
-html.jmi-v3 #home #locker-chars .locker-extra{margin:5px 5px 18px}
-html.jmi-v3 #home #locker-chars .locker-extra summary{padding:8px;color:#d5dedf;cursor:pointer}
-html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home #sheet:has([data-pane=locker]:not(.hidden)) .sheet-head{
+html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)) #sheet-close{
+  grid-column:1;
+  grid-row:1;
   position:relative;
-  min-height:0;
-  aspect-ratio:538 / 95;
-  border:0!important;
-  background:url('/jmi-components/locker/reference/header.webp') center / 100% 100% no-repeat!important;
+  background:#202b27!important;
+  color:transparent!important;
+  border:1px solid #627a71!important;
+  border-radius:8px;
 }
-html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home #sheet:has([data-pane=locker]:not(.hidden)) .sheet-head :is(#sheet-title,#sheet-close){
-  opacity:0;
-}
-html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home #sheet:has([data-pane=locker]:not(.hidden)) #sheet-close{
-  position:absolute;
-  inset:0 auto 0 0;
-  width:17%;
-}
-html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home #sheet:has([data-pane=locker]:not(.hidden)) .sheet-head::after{content:none}
-html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)) #sheet-close:focus-visible{opacity:1}
-html.jmi-v3 #home #sheet [data-pane=locker]{padding:0}
-html.jmi-v3 #home #sheet [data-pane=locker] .crew-ui-tabs{gap:0;margin:0}
-html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=movers]{--ref-tab:url('/jmi-components/locker/reference/movers.webp')}
-html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=suits]{--ref-tab:url('/jmi-components/locker/reference/suits.webp')}
-html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=gear]{--ref-tab:url('/jmi-components/locker/reference/gear.webp')}
-html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=emotes]{--ref-tab:url('/jmi-components/locker/reference/emotes.webp')}
-html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home #sheet [data-pane=locker] .crew-ui-tabs button{
-  background:var(--ref-tab) center / 100% 100% no-repeat;
-  aspect-ratio:137 / 118;
-  border:0;
-  color:transparent;
-}
-html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home #sheet [data-pane=locker] .crew-ui-tabs button::before{content:none}
-html.jmi-v3 #home #sheet [data-pane=locker] .crew-ui-tabs button:not([data-ui-tab=movers])[aria-pressed=true]{
-  box-shadow:inset 0 -3px #f3ad32;
-}
-html.jmi-v3 #home #sheet [data-pane=locker] .crew-ui-tabs button[data-ui-tab=movers][aria-pressed=false]{filter:saturate(.55)}
-html.jmi-v3 #locker-chars .locker-figure{
-  height:auto;
-  aspect-ratio:549 / 343;
-}
-html.jmi-v3 #locker-chars .locker-showcase[data-preview-mover=nova]:not(.locker-turned)::after{
+html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)) #sheet-close::before,
+html.jmi-v3 #locker-chars [data-locker-step]::before{
   content:"";
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-  background:url('/jmi-components/locker/reference/nova-bay.webp') center / 100% 100% no-repeat;
-}
-html.jmi-v3 #locker-chars .locker-showcase[data-preview-mover=nova]:not(.locker-turned) [data-locker-step]{
-  opacity:0;
-}
-html.jmi-v3 #locker-chars .locker-showcase[data-preview-mover=nova]:not(.locker-turned) [data-locker-step]:focus-visible{opacity:1}
-html.jmi-v3 #locker-chars .locker-identity[data-preview-mover=nova]{
-  position:relative;
-  grid-template-columns:minmax(0,75fr) minmax(44px,25fr);
-  width:min(74%,370px);
+  display:block;
+  width:13px;
+  height:13px;
+  border:solid #fff0d7;
+  border-width:0 0 4px 4px;
+  border-radius:2px;
+  transform:rotate(45deg);
   margin:auto;
-  aspect-ratio:405 / 121;
-  background:url('/jmi-components/locker/reference/nova-plate.webp') center / 100% 100% no-repeat;
 }
-html.jmi-v3 #locker-chars .locker-identity[data-preview-mover=nova] :is(.mv-detail,.locker-edit-icon){opacity:0}
-html.jmi-v3 #locker-chars .locker-identity[data-preview-mover=nova] .locker-edit-icon:focus-visible{opacity:1}
-html.jmi-v3 #locker-chars .locker-core{padding-inline:6px;gap:5px}
-html.jmi-v3 #locker-chars [data-char=nova].on{--ref-tile:url('/jmi-components/locker/reference/nova.webp')}
-html.jmi-v3 #locker-chars [data-char=cosmo]{--ref-tile:url('/jmi-components/locker/reference/cosmo.webp')}
-html.jmi-v3 #locker-chars [data-char=glorp]{--ref-tile:url('/jmi-components/locker/reference/glorp.webp')}
-html.jmi-v3 #locker-chars [data-char=zibble]{--ref-tile:url('/jmi-components/locker/reference/zibble.webp')}
-html.jmi-v3 #locker-chars [data-char=c04]{--ref-tile:url('/jmi-components/locker/reference/atlas.webp')}
-html.jmi-v3 #locker-chars [data-char=c03]{--ref-tile:url('/jmi-components/locker/reference/vega.webp')}
-html.jmi-v3:not([data-text=large],[data-text=xl]) #home #locker-chars .locker-core .mv-tile:is([data-char=nova].on,[data-char=cosmo],[data-char=glorp],[data-char=zibble],[data-char=c04],[data-char=c03]){
-  aspect-ratio:169 / 210;
-  background:var(--ref-tile) center / 100% 100% no-repeat!important;
-  border:0!important;
-  box-shadow:none;
+html.jmi-v3 #locker-chars [data-locker-step="1"]::before{transform:rotate(225deg)}
+html.jmi-v3 #locker-chars [data-locker-step]{
+  background:none;
+  padding:0;
+  border:0;
 }
-html.jmi-v3:not([data-text=large],[data-text=xl]) #locker-chars .locker-core .mv-tile:is([data-char=nova].on,[data-char=cosmo],[data-char=glorp],[data-char=zibble],[data-char=c04],[data-char=c03]) :is(svg,b){
-  opacity:0;
+html.jmi-v3 #locker-chars [data-locker-step]::before{width:17px;height:17px}
+html.jmi-v3 #home #sheet [data-pane=locker] .crew-ui-tabs{gap:4px;margin:5px 0 6px}
+html.jmi-v3 #home #sheet [data-pane=locker] .crew-ui-tabs button{
+  min-height:60px;
+  background:#192622;
+  border-color:#4d645b;
+  font-size:clamp(12px,3.55vw,16px);
 }
-html.jmi-v3:not([data-text=large],[data-text=xl]) #locker-chars .locker-core .mv-tile[data-char=nova].on::after{content:none}
-
-html.jmi-v3 #locker-chars .mv-pick{gap:2px}
-html.jmi-v3 #home #locker-chars .locker-extra{margin-block-start:clamp(34px,8dvh,75px)}
-html.jmi-v3 #locker-chars .locker-core .mv-tile.on:not([data-char=nova]){
-  outline:2px solid #61e9e1;
-  outline-offset:-3px;
+html.jmi-v3 #home #sheet [data-pane=locker] .crew-ui-tabs button[aria-pressed=true]{
+  background:#c95306;
+  border-color:#f3aa49;
+}
+html.jmi-v3 #home #sheet [data-pane=locker] .crew-ui-tabs button::before{
+  background:#fff0d7;
+  mask:var(--locker-icon) center / contain no-repeat;
+}
+html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=movers]{--locker-icon:url('/jmi-artwork/glyphs/glyph-crew.png')}
+html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=suits]{--locker-icon:url('/jmi-artwork/glyphs/glyph-hanger.png')}
+html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=gear]{--locker-icon:url('/jmi-artwork/glyphs/glyph-star.png')}
+html.jmi-v3 #home #sheet [data-pane=locker] [data-ui-tab=emotes]{--locker-icon:url('/jmi-artwork/glyphs/glyph-person.png')}
+html.jmi-v3 #locker-chars .locker-showcase{border-radius:7px 7px 0 0}
+html.jmi-v3 #locker-chars .locker-figure{height:clamp(174px,29dvh,280px)}
+html.jmi-v3 #locker-chars .mv-pick{gap:6px}
+html.jmi-v3 #home #locker-chars .locker-core{gap:6px}
+html.jmi-v3 #home #locker-chars .locker-core .mv-tile{
+  min-height:0;
+  aspect-ratio:4 / 4.6;
+  border:1px solid #61756a!important;
+  border-radius:11px;
+  background:#1a2924!important;
+}
+html.jmi-v3 #home #locker-chars .locker-core .mv-tile.on{
+  border-color:#5ae2d6!important;
+  box-shadow:inset 0 2px #edb54a;
+  background:#203832!important;
+}
+html.jmi-v3 #home #locker-chars .locker-core .mv-tile svg{width:clamp(46px,18vw,83px);height:auto;aspect-ratio:1}
+html.jmi-v3 #home #locker-chars .locker-core .mv-tile b{
+  font-size:clamp(13px,4vw,19px);
+  text-transform:none;
+}
+html.jmi-v3 #home #locker-chars .locker-identity .mv-detail{padding:7px 9px}
+html.jmi-v3 #locker-chars .locker-extra summary{min-height:44px;padding:10px 3px}
+html.jmi-v3 #locker-chars .locker-edit-icon{
+  background:#27352e;
+  color:#fff0d7;
+}
+html.jmi-v3 #locker-chars .locker-edit-icon::before{content:"✎";font-size:25px}
+html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)) #sheet-close{
+  display:grid;
+  place-items:center;
+  font-size:0;
+  padding:0;
+}
+html.jmi-v3 #home #locker-chars .locker-extra summary{
+  color:#e2eee8;
+  font-weight:700;
 }
