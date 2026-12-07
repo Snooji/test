@@ -504,13 +504,16 @@ html.jmi-v3 #lobby #btn-lobby-leave:not(:disabled){
 }
 
 /* Master-derived artwork on the existing form controls and directional buttons. */
-html.jmi-v3 :is(#sheet,#lobby,#game-menu,#cb,#chat) input:not([type=checkbox],[type=radio],[type=range],[type=color]){
+html.jmi-v3 :is(#sheet,#lobby,#game-menu,#cb,#chat) input:not([type=checkbox],[type=radio],[type=range],[type=color]),
+html.jmi-v3 #sheet #gate-form input:not([type=checkbox]){
   border-image:url('/jmi-artwork/derived/blank-field-normal.png') 14 20 fill / 12px 16px !important;
 }
-html.jmi-v3 :is(#sheet,#lobby,#game-menu,#cb,#chat) input:not([type=checkbox],[type=radio],[type=range],[type=color]):focus{
+html.jmi-v3 :is(#sheet,#lobby,#game-menu,#cb,#chat) input:not([type=checkbox],[type=radio],[type=range],[type=color]):focus,
+html.jmi-v3 #sheet #gate-form input:not([type=checkbox]):focus{
   border-image-source:url('/jmi-artwork/derived/blank-field-focused.png') !important;
 }
-html.jmi-v3 :is(#sheet,#lobby,#game-menu,#cb,#chat) input:not([type=checkbox],[type=radio],[type=range],[type=color])[aria-invalid=true]{
+html.jmi-v3 :is(#sheet,#lobby,#game-menu,#cb,#chat) input:not([type=checkbox],[type=radio],[type=range],[type=color])[aria-invalid=true],
+html.jmi-v3 #sheet #gate-form input:not([type=checkbox])[aria-invalid=true]{
   border-image-source:url('/jmi-artwork/derived/blank-field-error.png') !important;
 }
 html.jmi-v3 :is(#sheet,#game-menu) input:is([type=checkbox],[type=radio]){
