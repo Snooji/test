@@ -1,0 +1,47 @@
+[
+  {
+    "id": "trace-danger-rest",
+    "xywh": [
+      0,
+      0,
+      194,
+      78
+    ]
+  },
+  {
+    "id": "trace-danger-hover",
+    "xywh": [
+      194,
+      0,
+      194,
+      78
+    ]
+  },
+  {
+    "id": "trace-danger-pressed",
+    "xywh": [
+      388,
+      0,
+      194,
+      78
+    ]
+  },
+  {
+    "id": "trace-danger-focused",
+    "xywh": [
+      582,
+      0,
+      194,
+      78
+    ]
+  },
+  {
+    "id": "trace-danger-disabled",
+    "xywh": [
+      776,
+      0,
+      194,
+      78
+    ]
+  }
+]

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "trace-secondary-rest",
+    "xywh": [
+      0,
+      0,
+      236,
+      78
+    ]
+  },
+  {
+    "id": "trace-secondary-hover",
+    "xywh": [
+      236,
+      0,
+      236,
+      78
+    ]
+  },
+  {
+    "id": "trace-secondary-pressed",
+    "xywh": [
+      472,
+      0,
+      236,
+      78
+    ]
+  },
+  {
+    "id": "trace-secondary-focused",
+    "xywh": [
+      708,
+      0,
+      236,
+      78
+    ]
+  },
+  {
+    "id": "trace-secondary-disabled",
+    "xywh": [
+      944,
+      0,
+      236,
+      78
+    ]
+  }
+]
