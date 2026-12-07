@@ -82,6 +82,7 @@ html.jmi-v3 #lobby #lobby-options :is(.lb-sec h2,.lb-label,.code-row label,.code
 html.jmi-v3 #lobby #lobby-options :is(.fine,.lb-note,.lobby-pref,.ccount,.lobby-players small){
   color:var(--dock-muted)!important;
 }
+html.jmi-v3 #lobby #btn-kick-clear{padding-inline:16px 24px}
 html.jmi-v3 #lobby .lobby-card :is(.lrow,.house-row,.lobby-pref){gap:8px;flex-wrap:wrap}
 html.jmi-v3 :is(#home .sheet-x,#lobby #lobby-options-close,#lobby #lobby-prev,#lobby #lobby-next,#cb .cb-turn button,#cb .cb-hbtns button:not(.primary),#hud-menu){min-height:44px;min-width:44px;background:var(--jmi-panel)!important;color:var(--jmi-paper)!important;border:2px solid var(--jmi-ink)!important;border-radius:9px;box-shadow:none}
 /* Source-native segments, dynamic steppers and builder chips. Selected is distinct from hover. */
