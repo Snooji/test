@@ -359,6 +359,11 @@
       <header class="lb-head">
         <h1 class="lb-title"><span data-i18n="crew">Crew Lobby</span> <b id="lobby-code"></b></h1>
         <div class="share"><input id="share-link" readonly aria-label="Invite link"  data-i18n-attr="aria-label:invite_link"/><button id="btn-copy" data-i18n="m.copyinvite">Copy invite link</button><button id="btn-share" class="hidden" data-i18n="share">Share</button></div>
+      <div class="lb-tabs" role="group" aria-label="Crew setup">
+        <button id="lb-tab-job" aria-expanded="false" aria-controls="lb-panel-job" data-lobby-tab="job" data-i18n="game">Game</button>
+        <button id="lb-tab-crew" aria-expanded="false" aria-controls="lb-panel-crew" data-lobby-tab="crew" data-i18n="crew">Crew</button>
+        <button id="lb-tab-mover" aria-expanded="false" aria-controls="lb-panel-mover" data-lobby-tab="mover" data-i18n="your_mover">Your mover</button>
+      </div>
       </header>
 
     <section id="lobby-stage" aria-label="Live mover preview" data-i18n-attr="aria-label:lobby.preview">
@@ -382,11 +387,6 @@
     </div>
   </div>
     <footer class="lb-foot">
-      <div class="lb-tabs" role="group" aria-label="Crew setup">
-        <button id="lb-tab-job" aria-expanded="false" aria-controls="lb-panel-job" data-lobby-tab="job" data-i18n="game">Game</button>
-        <button id="lb-tab-crew" aria-expanded="false" aria-controls="lb-panel-crew" data-lobby-tab="crew" data-i18n="crew">Crew</button>
-        <button id="lb-tab-mover" aria-expanded="false" aria-controls="lb-panel-mover" data-lobby-tab="mover" data-i18n="your_mover">Your mover</button>
-      </div>
       <div class="lobby-launch">
         <p class="fine" id="quick-note"></p>
         <button class="big alt hidden" id="btn-ready-lobby">I'm ready</button>
