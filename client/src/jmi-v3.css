@@ -1673,7 +1673,7 @@ html.jmi-v3 #sheet:has([data-pane=locker]:not(.hidden)) :is(.sheet-head,[data-pa
 html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)) .sheet-head{
   flex:none;position:relative;
   display:grid;grid-template-columns:minmax(0,1fr) auto;
-  min-height:0;height:max(35px,calc(12.9 * var(--lk-u)));
+  min-height:0;height:max(35px,calc(11.6 * var(--lk-u)));
   align-items:center;
   padding:1px calc(3 * var(--lk-u));
   background:var(--lk-cream)!important;
@@ -1716,7 +1716,7 @@ html.jmi-v3 #home #sheet [data-pane=locker] .locker-tabs{
   background:var(--lk-cream);border-inline:2px solid var(--lk-edge);
 }
 html.jmi-v3 #home #sheet [data-pane=locker] .locker-tabs button{
-  min-width:0;min-height:0;height:max(31px,calc(15.5 * var(--lk-u)));
+  min-width:0;min-height:0;height:max(31px,calc(14 * var(--lk-u)));
   padding:1px 2px;
   background:#132a3a;border:0;border-radius:7px;
   font:700 max(10px,calc(4 * var(--lk-u)))/1.05 var(--f-ui);
@@ -1738,7 +1738,7 @@ html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home #sheet .locker-
 
 html.jmi-v3 #sheet [data-pane=locker] .locker-showcase{position:relative;border-inline:3px solid var(--lk-frame)}
 html.jmi-v3 #sheet [data-pane=locker] .locker-figure{
-  height:max(75px,calc(34 * var(--lk-u)));position:relative;
+  height:max(74px,calc(31 * var(--lk-u)));position:relative;
   display:grid;place-items:center;touch-action:pan-y;cursor:grab;
 }
 html.jmi-v3 #sheet [data-pane=locker] .locker-showcase:not(.locker-home-scene){background:#182737}
@@ -1751,24 +1751,25 @@ html.jmi-v3 #sheet [data-pane=locker] [data-locker-step]{
   background:var(--locker-arrow) center / 68% auto no-repeat;
   border:0;color:transparent;font-size:0;
 }
+html.jmi-v3 #sheet [data-pane=locker] #locker-stage:not([data-locker-tab=movers]) [data-locker-step]{display:none}
 html.jmi-v3 #sheet [data-pane=locker] [data-locker-step="-1"]{left:4px;--locker-arrow:url('/jmi-components/locker-hd/prev.webp')}
 html.jmi-v3 #sheet [data-pane=locker] [data-locker-step="1"]{right:4px;--locker-arrow:url('/jmi-components/locker-hd/next.webp')}
 
 html.jmi-v3 #sheet [data-pane=locker] [data-ui-section]{
-  background:var(--lk-frame);padding:3px 4px;min-width:0;
+  background:var(--lk-frame);padding:3px 4px 5px;min-width:0;
   border-radius:0 0 12px 12px;
 }
 html.jmi-v3 #sheet [data-pane=locker] :is(.locker-info,.locker-inventory,.locker-actions,.locker-reserves,.locker-identity){
   border:1.5px solid var(--lk-edge);border-radius:7px;background:var(--lk-cream);color:#141c24;
-  padding:calc(1.5 * var(--lk-u));margin:0 0 2px;min-width:0;
+  padding:calc(1.35 * var(--lk-u));margin:0 0 3px;min-width:0;
 }
 html.jmi-v3 #sheet [data-pane=locker] :is(.locker-info,.locker-identity){
-  display:grid;grid-template-columns:calc(17 * var(--lk-u)) minmax(0,1fr);
+  display:grid;grid-template-columns:calc(13 * var(--lk-u)) minmax(0,1fr);
   align-items:center;gap:calc(2 * var(--lk-u));position:relative;
-  min-height:calc(20 * var(--lk-u));
-  background:var(--lk-cream) url('/jmi-components/locker-hd/stripes.webp') right 5px bottom 4px / calc(17 * var(--lk-u)) auto no-repeat;
+  min-height:calc(15.5 * var(--lk-u));
+  background:var(--lk-cream) url('/jmi-components/locker-hd/stripes.webp') right 6px bottom 5px / calc(10 * var(--lk-u)) auto no-repeat;
 }
-html.jmi-v3 #home #locker-chars .locker-identity{grid-template-columns:calc(17 * var(--lk-u)) minmax(0,1fr) max(28px,calc(11 * var(--lk-u)))}
+html.jmi-v3 #home #locker-chars .locker-identity{grid-template-columns:calc(13 * var(--lk-u)) minmax(0,1fr) max(28px,calc(11 * var(--lk-u)))}
 html.jmi-v3 #sheet [data-pane=locker] :is(.locker-info img,.locker-identity-thumb){
   display:grid;place-items:center;width:100%;aspect-ratio:1;object-fit:contain;
   padding:14%;
@@ -1781,12 +1782,12 @@ html.jmi-v3 #sheet [data-pane=locker] :is(.locker-info h3,.locker-inventory h3,.
   text-transform:uppercase;
 }
 html.jmi-v3 #home #locker-chars .locker-identity .mv-detail{
-  min-width:0;padding:0;background:transparent!important;color:#18232e!important;
+  min-width:0;min-height:0;padding:0;background:transparent!important;color:#18232e!important;
   border:0!important;text-align:start;box-shadow:none;
 }
-html.jmi-v3 #home #locker-chars .locker-identity .mv-dh{display:grid;justify-items:start;justify-content:start;gap:1px}
-html.jmi-v3 #home #locker-chars .locker-identity :is(em,p){display:block;color:#263747!important;margin:0}
-html.jmi-v3 #home #locker-chars .locker-identity .mv-st{font-size:inherit}
+html.jmi-v3 #home #locker-chars .locker-identity .mv-dh{display:flex;justify-content:start;gap:2px 6px;align-items:baseline}
+html.jmi-v3 #home #locker-chars .locker-identity :is(em,p){display:block;color:#344452!important;margin:0;font:600 max(10px,calc(3.35 * var(--lk-u)))/1.14 var(--f-ui)}
+html.jmi-v3 #home #locker-chars .locker-identity .mv-st{font-size:inherit;color:#264751}
 html.jmi-v3 #home #locker-chars .locker-edit-icon{
   height:max(29px,calc(10 * var(--lk-u)));width:100%;min-width:0;padding:0;
   background:url('/jmi-components/locker-hd/edit.webp') center / 75% auto no-repeat;
@@ -1805,11 +1806,11 @@ html.jmi-v3 #sheet [data-pane=locker] :is([data-locker-page="1"],[data-gear-page
 html.jmi-v3 #sheet [data-pane=locker] :is([data-locker-page],[data-gear-page],[data-suit-page]):disabled{opacity:.42}
 html.jmi-v3 #home #locker-chars .mv-pick{gap:0}
 html.jmi-v3 #home :is(#locker-chars .locker-core,#locker-suits){
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;gap:2px;
+  display:grid;grid-template-columns:repeat(3,minmax(0,calc(27.2 * var(--lk-u))));justify-content:center;gap:3px;
 }
 html.jmi-v3 #home :is(#locker-chars .locker-core .mv-tile,#locker-suits .lk-suit,#locker-gear .locker-gear-parts button){
   display:grid;align-content:center;justify-items:center;min-width:0;min-height:0;
-  box-sizing:border-box;width:min(100%,calc(25.5 * var(--lk-u)));aspect-ratio:1;
+  box-sizing:border-box;width:100%;aspect-ratio:1;
   padding:10%;border:0!important;outline:none;box-shadow:none!important;
   background:var(--locker-tile,url('/jmi-components/locker-hd/tile.webp')) center / contain no-repeat!important;
   color:#14212a!important;text-align:center;gap:1px;
@@ -1838,33 +1839,44 @@ html.jmi-v3 #home #locker-suits small{display:block;color:#293842!important;font
 html.jmi-v3 #sheet [data-pane=locker] .locker-actions{display:flex;gap:2px;padding:0;background:transparent;border:0;align-items:start}
 html.jmi-v3 #sheet [data-pane=locker] .locker-actions :is(button,details){flex:1;min-width:0}
 html.jmi-v3 #sheet [data-pane=locker] :is(.locker-actions button,.locker-actions summary,.locker-primary){
-  display:grid;place-items:center;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;
   background:#f9e4c5;color:#151b22;
   border:1.5px solid #29231e;border-radius:6px;
-  height:max(29px,calc(10.8 * var(--lk-u)));padding:1px 5px;
+  height:max(32px,calc(10.4 * var(--lk-u)));padding:1px 5px;
   font:800 max(11px,calc(4.1 * var(--lk-u)))/1.05 var(--f-ui);
   text-transform:uppercase;cursor:pointer;
 }
 html.jmi-v3 #sheet [data-pane=locker] .locker-actions details p{background:var(--lk-cream);padding:3px;margin:1px 0}
-html.jmi-v3 #sheet [data-pane=locker] .locker-primary{
-  width:100%;height:max(34px,calc(16.2 * var(--lk-u)));
-  color:#fff4e5;background:#df5908;
+html.jmi-v3 #sheet [data-pane=locker] :is(.locker-actions button,.locker-actions summary){
+  border:0;
+  border-image:url('/jmi-components/locker-hd/slot-frame.webp') 46 fill / 10px;
+  background:none;
 }
-html.jmi-v3 #sheet [data-pane=locker] .locker-actions .locker-apply{flex:1.7;height:max(29px,calc(10.8 * var(--lk-u)))}
-html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #home #sheet [data-pane=locker] :is(.locker-rename,.locker-manage,.locker-details,.locker-remove,.locker-equipped:disabled,#locker-equip-suit,.locker-apply,[data-ui-section=gear] [data-apply-look],.locker-reset){
-  background:transparent var(--locker-action-art) center / contain no-repeat;
-  color:transparent;border:0;text-shadow:none;
+html.jmi-v3 #sheet [data-pane=locker] button.locker-primary{
+  width:100%;height:max(35px,calc(12.6 * var(--lk-u)));
+  color:#fff9eb;background:none;border:0;
+  border-image:url('/jmi-components/locker-hd/action-frame.webp') 41 194 40 55 fill / 9px 34px 9px 11px;
+  padding-inline:34px;
+  text-shadow:0 1px 1px #632500;
 }
-html.jmi-v3 #sheet [data-pane=locker] .locker-primary:disabled:not(.locker-equipped){opacity:.78}
-.locker-rename{--locker-action-art:url('/jmi-components/locker-hd/rename.webp')}
-.locker-manage{--locker-action-art:url('/jmi-components/locker-hd/manage.webp')}
-.locker-details{--locker-action-art:url('/jmi-components/locker-hd/details.webp')}
-.locker-remove{--locker-action-art:url('/jmi-components/locker-hd/remove.webp')}
-.locker-reset{--locker-action-art:url('/jmi-components/locker-hd/reset.webp')}
-.locker-equipped{--locker-action-art:url('/jmi-components/locker-hd/equipped.webp')}
-#locker-equip-suit{--locker-action-art:url('/jmi-components/locker-hd/equip-suit.webp')}
-.locker-apply{--locker-action-art:url('/jmi-components/locker-hd/apply.webp')}
-[data-ui-section=gear] [data-apply-look]{--locker-action-art:url('/jmi-components/locker-hd/equip-gear.webp')}
+html.jmi-v3 #sheet [data-pane=locker] .locker-actions .locker-apply{
+  flex:1.7;height:max(32px,calc(10.4 * var(--lk-u)));padding-inline:17px;
+  border-image:url('/jmi-components/locker-hd/action-frame.webp') 41 194 40 55 fill / 8px 17px 8px 8px;
+  color:#fff9eb;
+}
+html.jmi-v3 #sheet [data-pane=locker] :is(.locker-rename,.locker-manage,.locker-details,.locker-remove,.locker-reset,.locker-primary)::before{
+  content:"";flex:0 0 15px;height:15px;
+  background:var(--action-glyph) center / contain no-repeat;
+}
+.locker-rename{--action-glyph:url('/jmi-components/locker-hd/glyph-rename.webp')}
+.locker-manage{--action-glyph:url('/jmi-components/locker-hd/glyph-manage.webp')}
+.locker-details{--action-glyph:url('/jmi-components/locker-hd/glyph-details.webp')}
+.locker-remove{--action-glyph:url('/jmi-components/locker-hd/glyph-remove.webp')}
+.locker-reset{--action-glyph:url('/jmi-components/locker-hd/glyph-reset.webp')}
+.locker-primary{--action-glyph:url('/jmi-components/locker-hd/glyph-equipped.webp')}
+.locker-apply{--action-glyph:url('/jmi-components/locker-hd/glyph-apply.webp')}
+html.jmi-v3 #sheet [data-pane=locker] .locker-primary:disabled:not(.locker-equipped){filter:saturate(.44)}
+html.jmi-v3 #sheet [data-pane=locker] :is(.locker-actions button,.locker-actions summary,.locker-primary):active:not(:disabled){filter:brightness(.88)}
 
 html.jmi-v3 #sheet [data-pane=locker] .locker-color-row{display:flex;justify-content:space-between;align-items:center;gap:2px;padding:0;min-height:calc(8.8 * var(--lk-u))}
 html.jmi-v3 #sheet [data-pane=locker] .locker-color-row label{display:flex;flex-direction:row-reverse;align-items:center;gap:4px;font-weight:800;text-transform:uppercase}
@@ -1892,32 +1904,37 @@ html.jmi-v3 #sheet [data-pane=locker] .locker-palettes button{
 .locker-palettes [data-palette="1"]{--palette:url('/jmi-components/locker-hd/palette-1.webp')}
 .locker-palettes [data-palette="2"]{--palette:url('/jmi-components/locker-hd/palette-2.webp')}
 .locker-palettes [data-palette="3"]{--palette:url('/jmi-components/locker-hd/palette-3.webp')}
-html.jmi-v3 #sheet [data-pane=locker] .locker-gear-slots{grid-template-columns:repeat(3,minmax(0,1fr));margin:2px 0}
+html.jmi-v3 #sheet [data-pane=locker] .locker-gear-slots{
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:3px 0 4px;
+}
 html.jmi-v3 #sheet [data-pane=locker] .locker-gear-slots button{
-  min-width:0;height:max(28px,calc(14 * var(--lk-u)));padding:0;border:0;
-  background:var(--slot-art) center / contain no-repeat;color:transparent;
+  min-width:0;height:max(32px,calc(12.3 * var(--lk-u)));padding:2px;
+  display:grid;justify-items:center;align-content:center;gap:1px;
+  border:0;border-radius:8px;
+  border-image:url('/jmi-components/locker-hd/slot-frame.webp') 46 fill / 11px;
+  background:none;color:#11181f;
+  font:800 max(10px,calc(3.5 * var(--lk-u)))/1 var(--f-ui);text-transform:uppercase;
 }
-html.jmi-v3 #sheet [data-pane=locker] .locker-gear-slots button[aria-pressed=true]:not([data-gear-slot=hat]){filter:drop-shadow(0 0 1px #08a99b) drop-shadow(0 0 1px #08a99b)}
-html.jmi-v3 #sheet [data-pane=locker] .locker-gear-slots button:disabled{opacity:.66}
-[data-gear-slot=hat]{--slot-art:url('/jmi-components/locker-hd/slot-head.webp')}
-html.jmi-v3 #sheet [data-pane=locker] .locker-gear-slots [data-gear-slot=hat][aria-pressed=false]{
-  display:grid;align-content:center;justify-items:center;gap:1px;
-  margin:2px;min-height:0;height:auto;
-  border:1.5px solid #161e26;border-radius:7px;background:#f6e1c0;color:#111c29;
-  font:800 max(10px,calc(3.3 * var(--lk-u)))/1 var(--f-ui);text-transform:uppercase;
+html.jmi-v3 #sheet [data-pane=locker] .locker-gear-slots button::before{
+  content:"";width:calc(6.3 * var(--lk-u));height:max(10px,calc(4.6 * var(--lk-u)));
+  background:var(--slot-icon) center / contain no-repeat;
 }
-html.jmi-v3 #sheet [data-pane=locker] .locker-gear-slots [data-gear-slot=hat][aria-pressed=false]::before{
-  content:"";width:23px;height:15px;
-  background:url('/jmi-components/locker-hd/head.webp') center / contain no-repeat;
+html.jmi-v3 #sheet [data-pane=locker] .locker-gear-slots button[aria-pressed=true]{
+  outline:2px solid #008d86;outline-offset:-3px;
 }
-[data-gear-slot=face]{--slot-art:url('/jmi-components/locker-hd/slot-face.webp')}
-[data-gear-slot=back]{--slot-art:url('/jmi-components/locker-hd/slot-back.webp')}
-[data-gear-slot=handheld]{--slot-art:url('/jmi-components/locker-hd/slot-handheld.webp')}
-[data-gear-slot=badge]{--slot-art:url('/jmi-components/locker-hd/slot-badge.webp')}
-[data-gear-slot=charm]{--slot-art:url('/jmi-components/locker-hd/slot-charm.webp')}
-html.jmi-v3 #sheet [data-pane=locker] .locker-gear-parts{grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center}
-html.jmi-v3 #home #locker-gear .locker-gear-parts button{width:min(100%,calc(21 * var(--lk-u)));font:800 max(9px,calc(3.35 * var(--lk-u)))/1.02 var(--f-ui);overflow-wrap:anywhere}
-html.jmi-v3 #home #locker-gear .locker-gear-parts button small{font-size:.85em}
+html.jmi-v3 #sheet [data-pane=locker] .locker-gear-slots button:disabled{opacity:.61}
+[data-gear-slot=hat]{--slot-icon:url('/jmi-components/locker-hd/icon-head.webp')}
+[data-gear-slot=face]{--slot-icon:url('/jmi-components/locker-hd/icon-face.webp')}
+[data-gear-slot=back]{--slot-icon:url('/jmi-components/locker-hd/icon-back.webp')}
+[data-gear-slot=handheld]{--slot-icon:url('/jmi-components/locker-hd/icon-handheld.webp')}
+[data-gear-slot=badge]{--slot-icon:url('/jmi-components/locker-hd/icon-badge.webp')}
+[data-gear-slot=charm]{--slot-icon:url('/jmi-components/locker-hd/icon-charm.webp')}
+html.jmi-v3 #sheet [data-pane=locker] .locker-gear-parts{
+  grid-template-columns:repeat(4,minmax(0,calc(22.5 * var(--lk-u))));justify-content:center;gap:3px;
+}
+html.jmi-v3 #home #locker-gear .locker-gear-parts button{font:800 max(10px,calc(3.4 * var(--lk-u)))/1.05 var(--f-ui)}
+html.jmi-v3 #home #locker-gear .locker-gear-parts button small{font-size:.86em;font-weight:600;color:#344452}
+html.jmi-v3 #home #locker-gear .locker-gear-parts button:disabled{opacity:.72}
 html.jmi-v3 #sheet [data-pane=locker] .locker-gear-filter{
   color:#15232a;background:#fbedd8;border:1px solid #222!important;border-radius:4px;
   min-height:24px!important;font:700 11px/1 var(--f-ui)!important;padding:0 2px;
@@ -1925,9 +1942,6 @@ html.jmi-v3 #sheet [data-pane=locker] .locker-gear-filter{
 html.jmi-v3 #sheet [data-pane=locker] .locker-reserves{display:none;margin-top:2px;font-size:.89em}
 html.jmi-v3 #sheet [data-ui-section=gear]:has(.locker-actions details[open]) .locker-reserves{display:block}
 html.jmi-v3 #home:has(#sheet:not(.hidden) [data-pane=locker]:not(.hidden)) .sl-foot{visibility:hidden}
-@media(min-height:721px){
-  html.jmi-v3 #sheet [data-pane=locker] .locker-primary:not(.locker-apply){height:min(18cqw,calc(20 * var(--lk-u)))}
-}
 @media(max-height:700px) and (orientation:portrait){
   html.jmi-v3 #home #sheet:has([data-pane=locker]:not(.hidden)):not(.hidden){
     padding-top:max(var(--sat),clamp(60px,12dvh,86px));

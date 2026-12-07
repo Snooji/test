@@ -1,5 +1,5 @@
 import { PARTS, REGIONS, SWATCHES, defaultLoadout, encodeLoadout, partUnlocked, partLockText } from '../../shared/custom.js';
-import { mountLockerPreview } from './locker-preview.js';
+import { mountLockerPreview, unmountLockerPreview } from './locker-preview.js';
 import jobAtlas from './job-atlas.json';
 // fonts are self-hosted; ask for the ones canvas labels use so they are ready before the first sprite is drawn
 try { for (const f of ["700 24px \"Barlow Semi Condensed\"", "400 24px Bungee", "600 24px \"IBM Plex Mono\""]) document.fonts?.load(f); } catch {}
@@ -319,7 +319,10 @@ function refreshLockerPreview() {
   const custom = customizing ? encodeLoadout(lockerDraft ||= readCustomLoadout()) : id === 'custom' ? customOpts().custom : null;
   const stage = $('locker-stage');
   const figure = $('locker-figure');
+  stage.dataset.lockerTab = tab;
   if (scene.demoMode && scene.level) {
+    unmountLockerPreview();
+    figure.replaceChildren();
     stage.classList.add('locker-home-scene');
     scene.showLobbyCrew([{ playerId: 'locker', id, suit, custom, name: '', selected: true }], stage);
     return;
@@ -343,6 +346,7 @@ $('locker-figure').addEventListener('lostpointercapture', () => { lockerDragX = 
 const lockerHex = value => `#${value.toString(16).padStart(6, '0')}`;
 const gearLabels = { hat: 'Head', face: 'Face', back: 'Backpack', body: 'Body' };
 const gearDisplaySlots = { hat: 'Head', face: 'Face', back: 'Backpack', handheld: 'Handheld', badge: 'Badge', charm: 'Charm' };
+const lockerPartLabel = part => part?.id === 'plain' ? 'No face gear' : part?.label;
 function selectLockerGear(slot) {
   gearSlot = slot;
   gearPage = Math.max(0, Math.floor(PARTS[slot].findIndex(part => part.id === lockerDraft[slot]) / 4));
@@ -352,22 +356,22 @@ function renderLockerOptions() {
   if (tab !== 'colors' && tab !== 'gear') return;
   lockerDraft ||= readCustomLoadout();
   if (tab === 'colors') {
-    $('locker-colors').innerHTML = `<section class="locker-inventory"><h3>Color Parts</h3>
+    $('locker-colors').innerHTML = `<section class="locker-inventory"><h3>Color zones</h3>
       ${REGIONS.map(region => `<div class="locker-color-row"><label>${lockerColorLabels[region]} <input type="color" data-locker-color="${region}" value="${lockerHex(lockerDraft.colors[region])}"></label><span>${lockerSwatchIndices[region].map(index => {
         const color = SWATCHES[index];
         return `<button type="button" data-color-region="${region}" data-color-value="${color}" style="--swatch:${lockerHex(color)}" aria-label="${lockerColorLabels[region]} ${lockerHex(color)}" aria-pressed="${lockerDraft.colors[region] === color}"></button>`;
       }).join('')}</span></div>`).join('')}
       <label class="locker-spectrum"><span>Hue · ${lockerColorLabels[colorRegion]}</span><input type="range" min="0" max="359" value="${lockerHue(lockerDraft.colors[colorRegion])}" data-locker-hue><output style="--swatch:${lockerHex(lockerDraft.colors[colorRegion])}"></output></label>
-      <h3>Preset Palettes</h3><div class="locker-palettes">${['Classic','Ocean','Berry','Field'].map((label, index) => `<button type="button" data-palette="${index}">${label}</button>`).join('')}</div></section>
+      <h3>Palettes</h3><div class="locker-palettes">${['Classic','Ocean','Berry','Field'].map((label, index) => `<button type="button" data-palette="${index}">${label}</button>`).join('')}</div></section>
       <div class="locker-actions"><button type="button" class="locker-reset">Reset</button><button type="button" class="locker-primary locker-apply" data-apply-look>Apply Colors</button></div>`;
   } else {
     const parts = PARTS[gearSlot];
     const pages = Math.ceil(parts.length / 4);
     const selected = parts.find(part => part.id === lockerDraft[gearSlot]);
-    setText('locker-gear-name', selected?.label || gearLabels[gearSlot]);
-    setText('locker-gear-description', `${gearLabels[gearSlot]} · Custom mover`);
-    setText('locker-gear-details', selected?.from ? partLockText(gearSlot, selected.id) : 'Standard custom mover gear');
-    $('locker-gear').innerHTML = `<section class="locker-inventory"><h3>Gear Slots</h3>
+    setText('locker-gear-name', lockerPartLabel(selected) || gearLabels[gearSlot]);
+    setText('locker-gear-description', `${gearLabels[gearSlot]} slot`);
+    setText('locker-gear-details', selected?.from ? partLockText(gearSlot, selected.id) : 'Available for your custom mover.');
+    $('locker-gear').innerHTML = `<section class="locker-inventory"><h3>Gear slots</h3>
       <div class="locker-gear-slots">${Object.entries(gearDisplaySlots).map(([key, label]) => `<button type="button" data-gear-slot="${key}" aria-pressed="${gearSlot === key}" ${PARTS[key] ? '' : 'disabled title="Unavailable in this build"'}>${label}</button>`).join('')}</div>
       <div class="locker-page"><h3>Inventory (${parts.length})</h3><div>
         <select class="locker-gear-filter" aria-label="Gear inventory category" data-gear-filter>${Object.entries(gearLabels).map(([key, label]) => `<option value="${key}" ${gearSlot === key ? 'selected' : ''}>${label}</option>`).join('')}</select>
@@ -377,7 +381,7 @@ function renderLockerOptions() {
       </div></div>
       <div class="locker-gear-parts">${parts.slice(gearPage * 4, gearPage * 4 + 4).map(part => {
         const unlocked = partUnlocked(gearSlot, part.id, myProfile);
-        return `<button type="button" data-gear-part="${part.id}" aria-pressed="${lockerDraft[gearSlot] === part.id}" ${unlocked ? '' : 'disabled'}>${esc(part.label)}${unlocked ? '' : `<small>${esc(partLockText(gearSlot, part.id))}</small>`}</button>`;
+        return `<button type="button" data-gear-part="${part.id}" aria-pressed="${lockerDraft[gearSlot] === part.id}" ${unlocked ? '' : 'disabled'}><span>${esc(lockerPartLabel(part))}</span>${unlocked ? '' : `<small>${esc(partLockText(gearSlot, part.id))}</small>`}</button>`;
       }).join('')}</div></section>`;
   }
 }
@@ -391,6 +395,8 @@ function renderLocker() {
   setText('locker-suit-status', picked === prefSuit ? 'Equipped' : suit && suitUnlocked(picked, myProfile) ? 'Ready to equip' : 'Locked');
   setText('locker-suit-details', suit?.wins ? `Unlocks after ${suit.wins} wins` : suit?.games ? `Unlocks after ${suit.games} moves` : 'Standard crew uniform');
   $('locker-equip-suit').disabled = !suit || picked === prefSuit || !suitUnlocked(picked, myProfile);
+  setText('locker-equip-suit', picked === prefSuit ? 'Equipped' : suit && suitUnlocked(picked, myProfile) ? 'Equip Suit' : 'Locked');
+  $('locker-equip-suit').classList.toggle('locker-equipped', picked === prefSuit);
   const suitPages = Math.ceil(SUITS.length / 6);
   setText('locker-suit-count', `Suits (${SUITS.filter(x => suitUnlocked(x.id, myProfile)).length}/${SUITS.length})`);
   setText('locker-suit-page', `${suitPage + 1}/${suitPages}`);
@@ -553,6 +559,7 @@ let jobCloseAnimation;
 function openSheet(name) {
   jobCloseAnimation?.cancel();
   if (sheetOpen === 'settings' && name !== 'settings') keysBack();
+  if (sheetOpen === 'locker' && name !== 'locker') unmountLockerPreview();
   sheetOpen = name;
   $('sheet-title').textContent = SHEET_TITLE[name] ? t(name === 'hire' ? 'sheet.hire' : { jobs: 'select_a_job', friends: 'play_with_friends', locker: 'locker', record: 'employee_record', rewards: 'rewards', settings: 'settings', couch: 'couch_co_op' }[name], SHEET_TITLE[name]) : '';
   for (const p of document.querySelectorAll('#sheet .pane')) show(p, p.dataset.pane === name);
@@ -574,6 +581,7 @@ function closeSheet() {
   if (!sheetOpen) return;
   if (sheetOpen === 'couch' && !couchRun) couch.watch(false);
   if (sheetOpen === 'settings') keysBack();
+  if (sheetOpen === 'locker') unmountLockerPreview();
   if (sheetOpen === 'hire') pendingAction = null;
   const animateJobs = sheetOpen === 'jobs' && document.documentElement.classList.contains('jmi-v3')
     && !document.documentElement.classList.contains('calm') && !$('home').classList.contains('hidden');
@@ -896,6 +904,7 @@ function stopDemo() {
   const d = demoRoom; demoRoom = null;
   d?.leave(true).catch(() => {});
   scene.resetDrive();
+  if (sheetOpen === 'locker' && !$('home').classList.contains('hidden')) refreshLockerPreview();
 }
 
 // booking button: same link everywhere, counted per screen

@@ -3,6 +3,14 @@ import * as THREE from 'three';
 let renderer, scene, camera, model, modelKey, target, resize, yaw = 0, dragX;
 let lastWidth = 0, lastHeight = 0;
 
+export function unmountLockerPreview() {
+  resize?.disconnect();
+  renderer?.domElement.remove();
+  target?.classList.remove('live-locker-preview');
+  target = null;
+  dragX = undefined;
+}
+
 function draw() {
   if (!target?.isConnected || !target.clientWidth || !target.clientHeight) return;
   const { clientWidth: width, clientHeight: height } = target;

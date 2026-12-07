@@ -960,7 +960,7 @@ export class GameScene {
         (highest + (locker ? 0.3 : 0.85)) * h / (2 * tan * bounds.height * (locker ? 0.87 : showcase ? 0.84 : redesigned ? 0.77 : 0.69)),
         (1.55 + (crew.length - 1) * 1.58) * h / (2 * tan * bounds.width * 0.78),
       );
-      this.camTarget.set(14.1, (highest + 0.35) / 2, 4.3);
+      this.camTarget.set(14.1, highest / 2 + (locker ? 0.035 : 0.175), 4.3);
       this.camOff = locker
         ? [-Math.min(1.1, distance * .14), distance * .12, distance * .98]
         : [-Math.min(crew.length > 1 ? 1.1 : 2.5, distance * 0.3), distance * (redesigned ? (showcase ? 0.08 : 0.16) : (showcase ? 0.15 : 0.26)), distance * 0.96];
