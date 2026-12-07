@@ -1,3 +1,4 @@
+import jobAtlas from './job-atlas.json';
 // fonts are self-hosted; ask for the ones canvas labels use so they are ready before the first sprite is drawn
 try { for (const f of ["700 24px \"Barlow Semi Condensed\"", "400 24px Bungee", "600 24px \"IBM Plex Mono\""]) document.fonts?.load(f); } catch {}
 // crash-loop breaker: if the last load never got to run for 8 s (iOS kills the page when it runs out of graphics memory),
@@ -198,14 +199,20 @@ const jobLabels = {
   daily: 'Daily', weekly: 'Weekly', tournament: 'Weekly Tournament',
   start: 'Start Move', launch: 'Launch Contract',
 };
-const jobArtwork = [
-  ...Object.keys(jobLabels).filter(key => key !== 'start' && key !== 'launch'),
-  'easy', 'normal', 'hard',
-].flatMap(key => [key, `${key}-on`]).concat('start', 'launch', 'art-full', 'art-sabotage', 'art-contract', 'close', 'stripe');
-for (const key of jobArtwork) {
-  const image = new Image();
-  image.src = `/jmi-components/job/${key}.png`;
-  image.decode().catch(() => {});
+const jobAtlasUrl = '/jmi-components/job/atlas.webp';
+const jobAtlasImage = new Image();
+jobAtlasImage.src = jobAtlasUrl;
+jobAtlasImage.decode().then(() => document.documentElement.classList.add('job-atlas-ready')).catch(() => {});
+function jobSprite(key) {
+  const [x, y, width, height] = jobAtlas.slots[key];
+  return `<svg class="job-sprite" viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false"><svg width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}" overflow="hidden"><image href="${jobAtlasUrl}" width="${jobAtlas.width}" height="${jobAtlas.height}"/></svg></svg>`;
+}
+function updateJobButton(button, next) {
+  button.setAttribute('aria-pressed', next.getAttribute('aria-pressed'));
+  const [frame, crop] = button.querySelectorAll('svg');
+  const [nextFrame, nextCrop] = next.querySelectorAll('svg');
+  frame.setAttribute('viewBox', nextFrame.getAttribute('viewBox'));
+  for (const attribute of ['width', 'height', 'viewBox']) crop.setAttribute(attribute, nextCrop.getAttribute(attribute));
 }
 function renderContracts(changedGroup) {
   const { tab, mode, access, contract } = jobSelection;
@@ -214,10 +221,10 @@ function renderContracts(changedGroup) {
   const image = contractsTab ? 'contract' : tab;
   const title = contractsTab ? t(contract, jobLabels[contract]) : jobText(entry, 'name');
   const button = (group, key, selected, label = t(key, jobLabels[key])) =>
-    `<button type="button" class="job-art" data-job-group="${group}" data-job-key="${key}" ${selected === undefined ? '' : `aria-pressed="${selected}"`} style="--job-art:url('/jmi-components/job/${key}${selected ? '-on' : ''}.png')"><span>${esc(label)}</span></button>`;
+    `<button type="button" class="job-art" data-job-group="${group}" data-job-key="${key}" ${selected === undefined ? '' : `aria-pressed="${selected}"`}>${jobSprite(key + (selected ? '-on' : ''))}<span>${esc(label)}</span></button>`;
   const group = (name, keys, selected, label) =>
     `<div class="job-row job-${name}" role="group" aria-label="${esc(label)}">${keys.map(key => button(name, key, key === selected, name === 'difficulty' ? diffName(key) : undefined)).join('')}</div>`;
-  const hero = `<article class="job-hero"><img src="/jmi-components/job/art-${image}.png" alt=""><div><h3>${esc(title)}</h3><p>${esc(jobText(entry, 'rule'))}</p></div></article>`;
+  const hero = `<article class="job-hero">${jobSprite('art-' + image)}<div><h3>${esc(title)}</h3><p>${esc(jobText(entry, 'rule'))}</p></div></article>`;
   const view = document.createElement('template');
   view.innerHTML = `
     ${group('tab', ['full', 'sabotage', 'contracts'], tab, t('select_a_job', 'Select a Job'))}
@@ -238,16 +245,14 @@ function renderContracts(changedGroup) {
   if (changedGroup === 'difficulty' || changedGroup === 'access') {
     for (const next of view.content.querySelectorAll(`[data-job-group="${changedGroup}"]`)) {
       const current = root.querySelector(`[data-job-group="${changedGroup}"][data-job-key="${next.dataset.jobKey}"]`);
-      current.setAttribute('aria-pressed', next.getAttribute('aria-pressed'));
-      current.style.setProperty('--job-art', next.style.getPropertyValue('--job-art'));
+      updateJobButton(current, next);
     }
     return;
   }
   const nextTab = view.content.querySelector('.job-tab');
   for (const next of nextTab.children) {
     const current = root.querySelector(`.job-tab [data-job-key="${next.dataset.jobKey}"]`);
-    current.setAttribute('aria-pressed', next.getAttribute('aria-pressed'));
-    current.style.setProperty('--job-art', next.style.getPropertyValue('--job-art'));
+    updateJobButton(current, next);
   }
   const nextContent = view.content.querySelector('.job-content');
   const currentContent = root.querySelector('.job-content');
@@ -255,12 +260,7 @@ function renderContracts(changedGroup) {
   currentContent.replaceWith(nextContent);
   const currentLaunch = root.querySelector('.job-launch');
   if (!nextLaunch.isEqualNode(currentLaunch)) currentLaunch.replaceWith(nextLaunch);
-  if (!document.documentElement.classList.contains('calm')) {
-    nextContent.animate(
-      [{ opacity: 0.78, transform: 'translateY(3px)' }, { opacity: 1, transform: 'translateY(0)' }],
-      { duration: 150, easing: 'ease-out' },
-    );
-  }
+
 
 }
 $('contracts').addEventListener('click', (e) => {
@@ -268,6 +268,7 @@ $('contracts').addEventListener('click', (e) => {
   if (!b) return;
   const { jobGroup, jobKey } = b.dataset;
   if (jobGroup !== 'launch') {
+    if (b.getAttribute('aria-pressed') === 'true') return;
     if (jobGroup === 'difficulty') {
       prefDiff = jobKey;
       try { localStorage.setItem('sm_diff', prefDiff); } catch {}
