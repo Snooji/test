@@ -3,6 +3,7 @@
 export const CLASSIC_IDS = ['nova', 'cosmo', 'glorp', 'zibble'];
 
 export const ROSTER = [
+  { id: 'rivet', name: 'Rivet', kind: 'Cargo Specialist', blurb: 'The crew calls Rivet when the heavy boxes come out.', unlock: null },
   { id: 'c04', name: 'Atlas',          kind: 'Heavy Lifter', blurb: 'Carries couches like they’re cushions.',            unlock: null },
   { id: 'c03', name: 'Vega',           kind: 'Navigator',    blurb: 'Knows every shortcut through every house.',          unlock: null },
   { id: 'c01', name: 'Kroak',          kind: 'Alien',        blurb: '“Ribbit” means “pivot!” where Kroak comes from.',     unlock: null },

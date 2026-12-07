@@ -3,6 +3,7 @@
 // become one quad), colours live in the vertices, and everything shares one material, so a whole house
 // or truck is a single draw call. A faint grid texture draws the block lines without extra triangles.
 import * as THREE from 'three';
+import { buildRivet } from './rivet.js';
 import { ITEM_TYPES, GRID } from '../../shared/logic.js';
 import { CELL, TRUCK, WORLD } from '../../shared/world.js';
 import { STOREY_H, FLOOR_DZ } from '../../shared/level.js';
@@ -174,7 +175,7 @@ function blobShadow() {
 export const MOVER_HOOKS = {};
 export function makeMover(char, suit = null, loadout = null) {
   const material = voxMat.clone(); // own copy: knocked-out movers fade without fading everyone
-  const body = MOVER_HOOKS[char] ? MOVER_HOOKS[char](loadout, material) : buildCrewBody(CREW[char] ? char : 'nova', suit, material, glowMat.clone());
+  const body = char === 'rivet' ? buildRivet(buildCrewBody('nova', suit, material, glowMat.clone())) : MOVER_HOOKS[char] ? MOVER_HOOKS[char](loadout, material) : buildCrewBody(CREW[char] ? char : 'nova', suit, material, glowMat.clone());
   const root = new THREE.Group();
   root.add(body);
   root.userData.body = body;

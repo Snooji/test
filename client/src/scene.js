@@ -824,6 +824,7 @@ export class GameScene {
       a.legL.rotation.x = legAngle(c, -1, a.phase); a.legL.rotation.z = legSplay(c, -1);
       a.legR.rotation.x = legAngle(c, 1, a.phase); a.legR.rotation.z = legSplay(c, 1);
     }
+    body.userData.applyImportedPose?.();
   }
 
   arrangeNameTags(camera, viewer, sabotage) {

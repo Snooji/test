@@ -89,6 +89,7 @@ export function mountLockerPreview(element, id, suit, loadout, makeMover, makeIt
     model = makeMover(id, suit, loadout);
     model.children.filter(child => child.userData.blob).forEach(child => { child.visible = false; });
     scene.add(model);
+    model.userData.body.userData.whenReady?.then(draw);
     modelKey = key;
     yaw = 0.16;
   }
