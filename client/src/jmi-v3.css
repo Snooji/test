@@ -14,9 +14,9 @@ html.jmi-v3 {
   font-kerning:normal;
 }
 /* Each skin has fixed corners and transparent exterior margin. Border-image scales center only. */
-html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary){--skin:url('/jmi-v3/trace-primary-rest.png');--skin-hover:url('/jmi-v3/trace-primary-hover.png');--skin-pressed:url('/jmi-v3/trace-primary-pressed.png');--skin-focus:url('/jmi-v3/trace-primary-focused.png');--skin-disabled:url('/jmi-v3/trace-primary-disabled.png');--jmi-fg:#101b28;--jmi-h:62px;--jmi-slice:30 38 30 24;--jmi-width:20px 28px 20px 18px}
-html.jmi-v3 :is(#home .nv,#sheet .rowbtn,#sheet .join-row button,#home .ghost,#lobby .ghost,#lobby .share button,#lobby .rowbtn,#lobby #lobby-edit,#game-menu .gm-btn:not(.gm-primary):not(.gm-quit),#game-menu .gm-change,#meeting #btn-skip,#results .big.alt,#netbox-menu,#fb-up,#fb-down,#cb .cb-tools button,#cb .acts button){--skin:url('/jmi-v3/trace-secondary-rest.png');--skin-hover:url('/jmi-v3/trace-secondary-hover.png');--skin-pressed:url('/jmi-v3/trace-secondary-pressed.png');--skin-focus:url('/jmi-v3/trace-secondary-focused.png');--skin-disabled:url('/jmi-v3/trace-secondary-disabled.png');--jmi-fg:#101b28;--jmi-h:52px;--jmi-slice:30 38 30 24;--jmi-width:18px 24px 18px 16px}
-html.jmi-v3 :is(#lobby #btn-lobby-leave,#lobby .rowbtn.kick,#gm-quit,#gm-quit-yes){--skin:url('/jmi-v3/trace-danger-rest.png');--skin-hover:url('/jmi-v3/trace-danger-hover.png');--skin-pressed:url('/jmi-v3/trace-danger-pressed.png');--skin-focus:url('/jmi-v3/trace-danger-focused.png');--skin-disabled:url('/jmi-v3/trace-danger-disabled.png');--jmi-fg:#101b28;--jmi-h:52px;--jmi-slice:30 38 30 24;--jmi-width:18px 24px 18px 16px}
+html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary){--skin:url('/jmi-artwork/derived/blank-primary-rest.png');--skin-hover:url('/jmi-artwork/derived/blank-primary-hover.png');--skin-pressed:url('/jmi-artwork/derived/blank-primary-pressed.png');--skin-focus:url('/jmi-artwork/derived/blank-primary-focused.png');--skin-disabled:url('/jmi-artwork/derived/blank-primary-disabled.png');--jmi-fg:#101b28;--jmi-h:62px;--jmi-slice:30 38 30 24;--jmi-width:20px 28px 20px 18px}
+html.jmi-v3 :is(#home .nv,#sheet .rowbtn,#sheet .join-row button,#home .ghost,#lobby .ghost,#lobby .share button,#lobby .rowbtn,#lobby #lobby-edit,#game-menu .gm-btn:not(.gm-primary):not(.gm-quit),#game-menu .gm-change,#meeting #btn-skip,#results .big.alt,#netbox-menu,#fb-up,#fb-down,#cb .cb-tools button,#cb .acts button){--skin:url('/jmi-artwork/derived/blank-secondary-rest.png');--skin-hover:url('/jmi-artwork/derived/blank-secondary-hover.png');--skin-pressed:url('/jmi-artwork/derived/blank-secondary-pressed.png');--skin-focus:url('/jmi-artwork/derived/blank-secondary-focused.png');--skin-disabled:url('/jmi-artwork/derived/blank-secondary-disabled.png');--jmi-fg:#101b28;--jmi-h:52px;--jmi-slice:30 38 30 24;--jmi-width:18px 24px 18px 16px}
+html.jmi-v3 :is(#lobby #btn-lobby-leave,#lobby .rowbtn.kick,#gm-quit,#gm-quit-yes){--skin:url('/jmi-artwork/derived/blank-danger-rest.png');--skin-hover:url('/jmi-artwork/derived/blank-danger-hover.png');--skin-pressed:url('/jmi-artwork/derived/blank-danger-pressed.png');--skin-focus:url('/jmi-artwork/derived/blank-danger-focused.png');--skin-disabled:url('/jmi-artwork/derived/blank-danger-disabled.png');--jmi-fg:#101b28;--jmi-h:52px;--jmi-slice:30 38 30 24;--jmi-width:18px 24px 18px 16px}
 /* Explicit selector set, not all buttons; no changes to type, disabled, hidden, focus, or JS bindings. */
 html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary,#home .nv,#sheet .rowbtn,#sheet .join-row button,#home .ghost,#lobby .ghost,#lobby .share button,#lobby .rowbtn,#lobby #lobby-edit,#game-menu .gm-btn:not(.gm-primary):not(.gm-quit),#game-menu .gm-change,#meeting #btn-skip,#results .big.alt,#netbox-menu,#fb-up,#fb-down,#cb .cb-tools button,#cb .acts button,#lobby #btn-lobby-leave,#gm-quit,#gm-quit-yes){box-sizing:border-box;background:transparent!important;border:0!important;border-image:var(--skin) var(--jmi-slice) fill / var(--jmi-width)!important;min-height:var(--jmi-h,52px);min-width:44px;padding:10px 24px 10px 16px;color:var(--jmi-fg,#101b28)!important;box-shadow:none!important;text-shadow:none!important;font-family:var(--f-ui);font-weight:700;line-height:1.15;white-space:normal;word-break:normal;overflow-wrap:normal;filter:none!important;transition:none}
 html.jmi-v3 :is(#home .qp,#home .nv)::before,html.jmi-v3 #home .qp::after{content:none!important}
@@ -87,20 +87,20 @@ html.jmi-v3 #home #home-err{color:#ffb0a9}
 html.jmi-v3 #lobby .lobby-card :is(.lrow,.house-row,.lobby-pref){gap:8px;flex-wrap:wrap}
 html.jmi-v3 :is(#home .sheet-x,#lobby #lobby-options-close,#lobby #lobby-prev,#lobby #lobby-next,#cb .cb-turn button,#cb .cb-hbtns button:not(.primary),#hud-menu){min-height:44px;min-width:44px;background:var(--jmi-panel)!important;color:var(--jmi-paper)!important;border:2px solid var(--jmi-ink)!important;border-radius:9px;box-shadow:none}
 /* Source-native segments, dynamic steppers and builder chips. Selected is distinct from hover. */
-html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#lobby .stepper button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg,#chat .quickchat button){background:transparent!important;border:0!important;border-image:url('/jmi-v3/trace-chip-rest.png') 22 22 22 22 fill / 18px!important;color:var(--jmi-ink)!important;min-width:44px;min-height:44px;padding:8px 12px;line-height:1.15;white-space:normal;word-break:normal;box-shadow:none!important;filter:none!important}
-html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg):is(.on,[aria-pressed=true],[aria-selected=true],[aria-expanded=true]){border-image-source:url('/jmi-v3/trace-chip-selected.png')!important;font-weight:700}
-html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#lobby .stepper button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg,#chat .quickchat button):disabled{border-image-source:url('/jmi-v3/trace-chip-disabled.png')!important;opacity:1;color:#414953!important}
-@media(hover:hover) and (pointer:fine){html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg):hover:not(:disabled):not(.on):not([aria-pressed=true]):not([aria-selected=true]):not([aria-expanded=true]){border-image-source:url('/jmi-v3/trace-chip-hover.png')!important}}
+html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#lobby .stepper button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg,#chat .quickchat button){background:transparent!important;border:0!important;border-image:url('/jmi-artwork/clean/shell-paper.png') 16 22 16 16 fill / 18px!important;color:var(--jmi-ink)!important;min-width:44px;min-height:44px;padding:8px 12px;line-height:1.15;white-space:normal;word-break:normal;box-shadow:none!important;filter:none!important}
+html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg):is(.on,[aria-pressed=true],[aria-selected=true],[aria-expanded=true]){border-image-source:url('/jmi-artwork/derived/blank-primary-rest.png')!important;font-weight:700}
+html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#lobby .stepper button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg,#chat .quickchat button):disabled{border-image-source:url('/jmi-artwork/derived/blank-secondary-disabled.png')!important;opacity:1;color:#414953!important}
+@media(hover:hover) and (pointer:fine){html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg):hover:not(:disabled):not(.on):not([aria-pressed=true]):not([aria-selected=true]):not([aria-expanded=true]){border-image-source:url('/jmi-artwork/derived/blank-secondary-hover.png')!important}}
 html.jmi-v3 :is(#sheet .seg,#sheet .gm-seg,#game-menu .gm-seg,#lobby .modes,#lobby .diff,#lobby .gm-seg,#lobby .lb-tabs,#cb .cb-tabs,#cb .cb-chips){flex-wrap:wrap;overflow:visible;gap:4px;background:none;border:0}
 html.jmi-v3 #lobby .stepper{grid-template-columns:44px minmax(0,1fr) 44px;min-width:min(100%,180px)}
 /* Dynamic contract and portrait cards: no baked labels, no replacement of actual portraits. */
-html.jmi-v3 :is(#contracts .contract,#sheet .reward,#sheet .rankcard,#sheet .slip){background:transparent!important;border:0!important;border-image:url('/jmi-v3/trace-contract-rest.png') 24 20 30 20 fill / 20px 16px 24px 16px!important;color:var(--jmi-ink)!important;padding:14px 16px 24px;box-shadow:none;min-width:0}
+html.jmi-v3 :is(#contracts .contract,#sheet .reward,#sheet .rankcard,#sheet .slip){background:transparent!important;border:0!important;border-image:url('/jmi-artwork/clean/shell-paper.png') 16 22 16 16 fill / 20px 16px 24px 16px!important;color:var(--jmi-ink)!important;padding:14px 16px 24px;box-shadow:none;min-width:0}
 html.jmi-v3 #contracts .contract h3{
   font:var(--jmi-type-h3);
   text-transform:uppercase;
 }
 html.jmi-v3 #contracts .contract > p{font:var(--jmi-type-body)}
-html.jmi-v3 #contracts .contract:focus-within{border-image-source:url('/jmi-v3/trace-contract-focused.png')!important}
+html.jmi-v3 #contracts .contract:focus-within{outline:2px solid var(--jmi-focus)}
 html.jmi-v3 :is(#locker-chars .mv-tile,#locker-chars .mv-detail,#locker-chars .mv-more,#locker-chars .mv-edit,#sheet .lk-suit,#sheet .lk-patch,#lobby .crew-list li,#meeting .vote,#results .res-row,#cb .cb-slot){background:var(--jmi-panel)!important;border:2px solid var(--jmi-ink)!important;color:var(--jmi-paper)!important;border-radius:7px;box-shadow:none;min-width:0}
 html.jmi-v3 :is(#locker-chars .mv-tile,#locker-chars .mv-more,#locker-chars .mv-edit,#sheet .lk-suit,#meeting .vote,#cb .cb-sw,#cb .cb-reg){min-height:44px;min-width:44px}
 html.jmi-v3 :is(#locker-chars .mv-tile,#sheet .lk-suit,#meeting .vote,#cb .cb-sw,#cb .cb-slot):is(.on,.picked,[aria-pressed=true]){border-color:var(--jmi-focus)!important;outline:2px solid var(--jmi-focus);outline-offset:1px}
@@ -229,9 +229,9 @@ html.jmi-v3 #hud :is(#hud-sab,#hud-callout){background:var(--jmi-danger);color:v
   }
   html.jmi-v3 #hud:has(#sab-lost:not(.hidden)) #toasts{grid-area:5/1}
 }
-html.jmi-v3 #controls button,html.jmi-v3 #dpad button{background:transparent url('/jmi-v3/trace-circle-rest.png') center/contain no-repeat!important;border:0!important;color:var(--jmi-ink)!important;box-shadow:none!important;text-shadow:none!important}
-html.jmi-v3 #controls button.down,html.jmi-v3 #dpad button:active{background-image:url('/jmi-v3/trace-circle-pressed.png')!important;transform:none!important}
-html.jmi-v3 #controls button:disabled,html.jmi-v3 #dpad button:disabled{background-image:url('/jmi-v3/trace-circle-disabled.png')!important}
+html.jmi-v3 #controls button,html.jmi-v3 #dpad button{background:transparent url('/jmi-artwork/derived/blank-circle-rest.png') center/contain no-repeat!important;border:0!important;color:var(--jmi-ink)!important;box-shadow:none!important;text-shadow:none!important}
+html.jmi-v3 #controls button.down,html.jmi-v3 #dpad button:active{background-image:url('/jmi-artwork/derived/blank-circle-pressed.png')!important;transform:none!important}
+html.jmi-v3 #controls button:disabled,html.jmi-v3 #dpad button:disabled{background-image:url('/jmi-artwork/derived/blank-circle-disabled.png')!important}
 html.jmi-v3 #controls button :is(b,small){color:var(--jmi-ink)!important;font-weight:700;text-shadow:none}
 html.jmi-v3 #duel #duel-btn{background:var(--jmi-action);color:var(--jmi-ink);border:3px solid var(--jmi-ink);border-radius:50%;min-height:88px;min-width:88px}
 html.jmi-v3 :is(#coach,#drive,#joining,#chat){background:var(--jmi-panel);color:var(--jmi-paper);border-color:var(--jmi-ink)}
@@ -263,7 +263,7 @@ html.jmi-v3 #chat-toggle,html.jmi-v3 #coach-skip,html.jmi-v3 #replay-play,html.j
 html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary,#lobby #btn-lobby-leave,#lobby .rowbtn.kick,#gm-quit,#gm-quit-yes):not(:disabled){color:#fff4e3!important;text-shadow:0 1px 1px #101b2890!important}
 html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary):hover:not(:disabled){color:var(--jmi-ink)!important;text-shadow:none!important}
 html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary):active:not(:disabled){color:#fff4e3!important;text-shadow:0 1px 1px #101b2890!important}
-html.jmi-v3 #controls button,html.jmi-v3 #dpad button{background-size:140% 140%!important}
+html.jmi-v3 #controls button,html.jmi-v3 #dpad button{background-size:125% auto!important}
 html.jmi-v3 #dpad button[data-dir]{font-size:0}
 html.jmi-v3 #dpad button[data-dir]::before{
   content:"";
@@ -502,3 +502,33 @@ html.jmi-v3 #lobby #btn-lobby-leave:not(:disabled){
     pointer-events: none;
   }
 }
+
+/* Master-derived artwork on the existing form controls and directional buttons. */
+html.jmi-v3 :is(#sheet,#lobby,#game-menu,#cb,#chat) input:not([type=checkbox],[type=radio],[type=range],[type=color]){
+  border-image:url('/jmi-artwork/derived/blank-field-normal.png') 14 20 fill / 12px 16px !important;
+}
+html.jmi-v3 :is(#sheet,#lobby,#game-menu,#cb,#chat) input:not([type=checkbox],[type=radio],[type=range],[type=color]):focus{
+  border-image-source:url('/jmi-artwork/derived/blank-field-focused.png') !important;
+}
+html.jmi-v3 :is(#sheet,#lobby,#game-menu,#cb,#chat) input:not([type=checkbox],[type=radio],[type=range],[type=color])[aria-invalid=true]{
+  border-image-source:url('/jmi-artwork/derived/blank-field-error.png') !important;
+}
+html.jmi-v3 :is(#sheet,#game-menu) input:is([type=checkbox],[type=radio]){
+  appearance:none;
+  background:var(--choice-art) center / contain no-repeat;
+}
+html.jmi-v3 :is(#sheet,#game-menu) input[type=checkbox]{--choice-art:url('/jmi-artwork/clean/checkbox-off.png')}
+html.jmi-v3 :is(#sheet,#game-menu) input[type=checkbox]:checked{--choice-art:url('/jmi-artwork/clean/checkbox-on.png')}
+html.jmi-v3 :is(#sheet,#game-menu) input[type=radio]{--choice-art:url('/jmi-artwork/clean/radio-off.png')}
+html.jmi-v3 :is(#sheet,#game-menu) input[type=radio]:checked{--choice-art:url('/jmi-artwork/clean/radio-on.png')}
+html.jmi-v3 :is(#sheet,#game-menu) input:is([type=checkbox],[type=radio]):focus-visible{outline:2px solid var(--jmi-focus);outline-offset:2px}
+html.jmi-v3 #dpad button[data-dir]::before{
+  background:var(--direction-art) center / contain no-repeat;
+  clip-path:none;
+  transform:none;
+}
+html.jmi-v3 #dpad button[data-dir=up]{--direction-art:url('/jmi-artwork/glyphs/glyph-up.png')}
+html.jmi-v3 #dpad button[data-dir=down]{--direction-art:url('/jmi-artwork/glyphs/glyph-down.png')}
+html.jmi-v3 #dpad button[data-dir=left]{--direction-art:url('/jmi-artwork/glyphs/glyph-left.png')}
+html.jmi-v3 #dpad button[data-dir=right]{--direction-art:url('/jmi-artwork/glyphs/glyph-right.png')}
+html.jmi-v3 #dpad button:is([data-dir=right],[data-dir=down],[data-dir=left])::before{transform:none}
