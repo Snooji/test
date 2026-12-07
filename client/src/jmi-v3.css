@@ -15,7 +15,7 @@ html.jmi-v3 {
 }
 /* Each skin has fixed corners and transparent exterior margin. Border-image scales center only. */
 html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary){--skin:url('/jmi-artwork/derived/blank-primary-rest.png');--skin-hover:url('/jmi-artwork/derived/blank-primary-hover.png');--skin-pressed:url('/jmi-artwork/derived/blank-primary-pressed.png');--skin-focus:url('/jmi-artwork/derived/blank-primary-focused.png');--skin-disabled:url('/jmi-artwork/derived/blank-primary-disabled.png');--jmi-fg:#101b28;--jmi-h:62px;--jmi-slice:30 38 30 24;--jmi-width:20px 28px 20px 18px}
-html.jmi-v3 :is(#home .nv,#contracts .c-how button,#sheet .rowbtn,#sheet .join-row button,#home .ghost,#lobby .ghost,#lobby .share button,#lobby .rowbtn,#lobby #lobby-edit,#game-menu .gm-btn:not(.gm-primary):not(.gm-quit),#game-menu .gm-change,#meeting #btn-skip,#results .big.alt,#netbox-menu,#fb-up,#fb-down,#cb .cb-tools button,#cb .acts button){--skin:var(--home-menu-frame,url('/jmi-artwork/derived/blank-secondary-rest.png'));--skin-hover:var(--home-menu-frame,url('/jmi-artwork/derived/blank-secondary-hover.png'));--skin-pressed:var(--home-menu-frame,url('/jmi-artwork/derived/blank-secondary-pressed.png'));--skin-focus:url('/jmi-artwork/derived/blank-secondary-focused.png');--skin-disabled:url('/jmi-artwork/derived/blank-secondary-disabled.png');--jmi-fg:#101b28;--jmi-h:52px;--jmi-slice:30 38 30 24;--jmi-width:18px 24px 18px 16px}
+html.jmi-v3 :is(#home .nv,#contracts .c-how button,#sheet .rowbtn,#sheet .join-row button,#home .ghost,#lobby .ghost,#lobby .share button,#lobby .rowbtn,#lobby #lobby-edit,#game-menu .gm-btn:not(.gm-primary):not(.gm-quit),#game-menu .gm-change,#meeting #btn-skip,#results .big.alt,#netbox-menu,#fb-up,#fb-down,#cb .cb-tools button,#cb .acts button){--skin:var(--home-menu-frame,url('/jmi-artwork/derived/blank-secondary-rest.png'));--skin-hover:var(--home-menu-frame-hover,url('/jmi-artwork/derived/blank-secondary-hover.png'));--skin-pressed:var(--home-menu-frame-pressed,url('/jmi-artwork/derived/blank-secondary-pressed.png'));--skin-focus:url('/jmi-artwork/derived/blank-secondary-focused.png');--skin-disabled:url('/jmi-artwork/derived/blank-secondary-disabled.png');--jmi-fg:#101b28;--jmi-h:52px;--jmi-slice:30 38 30 24;--jmi-width:18px 24px 18px 16px}
 html.jmi-v3 :is(#lobby #btn-lobby-leave,#lobby .rowbtn.kick,#gm-quit,#gm-quit-yes){--skin:url('/jmi-artwork/derived/blank-danger-rest.png');--skin-hover:url('/jmi-artwork/derived/blank-danger-hover.png');--skin-pressed:url('/jmi-artwork/derived/blank-danger-pressed.png');--skin-focus:url('/jmi-artwork/derived/blank-danger-focused.png');--skin-disabled:url('/jmi-artwork/derived/blank-danger-disabled.png');--jmi-fg:#101b28;--jmi-h:52px;--jmi-slice:30 38 30 24;--jmi-width:18px 24px 18px 16px}
 /* Explicit selector set, not all buttons; no changes to type, disabled, hidden, focus, or JS bindings. */
 html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary,#home .nv,#contracts .c-how button,#sheet .rowbtn,#sheet .join-row button,#home .ghost,#lobby .ghost,#lobby .share button,#lobby .rowbtn,#lobby #lobby-edit,#game-menu .gm-btn:not(.gm-primary):not(.gm-quit),#game-menu .gm-change,#meeting #btn-skip,#results .big.alt,#netbox-menu,#fb-up,#fb-down,#cb .cb-tools button,#cb .acts button,#lobby #btn-lobby-leave,#gm-quit,#gm-quit-yes){box-sizing:border-box;background:transparent!important;border:0!important;border-image:var(--skin) var(--jmi-slice) fill / var(--jmi-width)!important;min-height:var(--jmi-h,52px);min-width:44px;padding:10px 24px 10px 16px;color:var(--jmi-fg,#101b28)!important;box-shadow:none!important;text-shadow:none!important;font-family:var(--f-ui);font-weight:700;line-height:1.15;white-space:normal;word-break:normal;overflow-wrap:normal;filter:none!important;transition:none}
@@ -696,8 +696,15 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
 }
 
 /* Home actions use the outlined Select Job and orange Quick Play artwork. */
+html.jmi-v3 #home.menu-screen .sl-nav .nv{
+  --home-menu-frame:url('/jmi-artwork/home-nav/frame-rest.png');
+  --home-menu-frame-hover:url('/jmi-artwork/home-nav/frame-hover.png');
+  --home-menu-frame-pressed:url('/jmi-artwork/home-nav/frame-pressed.png');
+}
 html.jmi-v3.padnav #home.menu-screen .sl-nav .nv:focus{
   --home-menu-frame:url('/jmi-artwork/derived/blank-secondary-focused.png');
+  --home-menu-frame-hover:var(--home-menu-frame);
+  --home-menu-frame-pressed:var(--home-menu-frame);
   outline:none!important;
   box-shadow:none!important;
 }
