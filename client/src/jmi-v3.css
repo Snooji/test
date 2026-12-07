@@ -651,7 +651,7 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
   html.jmi-v3 #home.menu-screen .sl-head{max-inline-size:10ch}
   html.jmi-v3 #home.menu-screen .sl-from{padding-inline-start:0}
   html.jmi-v3 #home.menu-screen .sl-logo{line-height:.98}
-  html.jmi-v3 #home.menu-screen #home-display>div{inset-block:16% 60%}
+  html.jmi-v3 #home.menu-screen #home-display>div{inset-block:10% 59%}
   html.jmi-v3 #home.menu-screen .home-actions{gap:8px}
   html.jmi-v3 #home.menu-screen .sl-nav{
     grid-template-columns:repeat(2,minmax(0,174px));
@@ -697,7 +697,7 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
   }
 }
 @media(max-width:480px) and (min-height:700px) and (orientation:portrait){
-  html.jmi-v3 #home.menu-screen #home-display>div{inset-block:32% 46%}
+  html.jmi-v3 #home.menu-screen #home-display>div{inset-block:21% 47%}
 }
 
 /* Home actions use the outlined Select Job and orange Quick Play artwork. */
@@ -748,22 +748,60 @@ html.jmi-v3 #home.menu-screen #btn-settings{--phone-menu-glyph:url('/jmi-artwork
 
 }
 @media(max-width:480px) and (orientation:portrait){
+  html.jmi-v3 #home.menu-screen .home-actions{
+    width:min(100%,355px);
+    justify-self:center;
+  }
+  html.jmi-v3 #home.menu-screen #home-badge{
+    display:grid;
+    grid-template-columns:44px minmax(0,1fr);
+    align-items:center;
+    gap:6px;
+    padding:5px 7px;
+  }
+  html.jmi-v3 #home.menu-screen #badge-photo{width:44px;height:44px}
+  html.jmi-v3 #home.menu-screen #btn-clockin{
+    width:clamp(92px,26vw,120px);
+    min-height:48px;
+    padding:8px 13px 9px;
+    text-align:center;
+    letter-spacing:.025em;
+    line-height:1.05;
+    overflow-wrap:anywhere;
+  }
   html.jmi-v3 #home.menu-screen #btn-quick.qp:not(:disabled){
     border-image-source:none!important;
-    background:url('/jmi-artwork/derived/blank-primary-rest.png') center top / 235px 55px no-repeat!important;
-    min-height:72px;
-    padding:13px 5px 3px;
+    background:none!important;
+    display:grid;
+    justify-items:center;
+    gap:3px;
+    padding:0;
     text-align:center;
   }
-  html.jmi-v3:lang(en) #home.menu-screen #btn-quick.qp:not(:disabled){
-    background-image:url('/jmi-v3/native-quick-play.png')!important;
+  html.jmi-v3 #home.menu-screen #btn-quick .qp-word{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    width:calc(100% + 12px);
+    min-height:clamp(55px,17vw,74px);
+    box-sizing:border-box;
+    padding:10px 24px;
+    border-image:url('/jmi-artwork/derived/blank-primary-rest.png') 30 38 30 24 fill / 17px 20px 17px 16px;
+    font-size:clamp(20px,6vw,28px);
+    line-height:1;
+    color:#fff4e3;
+    text-shadow:0 1px 1px #101b2890;
   }
-  html.jmi-v3:lang(en) #home.menu-screen #btn-quick .qp-word{
-    opacity:0;
+  html.jmi-v3 #home.menu-screen #btn-quick .qp-word::before{
+    flex:none;
+    width:16px;
+    height:17px;
+    margin:0;
   }
   html.jmi-v3 #home.menu-screen #qp-summary{
     display:block;
-    margin:18px 0 0;
+    margin:0;
     color:#fff4e3;
     text-align:center;
   }

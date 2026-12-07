@@ -938,6 +938,7 @@ export class GameScene {
   frameLobbyMover(t) {
     const { stage } = this.lobbyMover;
     const showcase = stage.id === 'home-display';
+    const redesigned = document.documentElement.classList.contains('jmi-v3');
     const crew = [...this.lobbyCrew.values()];
     const highest = Math.max(...crew.map(m => m.middle + m.height / 2));
     const w = this.renderer.domElement.clientWidth, h = this.renderer.domElement.clientHeight;
@@ -951,11 +952,11 @@ export class GameScene {
       }
       const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
       const distance = Math.max(
-        (highest + 0.85) * h / (2 * tan * bounds.height * (showcase ? 0.84 : 0.69)),
+        (highest + 0.85) * h / (2 * tan * bounds.height * (showcase ? 0.84 : redesigned ? 0.77 : 0.69)),
         (1.55 + (crew.length - 1) * 1.58) * h / (2 * tan * bounds.width * 0.78),
       );
       this.camTarget.set(14.1, (highest + 0.35) / 2, 4.3);
-      this.camOff = [-Math.min(crew.length > 1 ? 1.1 : 2.5, distance * 0.3), distance * (showcase ? 0.15 : 0.26), distance * 0.96];
+      this.camOff = [-Math.min(crew.length > 1 ? 1.1 : 2.5, distance * 0.3), distance * (redesigned ? (showcase ? 0.08 : 0.16) : (showcase ? 0.15 : 0.26)), distance * 0.96];
     }
     for (const mover of crew) {
       mover.root.userData.body.position.y = this.calm ? 0 : 0.025 * Math.sin(t * 2);
