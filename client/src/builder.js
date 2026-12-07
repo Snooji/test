@@ -251,7 +251,7 @@ export function openBuilder() {
       <div class="cb-turn"><button data-turn="-0.6" data-k="tl" aria-label="${esc(tt('cb.turn_left', 'Turn left'))}">‹</button><div class="cb-prog"></div><button data-turn="0.6" data-k="tr" aria-label="${esc(tt('cb.turn_right', 'Turn right'))}">›</button></div>
     </div><div class="cb-right"></div></div></div>`;
   document.body.append(root);
-  document.getElementById('sheet')?.setAttribute('inert', '');
+  for (const id of ['sheet', 'locker-screen']) document.getElementById(id)?.setAttribute('inert', '');
   const canvas = root.querySelector('#cb-canvas');
   prev = new Preview(canvas);
   if (prev.ok) { prev.set(cur); prev.start(); } else canvas.remove();
@@ -275,7 +275,7 @@ export function closeBuilder() {
   if (!root) return;
   prev?.dispose(); prev = null;
   root.remove(); root = null;
-  document.getElementById('sheet')?.removeAttribute('inert');
+  for (const id of ['sheet', 'locker-screen']) document.getElementById(id)?.removeAttribute('inert');
   (lastFocus?.isConnected ? lastFocus : document.querySelector('.mv-custom [data-edit]'))?.focus?.();
   deps.onClose();
 }

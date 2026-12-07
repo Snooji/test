@@ -311,7 +311,7 @@ const lockerColorLabels = { suit: 'Primary', trim: 'Trim', skin: 'Skin', hat: 'H
 const lockerSwatchIndices = { suit: [0,1,4,6,9], trim: [5,10,3,8,13], skin: [11,10,0,1,2], hat: [4,3,5,6,13], pack: [7,0,12,8,4] };
 const lockerTab = () => document.querySelector('.locker-tabs [aria-pressed=true]')?.dataset.uiTab || 'movers';
 function refreshLockerPreview() {
-  if (sheetOpen !== 'locker') return;
+  if (!lockerIsOpen()) return;
   const tab = lockerTab();
   const customizing = tab === 'colors' || tab === 'gear';
   const id = customizing ? 'custom' : (tab === 'movers' && pickView.peek) || prefChar || 'nova';
@@ -388,7 +388,7 @@ function renderLockerOptions() {
 function renderLocker() {
   keepFocus($('locker-chars'), () => { $('locker-chars').innerHTML = moverPicker({ mode: 'locker', sel: prefChar || 'nova', profile: myProfile, t }); });
   refreshLockerPreview();
-  if (sheetOpen === 'locker') renderLockerOptions();
+  if (lockerIsOpen()) renderLockerOptions();
   const picked = lockerSuit || prefSuit;
   const suit = SUITS.find(item => item.id === picked);
   setText('locker-suit-name', suit?.label || 'Classic Suit');
@@ -437,7 +437,7 @@ $('shop-suits').onclick = async (event) => {
     button.disabled = false;
   }
 };
-initBuilder({ getProfile: () => myProfile, toast: (x) => toast(x), sfx: (n) => sfx(n), t, onChange: (c) => { if (prefChar === 'custom') { renderBadge(); if (room && snap?.phase === 'lobby') room.send('custom', { custom: c }); } }, onClose: () => { renderLocker(); renderBadge(); if (room && snap?.phase === 'lobby' && prefChar === 'custom') room.send('char', { id: 'custom', ...customOpts() }); }, onExit: () => closeSheet() });
+initBuilder({ getProfile: () => myProfile, toast: (x) => toast(x), sfx: (n) => sfx(n), t, onChange: (c) => { if (prefChar === 'custom') { renderBadge(); if (room && snap?.phase === 'lobby') room.send('custom', { custom: c }); } }, onClose: () => { renderLocker(); renderBadge(); if (room && snap?.phase === 'lobby' && prefChar === 'custom') room.send('char', { id: 'custom', ...customOpts() }); }, onExit: () => lockerIsOpen() ? closeLocker() : closeSheet() });
 // employee patches: earned on this device, shown on the badge (looks only)
 const PATCHES = [
   { id: 'orientation', icon: '🎓', name: 'Orientation', how: 'Finish training', earned: () => stored('sm_trained') === '1' },
@@ -448,7 +448,40 @@ const PATCHES = [
 function renderPatches() {
   $('locker-patches').innerHTML = PATCHES.map(p => `<div class="lk-patch ${p.earned() ? 'on' : 'locked'}"><i aria-hidden="true">${p.icon}</i><b>${p.name}</b><small>${p.earned() ? 'Earned' : '🔒 ' + p.how}</small></div>`).join('');
 }
-const lockerPane = document.querySelector('[data-pane=locker]');
+const lockerPane = $('locker-content');
+const lockerIsOpen = () => !$('locker-screen').classList.contains('hidden');
+let lockerLauncher;
+
+function openLocker(launcher) {
+  closeSheet();
+  jobCloseAnimation?.cancel();
+  show('sheet', false);
+  document.body.classList.remove('sheet-on');
+  lockerLauncher = launcher;
+  lockerDraft = readCustomLoadout();
+  lockerSuit = prefSuit;
+  pickView.peek = null;
+  show('home', false);
+  show('locker-screen');
+  lockerPane.scrollTop = 0;
+  renderLocker();
+  renderPatches();
+  $('locker-back').focus({ preventScroll: true });
+  sfx('open');
+  track('locker_viewed');
+}
+
+function closeLocker({ returnHome = true } = {}) {
+  if (!lockerIsOpen()) return;
+  unmountLockerPreview();
+  show('locker-screen', false);
+  if (returnHome) {
+    show('home');
+    lockerLauncher?.focus({ preventScroll: true });
+    sfx('close');
+  }
+  lockerLauncher = null;
+}
 lockerPane.addEventListener('change', event => {
   if (!event.target.hasAttribute('data-gear-filter')) return;
   selectLockerGear(event.target.value);
@@ -551,21 +584,19 @@ lockerPane.addEventListener('click', event => {
 });
 
 // ---------- sheets: one menu page at a time ----------
-const SHEET_TITLE = { hire: 'Starside Intergalactic · New hire form', jobs: 'Select a Job', friends: 'Play with Friends', locker: 'Locker', record: 'Employee Record', rewards: 'Rewards', settings: 'Settings', couch: 'Couch Co-op' };
-const SHEET_EVENT = { jobs: 'job_board_viewed', locker: 'locker_viewed', record: 'record_viewed', rewards: 'rewards_viewed', settings: 'settings_viewed' };
+const SHEET_TITLE = { hire: 'Starside Intergalactic · New hire form', jobs: 'Select a Job', friends: 'Play with Friends', record: 'Employee Record', rewards: 'Rewards', settings: 'Settings', couch: 'Couch Co-op' };
+const SHEET_EVENT = { jobs: 'job_board_viewed', record: 'record_viewed', rewards: 'rewards_viewed', settings: 'settings_viewed' };
 let sheetOpen = null;
 const keysPane = () => document.querySelector('.gm-pane[data-pane="keys"]');
 let jobCloseAnimation;
 function openSheet(name) {
   jobCloseAnimation?.cancel();
   if (sheetOpen === 'settings' && name !== 'settings') keysBack();
-  if (sheetOpen === 'locker' && name !== 'locker') unmountLockerPreview();
   sheetOpen = name;
-  $('sheet-title').textContent = SHEET_TITLE[name] ? t(name === 'hire' ? 'sheet.hire' : { jobs: 'select_a_job', friends: 'play_with_friends', locker: 'locker', record: 'employee_record', rewards: 'rewards', settings: 'settings', couch: 'couch_co_op' }[name], SHEET_TITLE[name]) : '';
+  $('sheet-title').textContent = SHEET_TITLE[name] ? t(name === 'hire' ? 'sheet.hire' : { jobs: 'select_a_job', friends: 'play_with_friends', record: 'employee_record', rewards: 'rewards', settings: 'settings', couch: 'couch_co_op' }[name], SHEET_TITLE[name]) : '';
   for (const p of document.querySelectorAll('#sheet .pane')) show(p, p.dataset.pane === name);
   for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.setAttribute('aria-current', String(b.dataset.sheet === name));
   if (name === 'jobs') renderContracts();
-  if (name === 'locker') { lockerDraft = readCustomLoadout(); lockerSuit = prefSuit; pickView.peek = null; lockerPane.scrollTop = 0; renderLocker(); renderPatches(); }
   if (name === 'record') { renderRecord(); loadHome(); }
   if (name === 'rewards') loadRewards();
   if (name === 'friends') { renderFriends(); loadSocial(); }
@@ -581,7 +612,6 @@ function closeSheet() {
   if (!sheetOpen) return;
   if (sheetOpen === 'couch' && !couchRun) couch.watch(false);
   if (sheetOpen === 'settings') keysBack();
-  if (sheetOpen === 'locker') unmountLockerPreview();
   if (sheetOpen === 'hire') pendingAction = null;
   const animateJobs = sheetOpen === 'jobs' && document.documentElement.classList.contains('jmi-v3')
     && !document.documentElement.classList.contains('calm') && !$('home').classList.contains('hidden');
@@ -601,11 +631,16 @@ function closeSheet() {
   sfx('close');
   for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.setAttribute('aria-current', 'false');
 }
-$('badge-photo').onclick = () => openSheet('locker');
+for (const id of ['btn-locker', 'badge-photo']) $(id).onclick = event => openLocker(event.currentTarget);
+$('locker-back').onclick = () => closeLocker();
 $('sheet-close').onclick = () => closeSheet();
 $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
 for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.addEventListener('click', () => (sheetOpen === b.dataset.sheet ? closeSheet() : openSheet(b.dataset.sheet)));
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen && !room) { e.preventDefault(); closeSheet(); } });
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented || room || $('cb')) return;
+  if (lockerIsOpen()) { e.preventDefault(); closeLocker(); }
+  else if (sheetOpen) { e.preventDefault(); closeSheet(); }
+});
 let homeMoverDirty = true;
 function renderBadge() {
   homeMoverDirty = true;
@@ -784,7 +819,7 @@ async function loadHome() {
       return;
     }
   } catch {}
-  renderBadge(); if (sheetOpen === 'record') renderRecord(); if (sheetOpen === 'locker') renderLocker();
+  renderBadge(); if (sheetOpen === 'record') renderRecord(); if (lockerIsOpen()) renderLocker();
 }
 // boards: Daily / Weekly, among everyone or just friends
 let boardKind = 'daily', boardWho = 'all';
@@ -904,13 +939,14 @@ function stopDemo() {
   const d = demoRoom; demoRoom = null;
   d?.leave(true).catch(() => {});
   scene.resetDrive();
-  if (sheetOpen === 'locker' && !$('home').classList.contains('hidden')) refreshLockerPreview();
+  if (lockerIsOpen()) refreshLockerPreview();
 }
 
 // booking button: same link everywhere, counted per screen
 document.addEventListener('click', (e) => { const a = e.target.closest('.book-cta'); if (a) track('book_click_' + (a.dataset.where || 'home')); });
 
 function route() {
+  closeLocker({ returnHome: false });
   show('joining', false); show('dispatch', false);
   for (const sc of ['home', 'lobby', 'meeting', 'results']) show(sc, false);
   startDemo();
@@ -959,6 +995,7 @@ let serverRestarting = false;
 
 async function connect(roomId, extra = {}) {
   $('home-err').textContent = '';
+  closeLocker({ returnHome: false });
   stopDemo();
   show('home', false); closeSheet();
   $('joining-text').textContent = tr(roomId ? 'Joining your crew…' : extra.quick ? 'Finding an open game…' : 'Setting up the house…');
@@ -1045,6 +1082,7 @@ async function rejoinNow() {
   if (!p?.token || room) { renderRejoin(); return; }
   clearTimeout(rejoinTimer); show('rejoin', false);
   $('home-err').textContent = '';
+  closeLocker({ returnHome: false });
   stopDemo(); show('home', false); closeSheet();
   $('joining-text').textContent = tr('Rejoining your crew…'); show('joining');
   try { room = await client.reconnect(p.token); } catch (err) {
@@ -2426,8 +2464,8 @@ for (const sel of document.querySelectorAll('select[data-lang-select]')) sel.add
 onLang(() => {
   try {
     renderContracts(); renderQuickSummary(); renderBadge(); renderRejoin(); $('btn-copy').textContent = t('m.copyinvite', 'Copy invite link'); $('gate-submit').textContent = t($('gate-code-row').classList.contains('hidden') ? 'clock_in' : 'gate.check', 'Clock in');
-    if (sheetOpen) $('sheet-title').textContent = SHEET_TITLE[sheetOpen] ? t(sheetOpen === 'hire' ? 'sheet.hire' : { jobs: 'select_a_job', friends: 'play_with_friends', locker: 'locker', record: 'employee_record', rewards: 'rewards', settings: 'settings', couch: 'couch_co_op' }[sheetOpen], SHEET_TITLE[sheetOpen]) : '';
-    if (sheetOpen === 'locker') { renderLocker(); renderPatches(); }
+    if (sheetOpen) $('sheet-title').textContent = SHEET_TITLE[sheetOpen] ? t(sheetOpen === 'hire' ? 'sheet.hire' : { jobs: 'select_a_job', friends: 'play_with_friends', record: 'employee_record', rewards: 'rewards', settings: 'settings', couch: 'couch_co_op' }[sheetOpen], SHEET_TITLE[sheetOpen]) : '';
+    if (lockerIsOpen()) { renderLocker(); renderPatches(); }
     if (snap && room) { if (snap.phase === 'lobby') renderLobby(snap, meNow()); }
     renderKeyHelp?.(); renderPadList?.();
   } catch (e) { console.warn('i18n redraw', e.message); }
@@ -2668,10 +2706,10 @@ function loop(now) {
       const axis = state?.axes[2] || 0;
       if (Math.abs(axis) > 0.18) scene.rotateLobbyMover(axis * dt * 3.2, connection.sessionId);
     }
+  } else if (scene.demoMode && lockerIsOpen()) {
+    if (scene.lobbyMover?.stage !== $('locker-stage') && scene.level) refreshLockerPreview();
   } else if (scene.demoMode && !$('home').classList.contains('hidden')) {
-    if (sheetOpen === 'locker') {
-      if (scene.lobbyMover?.stage !== $('locker-stage') && scene.level) refreshLockerPreview();
-    } else if (homeMoverDirty || scene.lobbyMover?.stage !== $('home-display')) {
+    if (homeMoverDirty || scene.lobbyMover?.stage !== $('home-display')) {
       const id = prefChar === 'custom' || charUnlocked(prefChar, myProfile) ? prefChar : 'nova';
       scene.showLobbyCrew([{
         playerId: 'home', id, suit: prefSuit, custom: id === 'custom' ? customOpts().custom : null,

@@ -354,6 +354,30 @@
     "glyph-reset": {
       "source": "reset",
       "processing": "Isolated reference button glyph without resizing."
+    },
+    "tab-movers-glyph": {
+      "source": "movers",
+      "processing": "Isolated and trimmed the original bright icon; label stays live."
+    },
+    "tab-suits-glyph": {
+      "source": "suits",
+      "processing": "Isolated and trimmed the original bright icon; label stays live."
+    },
+    "tab-colors-glyph": {
+      "source": "colors",
+      "processing": "Isolated and trimmed the original bright icon; label stays live."
+    },
+    "tab-gear-glyph": {
+      "source": "gear",
+      "processing": "Isolated and trimmed the original bright icon; label stays live."
+    },
+    "tab-frame": {
+      "source": "movers",
+      "processing": "Retained the original outline and sampled adjacent fill across the label and glyph area; rendered as a nine-slice."
+    },
+    "tab-frame-on": {
+      "source": "movers-on",
+      "processing": "Retained the original outline and sampled adjacent fill across the label and glyph area; rendered as a nine-slice."
     }
   }
 }
