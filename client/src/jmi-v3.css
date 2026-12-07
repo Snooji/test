@@ -682,7 +682,7 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
     align-items:center;
     align-content:center;
     gap:6px;
-    min-block-size:clamp(54px,8.1dvh,66px);
+    min-block-size:clamp(56px,8.1dvh,66px)!important;
     padding:7px 15px 8px 11px;
     text-align:start!important;
   }
