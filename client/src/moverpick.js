@@ -26,16 +26,18 @@ export function moverPicker({ mode, sel, profile, players = [], myId, t }) {
   const row = `<div class="mv-custom ${customOn ? 'on' : ''}"><button class="${base} mv-tile mv-ctile ${customOn ? 'on' : ''}" data-char="custom" aria-pressed="${customOn}" aria-label="${esc(t('cb.title', 'Custom mover') + ' — ' + t('cb.build', 'Build your own').toLowerCase())}"><span class="mv-thumb">${customThumb(56)}</span><span class="mv-ct"><b>${esc(t('cb.title', 'Custom mover'))}</b><small>${esc(t('cb.build', 'Build your own'))}</small></span></button><button class="mv-edit" data-edit aria-label="${esc(t('cb.title', 'Custom mover') + ': ' + t('mv.edit', 'Edit'))}"><span aria-hidden="true">✎</span> ${esc(t('mv.edit', 'Edit'))}</button></div>`;
   const shown = view.peek && CREW_ORDER.includes(view.peek) ? view.peek : sel;
   const lockedShown = view.showLocked || (shown && shut.includes(shown));
-  const preview = mode === 'locker' ? `<div class="locker-showcase">
+  const preview = mode === 'locker' ? `<div class="locker-showcase" data-preview-mover="${esc(shown || 'nova')}">
     <button type="button" data-locker-step="-1" aria-label="${esc(t('lobby.previous', 'Previous mover'))}">‹</button>
     <div class="locker-figure">${shown === 'custom' ? customThumb(192) : portrait(shown)}</div>
     <button type="button" data-locker-step="1" aria-label="${esc(t('lobby.next', 'Next mover'))}">›</button>
   </div>` : '';
   const info = detail(shown, { mode, sel, profile, t });
   const identity = mode === 'locker'
-    ? `<div class="locker-identity">${info}<button type="button" data-edit class="locker-edit-icon" aria-label="${esc(t('mv.edit', 'Edit custom mover'))}"></button></div>`
+    ? `<div class="locker-identity" data-preview-mover="${esc(shown || 'nova')}">${info}<button type="button" data-edit class="locker-edit-icon" aria-label="${esc(t('mv.edit', 'Edit custom mover'))}"></button></div>`
     : info;
-  return `<div class="mv-pick">${mode === 'locker' ? preview : row}${identity}<div class="mv-grid">${open.map(tile).join('')}</div>${shut.length ? `<button class="mv-more" data-more aria-expanded="${lockedShown}">🔒 ${esc(t('mv.locked_n', '{n} locked', { n: shut.length }))} <span aria-hidden="true">${lockedShown ? '▴' : '▾'}</span></button><div class="mv-grid mv-locked" ${lockedShown ? '' : 'hidden'}>${shut.map(tile).join('')}</div>` : ''}${mode === 'locker' ? row : ''}</div>`;
+  const extra = `${shut.length ? `<button class="mv-more" data-more aria-expanded="${lockedShown}">🔒 ${esc(t('mv.locked_n', '{n} locked', { n: shut.length }))} <span aria-hidden="true">${lockedShown ? '▴' : '▾'}</span></button><div class="mv-grid mv-locked" ${lockedShown ? '' : 'hidden'}>${shut.map(tile).join('')}</div>` : ''}`;
+  if (mode !== 'locker') return `<div class="mv-pick">${row}${identity}<div class="mv-grid">${open.map(tile).join('')}</div>${extra}</div>`;
+  return `<div class="mv-pick">${preview}${identity}<div class="mv-grid locker-core">${open.slice(0, 6).map(tile).join('')}</div><details class="locker-extra" ${lockedShown ? 'open' : ''}><summary>${esc(t('mv.more', 'More movers'))}</summary><div class="mv-grid">${open.slice(6).map(tile).join('')}</div>${extra}${row}</details></div>`;
 }
 
 function detail(k, { mode, sel, profile, t }) {
