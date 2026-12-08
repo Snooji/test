@@ -1,0 +1,47 @@
+[
+  {
+    "id": "trace-square-rest",
+    "xywh": [
+      0,
+      0,
+      92,
+      80
+    ]
+  },
+  {
+    "id": "trace-square-hover",
+    "xywh": [
+      92,
+      0,
+      92,
+      80
+    ]
+  },
+  {
+    "id": "trace-square-pressed",
+    "xywh": [
+      184,
+      0,
+      92,
+      80
+    ]
+  },
+  {
+    "id": "trace-square-focused",
+    "xywh": [
+      276,
+      0,
+      92,
+      80
+    ]
+  },
+  {
+    "id": "trace-square-disabled",
+    "xywh": [
+      368,
+      0,
+      92,
+      80
+    ]
+  }
+]

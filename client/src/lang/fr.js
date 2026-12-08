@@ -1,4 +1,8 @@
 export default {
+ movers: "Déménageurs",
+ suits: "Tenues",
+ locker_colors: "Couleurs",
+ gear: "Équipement",
   "lang": "Langue",
   "menu": "Menu",
   "main_menu": "Menu principal",

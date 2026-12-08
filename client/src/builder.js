@@ -251,7 +251,7 @@ export function openBuilder() {
       <div class="cb-turn"><button data-turn="-0.6" data-k="tl" aria-label="${esc(tt('cb.turn_left', 'Turn left'))}">‹</button><div class="cb-prog"></div><button data-turn="0.6" data-k="tr" aria-label="${esc(tt('cb.turn_right', 'Turn right'))}">›</button></div>
     </div><div class="cb-right"></div></div></div>`;
   document.body.append(root);
-  document.getElementById('sheet')?.setAttribute('inert', '');
+  for (const id of ['sheet', 'locker-screen']) document.getElementById(id)?.setAttribute('inert', '');
   const canvas = root.querySelector('#cb-canvas');
   prev = new Preview(canvas);
   if (prev.ok) { prev.set(cur); prev.start(); } else canvas.remove();
@@ -275,7 +275,7 @@ export function closeBuilder() {
   if (!root) return;
   prev?.dispose(); prev = null;
   root.remove(); root = null;
-  document.getElementById('sheet')?.removeAttribute('inert');
+  for (const id of ['sheet', 'locker-screen']) document.getElementById(id)?.removeAttribute('inert');
   (lastFocus?.isConnected ? lastFocus : document.querySelector('.mv-custom [data-edit]'))?.focus?.();
   deps.onClose();
 }
@@ -296,4 +296,11 @@ export const customOpts = () => ({ custom: encodeLoadout(loadout()) });
 export function customBadge() {
   const url = thumbFor(loadout());
   return url ? `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><image href="${url}" x="0" y="0" width="120" height="120"/></svg>` : '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><text x="60" y="84" font-size="72" text-anchor="middle">🧑‍🚀</text></svg>';
+}
+
+export function readCustomLoadout() { return clone(loadout()); }
+export function saveCustomLoadout(value) {
+  cur = clean(value);
+  persist();
+  deps.onChange(encodeLoadout(cur));
 }

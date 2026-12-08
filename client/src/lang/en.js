@@ -1,5 +1,9 @@
 // generated: see client/src/i18n.js for how these are used
 export default {
+ movers: "Movers",
+ suits: "Suits",
+ locker_colors: "Colors",
+ gear: "Gear",
  aim_in_the_truck: "Aim in the truck",
  aim_up: "Aim up",
  aim_left: "Aim left",

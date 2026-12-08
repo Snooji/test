@@ -1,0 +1,68 @@
+{
+  "nav-play-active": [
+    11,
+    8,
+    146,
+    63
+  ],
+  "nav-play-inactive": [
+    179,
+    8,
+    146,
+    63
+  ],
+  "nav-jobs-active": [
+    352,
+    11,
+    135,
+    57
+  ],
+  "nav-jobs-inactive": [
+    520,
+    11,
+    135,
+    57
+  ],
+  "nav-customize-active": [
+    8,
+    90,
+    151,
+    57
+  ],
+  "nav-customize-inactive": [
+    176,
+    90,
+    151,
+    57
+  ],
+  "nav-settings-active": [
+    344,
+    90,
+    152,
+    57
+  ],
+  "nav-settings-inactive": [
+    512,
+    90,
+    152,
+    57
+  ],
+  "glyph-leave": [
+    62,
+    175,
+    44,
+    44
+  ],
+  "glyph-select-box": [
+    230,
+    175,
+    44,
+    44
+  ],
+  "glyph-quick-play": [
+    398,
+    175,
+    44,
+    44
+  ]
+}

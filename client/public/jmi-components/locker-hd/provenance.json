@@ -1,0 +1,383 @@
+{
+  "source_sha256": "c8842591d0870ee2d7b39e546aff2e4f8e3cf40a69c150c04847be8940c4b4cd",
+  "source_size": [
+    4608,
+    3072
+  ],
+  "native_crop_xyxy": {
+    "header": [
+      128,
+      40,
+      1324,
+      256
+    ],
+    "movers": [
+      1396,
+      16,
+      1756,
+      232
+    ],
+    "suits": [
+      1768,
+      16,
+      2116,
+      232
+    ],
+    "colors": [
+      2132,
+      16,
+      2484,
+      232
+    ],
+    "gear": [
+      2500,
+      16,
+      2860,
+      232
+    ],
+    "movers-on": [
+      1396,
+      244,
+      1756,
+      468
+    ],
+    "suits-on": [
+      1768,
+      244,
+      2116,
+      468
+    ],
+    "colors-on": [
+      2132,
+      244,
+      2484,
+      468
+    ],
+    "gear-on": [
+      2500,
+      244,
+      2860,
+      468
+    ],
+    "tile": [
+      1812,
+      572,
+      2124,
+      880
+    ],
+    "tile-on": [
+      2823,
+      568,
+      3139,
+      884
+    ],
+    "tile-locked": [
+      3139,
+      572,
+      3455,
+      884
+    ],
+    "check": [
+      2732,
+      2368,
+      2888,
+      2508
+    ],
+    "prev": [
+      3468,
+      2368,
+      3624,
+      2512
+    ],
+    "next": [
+      3628,
+      2368,
+      3788,
+      2512
+    ],
+    "suit-icon": [
+      344,
+      2556,
+      576,
+      2712
+    ],
+    "colors-icon": [
+      612,
+      2556,
+      840,
+      2712
+    ],
+    "gear-icon": [
+      860,
+      2556,
+      1088,
+      2712
+    ],
+    "edit": [
+      2524,
+      2364,
+      2696,
+      2508
+    ],
+    "close": [
+      1936,
+      2364,
+      2084,
+      2516
+    ],
+    "equip-suit": [
+      1160,
+      1760,
+      2200,
+      1932
+    ],
+    "equipped": [
+      68,
+      1788,
+      1108,
+      1980
+    ],
+    "apply": [
+      2660,
+      2140,
+      3356,
+      2300
+    ],
+    "details": [
+      1156,
+      1580,
+      1672,
+      1748
+    ],
+    "remove": [
+      1680,
+      1580,
+      2200,
+      1748
+    ],
+    "reset": [
+      2280,
+      2144,
+      2656,
+      2292
+    ],
+    "rename": [
+      60,
+      1580,
+      588,
+      1748
+    ],
+    "manage": [
+      604,
+      1580,
+      1108,
+      1748
+    ],
+    "equip-gear": [
+      3420,
+      2132,
+      4548,
+      2304
+    ],
+    "head": [
+      1132,
+      2552,
+      1344,
+      2712
+    ],
+    "face": [
+      1380,
+      2552,
+      1600,
+      2712
+    ],
+    "backpack": [
+      1624,
+      2552,
+      1856,
+      2712
+    ],
+    "body": [
+      344,
+      2556,
+      576,
+      2712
+    ],
+    "stripes": [
+      3152,
+      1276,
+      3348,
+      1332
+    ],
+    "palette-0": [
+      2292,
+      2020,
+      2544,
+      2132
+    ],
+    "palette-1": [
+      2560,
+      2020,
+      2804,
+      2132
+    ],
+    "palette-2": [
+      2816,
+      2020,
+      3068,
+      2132
+    ],
+    "palette-3": [
+      3080,
+      2020,
+      3332,
+      2132
+    ],
+    "slot-head": [
+      3448,
+      1404,
+      3816,
+      1600
+    ],
+    "slot-face": [
+      3824,
+      1404,
+      4160,
+      1600
+    ],
+    "slot-back": [
+      4168,
+      1404,
+      4528,
+      1600
+    ],
+    "slot-handheld": [
+      3448,
+      1600,
+      3816,
+      1784
+    ],
+    "slot-badge": [
+      3820,
+      1600,
+      4160,
+      1784
+    ],
+    "slot-charm": [
+      4168,
+      1600,
+      4528,
+      1784
+    ],
+    "header-title": [
+      196,
+      80,
+      660,
+      200
+    ],
+    "header-stripes": [
+      736,
+      96,
+      1088,
+      200
+    ],
+    "header-close": [
+      1116,
+      64,
+      1280,
+      216
+    ]
+  },
+  "processing": {
+    "stripes": "Isolated orange markings from surrounding cream and black border. Visible orange RGB values retained.",
+    "header-title": "Masked the contiguous supplied artwork away from the cream header face without resampling.",
+    "header-stripes": "Masked the contiguous supplied artwork away from the cream header face without resampling.",
+    "header-close": "Masked the contiguous supplied artwork away from the cream header face without resampling."
+  },
+  "derived_components": {
+    "icon-head": {
+      "source": "slot-head",
+      "processing": "Isolated and trimmed dark glyph at native resolution."
+    },
+    "icon-face": {
+      "source": "slot-face",
+      "processing": "Isolated and trimmed dark glyph at native resolution."
+    },
+    "icon-back": {
+      "source": "slot-back",
+      "processing": "Isolated and trimmed dark glyph at native resolution."
+    },
+    "icon-handheld": {
+      "source": "slot-handheld",
+      "processing": "Isolated and trimmed dark glyph at native resolution."
+    },
+    "icon-badge": {
+      "source": "slot-badge",
+      "processing": "Isolated and trimmed dark glyph at native resolution."
+    },
+    "icon-charm": {
+      "source": "slot-charm",
+      "processing": "Isolated and trimmed dark glyph at native resolution."
+    },
+    "slot-frame": {
+      "source": "slot-face",
+      "processing": "Isolated the original outline and replaced the label area using the adjacent artwork tones. CSS slices fix the border width and preserve the bevel."
+    },
+    "action-frame": {
+      "source": "equipped",
+      "processing": "Isolated the original outline and replaced the label area using the adjacent artwork tones. CSS slices fix the border width and preserve the bevel."
+    },
+    "glyph-equipped": {
+      "source": "equipped",
+      "processing": "Isolated reference button glyph without resizing."
+    },
+    "glyph-apply": {
+      "source": "apply",
+      "processing": "Isolated reference button glyph without resizing."
+    },
+    "glyph-rename": {
+      "source": "rename",
+      "processing": "Isolated reference button glyph without resizing."
+    },
+    "glyph-manage": {
+      "source": "manage",
+      "processing": "Isolated reference button glyph without resizing."
+    },
+    "glyph-details": {
+      "source": "details",
+      "processing": "Isolated reference button glyph without resizing."
+    },
+    "glyph-remove": {
+      "source": "remove",
+      "processing": "Isolated reference button glyph without resizing."
+    },
+    "glyph-reset": {
+      "source": "reset",
+      "processing": "Isolated reference button glyph without resizing."
+    },
+    "tab-movers-glyph": {
+      "source": "movers",
+      "processing": "Isolated and trimmed the original bright icon; label stays live."
+    },
+    "tab-suits-glyph": {
+      "source": "suits",
+      "processing": "Isolated and trimmed the original bright icon; label stays live."
+    },
+    "tab-colors-glyph": {
+      "source": "colors",
+      "processing": "Isolated and trimmed the original bright icon; label stays live."
+    },
+    "tab-gear-glyph": {
+      "source": "gear",
+      "processing": "Isolated and trimmed the original bright icon; label stays live."
+    },
+    "tab-frame": {
+      "source": "movers",
+      "processing": "Retained the original outline and sampled adjacent fill across the label and glyph area; rendered as a nine-slice."
+    },
+    "tab-frame-on": {
+      "source": "movers-on",
+      "processing": "Retained the original outline and sampled adjacent fill across the label and glyph area; rendered as a nine-slice."
+    }
+  }
+}

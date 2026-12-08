@@ -1,0 +1,56 @@
+[
+  {
+    "id": "trace-contract-rest",
+    "xywh": [
+      0,
+      0,
+      300,
+      132
+    ]
+  },
+  {
+    "id": "trace-contract-hover",
+    "xywh": [
+      300,
+      0,
+      300,
+      132
+    ]
+  },
+  {
+    "id": "trace-contract-pressed",
+    "xywh": [
+      600,
+      0,
+      300,
+      132
+    ]
+  },
+  {
+    "id": "trace-contract-focused",
+    "xywh": [
+      900,
+      0,
+      300,
+      132
+    ]
+  },
+  {
+    "id": "trace-contract-disabled",
+    "xywh": [
+      1200,
+      0,
+      300,
+      132
+    ]
+  },
+  {
+    "id": "trace-contract-selected",
+    "xywh": [
+      1500,
+      0,
+      300,
+      132
+    ]
+  }
+]
