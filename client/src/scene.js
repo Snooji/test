@@ -891,6 +891,15 @@ export class GameScene {
         this.scene.add(marker);
         this.lobbyCrew.set(playerId, mover);
         this.scene.add(root);
+        root.userData.body.userData.whenReady?.then(() => {
+          if (root.parent !== this.scene) return;
+          box.setFromObject(root.userData.body);
+          mover.height = box.max.y - box.min.y;
+          mover.middle = (box.max.y + box.min.y) / 2;
+          root.userData.body.traverse(mesh => {
+            if (mesh.isMesh) for (const material of [].concat(mesh.material)) materials.add(material);
+          });
+        });
       }
       const plateKey = JSON.stringify([name, selected, ready, locked]);
       if (mover.plateKey !== plateKey) {

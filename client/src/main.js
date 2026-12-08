@@ -405,12 +405,12 @@ function renderLocker() {
   $('locker-suits').innerHTML = SUITS.slice(suitPage * 6, suitPage * 6 + 6).map(x => {
     const unlocked = suitUnlocked(x.id, myProfile);
     const need = x.cost ? `${x.cost} credits` : x.wins ? `${x.wins} wins` : x.games ? `${x.games} moves` : '';
-    return `<button type="button" class="lk-suit ${picked === x.id ? 'on' : ''} ${unlocked ? '' : 'locked'}" data-suit="${x.id}" aria-pressed="${picked === x.id}"><i style="--sc:#${(x.color ?? 0xf5f0e3).toString(16).padStart(6, '0')}"></i><b>${esc(x.label)}</b><small>${unlocked ? x.id === prefSuit ? 'Equipped' : '' : esc(need)}</small></button>`;
+    return `<button type="button" class="lk-suit ${picked === x.id ? 'on' : ''} ${unlocked ? '' : 'locked'}" data-suit="${x.id}" aria-pressed="${picked === x.id}"><i class="locker-swatch" aria-hidden="true" style="--sc:#${(x.color ?? 0xf5f0e3).toString(16).padStart(6, '0')}"></i><b>${esc(x.label)}</b><small>${unlocked ? x.id === prefSuit ? 'Equipped' : '' : esc(need)}</small></button>`;
   }).join('');
   $('shop-credit').textContent = t('shop.balance', '{credits} crew credits', { credits: myProfile.credits || 0 });
   $('shop-suits').innerHTML = SHOP_SUITS.map(suit => {
     const owned = suitUnlocked(suit.id, myProfile);
-    return `<button class="lk-suit" type="button" data-buy-suit="${suit.id}" ${owned ? 'disabled' : ''}><i style="--sc:#${suit.color.toString(16).padStart(6, '0')}"></i><b>${esc(suit.label)}</b><small>${owned ? t('shop.owned', 'Owned') : t('shop.cost', 'Buy · {credits}', { credits: suit.cost })}</small></button>`;
+    return `<button class="lk-suit" type="button" data-buy-suit="${suit.id}" ${owned ? 'disabled' : ''}><i class="locker-swatch" aria-hidden="true" style="--sc:#${suit.color.toString(16).padStart(6, '0')}"></i><b>${esc(suit.label)}</b><small>${owned ? t('shop.owned', 'Owned') : t('shop.cost', 'Buy · {credits}', { credits: suit.cost })}</small></button>`;
   }).join('');
 }
 $('shop-suits').onclick = async (event) => {

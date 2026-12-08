@@ -1691,13 +1691,13 @@ html:lang(en):not([data-text=large],[data-text=xl]) #locker-title{
   overscroll-behavior:contain;touch-action:pan-y;
 }
 #locker-screen .locker-tabs{
-  flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  flex:none;display:flex;justify-content:center;flex-wrap:wrap;
   gap:var(--lk-gap);margin:0;padding:0 var(--lk-right) 3px var(--lk-left);
   background:var(--lk-cream);
 }
 #locker-screen .locker-tabs button{
   display:flex;justify-content:center;align-items:center;flex-direction:column;
-  gap:2px;min-width:0;min-height:44px;padding:3px 1px;
+  gap:2px;min-width:0;min-height:42px;padding:3px 12px;
   border:0;background:none;
   border-image:url('/jmi-components/locker-hd/tab-frame.webp') 43 fill / 9px;
   font:800 max(11px,calc(3.6 * var(--lk-u)))/1.05 var(--f-ui,var(--cond));
@@ -1716,9 +1716,9 @@ html:lang(en):not([data-text=large],[data-text=xl]) #locker-title{
 .locker-tabs [data-ui-tab=gear]{--locker-tab-glyph:url('/jmi-components/locker-hd/tab-gear-glyph.webp')}
 #locker-screen :focus-visible{outline:2px solid #087e88;outline-offset:-3px}
 
-#locker-screen .locker-showcase{position:relative;flex:none}
+#locker-screen .locker-showcase{position:relative;flex:1 0 clamp(133px,26dvh,330px)}
 #locker-screen .locker-figure{
-  height:clamp(116px,22dvh,224px);position:relative;
+  height:100%;position:relative;
   display:grid;place-items:center;touch-action:pan-y;cursor:grab;
 }
 #locker-screen .locker-showcase:not(.locker-home-scene){background:#182737}
@@ -1736,20 +1736,22 @@ html:lang(en):not([data-text=large],[data-text=xl]) #locker-title{
 #locker-screen [data-locker-step="1"]{right:4px;--locker-arrow:url('/jmi-components/locker-hd/next.webp')}
 
 #locker-screen [data-ui-section]{
-  flex:1 0 auto;min-width:0;
-  background:var(--lk-frame);padding:3px var(--lk-right) max(7px,var(--sab)) var(--lk-left);
+  flex:none;min-width:0;
+  display:grid;justify-content:center;grid-template-columns:minmax(0,var(--lk-panel,18.5rem));
+  background:var(--lk-frame);padding:3px max(6px,var(--sar)) max(7px,var(--sab)) max(6px,var(--sal));
 }
+#locker-screen [data-ui-section=suits]{--lk-panel:15rem}
 #locker-screen :is(.locker-info,.locker-inventory,.locker-actions,.locker-reserves,.locker-identity){
   border:1.5px solid var(--lk-edge);border-radius:7px;background:var(--lk-cream);color:#141c24;
   padding:calc(1.35 * var(--lk-u));margin:0 0 3px;min-width:0;
 }
 #locker-screen :is(.locker-info,.locker-identity){
-  display:grid;grid-template-columns:calc(13 * var(--lk-u)) minmax(0,1fr);
+  display:grid;grid-template-columns:2rem minmax(0,1fr);
   align-items:center;gap:calc(2 * var(--lk-u));position:relative;
-  min-height:calc(15.5 * var(--lk-u));
+  min-height:41px;
   background:var(--lk-cream) url('/jmi-components/locker-hd/stripes.webp') right 6px bottom 5px / calc(10 * var(--lk-u)) auto no-repeat;
 }
-#locker-screen #locker-chars .locker-identity{grid-template-columns:calc(13 * var(--lk-u)) minmax(0,1fr) max(28px,calc(11 * var(--lk-u)))}
+#locker-screen #locker-chars .locker-identity{grid-template-columns:2rem minmax(0,1fr) 30px}
 #locker-screen :is(.locker-info img,.locker-identity-thumb){
   display:grid;place-items:center;width:100%;aspect-ratio:1;object-fit:contain;
   padding:14%;
@@ -1791,7 +1793,7 @@ html:lang(en):not([data-text=large],[data-text=xl]) #locker-title{
 }
 #locker-screen :is(#locker-chars .locker-core .mv-tile,#locker-suits .lk-suit,#locker-gear .locker-gear-parts button){
   display:grid;align-content:center;justify-items:center;min-width:0;min-height:0;
-  box-sizing:border-box;width:100%;min-height:clamp(58px,calc(21 * var(--lk-u)),105px);
+  box-sizing:border-box;width:100%;min-height:clamp(50px,calc(17 * var(--lk-u)),76px);
   padding:4px 5px;border:0!important;outline:none;box-shadow:none!important;
   background:none!important;
   border-image:var(--locker-tile,url('/jmi-components/locker-hd/tile.webp')) 61 fill / 13px!important;
@@ -1809,10 +1811,18 @@ html:lang(en):not([data-text=large],[data-text=xl]) #locker-title{
   background:url('/jmi-components/locker-hd/check.webp') center / contain no-repeat;
 }
 #locker-screen #locker-chars .locker-core .mv-tile.locked svg{opacity:.32}
-#locker-screen #locker-suits .lk-suit i{width:29%;height:auto;aspect-ratio:1}
-#locker-screen #locker-suits .lk-suit.locked i{display:none}
+#locker-screen #locker-suits .lk-suit{position:relative;min-height:3.4rem;padding:5px 4px}
+#locker-screen #locker-suits b{font-size:clamp(11px,3.1cqw,14px)}
+#locker-screen .lk-suit .locker-swatch{
+  display:grid;place-items:center;width:2em;height:.72em;border:0;background:#192530;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+}
+#locker-screen .lk-suit .locker-swatch::after{
+  content:"";width:calc(100% - 5px);height:calc(100% - 2px);background:var(--sc);
+  clip-path:inherit;
+}
 #locker-screen #locker-suits .lk-suit.locked::before{
-  content:"";width:13px;height:13px;background:#192530;
+  content:"";position:absolute;top:6px;right:7px;width:9px;height:9px;background:#192530;
   mask:url('/jmi-artwork/glyphs/glyph-lock.png') center / contain no-repeat;
 }
 #locker-screen #locker-suits .lk-suit.on::after{content:none}
@@ -1824,8 +1834,8 @@ html:lang(en):not([data-text=large],[data-text=xl]) #locker-title{
   display:flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;
   background:#f9e4c5;color:#151b22;
   border:1.5px solid #29231e;border-radius:6px;
-  height:max(32px,calc(10.4 * var(--lk-u)));padding:1px 5px;
-  font:800 max(11px,calc(4.1 * var(--lk-u)))/1.05 var(--f-ui);
+  height:33px;padding:2px 8px;
+  font:800 clamp(12px,3.45cqw,15px)/1.05 var(--f-ui);
   text-transform:uppercase;cursor:pointer;
 }
 #locker-screen .locker-actions details p{background:var(--lk-cream);padding:3px;margin:1px 0}
@@ -1835,14 +1845,14 @@ html:lang(en):not([data-text=large],[data-text=xl]) #locker-title{
   background:none;
 }
 #locker-screen button.locker-primary{
-  width:100%;height:max(35px,calc(12.6 * var(--lk-u)));
+  width:100%;height:37px;
   color:#fff9eb;background:none;border:0;
   border-image:url('/jmi-components/locker-hd/action-frame.webp') 41 194 40 55 fill / 9px 34px 9px 11px;
   padding-inline:34px;
   text-shadow:0 1px 1px #632500;
 }
 #locker-screen .locker-actions .locker-apply{
-  flex:1.7;height:max(32px,calc(10.4 * var(--lk-u)));padding-inline:17px;
+  flex:1.7;height:33px;padding-inline:17px;
   border-image:url('/jmi-components/locker-hd/action-frame.webp') 41 194 40 55 fill / 8px 17px 8px 8px;
   color:#fff9eb;
 }

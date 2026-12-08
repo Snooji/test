@@ -66,7 +66,12 @@ export function mountLockerPreview(element, id, suit, loadout, makeMover) {
   if (modelKey !== key) {
     if (model) {
       scene.remove(model);
-      model.traverse(part => { if (part.isMesh) part.geometry.dispose(); });
+      model.traverse(part => {
+        if (!part.isMesh) return;
+        if (part.userData.sharedImportedGeometry) {
+          for (const material of [].concat(part.material)) material.dispose();
+        } else part.geometry.dispose();
+      });
     }
     model = makeMover(id, suit, loadout);
     model.children.filter(child => child.userData.blob).forEach(child => { child.visible = false; });
