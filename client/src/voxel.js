@@ -1048,5 +1048,5 @@ export function renderPortraits(ids, size = 256) {
   r.dispose(); r.forceContextLoss?.();
   return out;
 }
-/** the four classic movers (drawn at startup; the roster's pictures are the pre-rendered PNGs) */
-export const renderClassicPortraits = () => renderPortraits(['nova', 'cosmo', 'glorp', 'zibble'], 384);
+/** the classic movers still built from voxels (drawn at startup); Nova, Glorp and Zibble are rigged models with pre-rendered PNGs, like the roster */
+export const renderClassicPortraits = () => renderPortraits(['cosmo'], 384);

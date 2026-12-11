@@ -4,11 +4,38 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
 const assets = new Map();
 const sharedJoints = ['WingArm_L', 'WingArm_R', 'Leg_L', 'Leg_R'];
+const limbJoints = ['ArmL', 'ArmR', 'LegL', 'LegR'];
 export const IMPORTED_MOVERS = Object.freeze({
-  rivet: ['ArmL', 'ArmR', 'LegL', 'LegR'],
+  rivet: limbJoints,
   sprig: sharedJoints,
   nyx: sharedJoints,
+  nova: limbJoints,
+  glorp: limbJoints,
+  zibble: limbJoints,
 });
+// Extra bones on the three 2026 rigs (Nova, Glorp, Zibble): head, antennae, fins and backpack get secondary motion on top of the
+// limb pose the game already drives (see applySecondary). Missing bones are skipped, so a rig may carry any subset.
+export const EXTRA_BONES = Object.freeze({
+  nova: { head: 'Head', ants: ['Antenna'], pack: 'Pack' },
+  glorp: { head: 'Head', ants: ['AntL', 'AntR'], pack: 'Pack' },
+  zibble: { head: 'Head', ants: ['AntL', 'AntR'], fins: ['FinL', 'FinR'], pack: 'Pack' },
+});
+
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+/** critically-ish damped spring: eases s.v / s.x towards target (rate in 1/s, stiffness k, damping d), stable for any dt */
+function spring(s, target, dt, k = 120, d = 11) {
+  const h = Math.min(dt, 1 / 30);
+  s.v += ((target - s.x) * k - s.v * d) * h;
+  s.x += s.v * h;
+  return s.x;
+}
+const newSpring = () => ({ x: 0, v: 0 });
+/** Idle fidgets. A calm standing mover now and then waves, stretches or looks around. kind: 0 none, 1 wave, 2 stretch, 3 look */
+export const FIDGET = { wave: 1, stretch: 2, look: 3 };
+export const FIDGET_SECS = { 1: 2.4, 2: 1.8, 3: 3.2 };
+export function nextFidgetKind(rand) { const r = rand(); return r < 0.45 ? FIDGET.wave : r < 0.7 ? FIDGET.stretch : FIDGET.look; }
+/** 0..1..0 envelope for an emote that has run u (0..1) of its length: eases in over the first 20%, out over the last 25% */
+export const fidgetEnvelope = (u) => { const a = clamp01(u / 0.2), b = clamp01((1 - u) / 0.25), e = Math.min(a, b); return e * e * (3 - 2 * e); };
 
 export function buildImportedMover(id, fallback) {
   const limbs = IMPORTED_MOVERS[id];
@@ -36,12 +63,68 @@ export function buildImportedMover(id, fallback) {
     body.remove(fallback);
     body.add(rig);
     const delta = new THREE.Quaternion();
-    body.userData.applyImportedPose = () => {
+    const extra = EXTRA_BONES[id];
+    const find = (name) => { const bone = name && rig.getObjectByName(name); return bone?.isBone ? { bone, rest: bone.quaternion.clone(), a: newSpring(), b: newSpring() } : null; };
+    const sec = extra && {
+      head: find(extra.head), pack: find(extra.pack),
+      ants: (extra.ants || []).map(find).filter(Boolean), fins: (extra.fins || []).map(find).filter(Boolean),
+    };
+    const eul = new THREE.Euler(), fq = new THREE.Quaternion();
+    const turn = (j, x, y, z) => { eul.set(x, y, z); j.bone.quaternion.copy(j.rest).multiply(fq.setFromEuler(eul)); };
+    const fid = { kind: 0, t: 0, wait: 3 + Math.random() * 5, prevSpeed: 0, side: 1 };
+    /** ctx: { pose, t (seconds + per-mover offset), dt, speed, phase, won, out, lite } */
+    body.userData.applyImportedPose = (ctx) => {
+      if (ctx && sec) applySecondary(ctx);
       for (let index = 0; index < joints.length; index++) {
         delta.setFromEuler(controls[index].rotation);
         joints[index].quaternion.copy(inverse[index]).multiply(delta).multiply(bases[index]).multiply(rest[index]);
       }
     };
+    /** start an idle emote on demand (FIDGET.wave / stretch / look): used by the preview and ready for emote buttons */
+    body.userData.playFidget = (kind) => { fid.kind = kind; fid.t = 0; fid.side = Math.random() < 0.5 ? 1 : -1; };
+    function applySecondary({ pose: c, t, dt, speed, phase, won, out, lite }) {
+      const g = Math.min(speed / 3.5, 1.25), calm = Math.max(0, 1 - speed / 0.6);
+      const busy = Math.min(1, Math.abs(c.armL) + Math.abs(c.armR) + c.crouch * 3 + (c.armWork ? 1 : 0) + (out ? 1 : 0));
+      const idle = calm * (1 - busy);
+      const accel = dt > 0 ? (speed - fid.prevSpeed) / Math.max(dt, 1 / 60) : 0; fid.prevSpeed = speed;
+      // idle fidgets: wave / stretch / look around, only when standing about with free hands
+      let env = 0;
+      if (!lite && !won) {
+        if (fid.kind) {
+          if (idle < 0.6) fid.kind = 0; // something happened: drop the fidget
+          else { fid.t += dt; const u = fid.t / FIDGET_SECS[fid.kind]; if (u >= 1) { fid.kind = 0; fid.wait = 5 + Math.random() * 8; } else env = fidgetEnvelope(u); }
+        } else if (idle > 0.95) { fid.wait -= dt; if (fid.wait <= 0) { fid.kind = nextFidgetKind(Math.random); fid.t = 0; fid.side = Math.random() < 0.5 ? 1 : -1; } }
+      } else fid.kind = 0;
+      if (env > 0 && fid.kind !== FIDGET.look) {
+        const ai = fid.side > 0 ? 1 : 0, ctl = controls[ai];
+        if (fid.kind === FIDGET.wave) { ctl.rotation.x += (-2.5 - ctl.rotation.x) * env; ctl.rotation.z += ((ai ? 0.45 : -0.45) + Math.sin(t * 11) * 0.38 * (ai ? 1 : -1) - ctl.rotation.z) * env; }
+        else { for (const k of [0, 1]) { controls[k].rotation.x += (-3.0 - controls[k].rotation.x) * env; controls[k].rotation.z += ((k ? 0.35 : -0.35) - controls[k].rotation.z) * env; } }
+      }
+      const stretch = fid.kind === FIDGET.stretch ? env : 0, look = fid.kind === FIDGET.look ? env : 0, wave = fid.kind === FIDGET.wave ? env : 0;
+      const bounce = Math.abs(Math.sin(phase)) * g;
+      if (sec.head) {
+        const lolling = out ? 1 : 0;
+        const yaw = (Math.sin(t * 0.43) * 0.12 + Math.sin(t * 1.1 + 1) * 0.05) * idle + look * Math.sin(t * 1.9) * 0.55 + wave * fid.side * -0.25;
+        const pitch = -c.lean * 0.45 + Math.sin(phase * 2) * 0.035 * g + stretch * -0.3 + lolling * 0.4 + (won ? Math.sin(t * 8) * 0.12 : 0) + Math.sin(t * 1.3) * 0.02 * idle;
+        const roll = -Math.sin(phase) * 0.05 * g + look * Math.sin(t * 1.9 + 1) * 0.1 + lolling * Math.sin(t * 1.7) * 0.18;
+        turn(sec.head, pitch, yaw, roll);
+      }
+      for (let i = 0; i < sec.ants.length; i++) {
+        const j = sec.ants[i], side = sec.ants.length > 1 ? (i ? 1 : -1) : 0, off = i * 1.7;
+        const px = spring(j.a, -accel * 0.045 - c.lean * 0.7 + bounce * -0.22 + Math.sin(t * 1.6 + off) * 0.07 * (0.3 + idle) + (won ? Math.sin(t * 9 + off) * 0.3 : 0), dt, 90, 7);
+        const pz = spring(j.b, side * (0.1 + 0.18 * g) + Math.sin(phase) * 0.14 * g + Math.cos(t * 1.3 + off) * 0.06 * idle, dt, 90, 7);
+        turn(j, px, 0, pz);
+      }
+      for (let i = 0; i < sec.fins.length; i++) { // fins: slow breathing flutter when still, a quick flap when moving
+        const j = sec.fins[i], side = i ? -1 : 1, hz = 3 + g * 7;
+        turn(j, 0, side * (0.1 + Math.sin(t * hz + i) * (0.1 + 0.2 * g) + (won ? Math.sin(t * 12) * 0.2 : 0)), 0);
+      }
+      if (sec.pack) { // the backpack sloshes behind the body: swings back when you accelerate, bounces on each footfall
+        const px = spring(sec.pack.a, accel * 0.05 + c.lean * 0.9 + c.crouch * 0.5 + bounce * 0.1, dt, 70, 6);
+        const pz = spring(sec.pack.b, Math.sin(phase) * 0.06 * g, dt, 70, 6);
+        turn(sec.pack, px, 0, pz);
+      }
+    }
   }
 
   if (typeof window !== 'undefined') {

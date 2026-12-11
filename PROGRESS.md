@@ -420,3 +420,8 @@ Verified: 208 unit tests; all voxel e2e suites, smoke and the accessibility scan
 - Used the [Brawl Stars main menu reference](https://interfaceingame.com/screenshots/brawl-stars-main-menu/) for the composition. The home screen now showcases the player's equipped mover in 3D beside the truck, puts the account badge in the top corner, and groups navigation and Quick Play along the bottom.
 - Replaced the persistent lobby settings rail with a full-width crew stage. Game, Crew, and Your Mover open separate panels from the bottom action bar. Panel close works by button, Escape, or controller Back. Start, ready, and invitation controls keep their existing permissions.
 - Kept the new layout in the demo. The in-round camera and the live deployment were left untouched.
+
+## Rigged Nova, Glorp and Zibble (replace the voxel classics)
+- New skinned GLBs in `client/public/models/movers/{nova,glorp,zibble}.glb` (~1.7 m, 2048 px base colour), portraits in `client/public/chars/`.
+- Arms are sliced off the torso with exact plane cuts (shoulder to armpit to hand, whole sleeve included) and capped, so each arm is a closed solid; the torso is capped where the arm left. Legs and head are soft-skinned. Bones: Torso, ArmL/R, LegL/R (driven by the existing pose code) plus Head, antennae, Zibble's fins and the backpack.
+- `imported-mover.js`: secondary motion (antennae/fins/pack springs, head look) and idle fidgets (wave, stretch, look around; `body.userData.playFidget`). `scene.js` passes pose/time to it; the old Glorp float-bob was removed.

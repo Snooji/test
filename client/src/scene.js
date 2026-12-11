@@ -797,7 +797,6 @@ export class GameScene {
     const breathe = lite ? 0 : c.breath * Math.max(0, 1 - a.speed / 1.5); // standing about: breathing and a shift of weight
     let y = this.calm ? 0 : stepBob(a.phase, c.bobAmp, c.limp);
     if (tk === 1 && S.throwU > 0.3 && !this.calm) y += Math.sin((S.throwU - 0.3) / 0.7 * Math.PI) * 0.1; // a little hop as it leaves the hands
-    if (p.char === 'glorp') y += (Math.sin(t * 3) * 0.04 + 0.04) * breathe;
     if (snap?.zeroG && !p.out) y = 0.45 + Math.sin(t * 2.5 + v.root.position.x) * 0.2;
     else if (p.out) y = 0.6 + Math.sin(t * 2) * 0.15;
     const atResults = snap?.phase === 'results' && !this.calm && !p.out;
@@ -824,7 +823,7 @@ export class GameScene {
       a.legL.rotation.x = legAngle(c, -1, a.phase); a.legL.rotation.z = legSplay(c, -1);
       a.legR.rotation.x = legAngle(c, 1, a.phase); a.legR.rotation.z = legSplay(c, 1);
     }
-    body.userData.applyImportedPose?.();
+    if (body.userData.applyImportedPose) { const x = a.ext || (a.ext = {}); x.pose = c; x.t = bt; x.dt = dt; x.speed = a.speed; x.phase = a.phase; x.won = won; x.out = !!p.out; x.lite = lite; body.userData.applyImportedPose(x); }
   }
 
   arrangeNameTags(camera, viewer, sabotage) {
