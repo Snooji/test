@@ -494,6 +494,7 @@ export function planHouse(rng, { exact = false, mansion = false, floors = 1 } = 
     if (g.W > (mansion ? 36 : 34)) continue;               // the yard and the world edge
     const up = uppers(g);
     if (!up) continue;
+    if (mansion && g.rooms.length + up.reduce((n, f) => n + f.rooms.length, 0) < 10) continue; // a Moon Mansion always has 10+ rooms
     return { floors: [{ rooms: g.rooms, conns: g.conns }, ...up], W: g.W, D: g.D, layout: g.layout, openPlan: g.openPlan, garage: g.garage };
   }
   throw new Error('house plan: no layout fitted'); // never seen across thousands of seeds (test/houseplan.test.js)
