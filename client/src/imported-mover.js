@@ -6,7 +6,7 @@ const assets = new Map();
 const sharedJoints = ['WingArm_L', 'WingArm_R', 'Leg_L', 'Leg_R'];
 const limbJoints = ['ArmL', 'ArmR', 'LegL', 'LegR'];
 export const IMPORTED_MOVERS = Object.freeze({
-  rivet: limbJoints,
+  rivet: ['Arm_L', 'Arm_R', 'Leg_L', 'Leg_R'], // 2026 Rigid-Belt rig (Torso + four limb joints, baked clips)
   sprig: sharedJoints,
   nyx: sharedJoints,
   nova: limbJoints,
@@ -35,6 +35,7 @@ function smoothMaterial(m) {
   m.envMapIntensity = 0.6; m.needsUpdate = true;
 }
 // per-mover size trim (1 = as modelled)
+const CLIP_MOVERS = new Set(['cosmo', 'rivet']); // rigs that ship their own animation clips and are played through an AnimationMixer
 const MODEL_SCALE = Object.freeze({ nyx: 0.92 });
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** critically-ish damped spring: eases s.v / s.x towards target (rate in 1/s, stiffness k, damping d), stable for any dt */
@@ -91,8 +92,8 @@ export function buildImportedMover(id, fallback) {
     const reach = SIDE_REACH[id] ?? 1;
     const fid = { kind: 0, t: 0, wait: 3 + Math.random() * 5, prevSpeed: 0, side: 1 };
     /** ctx: { pose, t (seconds + per-mover offset), dt, speed, phase, won, out, lite } */
-    // Cosmo plays the clips baked into his GLB (README: never mix the mixer with a pose driver), picked from what the mover is doing
-    const clips = id === 'cosmo' ? source.userData.clips : null;
+    // Cosmo and Rivet play the clips baked into their GLBs (README: never mix the mixer with a pose driver), picked from what the mover is doing
+    const clips = CLIP_MOVERS.has(id) ? source.userData.clips : null;
     let mixer = null, acts = null, curClip = '';
     if (clips?.length) {
       mixer = new THREE.AnimationMixer(rig);
