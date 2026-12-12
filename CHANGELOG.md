@@ -49,3 +49,6 @@ The earlier game history (rounds 1-3, solo AI, houses, sabotage etc.) is in `PRO
 
 ## Tests
 `node --test test/*.test.js` -> 557 pass, **1 known failure** (`test/i18n.test.js` "every data-i18n key used in index.html exists", key `general`) that predates this work.
+
+## Locker web layout (latest)
+- Web (>=900x560): full-screen 3D stage shifted left and zoomed out, small "Locker" tag top-right, vertical tab column (Movers/Suits/Colors/Gear) top-aligned with one cream panel on the right. Movers tiles show only the portrait in the box with the name below; identity card, Rename/Manage and Equip buttons stay in the panel. Same panel on Suits/Colors/Gear. Phone layout unchanged.

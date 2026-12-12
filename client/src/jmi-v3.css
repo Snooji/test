@@ -2110,18 +2110,43 @@ html.jmi-v3 body:has(#lobby:not(.hidden) #lobby-options:not([hidden])) #chat .qu
   html.jmi-v3 #lobby #lobby-options{width:min(340px,calc(100% - var(--lb-col) - var(--lb-edge-r) - 40px))!important;min-width:0!important;max-width:340px!important}
 }
 
-/* Locker on web: spread the Movers panel across the bottom like the game lobby instead of the phone-width column */
+/* Locker on web: full-screen stage, vertical tab column + one cream panel on the right (phones keep the stacked layout) */
 @media (min-width:900px) and (min-height:560px){
-  #locker-screen [data-ui-section=movers]{--lk-panel:min(1120px,100%)}
-  #locker-screen #locker-chars .mv-pick{
-    display:grid;grid-template-columns:minmax(250px,.9fr) minmax(0,2.4fr) minmax(210px,.8fr);
-    grid-template-areas:"id inv act" "id inv prim";column-gap:12px;align-items:stretch;
-  }
-  #locker-screen #locker-chars .mv-pick > .locker-identity{grid-area:id;align-self:stretch;margin:0 0 3px;grid-template-columns:4.2rem minmax(0,1fr) 30px}
-  #locker-screen #locker-chars .mv-pick > .locker-inventory{grid-area:inv;margin:0 0 3px}
-  #locker-screen #locker-chars .mv-pick > .locker-actions{grid-area:act;margin:0 0 3px;align-self:start}
-  #locker-screen #locker-chars .mv-pick > .locker-primary{grid-area:prim;align-self:end;margin:0 0 3px}
-  #locker-screen #locker-chars .mv-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #locker-screen{display:block;position:relative;--lk-u:4.2px}
+  #locker-screen .locker-header{position:absolute;top:12px;right:16px;z-index:5;padding:4px 10px;background:var(--lk-cream);border:1.5px solid var(--lk-edge);border-radius:8px}
+  #locker-screen .locker-header::after{flex-basis:70px;height:20px}
+  #locker-screen #locker-back{flex-basis:34px;height:34px;background-size:26px auto}
+  #locker-screen #locker-content{position:absolute;inset:0;overflow:visible;display:grid;
+    grid-template-columns:minmax(0,1fr) 188px 350px;grid-template-rows:auto minmax(0,1fr);
+    column-gap:12px;padding-top:84px;padding-right:max(18px,var(--sar));pointer-events:none}
+  #locker-screen #locker-content > *{pointer-events:auto}
+  #locker-screen .locker-showcase #locker-figure{position:absolute;inset:60px 600px 60px 0;z-index:0}
+  #locker-screen .locker-showcase{position:absolute;inset:0;grid-area:auto;pointer-events:auto;z-index:0;flex:none}
+  #locker-screen .locker-tabs{grid-column:2;grid-row:1;align-self:start;z-index:2;flex-direction:column;flex-wrap:nowrap;gap:10px;padding:0;background:none;justify-content:center}
+  #locker-screen .locker-tabs button{min-height:76px;padding:6px 12px;font-size:17px}
+  #locker-screen [data-ui-section]{grid-column:3;grid-row:1;align-self:start;z-index:2;display:block;--lk-panel:none;
+    background:var(--lk-cream);border:2px solid var(--lk-edge);border-radius:12px;padding:12px;max-height:calc(100dvh - 90px);overflow:auto;
+    box-shadow:0 6px 24px rgba(0,0,0,.35)}
+  #locker-screen [data-ui-section][hidden]{display:none}
+  #locker-screen [data-ui-section] :is(.locker-info,.locker-inventory,.locker-actions,.locker-reserves){background:none;border:0;padding:0;margin:0 0 10px;min-height:0}
+  #locker-screen [data-ui-section] .locker-info{background:none}
+  #locker-screen #locker-chars .mv-pick{display:flex;flex-direction:column;gap:0}
+  #locker-screen #locker-chars .mv-pick > .locker-identity{order:2;margin:2px 0 10px;padding:8px 10px;border:1.5px solid var(--lk-edge);border-radius:8px;background-color:#fff6e4;grid-template-columns:3.2rem minmax(0,1fr) 28px}
+  #locker-screen #locker-chars .mv-pick > .locker-inventory{order:1}
+  #locker-screen #locker-chars .mv-pick > .locker-actions{order:3;display:flex;gap:8px}
+  #locker-screen #locker-chars .mv-pick > .locker-actions > *{flex:1 1 0}
+  #locker-screen #locker-chars .mv-pick > .locker-primary{order:4;margin:0;width:100%}
+  #locker-screen [data-ui-section] .locker-page{margin-bottom:8px}
+  #locker-screen [data-ui-section] .locker-page h3{font-size:19px}
+  #locker-screen #locker-chars .mv-grid,#locker-screen #locker-suits{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+  /* portrait only inside the framed box, name floats underneath */
+  html #locker-screen #locker-chars .locker-core .mv-tile,html #locker-screen #locker-suits .lk-suit,html #locker-screen #locker-chars .locker-core .mv-tile[aria-pressed],html #locker-screen #locker-suits .lk-suit[aria-pressed]{
+    border-image-source:none!important;border-image-width:0!important;background:none!important;min-height:0;padding:0;gap:5px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+  #locker-screen #locker-chars .locker-core .mv-tile > :is(svg,img,canvas),#locker-screen #locker-suits .lk-suit > :is(svg,img,canvas,.locker-swatch){
+    box-sizing:border-box;width:100%;height:auto;aspect-ratio:1;max-height:none;padding:7px;object-fit:contain;
+    border:0;border-image:var(--locker-tile,url('/jmi-components/locker-hd/tile.webp')) 61 fill / 13px;background:none}
+  #locker-screen #locker-chars .locker-core .mv-tile[aria-pressed=true] > :is(svg,img,canvas),#locker-screen #locker-suits .lk-suit[aria-pressed=true] > :is(svg,img,canvas,.locker-swatch){border-image-source:url('/jmi-components/locker-hd/tile-on.webp')}
+  #locker-screen #locker-chars .locker-core .mv-tile b,#locker-screen #locker-suits .lk-suit b{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#14212a}
 }
 
 /* Quick Play: on phones the artwork is the .qp-word child, so it follows the button when the button is resized (layout editor) */
