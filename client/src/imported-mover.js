@@ -24,6 +24,16 @@ export const EXTRA_BONES = Object.freeze({
 
 // The three skinned-in-one-piece rigs bend at the shoulder instead of having sliced arms, so sideways reach is eased in to keep the skin from stretching
 const SIDE_REACH = Object.freeze({ nova: 0.6, glorp: 0.6, zibble: 0.6, cosmo: 0.6 });
+// Textured rigs (baked photo-style maps) are eased towards Sprig's smooth matte look: softer normal map, rougher and less metallic, a touch less noisy colour
+const SMOOTH = Object.freeze({ nova: 1, cosmo: 1, glorp: 1, zibble: 1, rivet: 1 });
+const smoothOff = typeof location !== 'undefined' && /[?&]smooth=0/.test(location.search);
+function smoothMaterial(m) {
+  if (!m?.isMeshStandardMaterial || !m.map) return; // flat-colour materials (the *_cut caps, Sprig, Nyx) are already smooth
+  if (m.normalScale) m.normalScale.setScalar(0.18);
+  m.roughness = 1; m.metalness = 0.04; m.roughnessMap = null; m.metalnessMap = null; m.aoMap = m.aoMap ? m.aoMap : null; if (m.aoMapIntensity != null) m.aoMapIntensity = 0.5;
+  if (m.map) { m.map.anisotropy = 1; m.map.minFilter = THREE.LinearMipmapLinearFilter; m.map.generateMipmaps = true; }
+  m.envMapIntensity = 0.6; m.needsUpdate = true;
+}
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** critically-ish damped spring: eases s.v / s.x towards target (rate in 1/s, stiffness k, damping d), stable for any dt */
 function spring(s, target, dt, k = 120, d = 11) {
@@ -62,6 +72,7 @@ export function buildImportedMover(id, fallback) {
       if (!node.isMesh) return;
       node.userData.sharedImportedGeometry = true;
       node.material = Array.isArray(node.material) ? node.material.map(material => material.clone()) : node.material.clone();
+      if (SMOOTH[id] && !smoothOff) (Array.isArray(node.material) ? node.material : [node.material]).forEach(smoothMaterial);
     });
     body.remove(fallback);
     body.add(rig);
