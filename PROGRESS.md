@@ -423,5 +423,5 @@ Verified: 208 unit tests; all voxel e2e suites, smoke and the accessibility scan
 
 ## Rigged Nova, Glorp and Zibble (replace the voxel classics)
 - New skinned GLBs in `client/public/models/movers/{nova,glorp,zibble}.glb` (~1.7 m, 2048 px base colour), portraits in `client/public/chars/`.
-- Arms are NOT cut: the shoulder and whole sleeve are soft-skinned into the torso (weights blend over the shoulder, sharp along the torso side), so the shoulder warps and bends with the animation. Sideways reach is eased (`SIDE_REACH`) to keep the skin from stretching. Legs and head are soft-skinned too. Bones: Torso, ArmL/R, LegL/R (driven by the existing pose code) plus Head, antennae, Zibble's fins and the backpack.
+- Arms: the shoulder and sleeve are soft-skinned into the torso (one continuous skin that warps and bends), and the stretch is concentrated in the armpit. Below the armpit the arm is a separate piece, cut with exact planes (so it never webs to the hands/hip pouches) and capped flat on both sides. Sideways reach is eased (`SIDE_REACH`). Bones: Torso, ArmL/R, LegL/R plus Head, antennae, Zibble's fins and the backpack.
 - `imported-mover.js`: secondary motion (antennae/fins/pack springs, head look) and idle fidgets (wave, stretch, look around; `body.userData.playFidget`). `scene.js` passes pose/time to it; the old Glorp float-bob was removed.
