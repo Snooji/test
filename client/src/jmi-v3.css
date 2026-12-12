@@ -463,23 +463,6 @@ html.jmi-v3 #lobby #btn-lobby-leave:not(:disabled){
 
 /* Native artwork trial on the isolated test branch, at source size. */
 @media (min-width: 1280px) and (min-height: 620px) {
-  html.jmi-v3:lang(en) #home.menu-screen #btn-quick {
-    border-image-source: none !important;
-    background: url('/jmi-v3/native-quick-play.png') center top / 235px 64px no-repeat !important;
-    padding-top: 62px;
-    align-content: start;
-  }
-  html.jmi-v3:lang(en) #home #btn-quick #qp-summary {
-    color: #fff4e3;
-    text-align: center;
-  }
-  html.jmi-v3:lang(en) #home #btn-quick .qp-word {
-    position: absolute;
-    clip-path: inset(50%);
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-  }
   html.jmi-v3 #lobby #btn-start:not(:disabled) {
     min-height: 72px;
     padding-inline-start: 96px;
@@ -859,12 +842,6 @@ html.jmi-v3 #home.menu-screen #btn-settings{--phone-menu-glyph:url('/jmi-compone
 html.jmi-v3 #home.menu-screen :is(#btn-friends,#btn-locker,#btn-record,#btn-rewards,#btn-settings)::before{
   background:var(--phone-menu-glyph) center / contain no-repeat;
   mask:none;
-}
-@media(min-width:1280px) and (min-height:620px){
-  html.jmi-v3:lang(en) #home.menu-screen #btn-quick{
-    background-image:url('/jmi-components/quick.png')!important;
-    background-size:235px auto!important;
-  }
 }
 @media(max-width:480px) and (orientation:portrait){
   html.jmi-v3 #home.menu-screen #btn-quick .qp-word{
