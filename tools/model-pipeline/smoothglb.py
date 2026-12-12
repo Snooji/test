@@ -2,6 +2,25 @@ import json,struct,io,sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from geosmooth import smooth_geometry
 from PIL import Image,ImageFilter,ImageEnhance
+import numpy as np
+def _mblur(a,m,r):
+    # blur only inside the mask so colours never bleed across UV islands
+    from PIL import ImageFilter as F
+    mm=Image.fromarray((m*255).astype('uint8')).filter(F.GaussianBlur(r));mm=np.asarray(mm,dtype=np.float32)/255+1e-4
+    ch=[np.asarray(Image.fromarray((a[...,c]*m).clip(0,255).astype('uint8')).filter(F.GaussianBlur(r)),dtype=np.float32)/mm for c in range(3)]
+    return np.stack(ch,-1)
+def clean_base(im):
+    a=np.asarray(im,dtype=np.float32);r,g,b=a[...,0],a[...,1],a[...,2]
+    for m,rad in [((b>r+30)&(b>g+30),32),((g>140)&(b>140)&(r<150),8)]:  # visor glass, light panels
+        m=m.astype(np.float32);sm=_mblur(a,m,rad)
+        if rad>=30: sm=np.minimum(sm,np.array([40,30,135],dtype=np.float32))*0.6+sm*0.4 # deep navy glass, no pale reflection squares
+        a=np.where(m[...,None]>0.5,sm,a)
+    return Image.fromarray(a.clip(0,255).astype('uint8'))
+def clean_emissive(im):
+    a=np.asarray(im,dtype=np.float32);lum=a.max(-1);m=(lum>90).astype(np.float32)
+    from PIL import ImageFilter as F
+    mi=Image.fromarray((m*255).astype('uint8')).filter(F.MedianFilter(5));m=np.asarray(mi,dtype=np.float32)/255
+    col=np.array([70,235,235],dtype=np.float32);return Image.fromarray((m[...,None]*col).astype('uint8'))
 def process(src,dst,size=2048):
     d=open(src,'rb').read();n=struct.unpack('<I',d[12:16])[0];j=json.loads(d[20:20+n]);bo=20+n+8
     bl=struct.unpack('<I',d[20+n:24+n])[0];bin_=d[bo:bo+bl]
@@ -15,7 +34,10 @@ def process(src,dst,size=2048):
     for idx,img in enumerate(j.get('images',[])):
         role=roles.get(idx,'base');im=Image.open(io.BytesIO(views[img['bufferView']])).convert('RGB')
         if im.width>size: im=im.resize((size,size),Image.LANCZOS)
-        if role=='base':
+        if role=='emi' and os.environ.get('CLEAN'): im=clean_emissive(im)
+        elif role=='emi': pass # keep the light panels crisp: no blur
+        elif role=='base' and os.environ.get('CLEAN'): im=clean_base(im) # UV islands are tiny: blurring would bleed neighbouring colours, so only resize
+        elif role=='base':
             im=im.filter(ImageFilter.MedianFilter(7)).filter(ImageFilter.GaussianBlur(1.4))
             im=ImageEnhance.Color(im).enhance(1.12); im=ImageEnhance.Contrast(im).enhance(0.92)
             # lift baked-in dark creases so the surface reads as clean matte plastic

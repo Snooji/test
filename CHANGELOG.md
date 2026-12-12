@@ -55,3 +55,6 @@ The earlier game history (rounds 1-3, solo AI, houses, sabotage etc.) is in `PRO
 
 ## New Nova model
 - `nova.glb` replaced by the new Nova-animated rig (737k tris decimated to 60k, smoothed with the pipeline). Nova now uses the baked clips (CLIP_MOVERS) so he floats in Zero G in the lobby like Cosmo/Rivet; the old head/antenna/pack extra bones are removed. New portrait `chars/nova.png`.
+
+## Nova clean-up
+- Re-processed `nova.glb` with `CLEAN=1`: no colour blur (it was bleeding neighbouring colours across tiny UV islands), crisp cyan light panels, visor glass flattened to clean navy, lighter geometry smoothing (BN=4 VIT=12) so the visor/light-bar squaring is kept straight.
