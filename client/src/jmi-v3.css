@@ -1994,3 +1994,10 @@ html.jmi-v3 .crew-ui-tabs button{gap:4px;padding:5px 3px}
 @media (orientation:landscape) and (max-height:520px) {
   html.jmi-v3 #lobby .lobby-launch :is(.fine,.tip){display:none}
 }
+
+/* quick-chat chips: one size, text centred */
+html.jmi-v3 #chat .quickchat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+html.jmi-v3 #chat .quickchat button{
+  width:100%;min-width:0;min-height:44px;margin:0;display:inline-flex;align-items:center;justify-content:center;
+  text-align:center;white-space:nowrap;padding:8px 12px!important;line-height:1.1;
+}
