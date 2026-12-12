@@ -12,7 +12,9 @@ let mode = 'web';
 let editing = false;
 let edits = loadEdits(localStorage.getItem(STORE));
 let undo = [], redo = [];
-let sel = null;          // selected element inside the game frame
+let sel = null;          // primary selected element inside the game frame
+let sels = [];           // everything selected (Shift-click adds / removes); edits apply to all of them
+let extraBoxes = [];     // outlines of the non-primary selected elements
 let doc = null;          // the game's document
 let box = null;          // selection overlay (lives inside the game document)
 let scale = 1;
@@ -63,12 +65,13 @@ const selectorOf = (el) => selectorFor(el, (s) => { try { return doc.querySelect
 const cur = (prop) => edits[mode][selectorOf(sel)]?.[prop];
 function set(prop, value, { quiet = false } = {}) {
   if (!sel) return;
-  const next = setProp(edits, mode, selectorOf(sel), prop, value);
+  let next = edits;
+  for (const el of sels) next = setProp(next, mode, selectorOf(el), prop, value);
   if (quiet) { edits = next; applyCss(); } else commit(next);
 }
 function setMany(obj) {
-  let next = edits; const s = selectorOf(sel);
-  for (const [p, v] of Object.entries(obj)) next = setProp(next, mode, s, p, v);
+  let next = edits;
+  for (const el of sels) { const s = selectorOf(el); for (const [p, v] of Object.entries(obj)) next = setProp(next, mode, s, p, v); }
   commit(next);
 }
 
@@ -80,12 +83,22 @@ function pick(target, exact) {
   if (exact) return target;
   return target.closest(GROUP) || target;
 }
-function clearSel() { sel = null; if (box) box.style.display = 'none'; renderPanel(); }
-function select(el) { sel = el; place(); renderPanel(); }
+function hideBoxes() { if (box) box.style.display = 'none'; for (const d of extraBoxes) d.style.display = 'none'; }
+function clearSel() { sel = null; sels = []; hideBoxes(); renderPanel(); }
+/** select(el) replaces the selection; select(el, true) toggles el in or out of it (Shift-click) */
+function select(el, add = false) {
+  if (add && sel) {
+    const i = sels.indexOf(el);
+    if (i >= 0) { sels.splice(i, 1); sel = sels[sels.length - 1] || null; } else { sels.push(el); sel = el; }
+  } else { sels = [el]; sel = el; }
+  if (!sel) return clearSel();
+  place(); renderPanel();
+}
 
 // ---------- overlay: selection box and resize handles (inside the game document) ----------
 const HANDLES = { nw: [0, 0], n: [.5, 0], ne: [1, 0], e: [1, .5], se: [1, 1], s: [.5, 1], sw: [0, 1], w: [0, .5] };
 function buildBox() {
+  extraBoxes = [];
   box = doc.createElement('div');
   box.className = 'jmi-ed';
   box.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;outline:2px solid #5b6cff;outline-offset:0;display:none;box-shadow:0 0 0 1px #fff8';
@@ -106,10 +119,21 @@ function buildBox() {
   doc.body.appendChild(guideLayer);
 }
 function place() {
-  if (!box || !sel || !sel.isConnected) { if (box) box.style.display = 'none'; return; }
+  if (!box || !sel || !sel.isConnected) { hideBoxes(); return; }
   const r = sel.getBoundingClientRect();
   Object.assign(box.style, { display: 'block', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-  box.querySelector('[data-role=tag]').textContent = `${sel.localName}${sel.id ? '#' + sel.id : ''} · ${Math.round(r.width)}×${Math.round(r.height)}`;
+  box.querySelector('[data-role=tag]').textContent = `${sel.localName}${sel.id ? '#' + sel.id : ''} · ${Math.round(r.width)}×${Math.round(r.height)}${sels.length > 1 ? ` · ${sels.length} selected` : ''}`;
+  const others = sels.filter(e => e !== sel && e.isConnected);
+  while (extraBoxes.length < others.length) {
+    const d = doc.createElement('div'); d.className = 'jmi-ed';
+    d.style.cssText = 'position:fixed;z-index:2147483646;pointer-events:none;outline:2px dashed #5b6cff;display:none;box-shadow:0 0 0 1px #fff8';
+    doc.body.appendChild(d); extraBoxes.push(d);
+  }
+  extraBoxes.forEach((d, i) => {
+    const e = others[i]; if (!e) { d.style.display = 'none'; return; }
+    const q = e.getBoundingClientRect();
+    Object.assign(d.style, { display: 'block', left: q.left + 'px', top: q.top + 'px', width: q.width + 'px', height: q.height + 'px' });
+  });
 }
 
 // ---------- alignment guides: snap and show lines against other elements' edges/centres, the container and the screen ----------
@@ -121,7 +145,7 @@ function collectCandidates() {
   let n = 0;
   for (const el of doc.body.querySelectorAll('*')) {
     if (n > 600) break;
-    if (el === sel || sel.contains(el) || isEd(el) || /^(script|style|link|meta|br|path|g|circle|rect|use)$/i.test(el.localName)) continue;
+    if (sels.some(x => x === el || x.contains(el)) || isEd(el) || /^(script|style|link|meta|br|path|g|circle|rect|use)$/i.test(el.localName)) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4 || r.right < 0 || r.bottom < 0 || r.left > vw || r.top > vh) continue;
     if (doc.defaultView.getComputedStyle(el).visibility === 'hidden') continue;
@@ -166,13 +190,47 @@ const clearGuides = () => guideLayer && guideLayer.replaceChildren();
 
 // ---------- dragging and resizing ----------
 let drag = null;
+/** Everything that sits next to the selection (siblings of it and of each ancestor) is remembered at drag start so a resize can't push it around. */
+function collectPins() {
+  const out = new Map();
+  for (const x of sels) for (let a = x; a && a !== doc.body && a.parentElement; a = a.parentElement) for (const sib of a.parentElement.children) {
+    if (sib === a || out.has(sib) || isEd(sib) || /^(script|style|link|meta|br)$/i.test(sib.localName)) continue;
+    if (sels.some(y => sib === y || sib.contains(y) || y.contains(sib))) continue;
+    const c = doc.defaultView.getComputedStyle(sib); if (c.display === 'none' || c.position === 'fixed') continue;
+    const q = sib.getBoundingClientRect(); if (!q.width && !q.height) continue;
+    out.set(sib, { el: sib, l: q.left, t: q.top, w: q.width, h: q.height });
+  }
+  return [...out.values()].slice(0, 300);
+}
+/** After a resize: whatever else changed size gets its old size back, then whatever moved is slid back to where it was. Only things that really changed get an edit. */
+function pinNeighbours(next) {
+  if (!drag?.pins.length) return next;
+  const win = doc.defaultView; let sized = false;
+  for (const p of drag.pins) {
+    if (!p.el.isConnected) continue;
+    const q = p.el.getBoundingClientRect(), dw = Math.abs(q.width - p.w) > .5, dh = Math.abs(q.height - p.h) > .5;
+    if (!dw && !dh) continue;
+    const s = selectorOf(p.el);
+    if (dw) next = setProp(next, mode, s, 'width', Math.round(p.w) + 'px');
+    if (dh) next = setProp(next, mode, s, 'height', Math.round(p.h) + 'px');
+    next = setProp(next, mode, s, 'box-sizing', 'border-box'); next = setProp(next, mode, s, 'flex-shrink', '0'); sized = true;
+  }
+  if (sized) { edits = next; applyCss(); }
+  for (const p of drag.pins) {
+    if (!p.el.isConnected) continue;
+    const q = p.el.getBoundingClientRect(), dl = p.l - q.left, dt = p.t - q.top;
+    if (Math.abs(dl) < .5 && Math.abs(dt) < .5) continue;
+    const [tx, ty] = parseTranslate(win.getComputedStyle(p.el).translate);
+    next = setProp(next, mode, selectorOf(p.el), 'translate', formatTranslate(tx + dl, ty + dt));
+  }
+  return next;
+}
 function startDrag(e, handle) {
   if (!sel) return;
-  const cs = doc.defaultView.getComputedStyle(sel);
-  const [tx, ty] = parseTranslate(cs.translate);
   const r = sel.getBoundingClientRect();
   cands = collectCandidates();
-  drag = { handle, rect: r, x: e.clientX, y: e.clientY, tx, ty, w: r.width, h: r.height, before: JSON.stringify(edits), moved: false };
+  const items = sels.map(el => { const c = doc.defaultView.getComputedStyle(el), q = el.getBoundingClientRect(), [x, y] = parseTranslate(c.translate); return { el, tx: x, ty: y, w: q.width, h: q.height }; });
+  drag = { handle, rect: r, x: e.clientX, y: e.clientY, w: r.width, h: r.height, before: JSON.stringify(edits), base: edits, items, pins: handle ? collectPins() : [], moved: false };
   e.preventDefault(); e.stopPropagation();
   doc.defaultView.addEventListener('pointermove', onDrag, true);
   doc.defaultView.addEventListener('pointerup', endDrag, true);
@@ -182,14 +240,14 @@ function onDrag(e) {
   let dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (!drag.moved && Math.hypot(dx, dy) < 3) return;
   drag.moved = true;
-  const s = selectorOf(sel); const h = drag.handle;
-  let next = edits;
+  const h = drag.handle;
+  let next = drag.base;
   if (!h) {
     if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
     const q = drag.rect, mv = { left: q.left + dx, right: q.right + dx, top: q.top + dy, bottom: q.bottom + dy };
     const a = alignment(mv, !e.altKey); dx += a.dx; dy += a.dy;
     drawGuides(a, mv);
-    next = setProp(next, mode, s, 'translate', formatTranslate(drag.tx + dx, drag.ty + dy));
+    for (const it of drag.items) next = setProp(next, mode, selectorOf(it.el), 'translate', formatTranslate(it.tx + dx, it.ty + dy));
   } else {
     let w = drag.w, hh = drag.h, mx = 0, my = 0;
     if (h.includes('e')) w += dx;
@@ -198,21 +256,27 @@ function onDrag(e) {
     if (h.includes('n')) { hh -= dy; my = dy; }
     if (e.shiftKey && h.length === 2) { const k = Math.max(w / drag.w, hh / drag.h); w = drag.w * k; hh = drag.h * k; if (h.includes('w')) mx = drag.w - w; if (h.includes('n')) my = drag.h - hh; }
     w = Math.max(2, w); hh = Math.max(2, hh);
-    const cs = doc.defaultView.getComputedStyle(sel);
-    const sumOf = (a, b) => (parseFloat(cs[a]) || 0) + (parseFloat(cs[b]) || 0);
-    if (h.includes('e') || h.includes('w')) {
-      next = setProp(next, mode, s, 'width', Math.round(w) + 'px');
-      next = setProp(next, mode, s, 'min-width', '0px'); // the game's own minimum sizes must not stop the resize
-      if (w < sumOf('paddingLeft', 'paddingRight') + sumOf('borderLeftWidth', 'borderRightWidth')) { next = setProp(next, mode, s, 'padding-left', '0px'); next = setProp(next, mode, s, 'padding-right', '0px'); }
+    const dW = w - drag.w, dH = hh - drag.h; // every selected element grows or shrinks by the same amount
+    for (const it of drag.items) {
+      const s = selectorOf(it.el), cs = doc.defaultView.getComputedStyle(it.el);
+      const sumOf = (a, b) => (parseFloat(cs[a]) || 0) + (parseFloat(cs[b]) || 0);
+      const iw = Math.max(2, it.w + dW), ih = Math.max(2, it.h + dH);
+      if (h.includes('e') || h.includes('w')) {
+        next = setProp(next, mode, s, 'width', Math.round(iw) + 'px');
+        next = setProp(next, mode, s, 'min-width', '0px'); // the game's own minimum sizes must not stop the resize
+        if (iw < sumOf('paddingLeft', 'paddingRight') + sumOf('borderLeftWidth', 'borderRightWidth')) { next = setProp(next, mode, s, 'padding-left', '0px'); next = setProp(next, mode, s, 'padding-right', '0px'); }
+      }
+      if (h.includes('s') || h.includes('n')) {
+        next = setProp(next, mode, s, 'height', Math.round(ih) + 'px');
+        next = setProp(next, mode, s, 'min-height', '0px');
+        if (ih < sumOf('paddingTop', 'paddingBottom') + sumOf('borderTopWidth', 'borderBottomWidth')) { next = setProp(next, mode, s, 'padding-top', '0px'); next = setProp(next, mode, s, 'padding-bottom', '0px'); }
+      }
+      if (mx || my) next = setProp(next, mode, s, 'translate', formatTranslate(it.tx + mx, it.ty + my));
+      next = setProp(next, mode, s, 'box-sizing', 'border-box');
+      if (cs.display === 'inline') next = setProp(next, mode, s, 'display', 'inline-block');
     }
-    if (h.includes('s') || h.includes('n')) {
-      next = setProp(next, mode, s, 'height', Math.round(hh) + 'px');
-      next = setProp(next, mode, s, 'min-height', '0px');
-      if (hh < sumOf('paddingTop', 'paddingBottom') + sumOf('borderTopWidth', 'borderBottomWidth')) { next = setProp(next, mode, s, 'padding-top', '0px'); next = setProp(next, mode, s, 'padding-bottom', '0px'); }
-    }
-    if (mx || my) next = setProp(next, mode, s, 'translate', formatTranslate(drag.tx + mx, drag.ty + my));
-    next = setProp(next, mode, s, 'box-sizing', 'border-box');
-    if (doc.defaultView.getComputedStyle(sel).display === 'inline') next = setProp(next, mode, s, 'display', 'inline-block');
+    edits = next; applyCss();
+    next = pinNeighbours(next); // nothing else may change while one thing is resized
   }
   edits = next; applyCss(); place();
   if (h) { const rr = sel.getBoundingClientRect(); drawGuides(alignment(rr, false), rr); }
@@ -232,8 +296,9 @@ function onDown(e) {
   if (isEd(e.target)) return;
   e.preventDefault(); e.stopPropagation();
   const el = pick(e.target, e.altKey);
-  if (!el) return clearSel();
-  if (el !== sel) select(el);
+  if (!el) { if (!e.shiftKey) clearSel(); return; }
+  if (e.shiftKey) { select(el, true); return; } // Shift-click: add to / remove from the selection
+  if (!sels.includes(el)) select(el); else { sel = el; place(); renderPanel(); } // clicking inside the group keeps it so the whole group can be dragged
   startDrag(e, null);
 }
 const swallow = (e) => { if (editing && !isEd(e.target)) { e.preventDefault(); e.stopPropagation(); } };
@@ -249,8 +314,9 @@ function onKey(e) {
   const m = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[k];
   if (m) {
     e.preventDefault();
-    const [tx, ty] = parseTranslate(doc.defaultView.getComputedStyle(sel).translate);
-    set('translate', formatTranslate(tx + m[0], ty + m[1])); place(); renderPanel();
+    let next = edits;
+    for (const el of sels) { const [tx, ty] = parseTranslate(doc.defaultView.getComputedStyle(el).translate); next = setProp(next, mode, selectorOf(el), 'translate', formatTranslate(tx + m[0], ty + m[1])); }
+    commit(next); place(); renderPanel();
   }
 }
 
@@ -286,11 +352,11 @@ function renderPanel() {
   if (!editing) { const d = document.createElement('div'); d.id = 'hint'; d.textContent = `Play the game normally in the frame. Switch size above, open any screen, then press Edit and click anything. You're editing the ${MODE_LABEL[mode]} layout.`; p.append(d); return; }
   if (!sel || !sel.isConnected) {
     const d = document.createElement('div'); d.id = 'hint';
-    d.innerHTML = 'Click an element to select it. A button picks the whole button (its text moves with it).<br><br>• Drag to move, handles to resize (Shift keeps proportions)<br>• Double-click or Alt-click picks the exact piece inside<br>• Arrow keys nudge (Shift = 10px)<br>• Pink line = centred, blue = edges line up; it snaps (hold Alt to turn snapping off)<br>• Ctrl+Z undoes';
+    d.innerHTML = 'Click an element to select it. A button picks the whole button (its text moves with it).<br><br>• Drag to move, handles to resize (Shift keeps proportions). Resizing never moves or resizes anything else<br>• Shift-click adds or removes elements: move, resize and restyle them all together<br>• Double-click or Alt-click picks the exact piece inside<br>• Arrow keys nudge (Shift = 10px)<br>• Pink line = centred, blue = edges line up; it snaps (hold Alt to turn snapping off)<br>• Ctrl+Z undoes';
     p.append(d); return;
   }
   const cs = doc.defaultView.getComputedStyle(sel);
-  const s = document.createElement('div'); s.id = 'sel'; s.textContent = selectorOf(sel); p.append(h3('Selected'), s);
+  const s = document.createElement('div'); s.id = 'sel'; s.textContent = sels.length > 1 ? `${sels.length} elements (edits apply to all) · primary: ${selectorOf(sel)}` : selectorOf(sel); p.append(h3('Selected'), s);
 
   // layers: path up to the screen, then the element's own children
   p.append(h3('Layers'));
@@ -347,7 +413,7 @@ function renderPanel() {
   p.append(row('Order', z), row('z-index', num(cs.zIndex === 'auto' ? 0 : cs.zIndex, v => { const o = { 'z-index': v }; if (cs.position === 'static') o.position = 'relative'; setMany(o); })));
 
   const clr = document.createElement('div'); clr.className = 'row';
-  clr.append(btn('Reset this element', () => { const sl = selectorOf(sel); let n = edits; for (const pr of Object.keys(edits[mode][sl] || {})) n = setProp(n, mode, sl, pr, ''); commit(n); place(); renderPanel(); }));
+  clr.append(btn(sels.length > 1 ? 'Reset selected' : 'Reset this element', () => { let n = edits; for (const el of sels) { const sl = selectorOf(el); for (const pr of Object.keys(edits[mode][sl] || {})) n = setProp(n, mode, sl, pr, ''); } commit(n); place(); renderPanel(); }));
   p.append(h3('Edits'), clr);
 }
 
