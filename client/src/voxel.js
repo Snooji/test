@@ -175,7 +175,7 @@ function blobShadow() {
 export const MOVER_HOOKS = {};
 export function makeMover(char, suit = null, loadout = null) {
   const material = voxMat.clone(); // own copy: knocked-out movers fade without fading everyone
-  const body = Object.hasOwn(IMPORTED_MOVERS, char) ? buildImportedMover(char, buildCrewBody('nova', suit, material, glowMat.clone())) : MOVER_HOOKS[char] ? MOVER_HOOKS[char](loadout, material) : buildCrewBody(CREW[char] ? char : 'nova', suit, material, glowMat.clone());
+  const body = Object.hasOwn(IMPORTED_MOVERS, char) ? buildImportedMover(char, new THREE.Group()) /* empty until the model loads: only the contact shadow shows, never another mover's body */ : MOVER_HOOKS[char] ? MOVER_HOOKS[char](loadout, material) : buildCrewBody(CREW[char] ? char : 'nova', suit, material, glowMat.clone());
   const root = new THREE.Group();
   root.add(body);
   root.userData.body = body;
