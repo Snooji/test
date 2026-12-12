@@ -87,10 +87,10 @@ html.jmi-v3 #home #home-err{color:#ffb0a9}
 html.jmi-v3 #lobby .lobby-card :is(.lrow,.house-row,.lobby-pref){gap:8px;flex-wrap:wrap}
 html.jmi-v3 :is(#home .sheet-x,#lobby #lobby-options-close,#lobby #lobby-prev,#lobby #lobby-next,#cb .cb-turn button,#cb .cb-hbtns button:not(.primary),#hud-menu){min-height:44px;min-width:44px;background:var(--jmi-panel)!important;color:var(--jmi-paper)!important;border:2px solid var(--jmi-ink)!important;border-radius:9px;box-shadow:none}
 /* Source-native segments, dynamic steppers and builder chips. Selected is distinct from hover. */
-html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#game-menu .gm-tabs button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#lobby .stepper button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg,#chat .quickchat button){background:transparent!important;border:0!important;border-image:url('/jmi-artwork/clean/shell-paper.png') 16 22 16 16 fill / 18px!important;color:var(--jmi-ink)!important;min-width:44px;min-height:44px;padding:8px 12px;line-height:1.15;white-space:normal;word-break:normal;box-shadow:none!important;filter:none!important}
-html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#game-menu .gm-tabs button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg):is(.on,[aria-pressed=true],[aria-selected=true],[aria-expanded=true]){border-image:url('/jmi-artwork/derived/blank-primary-rest.png') 30 38 30 24 fill / 18px!important;font-weight:700}
-html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#game-menu .gm-tabs button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#lobby .stepper button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg,#chat .quickchat button):disabled{border-image-source:url('/jmi-artwork/derived/blank-secondary-disabled.png')!important;opacity:1;color:#414953!important}
-@media(hover:hover) and (pointer:fine){html.jmi-v3 :is(#sheet .seg button,#sheet .gm-seg button,#game-menu .gm-seg button,#game-menu .gm-tabs button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg):hover:not(:disabled):not(.on):not([aria-pressed=true]):not([aria-selected=true]):not([aria-expanded=true]){border-image-source:url('/jmi-artwork/derived/blank-secondary-hover.png')!important}}
+html.jmi-v3 :is(#sheet .seg button,#sheet .board-tabs button,#sheet .gm-seg button,#game-menu .gm-seg button,#game-menu .gm-tabs button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#lobby .stepper button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg,#chat .quickchat button){background:transparent!important;border:0!important;border-image:url('/jmi-artwork/clean/shell-paper.png') 16 22 16 16 fill / 18px!important;color:var(--jmi-ink)!important;min-width:44px;min-height:44px;padding:8px 12px;line-height:1.15;white-space:normal;word-break:normal;box-shadow:none!important;filter:none!important}
+html.jmi-v3 :is(#sheet .seg button,#sheet .board-tabs button,#sheet .gm-seg button,#game-menu .gm-seg button,#game-menu .gm-tabs button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg):is(.on,[aria-pressed=true],[aria-selected=true],[aria-expanded=true]){border-image:url('/jmi-artwork/derived/blank-primary-rest.png') 30 38 30 24 fill / 18px!important;font-weight:700}
+html.jmi-v3 :is(#sheet .seg button,#sheet .board-tabs button,#sheet .gm-seg button,#game-menu .gm-seg button,#game-menu .gm-tabs button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#lobby .stepper button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg,#chat .quickchat button):disabled{border-image-source:url('/jmi-artwork/derived/blank-secondary-disabled.png')!important;opacity:1;color:#414953!important}
+@media(hover:hover) and (pointer:fine){html.jmi-v3 :is(#sheet .seg button,#sheet .board-tabs button,#sheet .gm-seg button,#game-menu .gm-seg button,#game-menu .gm-tabs button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg):hover:not(:disabled):not(.on):not([aria-pressed=true]):not([aria-selected=true]):not([aria-expanded=true]){border-image-source:url('/jmi-artwork/derived/blank-secondary-hover.png')!important}}
 html.jmi-v3 :is(#sheet .seg,#sheet .gm-seg,#game-menu .gm-seg,#lobby .modes,#lobby .diff,#lobby .gm-seg,#lobby .lb-tabs,#cb .cb-tabs,#cb .cb-chips){flex-wrap:wrap;overflow:visible;gap:4px;background:none;border:0}
 html.jmi-v3 #lobby .stepper{grid-template-columns:44px minmax(0,1fr) 44px;min-width:min(100%,180px)}
 /* Dynamic contract and portrait cards: no baked labels, no replacement of actual portraits. */
@@ -2009,3 +2009,33 @@ html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #lobby #lb-panel-job 
 html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #lobby #lb-panel-job .crew-ui-tabs button::before{
   content:""!important;display:block;inline-size:20px;block-size:20px;flex:none;background:var(--crew-icon) center / contain no-repeat;
 }
+
+/* ---- audit fixes: settings sheet parity ---- */
+html.jmi-v3 #sheet .pane .settings{background:transparent!important;border:0!important;box-shadow:none!important;padding:4px 0!important}
+html.jmi-v3 #sheet .pane .settings .switch{color:#1f1a16!important;font-weight:600}
+html.jmi-v3 #sheet .pane .settings .switch span{color:#1f1a16!important;opacity:1!important}
+html.jmi-v3 #sheet .pane .settings .fine,html.jmi-v3 #sheet .pane #set-note{color:#4a4339!important;opacity:1!important}
+html.jmi-v3 #gate-form .check,html.jmi-v3 .check:has(#gate-news){background:transparent!important}
+html.jmi-v3 #gate-news{accent-color:#f26b00}
+html.jmi-v3 #settings-keys :is(.gm-btn,.gm-change),html.jmi-v3 #sheet [data-padbox] .gm-btn{
+ --skin:url('/jmi-artwork/derived/blank-secondary-rest.png');--skin-hover:url('/jmi-artwork/derived/blank-secondary-hover.png');--skin-pressed:url('/jmi-artwork/derived/blank-secondary-pressed.png');
+ box-sizing:border-box;background:transparent!important;border:0!important;border-image:var(--skin) 30 38 30 24 fill / 18px 24px 18px 16px!important;
+ min-height:52px;min-width:44px;padding:10px 24px 10px 16px;color:#101b28!important;box-shadow:none!important;text-shadow:none!important;font-weight:700;border-radius:0!important}
+html.jmi-v3 #settings-keys :is(.gm-btn,.gm-change):hover:not(:disabled),html.jmi-v3 #sheet [data-padbox] .gm-btn:hover:not(:disabled){border-image-source:var(--skin-hover)!important}
+html.jmi-v3 #settings-keys :is(.gm-btn,.gm-change):active:not(:disabled),html.jmi-v3 #sheet [data-padbox] .gm-btn:active:not(:disabled){border-image-source:var(--skin-pressed)!important}
+html.jmi-v3 #sheet :is(.gm-note,.gm-key) kbd{color:#1f1a16!important;background:#fffdf6!important;border:1.5px solid #1f1a16!important;border-radius:5px;min-width:24px;min-height:24px;display:inline-flex;align-items:center;justify-content:center;padding:1px 6px;font:700 12px var(--f-mono)}
+html.jmi-v3 #sheet .gm-key kbd{min-width:56px;justify-content:center}
+html.jmi-v3 #sheet .board-tabs{gap:8px}
+html.jmi-v3 #sheet .board-tabs button{min-height:40px;min-width:76px;padding:6px 16px!important;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-weight:800}
+/* copy invite / share row, new-house button, house label */
+html.jmi-v3 #lobby .share{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+html.jmi-v3 #lobby .share input{flex:1 1 auto;min-width:0}
+html.jmi-v3 #lobby .share button{flex:none;white-space:nowrap!important;width:auto!important;min-width:max-content!important;padding:6px 20px 7px 12px!important}
+html.jmi-v3 #lobby #btn-reroll{white-space:nowrap!important;min-width:max-content!important;padding:6px 20px 7px 12px!important;flex:none}
+html.jmi-v3 #lobby #lb-panel-job #lobby-house#lobby-house,html.jmi-v3 #lobby #lobby-house#lobby-house{color:#223243!important;font-weight:700}
+html.jmi-v3 #lobby .house-row{flex-wrap:nowrap;align-items:center;justify-content:space-between}
+/* couch co-op scan button matches the other wide buttons */
+html.jmi-v3 #sheet #couch-scan{min-width:220px;min-height:52px}
+html.jmi-v3 #sheet .join-row:has(#couch-scan){justify-content:center}
+html.jmi-v3 #sheet .rankcard :is(span,small){color:#3a3b37!important;opacity:1!important}
+html.jmi-v3 #sheet .rankcard small{color:#a4510a!important;font-weight:800}
