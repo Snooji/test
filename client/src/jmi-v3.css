@@ -2052,3 +2052,45 @@ html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #sheet .crew-ui-tabs 
 html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #sheet .crew-ui-tabs button::before{
   content:""!important;display:block;inline-size:22px;block-size:22px;flex:none;background:var(--crew-icon) center / contain no-repeat;
 }
+
+/* audit: lobby hints must not collide with the stacked tabs */
+@media (min-width:761px), (orientation:landscape) {
+  html.jmi-v3 #lobby .lobby-launch :is(#quick-note,#lobby-wait,#lobby-tip){margin:0;text-align:center;line-height:1.25}
+  html.jmi-v3 #lobby:has(#quick-note:not(:empty)) .lb-head .lb-tabs{bottom:calc(var(--lb-edge-b) + var(--lb-launch-h) + 14px + 34px)!important}
+  html.jmi-v3 #lobby:has(#lobby-tip:not(:empty)) .lb-head .lb-tabs{bottom:calc(var(--lb-edge-b) + var(--lb-launch-h) + 14px + 34px)!important}
+}
+/* audit: empty AI-movers block in the simple setup */
+html.jmi-v3 .lobby-simple #bot-controls{display:none!important}
+/* audit: join/add/link buttons match their input height */
+html.jmi-v3 #sheet .join-row{display:flex;align-items:stretch;gap:8px}
+html.jmi-v3 #sheet .join-row input{min-height:48px;flex:1 1 auto;min-width:0}
+html.jmi-v3 #sheet .join-row button{min-height:48px!important;min-width:92px!important;flex:none;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;padding:6px 22px 6px 14px!important}
+/* audit: pause menu tabs use the same chip art/size as the other chip groups */
+html.jmi-v3 #game-menu .gm-tabs{display:flex;gap:8px}
+html.jmi-v3 #game-menu .gm-tabs button{flex:1 1 0;min-width:0;min-height:44px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:6px 10px!important;font-weight:800}
+html.jmi-v3 #game-menu #gm-resume:focus-visible{outline:2px solid #ffd7a0;outline-offset:2px}
+html.jmi-v3 #lobby #lobby-house :is(b,small,.house-meta){color:#223243!important;opacity:1!important}
+html.jmi-v3 #lobby #lobby-house small{font-weight:600;display:block}
+html.jmi-v3 #lobby #btn-reroll{padding:6px 28px 7px 16px!important}
+html.jmi-v3 #sheet .join-row{padding:0!important;margin:0!important;justify-content:stretch}
+html.jmi-v3 #sheet .join-row input{margin:0!important;width:auto!important}
+
+/* lobby Game / Crew / Your mover: no baked-text art, so the frames stretch to the full column and the text stays the same size */
+@media (min-width:761px), (orientation:landscape) {
+  html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #lobby .lb-head .lb-tabs button{
+    background:none!important;border:0!important;
+    border-image:url('/jmi-artwork/derived/blank-secondary-rest.png') 30 38 30 24 fill / 18px 24px 18px 16px!important;
+    color:#101b28!important;width:100%;min-height:46px;padding:8px 22px 8px 14px!important;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    font:800 15px/1.1 var(--f-ui);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;text-shadow:none;
+  }
+  html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #lobby .lb-head .lb-tabs button[aria-expanded=true],
+  html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #lobby .lb-head .lb-tabs button.on{
+    border-image-source:url('/jmi-artwork/derived/blank-primary-rest.png')!important;color:#1f1a16!important;
+  }
+}
+@media (min-width:761px), (orientation:landscape) {
+  html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #lobby :is(#lb-tab-job,#lb-tab-crew,#lb-tab-mover)[aria-expanded=true]{
+    border-image-source:url('/jmi-artwork/derived/blank-primary-rest.png')!important;color:#1f1a16!important;
+  }
+}
