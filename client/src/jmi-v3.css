@@ -1952,3 +1952,17 @@ html.jmi-v3 :is(#sheet [data-pane=settings],#game-menu) .gm-seg:not(:has(> [data
   display:inline-flex;align-items:center;justify-content:center;
 }
 html.jmi-v3 :is(#sheet,#game-menu) input.vol::-webkit-slider-thumb{width:30px;height:31px}
+
+/* settings controls drawn in CSS/SVG so every size stays crisp: one border on white and orange chips, text centred at any size */
+html.jmi-v3 :is(#sheet [data-pane=settings],#game-menu) .gm-seg:not(:has(> [data-v=on])) > button{
+  border:2.5px solid #101b25!important;border-image:none!important;border-radius:11px!important;
+  background:linear-gradient(#ffffff,#efe6d8)!important;color:#101b25!important;
+  min-width:72px;min-height:44px;height:auto;padding:.7em 1.15em!important;
+  font-size:clamp(12px,.8rem,18px)!important;font-weight:800;letter-spacing:.04em;line-height:1.1!important;text-transform:uppercase;
+  white-space:nowrap;text-align:center;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(16,27,37,.25)!important;
+}
+html.jmi-v3 :is(#sheet [data-pane=settings],#game-menu) .gm-seg:not(:has(> [data-v=on])) > button:is([aria-pressed=true],.on){
+  background:linear-gradient(#ffad47,#f07a0a)!important;border-color:#101b25!important;
+}
+html.jmi-v3 :is(#sheet,#game-menu) input.vol::-webkit-slider-thumb{width:22px!important;height:22px!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon points='7.4,1.6 16.6,1.6 22.4,7.4 22.4,16.6 16.6,22.4 7.4,22.4 1.6,16.6 1.6,7.4' fill='%23fbe3c4' stroke='%230e1722' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpolygon points='7.6,4.4 16.4,4.4 19.6,7.6 19.6,9 4.4,9 4.4,7.6' fill='%23fff7ea' opacity='.8'/%3E%3C/svg%3E") center/contain no-repeat!important;border:0!important;box-shadow:none!important;margin-top:-3px}
+html.jmi-v3 :is(#sheet,#game-menu) input.vol::-moz-range-thumb{width:22px!important;height:22px!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon points='7.4,1.6 16.6,1.6 22.4,7.4 22.4,16.6 16.6,22.4 7.4,22.4 1.6,16.6 1.6,7.4' fill='%23fbe3c4' stroke='%230e1722' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpolygon points='7.6,4.4 16.4,4.4 19.6,7.6 19.6,9 4.4,9 4.4,7.6' fill='%23fff7ea' opacity='.8'/%3E%3C/svg%3E") center/contain no-repeat!important;border:0!important;box-shadow:none!important}
