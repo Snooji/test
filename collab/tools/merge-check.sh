@@ -17,9 +17,11 @@ fi
 echo "== Fetching $NEW =="
 git fetch -q origin "+refs/heads/$NEW:refs/remotes/origin/$NEW" || { echo "Fetch failed." >&2; exit 1; }
 
-echo "== Building $MERGE = $NEW + $OURS =="
+echo "== Building $MERGE = $NEW + $OURS $(git for-each-ref --format='%(refname:short)' 'refs/heads/cody/*' | tr '\n' ' ')=="
 git switch -q -C "$MERGE" "origin/$NEW" || exit 1
-if ! git merge -q --no-edit "$OURS"; then
+# also fold in local fix branches named cody/* (each based on $NEW)
+EXTRA="$(git for-each-ref --format='%(refname:short)' 'refs/heads/cody/*')"
+if ! git merge -q --no-edit "$OURS" $EXTRA; then
   echo "Merge conflict. Files:"; git diff --name-only --diff-filter=U
   git merge --abort; echo "Stopped: fix the conflict by hand or ask Cody." >&2; exit 1
 fi
