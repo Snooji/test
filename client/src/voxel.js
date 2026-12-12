@@ -3,7 +3,7 @@
 // become one quad), colours live in the vertices, and everything shares one material, so a whole house
 // or truck is a single draw call. A faint grid texture draws the block lines without extra triangles.
 import * as THREE from 'three';
-import { buildImportedMover, IMPORTED_MOVERS } from './imported-mover.js';
+import { buildImportedMover, IMPORTED_MOVERS, capHeight } from './imported-mover.js';
 import { ITEM_TYPES, GRID } from '../../shared/logic.js';
 import { CELL, TRUCK, WORLD } from '../../shared/world.js';
 import { STOREY_H, FLOOR_DZ } from '../../shared/level.js';
@@ -177,6 +177,7 @@ export function makeMover(char, suit = null, loadout = null) {
   const material = voxMat.clone(); // own copy: knocked-out movers fade without fading everyone
   const body = Object.hasOwn(IMPORTED_MOVERS, char) ? buildImportedMover(char, new THREE.Group()) /* empty until the model loads: only the contact shadow shows, never another mover's body */ : MOVER_HOOKS[char] ? MOVER_HOOKS[char](loadout, material) : buildCrewBody(CREW[char] ? char : 'nova', suit, material, glowMat.clone());
   const root = new THREE.Group();
+  capHeight(body);
   root.add(body);
   root.userData.body = body;
   root.add(blobShadow());
@@ -562,7 +563,7 @@ export function buildWorld(scene) {
     for (let z = -106; z < 109; z += 2.5) b.box(x, 0.091, z, x + 1.1, 0.094, z + 0.04, 0x71695f, 1);
   }
   for (let z = -105; z < 106; z += 5) b.box(18.7, 0.006, z, 18.83, 0.009, z + 2.5, 0xe8bd77, 1);
-  for (const x of [-33, -14, 5, 30, 48]) for (const side of [-1, 1]) {
+  for (const x of [-33, -14, 1.5, 33, 48]) for (const side of [-1, 1]) { // clear of the street and its pavements
     const z = side * (WORLD.z1 + 10 + rng() * 11);
     const w = 4 + rng() * 2, h = 2.4 + rng() * 2;
     const wall = [0x9d6752, 0x6d8c93, 0xa69c7b, 0x7f8078][Math.floor(rng() * 4)];

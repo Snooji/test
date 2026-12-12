@@ -111,6 +111,8 @@ export default {
   "fast": "Rápido",
   "screen_shake": "Tremor de tela",
   "reduced_motion": "Movimento reduzido",
+  "high_contrast": "Alto contraste",
+  "sticky_hold": "Tocar em vez de segurar",
   "colour_assist": "Assistência de cor",
   "deuteranopia_protanopia": "Deuteranopia / Protanopia",
   "tritanopia": "Tritanopia",

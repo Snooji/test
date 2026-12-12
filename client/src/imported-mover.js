@@ -14,6 +14,14 @@ export const IMPORTED_MOVERS = Object.freeze({
   zibble: limbJoints,
   cosmo: ['Arm_L', 'Arm_R', 'Leg_L', 'Leg_R'], // the polished 2026 Cosmo rig (Torso + four limb joints)
 });
+/** Nothing on a mover (ears, hat, antenna, sprout) stands taller than Nova's antenna; shorter movers keep their size. */
+export const MOVER_CAP = 1.7;
+export function capHeight(object) {
+  object.updateMatrixWorld(true);
+  const top = new THREE.Box3().setFromObject(object).max.y;
+  if (Number.isFinite(top) && top > MOVER_CAP + 0.01) { object.userData.cap = MOVER_CAP / top; object.scale.multiplyScalar(object.userData.cap); }
+}
+
 // Extra bones on the three 2026 rigs (Nova, Glorp, Zibble): head, antennae, fins and backpack get secondary motion on top of the
 // limb pose the game already drives (see applySecondary). Missing bones are skipped, so a rig may carry any subset.
 export const EXTRA_BONES = Object.freeze({
@@ -22,8 +30,8 @@ export const EXTRA_BONES = Object.freeze({
   zibble: { head: 'Head', ants: ['AntL', 'AntR'], fins: ['FinL', 'FinR'], pack: 'Pack' },
 });
 
-// The three skinned-in-one-piece rigs bend at the shoulder instead of having sliced arms, so sideways reach is eased in to keep the skin from stretching
-const SIDE_REACH = Object.freeze({ nova: 0.6, glorp: 0.6, zibble: 0.6, cosmo: 0.6 });
+// A rig skinned in one piece bends at the shoulder, so its sideways reach is eased in to keep the skin from stretching
+const SIDE_REACH = Object.freeze({ cosmo: 0.6 }); // Nova, Glorp and Zibble have separate rigid arms now: full reach
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** critically-ish damped spring: eases s.v / s.x towards target (rate in 1/s, stiffness k, damping d), stable for any dt */
 function spring(s, target, dt, k = 120, d = 11) {
@@ -83,9 +91,11 @@ export function buildImportedMover(id, fallback) {
     const rest = joints.map(joint => joint.quaternion.clone());
     rig.traverse(node => {
       if (!node.isMesh) return;
+      node.castShadow = node.receiveShadow = true; // same sun shadow as the map and the built-in movers
       node.userData.sharedImportedGeometry = true;
       node.material = Array.isArray(node.material) ? node.material.map(material => material.clone()) : node.material.clone();
     });
+    capHeight(rig);
     body.remove(fallback);
     body.add(rig);
     const delta = new THREE.Quaternion();

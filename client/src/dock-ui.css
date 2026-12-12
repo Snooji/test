@@ -68,7 +68,7 @@
   padding: 6px 9px;
   text-decoration: none;
 }
-#home .nv b { font-size: clamp(15px, 2vw, 19px); line-height: 1.04; }
+#home .nv b { font-size: max(14px, clamp(15px, 2vw, 19px)); line-height: 1.04; }
 #home .nv small { color: var(--dock-muted); white-space: normal; line-height: 1.1; }
 #home .nv:hover, #home .nv[aria-current="true"] { background: var(--dock-control); border-color: var(--dock-light); }
 #home .nv::before { display: none; }
@@ -155,7 +155,7 @@
 }
 #lobby .stepper button { background: var(--dock-control) !important; color: var(--dock-light) !important; }
 #lobby .stepper { grid-template-columns: 34px minmax(0, 1fr) 34px; min-width: min(54vw, 220px); }
-#lobby .stepper .st-val { font-size: clamp(14px, 4vw, 18px) !important; }
+#lobby .stepper .st-val { font-size: max(14px, clamp(14px, 4vw, 18px))!important; }
 #lobby :is(.modes, .diff) button { color: var(--dock-ink); }
 #lobby :is(.modes, .diff) button.on { background: var(--dock-light); color: var(--dock-deep); }
 #lobby :is(.crew-list li, .lobby-players li) {
@@ -250,7 +250,7 @@
 }
 #home .sheet:has([data-pane="locker"]:not(.hidden)) .sheet-head,
 #home [data-pane="locker"] { background: transparent; }
-#lobby .stepper button, #cb[role="dialog"] .cb-turn button { font-size: 24px; }
+#lobby .stepper button, #cb[role="dialog"] .cb-turn button { font-size: max(14px, 24px); }
 
 #lobby .lb-tabs { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
 #lobby .lb-foot { box-shadow: none; }
@@ -276,7 +276,7 @@
 #home .ship-label > * { pointer-events: auto; }
 #home .sl-head { grid-area: 1 / 1; border: 0; }
 #home .sl-from { display: block; color: #fff0ce; text-shadow: 0 2px 8px #07101e; }
-#home .sl-logo { font-size: clamp(24px, 4.5vw, 62px); line-height: .98; text-shadow: 0 4px 0 #081321, 0 5px 18px #081321; }
+#home .sl-logo { font-size: max(14px, clamp(24px, 4.5vw, 62px)); line-height: .98; text-shadow: 0 4px 0 #081321, 0 5px 18px #081321; }
 #home .sl-meta, #home .badge small { display: none; }
 #home .badge { grid-area: 1 / 2; background: #101b2bd9; }
 #home .home-actions {
@@ -295,7 +295,7 @@
   background: #0b1422c9;
   padding: 6px 8px;
 }
-#home .nv b { font-size: clamp(13px, 1.5vw, 20px); }
+#home .nv b { font-size: max(14px, clamp(13px, 1.5vw, 20px)); }
 #home .nv small { display: none; }
 #home #btn-website { grid-column: auto; }
 #home .qp { min-height: 66px; border-radius: 0; border-left: 7px solid #f39038; box-shadow: 0 4px 0 #8a542b; }
@@ -367,7 +367,7 @@ body:has(#lobby:not(.hidden)):has(#dispatch:not(.hidden)) #chat { top: auto; bot
   #home .badge-photo { width: 40px; height: 40px; }
   #home .badge-photo svg { width: 38px; height: 38px; }
   #home .badge-btn { padding: 4px; }
-  #home .sl-from { font-size: 10px; line-height: 1; }
+  #home .sl-from { font-size: max(14px, 10px); line-height: 1; }
   #home .sl-logo { margin-top: 5px; }
   #home .home-actions { grid-template-columns: 1fr; gap: 8px; }
   #home .sl-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -382,7 +382,7 @@ body:has(#lobby:not(.hidden)):has(#dispatch:not(.hidden)) #chat { top: auto; bot
 }
 @media (orientation: landscape) and (max-height: 520px) {
   #home .ship-label { padding-block: max(8px, var(--sat)) max(5px, var(--sab)); }
-  #home .sl-logo { font-size: clamp(24px, 5vw, 40px); }
+  #home .sl-logo { font-size: max(14px, clamp(24px, 5vw, 40px)); }
   #home-display > div { inset: 14% 12% 31%; }
   #lobby .lb-tabs button { min-height: 38px; }
   #lobby #lobby-options { inset-block: max(54px, calc(var(--sat) + 42px)) max(96px, calc(var(--sab) + 88px)); }
@@ -398,6 +398,6 @@ body:has(#lobby:not(.hidden)):has(#dispatch:not(.hidden)) #chat { top: auto; bot
   border-radius: 4px;
   background: var(--dock-control);
   color: var(--dock-ink);
-  font-size: 22px;
+  font-size: max(14px, 22px);
 }
 #lobby #lobby-options .lb-panel { padding-top: 44px; }

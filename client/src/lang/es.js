@@ -146,6 +146,8 @@ export default {
  reduced_motion_no_screen_shake: "Movimiento reducido <small class=\"gm-sub\">Sin temblor de pantalla, rebotes ni explosiones de partículas; menús más calmados</small>",
  reduced_motion: "Movimiento reducido",
  colour_assist_safer_team_and: "Ayuda de color <small class=\"gm-sub\">Colores de equipo y estado más seguros, con formas y etiquetas</small>",
+ high_contrast: "Alto contraste",
+ sticky_hold: "Tocar en vez de mantener",
  colour_assist: "Ayuda de color",
  deuteranopia_protanopia: "Deuteranopía / Protanopía",
  tritanopia: "Tritanopía",

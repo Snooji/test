@@ -299,7 +299,8 @@ $('contracts').addEventListener('click', (e) => {
     return connect(null, opts);
   });
 });
-function renderQuickSummary() { $('qp-summary').textContent = t('qp.summary', 'Standard Move · {level} AI · 3 min · up to 4 movers', { level: diffName(prefDiff) }); }
+// each "·" phrase stays whole, so the line only wraps between phrases
+function renderQuickSummary() { $('qp-summary').textContent = t('qp.summary', 'Standard Move · {level} AI · 3 min · up to 4 movers', { level: diffName(prefDiff) }).split(' · ').map(part => part.replaceAll(' ', '\u00a0')).join('\u00a0· '); }
 
 // ---------- the Locker: mover + suit (saved on this device, sent when joining; looks only) ----------
 let lockerSuit = null;
@@ -332,18 +333,59 @@ function refreshLockerPreview() {
   if (!figure.querySelector('canvas')) figure.innerHTML = id === 'custom' ? customBadge() : portrait(id);
   mountLockerPreview(figure, id, SUITS.find(item => item.id === suit)?.color, custom, makeMover);
 }
-let lockerDragX;
-$('locker-figure').addEventListener('pointerdown', event => {
-  if (scene.lobbyMover?.stage !== $('locker-stage')) return;
-  lockerDragX = event.clientX;
-  event.currentTarget.setPointerCapture(event.pointerId);
+// spin the big mover on Home and in the Locker: drag it, tap it, mouse wheel / side scroll, or the right stick
+let menuDrag = null, menuSpin = 0;
+function menuMover() {
+  if (!scene.demoMode) return null;
+  if (lockerIsOpen()) return { id: 'locker', stage: $('locker-stage') };
+  if ($('home').classList.contains('hidden') || document.body.classList.contains('sheet-on')) return null;
+  return { id: 'home', stage: $('home-display').firstElementChild };
+}
+function overMenuMover(event) {
+  const menu = menuMover();
+  if (!menu || event.target.closest?.('button, a, input, select, label, summary, .badge, nav')) return null;
+  const r = menu.stage.getBoundingClientRect();
+  return event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom ? menu : null;
+}
+addEventListener('pointerdown', event => {
+  const menu = event.button === 0 && overMenuMover(event);
+  if (menu) { menuDrag = { id: menu.id, pointer: event.pointerId, x: event.clientX, moved: 0 }; menuSpin = 0; }
 });
-$('locker-figure').addEventListener('pointermove', event => {
-  if (lockerDragX === undefined) return;
-  scene.rotateLobbyMover((event.clientX - lockerDragX) * .018, 'locker');
-  lockerDragX = event.clientX;
+addEventListener('pointermove', event => {
+  if (event.pointerId !== menuDrag?.pointer) return;
+  const dx = event.clientX - menuDrag.x;
+  menuDrag.x = event.clientX; menuDrag.moved += Math.abs(dx);
+  scene.rotateLobbyMover(dx * .018, menuDrag.id);
 });
-$('locker-figure').addEventListener('lostpointercapture', () => { lockerDragX = undefined; });
+addEventListener('pointerup', event => {
+  if (event.pointerId !== menuDrag?.pointer) return;
+  if (menuDrag.moved < 4) menuSpin = Math.PI * 2; // a tap: one full turn
+  menuDrag = null;
+});
+addEventListener('pointercancel', () => { menuDrag = null; });
+addEventListener('wheel', event => {
+  const menu = overMenuMover(event);
+  if (!menu || event.ctrlKey) return;
+  event.preventDefault();
+  scene.rotateLobbyMover((event.deltaX || event.deltaY) * .01, menu.id);
+}, { passive: false });
+function spinMenuMover(dt) {
+  const menu = menuMover();
+  if (!menu) { menuSpin = 0; return; }
+  const axis = activePad()?.axes[2] || 0; // right stick: the menus move with the left stick
+  let angle = Math.abs(axis) > 0.18 ? axis * dt * 3.2 : 0;
+  if (menuSpin) { const step = Math.min(menuSpin, dt * 9); menuSpin -= step; angle += step; }
+  if (angle) scene.rotateLobbyMover(angle, menu.id);
+}
+// keyboard / controller on the big mover: left and right choose, Enter or A equips (only on the Movers tab)
+$('locker-figure').addEventListener('navstep', event => {
+  if (lockerTab() !== 'movers') return;
+  event.preventDefault();
+  $('locker-stage').querySelector(`[data-locker-step="${event.detail}"]`).click();
+});
+const equipPreview = () => { if (lockerTab() === 'movers') $('locker-screen').querySelector('[data-equip-preview]')?.click(); $('locker-figure').focus({ preventScroll: true }); };
+$('locker-figure').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); equipPreview(); } });
+$('locker-figure').addEventListener('click', event => { if (!event.isTrusted) equipPreview(); }); // the controller's A button
 const lockerHex = value => `#${value.toString(16).padStart(6, '0')}`;
 const gearLabels = { hat: 'Head', face: 'Face', back: 'Backpack', body: 'Body' };
 const gearDisplaySlots = { hat: 'Head', face: 'Face', back: 'Backpack', handheld: 'Handheld', badge: 'Badge', charm: 'Charm' };
@@ -467,7 +509,7 @@ function openLocker(launcher) {
   lockerPane.scrollTop = 0;
   renderLocker();
   renderPatches();
-  $('locker-back').focus({ preventScroll: true });
+  $('locker-figure').focus({ preventScroll: true });
   sfx('open');
   track('locker_viewed');
 }
@@ -2479,11 +2521,13 @@ function applyPrefs() {
   const cb = setColourAssist(normCb(pref('cb', 'off')));
   if (scene.pal !== cb) { scene.setPalette(cb); $('lobby').dataset.key = ''; renderKeyHelp?.(); }
   setTextSize(normText(pref('text', 'normal')));
+  document.documentElement.toggleAttribute('data-contrast', pref('contrast', 'off') === 'on');
+  input.stickyHold = pref('stickyhold', 'off') === 'on';
   scene.showArrow = pref('arrow', 'on') !== 'off';
   if (scene.quality !== pref('gfx', 'auto')) scene.setQuality(pref('gfx', 'auto'));
 }
 function syncGameMenu() {
-  const val = { sound: isMuted() ? 'off' : 'on', music: isMusicOn() ? 'on' : 'off', cam: pref('cam', 'normal'), shake: pref('shake', 'on'), gfx: pref('gfx', 'auto'), arrow: pref('arrow', 'on'), text: normText(pref('text', 'normal')), motion: reducedMotion(pref('motion', null), matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'on' : 'off' };
+  const val = { contrast: pref('contrast', 'off'), stickyhold: pref('stickyhold', 'off'), sound: isMuted() ? 'off' : 'on', music: isMusicOn() ? 'on' : 'off', cam: pref('cam', 'normal'), shake: pref('shake', 'on'), gfx: pref('gfx', 'auto'), arrow: pref('arrow', 'on'), text: normText(pref('text', 'normal')), motion: reducedMotion(pref('motion', null), matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'on' : 'off' };
   for (const seg of document.querySelectorAll('.gm-seg')) for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.v === val[seg.dataset.set]));
   for (const sel of document.querySelectorAll('select[data-pref]')) sel.value = normCb(pref(sel.dataset.pref, 'off'));
 }
@@ -2810,6 +2854,7 @@ function loop(now) {
       homeMoverDirty = false;
     }
   } else if (snap?.phase !== 'lobby') scene.clearLobbyMover();
+  spinMenuMover(dt);
   scene.frame(dt);
   const inPlay = snap && !$('hud').classList.contains('hidden');
   if (inPlay) scene.adapt(dt);

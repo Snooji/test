@@ -4,7 +4,7 @@
   #btn-copy {
     border-radius: 11px !important;
     box-sizing: border-box !important;
-    font-size: 24px !important;
+    font-size: max(14px, 24px)!important;
     height: 63px !important;
     line-height: 43px !important;
     padding: 18px !important;
@@ -39,7 +39,7 @@
   }
   #lb-tab-job {
     box-sizing: border-box !important;
-    font-size: 19px !important;
+    font-size: max(14px, 19px)!important;
     height: 50px !important;
     translate: 74.9px -8.9px !important;
     width: 218px !important;

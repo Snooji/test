@@ -35,7 +35,7 @@ html.jmi-v3 #home .sl-logo{font-family:var(--f-display);font-weight:400;color:va
 html.jmi-v3 #home .sl-logo span{color:var(--jmi-action)}
 html.jmi-v3 #home .badge{background:var(--jmi-panel);border:2px solid var(--jmi-ink);border-radius:5px}
 html.jmi-v3 #home .nv small{color:#37465a;white-space:normal}
-html.jmi-v3 #home .nv b{font-size:clamp(15px,2vw,19px);line-height:1.15}
+html.jmi-v3 #home .nv b{font-size:max(14px, clamp(15px,2vw,19px));line-height:1.15}
 html.jmi-v3 #home .qp small{color:#101b28}
 html.jmi-v3 #home #btn-quick{
   transform:none!important;
@@ -44,8 +44,9 @@ html.jmi-v3 #home #btn-quick{
 }
 html.jmi-v3 #home #qp-summary{
   padding-inline-end:0;
-  font-size:14px;
+  font-size:max(14px, 14px);
   line-height:1.25;
+  text-wrap:balance; /* no lone last word on the Quick Play line */
 }
 html.jmi-v3 #home.menu-screen .qp-word{
   font:var(--jmi-type-button);
@@ -69,7 +70,7 @@ html.jmi-v3 #lobby :is(#btn-start,#btn-ready-lobby){
 /* Sheets, lobby options and result overlays; leave source position and stacking untouched. */
 html.jmi-v3 :is(#home .sheet-paper,#lobby .lobby-card,#game-menu .gm-sheet,#meeting .meeting,#results .results-card,#train-done .td-card,#feedback .card,#netbox .nb-card,#dispatch .dispatch-slip,#cb .cb-box){background:var(--jmi-paper)!important;color:var(--jmi-ink)!important;border:3px solid var(--jmi-ink);border-radius:8px;box-shadow:0 4px 0 #101b2870}
 html.jmi-v3 :is(#home .sheet-head,#game-menu .gm-head,#meeting .mt-head,#cb .cb-box>header){background:var(--jmi-panel);color:var(--jmi-paper);padding:12px;border-bottom:3px solid var(--jmi-ink)}
-html.jmi-v3 :is(#home .sheet-head h2,#game-menu .gm-head h2,#meeting .mt-head h2,#cb .cb-box>header h2,#train-done .td-title){font:var(--jmi-type-h2);font-size:clamp(20px,3vw,32px);line-height:1.125}
+html.jmi-v3 :is(#home .sheet-head h2,#game-menu .gm-head h2,#meeting .mt-head h2,#cb .cb-box>header h2,#train-done .td-title){font:var(--jmi-type-h2);font-size:max(14px, clamp(20px,3vw,32px));line-height:1.125}
 html.jmi-v3 #sheet:has([data-pane=locker]:not(.hidden)) .sheet-head{background:var(--jmi-panel)}
 html.jmi-v3 #sheet [data-pane=locker] .pane-sub{color:var(--jmi-paper)}
 html.jmi-v3 :is(#lobby .lobby-card,#game-menu .gm-sheet,#home .sheet-paper,#results .results-card) :is(.fine,.lb-label,.lb-note,.gm-note,.gm-list li,.lobby-pref,.ccount,.gm-key small){color:#35465b!important}
@@ -279,7 +280,7 @@ html.jmi-v3 #dpad button[data-dir=down]::before{transform:rotate(180deg)}
 html.jmi-v3 #dpad button[data-dir=left]::before{transform:rotate(270deg)}
 /* Fixture visual review: keep localized text clear of chamfer and shipping stripes. */
 html.jmi-v3 #home .nv{padding:12px 30px 12px 20px;min-height:66px;align-content:center}
-html.jmi-v3 #home .nv small{font-size:13px;line-height:1.2}
+html.jmi-v3 #home .nv small{font-size:max(14px, 13px);line-height:1.2}
 @media(max-width:480px) and (orientation:portrait){
   html.jmi-v3 #home .sl-nav{
     grid-template-columns:repeat(2,minmax(0,1fr));
@@ -288,7 +289,7 @@ html.jmi-v3 #home .nv small{font-size:13px;line-height:1.2}
     min-height:44px;
     padding:7px 20px 7px 15px;
   }
-  html.jmi-v3 #home .sl-nav .nv b{font-size:14px}
+  html.jmi-v3 #home .sl-nav .nv b{font-size:max(14px, 14px)}
   html.jmi-v3 #home #btn-quick{padding:13px 26px 14px 20px}
 }
 
@@ -342,10 +343,10 @@ html.jmi-v3 #home .nv small{font-size:13px;line-height:1.2}
     --jmi-width:12px 12px 12px 10px;
     padding:7px 10px 7px 8px;
   }
-  html.jmi-v3 #home.menu-screen .sl-nav .nv b{font-size:12px}
+  html.jmi-v3 #home.menu-screen .sl-nav .nv b{font-size:max(14px, 12px)}
   html.jmi-v3 #home.menu-screen #btn-quick{min-height:64px;padding:10px 18px 12px}
-  html.jmi-v3 #home.menu-screen #qp-summary{font-size:11px}
-  html.jmi-v3 #home.menu-screen .sl-foot{font-size:11px;line-height:1.2}
+  html.jmi-v3 #home.menu-screen #qp-summary{font-size:max(14px, 11px)}
+  html.jmi-v3 #home.menu-screen .sl-foot{font-size:max(14px, 11px);line-height:1.2}
 }
 
 /* Longer translated labels need two columns and a separate showcase slot. */
@@ -581,7 +582,7 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
   html.jmi-v3 #lobby #btn-lobby-leave{width:fit-content;margin-inline:auto}
   html.jmi-v3 #lobby #lobby-wait{text-align:center!important}
   html.jmi-v3 #lobby #dispatch .dispatch-slip{padding:17px 14px 12px;gap:7px}
-  html.jmi-v3 #lobby .dispatch-slip h2{font-size:1.125rem;min-height:0}
+  html.jmi-v3 #lobby .dispatch-slip h2{font-size:max(14px, 1.125rem);min-height:0}
   html.jmi-v3 #lobby .dispatch-btns{gap:5px;margin-top:3px}
   html.jmi-v3 #lobby .dispatch-btns > button,
   html.jmi-v3 #game-menu :is(#gm-resume,[data-padconnect]){
@@ -594,7 +595,7 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
   }
   html.jmi-v3 #game-menu [data-padconnect]{display:block}
   html.jmi-v3 #game-menu .gm-head{padding-inline:12px}
-  html.jmi-v3 #game-menu .gm-head h2{font-size:clamp(1.1rem,5vw,1.45rem)}
+  html.jmi-v3 #game-menu .gm-head h2{font-size:max(14px, clamp(1.1rem,5vw,1.45rem))}
   html.jmi-v3 #game-menu .gm-list li > span{font:600 .875rem/1.2 var(--f-ui)}
   html.jmi-v3 #game-menu .gm-seg button{
     font:700 .875rem/1.15 var(--f-ui)!important;
@@ -605,7 +606,7 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
     min-height:30px;
     align-content:center;
     box-sizing:border-box;
-    font-size:.75rem;
+    font-size:max(14px, .75rem);
     line-height:1.1;
     padding-block:2px;
     flex-shrink:0;
@@ -648,7 +649,7 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
     text-align:start!important;
   }
   html.jmi-v3 #home.menu-screen .sl-nav .nv b{
-    font-size:clamp(13px,3.8vw,16px);
+    font-size:max(14px, clamp(13px,3.8vw,16px));
     line-height:1.03;
     overflow-wrap:anywhere;
   }
@@ -667,7 +668,7 @@ html.jmi-v3 #lobby .dispatch-slip::before{top:-10px;height:14px;pointer-events:n
     min-height:62px;
     padding:9px 17px 10px 14px;
   }
-  html.jmi-v3 #home.menu-screen #qp-summary{font-size:clamp(11px,3.25vw,14px)}
+  html.jmi-v3 #home.menu-screen #qp-summary{font-size:max(14px, clamp(11px,3.25vw,14px))}
   html.jmi-v3 #home.menu-screen #btn-clockin{
     --jmi-width:14px 19px 14px 13px;
     color:var(--jmi-ink)!important;
@@ -719,7 +720,7 @@ html.jmi-v3 #home.menu-screen #btn-settings{--phone-menu-glyph:url('/jmi-artwork
     justify-self:center;
     padding:10px 23px 10px 17px;
   }
-  html.jmi-v3 #home.menu-screen .sl-nav .nv b{font-size:17px;line-height:1.05}
+  html.jmi-v3 #home.menu-screen .sl-nav .nv b{font-size:max(14px, 17px);line-height:1.05}
   html.jmi-v3 #home.menu-screen .sl-nav .nv b::before{content:none}
   html.jmi-v3 #home.menu-screen .sl-nav .nv::before{
     content:""!important;
@@ -774,7 +775,7 @@ html.jmi-v3 #home.menu-screen #btn-settings{--phone-menu-glyph:url('/jmi-artwork
     box-sizing:border-box;
     padding:10px 24px;
     border-image:url('/jmi-artwork/derived/blank-primary-rest.png') 30 38 30 24 fill / 17px 20px 17px 16px;
-    font-size:clamp(20px,6vw,28px);
+    font-size:max(14px, clamp(20px,6vw,28px));
     line-height:1;
     color:#fff4e3;
     text-shadow:0 1px 1px #101b2890;
@@ -1384,7 +1385,7 @@ html.jmi-v3 #lobby #lobby-options:has(#lb-panel-job:not([hidden])) :is(.lb-sec h
 }
 html.jmi-v3 #lobby #lobby-options:has(#lb-panel-job:not([hidden])) .lb-sec{padding:6px 0}
 @media(max-width:480px) and (orientation:portrait){
-  html.jmi-v3 #lobby .lb-title{font-size:clamp(16px,4.6vw,22px);line-height:1.08}
+  html.jmi-v3 #lobby .lb-title{font-size:max(14px, clamp(16px,4.6vw,22px));line-height:1.08}
   html.jmi-v3 #lobby #lobby-options:has(#lb-panel-job:not([hidden])){
     position:fixed;
     inset:max(12px,var(--sat)) max(10px,var(--sar)) auto max(10px,var(--sal));
@@ -1452,7 +1453,7 @@ html.jmi-v3 #lobby #confirm-setup{
 html.jmi-v3 #lobby #confirm-setup::before{
   content:"✓";
   margin-inline-end:8px;
-  font-size:1.2em;
+  font-size:max(14px, 1.2em);
 }
 @media(max-width:480px) and (orientation:portrait){
   html.jmi-v3 #lobby:has(#lb-panel-crew:not([hidden])) #lobby-spin{
@@ -1543,7 +1544,7 @@ html.jmi-v3 #sheet [data-pane=settings] .gm-seg:has([data-v=auto],[data-v=normal
     inset:max(5px,var(--sat)) max(5px,var(--sar)) max(5px,var(--sab)) max(5px,var(--sal));
     width:auto;
   }
-  html.jmi-v3 #lobby .lb-head .lb-title{font-size:clamp(14px,4.2vw,20px);white-space:normal}
+  html.jmi-v3 #lobby .lb-head .lb-title{font-size:max(14px, clamp(14px,4.2vw,20px));white-space:normal}
   html.jmi-v3 #lobby:not(:has(#lb-panel-crew:not([hidden]))) #lobby-spin{bottom:min(34%,170px)}
 }
 html.jmi-v3 [data-ui-tab=setup]{--setup-tab-art:url('/jmi-components/crew/setup-tab-on.png')}
@@ -1782,7 +1783,7 @@ html:lang(en):not([data-text=large],[data-text=xl]) #locker-title{
 }
 #locker-screen #locker-chars .locker-core .mv-tile.locked svg{opacity:.32}
 #locker-screen #locker-suits .lk-suit{position:relative;min-height:3.4rem;padding:5px 4px}
-#locker-screen #locker-suits b{font-size:clamp(11px,3.1cqw,14px)}
+#locker-screen #locker-suits b{font-size:max(14px, clamp(11px,3.1cqw,14px))}
 #locker-screen .lk-suit .locker-swatch{
   display:grid;place-items:center;width:2em;height:.72em;border:0;background:#192530;
   clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
@@ -1895,16 +1896,16 @@ html:lang(en):not([data-text=large],[data-text=xl]) #locker-title{
   grid-template-columns:repeat(4,minmax(0,1fr));justify-content:center;gap:var(--lk-gap);
 }
 #locker-screen #locker-gear .locker-gear-parts button{min-height:clamp(53px,calc(18 * var(--lk-u)),83px);font:800 max(10px,calc(3.4 * var(--lk-u)))/1.05 var(--f-ui)}
-#locker-screen #locker-gear .locker-gear-parts button small{font-size:.86em;font-weight:600;color:#344452}
+#locker-screen #locker-gear .locker-gear-parts button small{font-size:max(14px, .86em);font-weight:600;color:#344452}
 #locker-screen #locker-gear .locker-gear-parts button:disabled{opacity:.72}
 #locker-screen .locker-gear-filter{
   color:#15232a;background:#fbedd8;border:1px solid #222!important;border-radius:4px;
-  min-height:24px!important;font:700 11px/1 var(--f-ui)!important;padding:0 2px;
+  min-height:24px!important;font:700 14px/1 var(--f-ui)!important;padding:0 2px;
 }
-#locker-screen .locker-reserves{display:none;margin-top:2px;font-size:.89em}
+#locker-screen .locker-reserves{display:none;margin-top:2px;font-size:max(14px, .89em)}
 #locker-screen [data-ui-section=gear]:has(.locker-actions details[open]) .locker-reserves{display:block}
 html:is([data-text=large],[data-text=xl]) #locker-content{
-  --lk-u:max(3.8px,min(1cqw,.53cqh));font-size:max(.95rem,calc(3.6 * var(--lk-u)));
+  --lk-u:max(3.8px,min(1cqw,.53cqh));font-size:max(14px, max(.95rem,calc(3.6 * var(--lk-u))));
 }
 
 /* settings (home sheet and pause menu): the choice buttons and sliders sit straight on the paper, with no dark box behind them */
@@ -1918,7 +1919,7 @@ html.jmi-v3 :is(#sheet [data-pane=settings],#game-menu) :is(input.vol,.gm-select
 html.jmi-v3 :is(#sheet [data-pane=settings],#game-menu) .gm-seg:not(:has(> [data-v=on])){gap:8px;flex-wrap:nowrap}
 html.jmi-v3 :is(#sheet [data-pane=settings],#game-menu) .gm-seg:not(:has(> [data-v=on])) > button{
   min-width:66px;min-height:42px;padding:9px 18px;
-  font-size:12px;font-weight:800;letter-spacing:.03em;line-height:1;white-space:nowrap;text-align:center;
+  font-size:max(14px, 12px);font-weight:800;letter-spacing:.03em;line-height:1;white-space:nowrap;text-align:center;
   display:inline-flex;align-items:center;justify-content:center;
 }
 html.jmi-v3 :is(#sheet,#game-menu) input.vol::-webkit-slider-thumb{width:30px;height:31px}
@@ -1952,7 +1953,7 @@ html.jmi-v3 :is(#sheet,#game-menu) input.vol::-webkit-slider-thumb{width:30px;he
 @media (orientation:landscape) and (max-height:520px) {
   html.jmi-v3{--lb-col:min(15rem,38vw);--lb-gap:6px;--lb-launch-h:112px;--lb-edge-b:max(8px,var(--sab,0px))}
   html.jmi-v3 #lobby .lobby-launch :is(#btn-start,#btn-ready-lobby,#btn-lobby-leave){min-height:44px}
-  html.jmi-v3 #lobby .lb-head .lb-tabs button{min-height:38px;font-size:13px}
+  html.jmi-v3 #lobby .lb-head .lb-tabs button{min-height:38px;font-size:max(14px, 13px)}
 }
 /* tab icons are bare white glyphs on the tab itself, not a tile inside a tile */
 html.jmi-v3 .crew-ui-tabs button::before{inline-size:24px;block-size:24px;filter:drop-shadow(0 1px 0 rgba(0,0,0,.45))}
@@ -2000,7 +2001,7 @@ html.jmi-v3 #settings-keys :is(.gm-btn,.gm-change),html.jmi-v3 #sheet [data-padb
  min-height:52px;min-width:44px;padding:10px 24px 10px 16px;color:#101b28!important;box-shadow:none!important;text-shadow:none!important;font-weight:700;border-radius:0!important}
 html.jmi-v3 #settings-keys :is(.gm-btn,.gm-change):hover:not(:disabled),html.jmi-v3 #sheet [data-padbox] .gm-btn:hover:not(:disabled){border-image-source:var(--skin-hover)!important}
 html.jmi-v3 #settings-keys :is(.gm-btn,.gm-change):active:not(:disabled),html.jmi-v3 #sheet [data-padbox] .gm-btn:active:not(:disabled){border-image-source:var(--skin-pressed)!important}
-html.jmi-v3 #sheet :is(.gm-note,.gm-key) kbd{color:#1f1a16!important;background:#fffdf6!important;border:1.5px solid #1f1a16!important;border-radius:5px;min-width:24px;min-height:24px;display:inline-flex;align-items:center;justify-content:center;padding:1px 6px;font:700 12px var(--f-mono)}
+html.jmi-v3 #sheet :is(.gm-note,.gm-key) kbd{color:#1f1a16!important;background:#fffdf6!important;border:1.5px solid #1f1a16!important;border-radius:5px;min-width:24px;min-height:24px;display:inline-flex;align-items:center;justify-content:center;padding:1px 6px;font:700 14px var(--f-mono)}
 html.jmi-v3 #sheet .gm-key kbd{min-width:56px;justify-content:center}
 html.jmi-v3 #sheet .board-tabs{gap:8px}
 html.jmi-v3 #sheet .board-tabs button{min-height:40px;min-width:76px;padding:6px 16px!important;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-weight:800}
@@ -2100,3 +2101,39 @@ html.jmi-v3 body:has(#lobby:not(.hidden) #lobby-options:not([hidden])) #chat .qu
   #locker-screen #locker-chars .mv-pick > .locker-primary{grid-area:prim;align-self:end;margin:0 0 3px}
   #locker-screen #locker-chars .mv-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
+
+/* the Locker mover is selectable with keys or a controller */
+html.jmi-v3 #locker-figure:focus-visible, html.jmi-v3.padnav #locker-figure:focus { outline: 3px solid var(--space); outline-offset: -3px; border-radius: 8px; }
+
+/* Locker mover arrows: still orange chevrons, one over each side of the floor circle (the ring scales with height) */
+html.jmi-v3 #locker-screen #locker-stage [data-locker-step]{
+  position:fixed;top:56%;width:44px;height:60px;margin:0;padding:0;border:0;box-shadow:none;transform:translate(-50%,-50%);
+  background:var(--locker-chevron) center/contain no-repeat;font-size:0;transition:none;animation:none;
+}
+html.jmi-v3 #locker-screen #locker-stage [data-locker-step]::before,
+html.jmi-v3 #locker-screen #locker-stage [data-locker-step]::after{content:none}
+html.jmi-v3 #locker-screen [data-locker-step="-1"]{left:max(36px,calc(50% - 31vh));right:auto;--locker-chevron:url('/jmi-components/locker/chevron-prev.svg')}
+html.jmi-v3 #locker-screen [data-locker-step="1"]{left:min(calc(100% - 36px),calc(50% + 31vh));right:auto;--locker-chevron:url('/jmi-components/locker/chevron-next.svg')}
+html.jmi-v3 #locker-screen #locker-stage [data-locker-step]:active{filter:brightness(1.2)}
+
+/* dragging the mover to spin it must not scroll the page or select text on touch */
+html.jmi-v3 #locker-figure{touch-action:none}
+
+/* all ages: nothing to tap under 44px */
+html.jmi-v3 :is(button, select, summary, input:not([type=checkbox]):not([type=radio])), html.jmi-v3 #gate-news { min-height: 44px !important; min-width: 44px !important; }
+html.jmi-v3 input[type=checkbox] { width: 24px; height: 24px; }
+/* high contrast (Settings): solid near-black on white for panels and controls, thick focus ring */
+html.jmi-v3[data-contrast] :is(button, select, input, .gm-list li, .locker-info, .locker-inventory, .ship-label .badge, .slip, p, small) { color: #000 !important; background-color: #fff !important; text-shadow: none !important; }
+html.jmi-v3[data-contrast] :is(button, select) { background-image: none !important; border: 2px solid #000 !important; }
+html.jmi-v3[data-contrast] :is(button[aria-pressed=true], button.on) { color: #fff !important; background-color: #000 !important; }
+html.jmi-v3[data-contrast] :is(button[aria-pressed=true], button.on) * { color: #fff !important; background-color: transparent !important; }
+html.jmi-v3[data-contrast] [data-locker-step] { border: 0 !important; background-color: transparent !important; }
+html.jmi-v3[data-contrast] :focus-visible { outline: 4px solid #ff7a14 !important; }
+html.jmi-v3 :is(small, sub, sup) { font-size: max(14px, .85em); }
+html.jmi-v3 :is(#fr-signin-note, p.fine, .locker-info p, .locker-page h3, #couch-play) { text-wrap: balance; }
+html.jmi-v3 #home #home-hi { white-space: normal; overflow: visible; text-overflow: clip; }
+html.jmi-v3 #locker-screen :is(.locker-tabs button, .locker-suits small, .locker-page button), html.jmi-v3 :is(.gm-tabs button, [data-pane] ~ * small, #sheet [role=tab], #game-menu [role=tab]) { font-size: 14px !important; }
+html.jmi-v3 :is(.gm-list li, .gm-seg, .gm-tabs) { flex-wrap: wrap; min-width: 0; }
+html.jmi-v3 .gm-list .gm-select { max-width: 100%; }
+html.jmi-v3 #locker-screen .locker-gear-filter { height: 44px; }
+html.jmi-v3[data-contrast] button :is(small, p, b, span) { background-color: transparent !important; color: inherit !important; }

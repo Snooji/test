@@ -95,12 +95,19 @@ export class Input {
   resetBinds() { for (const a of ACTIONS) this.binds[a.id] = a.def; try { localStorage.removeItem('sm_keys'); } catch {} }
 
   actionDown() {
+    if (this.latched) { this.release(); this.eatUp = true; return; }
     if (this.actDown) return;
     this.actDown = performance.now();
     this.actTimer = setTimeout(() => { this.s.hold = true; }, HOLD_MS);
   }
+  release() { clearTimeout(this.latchTimer); this.latched = false; this.s.hold = false; this.actDown = 0; }
   actionUp(cancel = false) {
+    if (this.eatUp) { this.eatUp = false; return; }
+    if (cancel) this.latched = false;
     if (!this.actDown) return;
+    if (this.stickyHold && this.s.hold && !cancel) { // keep holding after the finger lifts; give up after 6 s
+      this.latched = true; this.actDown = 0; this.latchTimer = setTimeout(() => this.release(), 6000); return;
+    }
     clearTimeout(this.actTimer);
     if (!this.s.hold && !cancel) this.s.tapN++;
     this.s.hold = false;

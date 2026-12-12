@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-9 -10 64 86" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs><filter id="a" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+<!-- four points of light: ambient shadow, rim on the bottom edge, fill wash, key hairline on top -->
+<path d="M12 6 36 30 12 54" transform="translate(0 8)" stroke="#000" stroke-opacity=".4" stroke-width="20" filter="url(#a)"/>
+<path d="M12 6 36 30 12 54" transform="translate(0 4)" stroke="#ffb066" stroke-width="20"/>
+<path d="M12 6 36 30 12 54" stroke="#fff4e3" stroke-width="20"/>
+<path d="M12 6 36 30 12 54" stroke="#ff7a14" stroke-width="12"/>
+<path d="M12 6 36 30 12 54" transform="translate(0 -1.5)" stroke="#fff4e3" stroke-opacity=".22" stroke-width="7"/>
+<path d="M12 6 36 30 12 54" transform="translate(0 -4.5)" stroke="#fff4e3" stroke-opacity=".8" stroke-width="1.6"/>
+</svg>

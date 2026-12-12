@@ -815,7 +815,7 @@ export class GameScene {
     body.rotation.set(pitch, v.face - (lite ? 0 : sinP * c.twist), roll);
     let sy = 1 - c.crouch * 0.9 + Math.sin(bt * 2.3) * 0.012 * breathe, sx = 1 + c.crouch * 0.25;
     if (v.squash > 0) { v.squash = Math.max(0, v.squash - dt); const k = v.squash * 0.8; sx += k; sy -= k; }
-    body.scale.set(sx, sy, sx);
+    const cap = body.userData.cap || 1; body.scale.set(sx * cap, sy * cap, sx * cap);
     const arms = a.arms;
     for (let i = 0; i < arms.length; i++) {
       const o = arms[i], side = o.userData.arm;
@@ -953,6 +953,66 @@ export class GameScene {
   }
 
   /** Anti-gravity hover: every mover in the crew lobby drifts up and down and sways gently, each on its own phase. The ring on the floor and the name plate stay put. */
+  /** Home screen only: three movers carry boxes up the ramp behind your mover; now and then one trips, hops or waves. */
+  menuCrew(t, dt) {
+    const on = this.demoMode && this.lobbyMover?.stage.id === 'home-display';
+    if (!on) { for (const w of this.walkers || []) w.root.visible = false; return; }
+    this.walkers ??= ['glorp', 'zibble', 'sprig'].map((id, i) => {
+      const root = makeMover(id);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: 0xb8834f, roughness: 0.9 }));
+      box.position.set(0, 0.72, 0.46); box.castShadow = true;
+      const tape = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.51, 0.51), new THREE.MeshStandardMaterial({ color: 0xe8d9b0 }));
+      box.add(tape); root.add(box); this.scene.add(root);
+      return { root, box, d: i / 3, phase: i * 2, gag: null, ctx: { pose: { armL: 0, armR: 0, crouch: 0, armWork: 0, lean: 0 }, speed: 0, phase: 0, won: false, out: false, lite: false } };
+    });
+    // pavement → bottom of the ramp → up into the truck
+    const path = [[6.2, 0, 3.4], [9.6, 0, 2.2], [13.2, 0.75, 1.7]];
+    this.nextGag ??= t + 4;
+    for (const w of this.walkers) {
+      w.root.visible = true;
+      const stopped = w.gag && w.gag.kind !== 'hop';
+      if (!stopped && !this.calm) w.d = (w.d + dt / 11) % 1;
+      const back = w.d > 0.5, u = back ? (1 - w.d) * 2 : w.d * 2;       // out with a box, back empty handed
+      const k = Math.min(1, Math.floor(u * 2)), f = u * 2 - k, from = path[k], to = path[k + 1];
+      w.root.position.set(from[0] + (to[0] - from[0]) * f, from[1] + (to[1] - from[1]) * f, from[2] + (to[2] - from[2]) * f - (back ? 0.55 : 0));
+      const face = Math.atan2((to[0] - from[0]) * (back ? -1 : 1), (to[2] - from[2]) * (back ? -1 : 1));
+      w.root.rotation.set(0, w.gag?.kind === 'wave' ? 0 : face, 0);
+      w.box.visible = !back && w.gag?.kind !== 'trip';
+      const speed = stopped || this.calm ? 0 : 2;
+      w.phase += dt * speed * 4;
+      Object.assign(w.ctx, { t, dt, speed, phase: w.phase });
+      w.ctx.pose.armL = w.ctx.pose.armR = w.box.visible ? -1.4 : 0;
+      w.root.userData.body.userData.applyImportedPose?.(w.ctx);
+      if (w.gag) {
+        const g = w.gag; g.t += dt;
+        const e = Math.min(1, g.t / (g.kind === 'trip' ? 2 : 1.6));
+        if (g.kind === 'trip') w.root.rotateX(1.4 * Math.min(1, e * 5) * Math.min(1, (1 - e) * 3)); // face first, a moment on the floor, back up
+        if (g.kind === 'hop') w.root.position.y += Math.abs(Math.sin(e * Math.PI * 3)) * 0.5;
+        if (e === 1) w.gag = null;
+      }
+    }
+    if (!this.calm && t >= this.nextGag) {
+      this.nextGag = t + 7 + Math.random() * 8;
+      const w = this.walkers[Math.floor(Math.random() * this.walkers.length)];
+      const kind = ['trip', 'hop', 'wave'][Math.floor(Math.random() * 3)];
+      if (kind === 'wave') w.root.userData.body.userData.playFidget?.(1);
+      w.gag = { kind, t: 0 };
+    }
+  }
+
+  /** the menu background shows no names, meters or score pop-ups */
+  quietMenu() {
+    const quiet = this.demoMode && !!this.lobbyMover;
+    if (!quiet && !this.hushed) return;
+    this.hushed = quiet;
+    const plates = new Set([...(this.lobbyCrew?.values() || [])].map(m => m.plate));
+    this.scene.traverse(o => {
+      if (!o.isSprite || plates.has(o)) return;
+      if (quiet && o.visible) { o.userData.hushed = true; o.visible = false; }
+      else if (!quiet && o.userData.hushed) { o.userData.hushed = false; o.visible = true; }
+    });
+  }
+
   floatLobbyCrew(t) {
     let i = 0;
     for (const mover of this.lobbyCrew.values()) {
@@ -1297,6 +1357,7 @@ export class GameScene {
     this.lookAt.lerp(this.camTarget, 1 - Math.exp(-k * dt));
     this.camera.lookAt(this.lookAt);
     this.truckWalls(this.camera, me);
+    this.menuCrew(t, dt);
     if (this.shakeT > 0) {
       this.shakeT -= dt;
       this.camera.position.x += (Math.random() - 0.5) * (this.shakeAmp || 0.5);
@@ -1310,6 +1371,7 @@ export class GameScene {
     // keep the sun (and its shadow map) centred on what the camera looks at, snapped to whole metres so shadows don't shimmer
     const fx = Math.round(this.camTarget.x), fz = Math.round(this.camTarget.z);
     this.sun.target.position.set(fx, 0, fz); this.sun.position.set(fx + 12, 30, fz + 14);
+    this.quietMenu();
     if (this.panes && !this.lobbyMover) this.renderPanes(dt, t);
     else {
       this.arrangeNameTags(this.camera, this.players.get(this.myId), snap?.game === 'sabotage');

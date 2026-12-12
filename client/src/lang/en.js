@@ -146,6 +146,8 @@ export default {
  reduced_motion_no_screen_shake: "Reduced motion <small class=\"gm-sub\">No screen shake, bounce or big particle bursts; calmer menus</small>",
  reduced_motion: "Reduced motion",
  colour_assist_safer_team_and: "Colour assist <small class=\"gm-sub\">Safer team and status colours, plus shapes and labels</small>",
+ high_contrast: "High contrast",
+ sticky_hold: "Tap instead of hold",
  colour_assist: "Colour assist",
  deuteranopia_protanopia: "Deuteranopia / Protanopia",
  tritanopia: "Tritanopia",
