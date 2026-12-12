@@ -52,3 +52,6 @@ The earlier game history (rounds 1-3, solo AI, houses, sabotage etc.) is in `PRO
 
 ## Locker web layout (latest)
 - Web (>=900x560): full-screen 3D stage shifted left and zoomed out, small "Locker" tag top-right, vertical tab column (Movers/Suits/Colors/Gear) top-aligned with one cream panel on the right. Movers tiles show only the portrait in the box with the name below; identity card, Rename/Manage and Equip buttons stay in the panel. Same panel on Suits/Colors/Gear. Phone layout unchanged.
+
+## New Nova model
+- `nova.glb` replaced by the new Nova-animated rig (737k tris decimated to 60k, smoothed with the pipeline). Nova now uses the baked clips (CLIP_MOVERS) so he floats in Zero G in the lobby like Cosmo/Rivet; the old head/antenna/pack extra bones are removed. New portrait `chars/nova.png`.

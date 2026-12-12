@@ -9,7 +9,7 @@ export const IMPORTED_MOVERS = Object.freeze({
   rivet: ['Arm_L', 'Arm_R', 'Leg_L', 'Leg_R'], // 2026 Rigid-Belt rig (Torso + four limb joints, baked clips)
   sprig: sharedJoints,
   nyx: sharedJoints,
-  nova: limbJoints,
+  nova: ['Arm_L', 'Arm_R', 'Leg_L', 'Leg_R'], // 2026 Nova rig (Torso + four limb joints, baked clips)
   glorp: limbJoints,
   zibble: limbJoints,
   cosmo: ['Arm_L', 'Arm_R', 'Leg_L', 'Leg_R'], // the polished 2026 Cosmo rig (Torso + four limb joints)
@@ -17,7 +17,6 @@ export const IMPORTED_MOVERS = Object.freeze({
 // Extra bones on the three 2026 rigs (Nova, Glorp, Zibble): head, antennae, fins and backpack get secondary motion on top of the
 // limb pose the game already drives (see applySecondary). Missing bones are skipped, so a rig may carry any subset.
 export const EXTRA_BONES = Object.freeze({
-  nova: { head: 'Head', ants: ['Antenna'], pack: 'Pack' },
   glorp: { head: 'Head', ants: ['AntL', 'AntR'], pack: 'Pack' },
   zibble: { head: 'Head', ants: ['AntL', 'AntR'], fins: ['FinL', 'FinR'], pack: 'Pack' },
 });
@@ -35,7 +34,7 @@ function smoothMaterial(m) {
   m.envMapIntensity = 0.6; m.needsUpdate = true;
 }
 // per-mover size trim (1 = as modelled)
-const CLIP_MOVERS = new Set(['cosmo', 'rivet']); // rigs that ship their own animation clips and are played through an AnimationMixer
+const CLIP_MOVERS = new Set(['cosmo', 'rivet', 'nova']); // rigs that ship their own animation clips and are played through an AnimationMixer
 const MODEL_SCALE = Object.freeze({ nyx: 0.828, sprig: 0.9 }); // nyx: 0.92 (earlier -8%) then a further -10%; sprig -10%
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** critically-ish damped spring: eases s.v / s.x towards target (rate in 1/s, stiffness k, damping d), stable for any dt */
