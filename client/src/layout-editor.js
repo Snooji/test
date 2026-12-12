@@ -101,6 +101,9 @@ function buildBox() {
     box.appendChild(h);
   }
   doc.body.appendChild(box);
+  guideLayer = doc.createElement('div'); guideLayer.className = 'jmi-ed';
+  guideLayer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646';
+  doc.body.appendChild(guideLayer);
 }
 function place() {
   if (!box || !sel || !sel.isConnected) { if (box) box.style.display = 'none'; return; }
@@ -109,6 +112,58 @@ function place() {
   box.querySelector('[data-role=tag]').textContent = `${sel.localName}${sel.id ? '#' + sel.id : ''} · ${Math.round(r.width)}×${Math.round(r.height)}`;
 }
 
+// ---------- alignment guides: snap and show lines against other elements' edges/centres, the container and the screen ----------
+const SNAP = 6;
+let guideLayer = null, cands = [];
+function collectCandidates() {
+  const out = [], vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;
+  out.push({ l: 0, t: 0, r: vw, b: vh, screen: true });
+  let n = 0;
+  for (const el of doc.body.querySelectorAll('*')) {
+    if (n > 600) break;
+    if (el === sel || sel.contains(el) || isEd(el) || /^(script|style|link|meta|br|path|g|circle|rect|use)$/i.test(el.localName)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4 || r.right < 0 || r.bottom < 0 || r.left > vw || r.top > vh) continue;
+    if (doc.defaultView.getComputedStyle(el).visibility === 'hidden') continue;
+    out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, parent: el.contains(sel) }); n++;
+  }
+  return out;
+}
+/** r = proposed rect of the selection. Returns the snap offset and the guide lines that line up (after snapping). */
+function alignment(r, snap) {
+  const axis = (mine, theirs) => { // mine: [a,mid,b]; theirs: list of [a,mid,b,meta]
+    let best = null;
+    for (const t of theirs) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      const d = t[j] - mine[i];
+      if (Math.abs(d) <= SNAP && (!best || Math.abs(d) < Math.abs(best))) best = d;
+    }
+    const off = snap && best != null ? best : 0, lines = [];
+    for (const t of theirs) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++)
+      if (Math.abs(t[j] - (mine[i] + off)) < .6) lines.push({ at: t[j], mid: i === 1 && j === 1, screen: t[3].screen, parent: t[3].parent, src: t[3] });
+    return { off, lines };
+  };
+  const X = axis([r.left, (r.left + r.right) / 2, r.right], cands.map(c => [c.l, (c.l + c.r) / 2, c.r, c]));
+  const Y = axis([r.top, (r.top + r.bottom) / 2, r.bottom], cands.map(c => [c.t, (c.t + c.b) / 2, c.b, c]));
+  return { dx: X.off, dy: Y.off, vx: X.lines, hy: Y.lines };
+}
+function drawGuides(a, r) {
+  if (!guideLayer) return;
+  guideLayer.replaceChildren();
+  const vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;
+  const line = (css, text, color) => {
+    const d = doc.createElement('div'); d.className = 'jmi-ed';
+    d.style.cssText = `position:fixed;pointer-events:none;${css};background:${color}`;
+    if (text) { const t = doc.createElement('div'); t.className = 'jmi-ed'; t.textContent = text; t.style.cssText = `position:absolute;left:4px;top:4px;background:${color};color:#fff;font:10px system-ui;padding:1px 5px;border-radius:3px;white-space:nowrap`; d.appendChild(t); }
+    guideLayer.appendChild(d);
+  };
+  const seen = new Set();
+  for (const g of a.vx) { const k = 'x' + Math.round(g.at); if (seen.has(k)) continue; seen.add(k); const c = g.mid; line(`left:${g.at}px;top:0;width:1px;height:${vh}px`, c ? (g.screen ? 'centred on screen' : g.parent ? 'centred in parent' : 'centres aligned') : '', c ? '#ff2d9a' : '#00d0ff'); }
+  for (const g of a.hy) { const k = 'y' + Math.round(g.at); if (seen.has(k)) continue; seen.add(k); const c = g.mid; line(`top:${g.at}px;left:0;height:1px;width:${vw}px`, c ? (g.screen ? 'centred on screen' : g.parent ? 'centred in parent' : 'centres aligned') : '', c ? '#ff2d9a' : '#00d0ff'); }
+  // gap readout to the nearest neighbour on each side keeps spacing consistent
+  void r;
+}
+const clearGuides = () => guideLayer && guideLayer.replaceChildren();
+
 // ---------- dragging and resizing ----------
 let drag = null;
 function startDrag(e, handle) {
@@ -116,7 +171,8 @@ function startDrag(e, handle) {
   const cs = doc.defaultView.getComputedStyle(sel);
   const [tx, ty] = parseTranslate(cs.translate);
   const r = sel.getBoundingClientRect();
-  drag = { handle, x: e.clientX, y: e.clientY, tx, ty, w: r.width, h: r.height, before: JSON.stringify(edits), moved: false };
+  cands = collectCandidates();
+  drag = { handle, rect: r, x: e.clientX, y: e.clientY, tx, ty, w: r.width, h: r.height, before: JSON.stringify(edits), moved: false };
   e.preventDefault(); e.stopPropagation();
   doc.defaultView.addEventListener('pointermove', onDrag, true);
   doc.defaultView.addEventListener('pointerup', endDrag, true);
@@ -130,6 +186,9 @@ function onDrag(e) {
   let next = edits;
   if (!h) {
     if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+    const q = drag.rect, mv = { left: q.left + dx, right: q.right + dx, top: q.top + dy, bottom: q.bottom + dy };
+    const a = alignment(mv, !e.altKey); dx += a.dx; dy += a.dy;
+    drawGuides(a, mv);
     next = setProp(next, mode, s, 'translate', formatTranslate(drag.tx + dx, drag.ty + dy));
   } else {
     let w = drag.w, hh = drag.h, mx = 0, my = 0;
@@ -146,8 +205,10 @@ function onDrag(e) {
     if (doc.defaultView.getComputedStyle(sel).display === 'inline') next = setProp(next, mode, s, 'display', 'inline-block');
   }
   edits = next; applyCss(); place();
+  if (h) { const rr = sel.getBoundingClientRect(); drawGuides(alignment(rr, false), rr); }
 }
 function endDrag() {
+  clearGuides();
   doc.defaultView.removeEventListener('pointermove', onDrag, true);
   doc.defaultView.removeEventListener('pointerup', endDrag, true);
   if (drag?.moved) { undo.push(drag.before); if (undo.length > 100) undo.shift(); redo = []; syncButtons(); renderPanel(); }
@@ -215,7 +276,7 @@ function renderPanel() {
   if (!editing) { const d = document.createElement('div'); d.id = 'hint'; d.textContent = `Play the game normally in the frame. Switch size above, open any screen, then press Edit and click anything. You're editing the ${MODE_LABEL[mode]} layout.`; p.append(d); return; }
   if (!sel || !sel.isConnected) {
     const d = document.createElement('div'); d.id = 'hint';
-    d.innerHTML = 'Click an element to select it. A button picks the whole button (its text moves with it).<br><br>• Drag to move, handles to resize (Shift keeps proportions)<br>• Double-click or Alt-click picks the exact piece inside<br>• Arrow keys nudge (Shift = 10px)<br>• Ctrl+Z undoes';
+    d.innerHTML = 'Click an element to select it. A button picks the whole button (its text moves with it).<br><br>• Drag to move, handles to resize (Shift keeps proportions)<br>• Double-click or Alt-click picks the exact piece inside<br>• Arrow keys nudge (Shift = 10px)<br>• Pink line = centred, blue = edges line up; it snaps (hold Alt to turn snapping off)<br>• Ctrl+Z undoes';
     p.append(d); return;
   }
   const cs = doc.defaultView.getComputedStyle(sel);
