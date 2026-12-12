@@ -1235,17 +1235,17 @@ html.jmi-v3 .crew-ui-tabs button::before{
   background:var(--crew-icon) center / contain no-repeat;
 }
 html.jmi-v3 .crew-ui-tabs button[aria-pressed=true]{background:#bf4707;border-color:#ffac57}
-html.jmi-v3 [data-ui-tab=audio]{--crew-icon:url('/jmi-components/crew/audio.png')}
-html.jmi-v3 [data-ui-tab=graphics]{--crew-icon:url('/jmi-components/crew/graphics.png')}
-html.jmi-v3 [data-ui-tab=controls]{--crew-icon:url('/jmi-components/crew/controls.png')}
-html.jmi-v3 [data-ui-tab=general]{--crew-icon:url('/jmi-components/crew/general.png')}
-html.jmi-v3 [data-ui-tab=movers]{--crew-icon:url('/jmi-components/crew/movers.png')}
-html.jmi-v3 [data-ui-tab=suits]{--crew-icon:url('/jmi-components/crew/suits.png')}
-html.jmi-v3 [data-ui-tab=patches]{--crew-icon:url('/jmi-components/crew/patches.png')}
-html.jmi-v3 [data-ui-tab=shop]{--crew-icon:url('/jmi-components/crew/shop.png')}
-html.jmi-v3 [data-ui-tab=setup]{--crew-icon:url('/jmi-components/crew/setup.png')}
-html.jmi-v3 [data-ui-tab=house]{--crew-icon:url('/jmi-components/crew/house.png')}
-html.jmi-v3 [data-ui-tab=rules]{--crew-icon:url('/jmi-components/crew/rules.png')}
+html.jmi-v3 [data-ui-tab=audio]{--crew-icon:url('/jmi-components/crew/g-audio.png')}
+html.jmi-v3 [data-ui-tab=graphics]{--crew-icon:url('/jmi-components/crew/g-graphics.png')}
+html.jmi-v3 [data-ui-tab=controls]{--crew-icon:url('/jmi-components/crew/g-controls.png')}
+html.jmi-v3 [data-ui-tab=general]{--crew-icon:url('/jmi-components/crew/g-general.png')}
+html.jmi-v3 [data-ui-tab=movers]{--crew-icon:url('/jmi-components/crew/g-movers.png')}
+html.jmi-v3 [data-ui-tab=suits]{--crew-icon:url('/jmi-components/crew/g-suits.png')}
+html.jmi-v3 [data-ui-tab=patches]{--crew-icon:url('/jmi-components/crew/g-patches.png')}
+html.jmi-v3 [data-ui-tab=shop]{--crew-icon:url('/jmi-components/crew/g-shop.png')}
+html.jmi-v3 [data-ui-tab=setup]{--crew-icon:url('/jmi-components/crew/g-setup.png')}
+html.jmi-v3 [data-ui-tab=house]{--crew-icon:url('/jmi-components/crew/g-house.png')}
+html.jmi-v3 [data-ui-tab=rules]{--crew-icon:url('/jmi-components/crew/g-rules.png')}
 html.jmi-v3 [data-ui-section][hidden]{display:none!important}
 html.jmi-v3 #sheet:has(:is([data-pane=locker],[data-pane=settings]):not(.hidden)) .sheet-head::after{
   content:"";
@@ -1966,3 +1966,88 @@ html.jmi-v3 :is(#sheet [data-pane=settings],#game-menu) .gm-seg:not(:has(> [data
 }
 html.jmi-v3 :is(#sheet,#game-menu) input.vol::-webkit-slider-thumb{width:22px!important;height:22px!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon points='7.4,1.6 16.6,1.6 22.4,7.4 22.4,16.6 16.6,22.4 7.4,22.4 1.6,16.6 1.6,7.4' fill='%23fbe3c4' stroke='%230e1722' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpolygon points='7.6,4.4 16.4,4.4 19.6,7.6 19.6,9 4.4,9 4.4,7.6' fill='%23fff7ea' opacity='.8'/%3E%3C/svg%3E") center/contain no-repeat!important;border:0!important;box-shadow:none!important;margin-top:-3px}
 html.jmi-v3 :is(#sheet,#game-menu) input.vol::-moz-range-thumb{width:22px!important;height:22px!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon points='7.4,1.6 16.6,1.6 22.4,7.4 22.4,16.6 16.6,22.4 7.4,22.4 1.6,16.6 1.6,7.4' fill='%23fbe3c4' stroke='%230e1722' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpolygon points='7.6,4.4 16.4,4.4 19.6,7.6 19.6,9 4.4,9 4.4,7.6' fill='%23fff7ea' opacity='.8'/%3E%3C/svg%3E") center/contain no-repeat!important;border:0!important;box-shadow:none!important}
+
+/* Crew lobby on web and landscape: chat bottom-left; Start and Leave bottom-right with the Game / Crew / Your mover buttons stacked just above them */
+@media (min-width:761px), (orientation:landscape) {
+  html.jmi-v3 {
+    --lb-col: min(19rem, 40vw);
+    --lb-gap: 8px;
+    --lb-edge-r: max(14px, var(--sar, 0px));
+    --lb-edge-b: max(14px, var(--sab, 0px));
+    --lb-launch-h: 138px;
+  }
+  html.jmi-v3 #lobby .lobby-launch{
+    position:fixed!important;right:var(--lb-edge-r);bottom:var(--lb-edge-b);left:auto!important;top:auto!important;
+    width:var(--lb-col);display:flex!important;flex-direction:column;align-items:stretch;gap:var(--lb-gap);margin:0!important;padding:0!important;z-index:6;
+  }
+  html.jmi-v3 #lobby .lobby-launch :is(#btn-start,#btn-ready-lobby,#btn-lobby-leave){width:100%!important;margin:0!important;min-height:52px}
+  html.jmi-v3 #lobby .lobby-launch #btn-lobby-leave{order:2}
+  html.jmi-v3 #lobby .lobby-launch :is(#btn-start,#btn-ready-lobby){order:1}
+  html.jmi-v3 #lobby .lobby-launch :is(.fine,.tip){order:0;text-align:right;margin:0}
+  html.jmi-v3 #lobby .lb-head .lb-tabs{
+    position:fixed!important;right:var(--lb-edge-r);bottom:calc(var(--lb-edge-b) + var(--lb-launch-h) + 14px);left:auto!important;top:auto!important;
+    width:var(--lb-col);display:flex!important;flex-direction:column;align-items:stretch;gap:var(--lb-gap);margin:0!important;padding:0!important;z-index:6;
+  }
+  html.jmi-v3 #lobby .lb-head .lb-tabs button{width:100%;margin:0!important;min-height:46px}
+  html.jmi-v3 body:has(#lobby:not(.hidden)):not(:has(#dispatch:not(.hidden))) #chat{
+    top:auto!important;bottom:max(14px,var(--sab,0px))!important;left:max(14px,var(--sal,0px))!important;max-width:min(340px,44vw);
+  }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  html.jmi-v3{--lb-col:min(15rem,38vw);--lb-gap:6px;--lb-launch-h:112px;--lb-edge-b:max(8px,var(--sab,0px))}
+  html.jmi-v3 #lobby .lobby-launch :is(#btn-start,#btn-ready-lobby,#btn-lobby-leave){min-height:44px}
+  html.jmi-v3 #lobby .lb-head .lb-tabs button{min-height:38px;font-size:13px}
+}
+/* tab icons are bare white glyphs on the tab itself, not a tile inside a tile */
+html.jmi-v3 .crew-ui-tabs button::before{inline-size:24px;block-size:24px;filter:drop-shadow(0 1px 0 rgba(0,0,0,.45))}
+html.jmi-v3 .crew-ui-tabs button{gap:4px;padding:5px 3px}
+@media (min-width:761px), (orientation:landscape) {
+  html.jmi-v3 #lobby .lb-head .lb-tabs button{background-size:100% 100%!important;justify-self:stretch}
+  html.jmi-v3 body:has(#lobby:not(.hidden)) #chat-toggle{top:auto!important;right:auto!important;left:max(14px,var(--sal,0px))!important;bottom:max(10px,var(--sab,0px))!important}
+}
+@media (orientation:landscape) and (max-height:520px) {
+  html.jmi-v3 #lobby .lobby-launch :is(.fine,.tip){display:none}
+}
+
+/* Lobby buttons drawn in CSS: one dark outline, no white art border, same look in every state and size */
+html.jmi-v3:lang(en) #lobby #btn-start#btn-start,
+html.jmi-v3:lang(en) #lobby #btn-ready-lobby#btn-ready-lobby,
+html.jmi-v3:lang(en) #lobby #btn-lobby-leave#btn-lobby-leave,
+html.jmi-v3:lang(en) #lobby #btn-copy#btn-copy,
+html.jmi-v3:lang(en) #lobby #btn-share#btn-share,
+html.jmi-v3:lang(en) #lobby #lobby-prev#lobby-prev,
+html.jmi-v3:lang(en) #lobby #lobby-next#lobby-next,
+html.jmi-v3:lang(en) #lobby #lobby-edit#lobby-edit,
+html.jmi-v3:lang(en) #lobby #lb-tab-job#lb-tab-job,
+html.jmi-v3:lang(en) #lobby #lb-tab-crew#lb-tab-crew,
+html.jmi-v3:lang(en) #lobby #lb-tab-mover#lb-tab-mover{
+  border:3px solid #101b25!important;border-image:none!important;border-radius:12px!important;
+  box-shadow:0 3px 0 rgba(16,27,37,.55)!important;filter:none!important;text-shadow:none!important;background-size:auto!important;background-image:none!important;
+  font-family:var(--f-ui)!important;font-weight:800!important;letter-spacing:.04em;text-transform:uppercase;line-height:1.1;
+  display:inline-flex;align-items:center;justify-content:center;gap:.5em;text-align:center;padding:.6em 1.1em!important;white-space:nowrap;font-size:clamp(13px,1rem,18px);
+}
+html.jmi-v3:lang(en) #lobby #lb-tab-job#lb-tab-job,
+html.jmi-v3:lang(en) #lobby #lb-tab-crew#lb-tab-crew,
+html.jmi-v3:lang(en) #lobby #lb-tab-mover#lb-tab-mover,
+html.jmi-v3:lang(en) #lobby #btn-copy#btn-copy,
+html.jmi-v3:lang(en) #lobby #btn-share#btn-share{background-color:#f4e7d3!important;background-image:linear-gradient(#fff8ec,#ecd9bd)!important;color:#101b25!important}
+html.jmi-v3:lang(en) #lobby #lb-tab-job#lb-tab-job[aria-expanded=true],
+html.jmi-v3:lang(en) #lobby #lb-tab-crew#lb-tab-crew[aria-expanded=true],
+html.jmi-v3:lang(en) #lobby #lb-tab-mover#lb-tab-mover[aria-expanded=true]{background-image:linear-gradient(#ffad47,#f07a0a)!important}
+html.jmi-v3:lang(en) #lobby #btn-start#btn-start,
+html.jmi-v3:lang(en) #lobby #btn-ready-lobby#btn-ready-lobby{background-color:#f58518!important;background-image:linear-gradient(#ffb04d,#f07408)!important;color:#101b25!important;font-size:clamp(16px,1.25rem,22px);min-height:56px;padding-inline-start:1.1em!important}
+html.jmi-v3:lang(en) #lobby #btn-start#btn-start::before{content:"▶"!important;position:static!important;transform:none!important;width:auto!important;height:auto!important;background:none!important;font-size:.85em;color:#101b25;inset:auto!important}
+html.jmi-v3:lang(en) #lobby #btn-lobby-leave#btn-lobby-leave{background-color:#d93a2b!important;background-image:linear-gradient(#ff6a55,#d02e20)!important;color:#fff!important;text-shadow:0 1px 0 rgba(0,0,0,.45)!important}
+html.jmi-v3:lang(en) #lobby #btn-copy#btn-copy::before,
+html.jmi-v3:lang(en) #lobby #btn-share#btn-share::before{content:none!important}
+html.jmi-v3:lang(en) #lobby #lobby-prev#lobby-prev,
+html.jmi-v3:lang(en) #lobby #lobby-next#lobby-next,
+html.jmi-v3:lang(en) #lobby #lobby-edit#lobby-edit{background-color:#16293b!important;color:#fff!important;box-shadow:inset 0 0 0 2px #4b6a86,0 3px 0 rgba(16,27,37,.55)!important;min-width:44px;padding:.4em .7em!important}
+html.jmi-v3:lang(en) #lobby #btn-start#btn-start:disabled,
+html.jmi-v3:lang(en) #lobby #btn-ready-lobby#btn-ready-lobby:disabled,
+html.jmi-v3:lang(en) #lobby #btn-lobby-leave#btn-lobby-leave:disabled{opacity:.55;filter:grayscale(.6)!important}
+html.jmi-v3:lang(en) #lobby :is(#lobby-prev#lobby-prev,#lobby-next#lobby-next){font-size:24px!important;line-height:1}
+html.jmi-v3:lang(en) #chat .quickchat button{
+  border:2px solid #101b25!important;border-image:none!important;border-radius:999px!important;background:linear-gradient(#fff8ec,#ecd9bd)!important;
+  color:#101b25!important;box-shadow:0 2px 0 rgba(16,27,37,.5)!important;padding:.35em .9em!important;min-height:34px;font-weight:800;font-size:13px;filter:none!important;
+}
