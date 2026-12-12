@@ -18,7 +18,7 @@ Read this first after a context compression. Full history: `CHANGELOG.md`. Older
 ## Commands
 - Build client: `npx vite build client --outDir ../dist --emptyOutDir`
 - Serve: `fuser -k 2570/tcp; PORT=2570 node server/index.js &` (serves `dist/`; restart after each build)
-- Tests: `node --test test/*.test.js` -> expect 557 pass / 1 known fail (i18n `general`).
+- Tests: `node --test test/*.test.js` -> expect 557 pass / 1 known fail (i18n `general`). The random-house test "Moon Mansion twist builds a big house…" is flaky (occasionally 556/2); rerun before worrying.
 - Windows exe: `npm run dist:win:dir` then `cd release && rm -f JustMoveIt-win64.zip && zip -qr JustMoveIt-win64.zip win-unpacked`; send with SendUserFile. Never run on Windows here; unsigned (SmartScreen warns).
 - Screenshots: headless Chromium needs `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist` or the 3D scene is black.
 
