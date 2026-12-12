@@ -57,8 +57,8 @@ export class GameScene {
     this.camera.position.set(11, 22, 13);
     this.shakeT = 0;
 
-    this.hemi = new THREE.HemisphereLight(0xffe6c8, 0x3a2e24, 1.4); this.scene.add(this.hemi);
-    const sun = new THREE.DirectionalLight(0xfff1dd, 2.2);
+    this.hemi = new THREE.HemisphereLight(0xfff6ec, 0x38342f, 1.4); this.scene.add(this.hemi); // soft neutral white (~4500-5000K): no pink/orange cast, not blue
+    const sun = new THREE.DirectionalLight(0xfffaf3, 2.2);
     sun.position.set(12, 30, 14);
     sun.castShadow = !this.safe;
     sun.shadow.mapSize.set(2048, 2048); // (1024 on phones made the voxels shadow themselves black: keep 2048)
