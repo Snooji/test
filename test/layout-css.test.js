@@ -29,3 +29,19 @@ test('translate helpers', () => {
   assert.equal(formatTranslate(1.234, 2), '1.2px 2px');
   assert.equal(cleanValue('a;{b}'), 'ab');
 });
+
+test('hidden hides only that element: children are revealed and the hide rule outranks everything', () => {
+  const e = setProp(newEdits(), 'web', '#box', 'visibility', 'hidden');
+  const css = buildCss(e);
+  assert.match(css, /#box > \* \{\s*visibility: visible !important/);
+  assert.match(css, /:not\(#_e4\) #box \{\s*visibility: hidden !important/);
+  assert.ok(css.indexOf('#box > *') < css.indexOf(':not(#_e4) #box'));
+  assert.ok(!/display/.test(css));
+});
+
+test('child combinators survive: an edit to "a > b" must not leak onto every b inside a', () => {
+  const e = setProp(newEdits(), 'web', 'div.mv-pick > div.locker-actions:nth-of-type(2)', 'height', '33px');
+  const css = buildCss(e);
+  assert.ok(css.includes('div.mv-pick > div.locker-actions:nth-of-type(2)'));
+  assert.ok(!/[{}]\s*[^{}]*<[^{}]*\{/.test(css));
+});

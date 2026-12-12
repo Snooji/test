@@ -36,7 +36,7 @@ function smoothMaterial(m) {
 }
 // per-mover size trim (1 = as modelled)
 const CLIP_MOVERS = new Set(['cosmo', 'rivet']); // rigs that ship their own animation clips and are played through an AnimationMixer
-const MODEL_SCALE = Object.freeze({ nyx: 0.92 });
+const MODEL_SCALE = Object.freeze({ nyx: 0.828, sprig: 0.9 }); // nyx: 0.92 (earlier -8%) then a further -10%; sprig -10%
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** critically-ish damped spring: eases s.v / s.x towards target (rate in 1/s, stiffness k, damping d), stable for any dt */
 function spring(s, target, dt, k = 120, d = 11) {

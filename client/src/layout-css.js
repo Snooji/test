@@ -23,7 +23,7 @@ export const newEdits = () => ({ web: {}, portrait: {}, landscape: {} });
 /** keep a value from breaking out of its declaration */
 export const cleanValue = (v) => String(v).replace(/[;{}<>]/g, '').trim();
 /** a selector comes from the page itself; refuse anything that could close the rule */
-export const cleanSelector = (s) => String(s).replace(/[{}<>;]/g, '').trim();
+export const cleanSelector = (s) => String(s).replace(/[{};<]/g, '').trim();
 
 /** "12px -4px" / "none" / "" → [x, y] in px */
 export function parseTranslate(value) {
@@ -42,12 +42,16 @@ export function buildCss(edits, modes = MODES) {
   for (const mode of modes) {
     const rules = edits?.[mode];
     if (!rules) continue;
-    const lines = [];
+    const lines = [], reveal = [], hide = [];
     for (const selector of Object.keys(rules).sort()) {
-      const props = rules[selector];
-      const decls = Object.keys(props).filter(p => props[p] !== '' && props[p] != null).sort().map(p => `    ${p}: ${cleanValue(props[p])} !important;`);
-      if (decls.length) lines.push(`  ${BOOST} ${cleanSelector(selector)} {\n${decls.join('\n')}\n  }`);
+      const props = rules[selector], sel = cleanSelector(selector);
+      const hidden = props.visibility === 'hidden';
+      const decls = Object.keys(props).filter(p => props[p] !== '' && props[p] != null && !(hidden && p === 'visibility')).sort().map(p => `    ${p}: ${cleanValue(props[p])} !important;`);
+      if (decls.length) lines.push(`  ${BOOST} ${sel} {\n${decls.join('\n')}\n  }`);
+      // "hidden" hides only that element: its box keeps its room in the layout and whatever is inside it stays visible
+      if (hidden) { reveal.push(`  ${BOOST} ${sel} > * {\n    visibility: visible !important;\n  }`); hide.push(`  ${BOOST}:not(#_e4) ${sel} {\n    visibility: hidden !important;\n  }`); }
     }
+    lines.unshift(...reveal); lines.push(...hide);
     if (lines.length) blocks.push(`/* ${MODE_LABEL[mode]} */\n@media ${MEDIA[mode]} {\n${lines.join('\n')}\n}`);
   }
   return blocks.join('\n\n');

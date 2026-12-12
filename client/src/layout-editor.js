@@ -190,28 +190,23 @@ const clearGuides = () => guideLayer && guideLayer.replaceChildren();
 
 // ---------- dragging and resizing ----------
 let drag = null;
-/** Everything that sits next to the selection (siblings of it and of each ancestor) is remembered at drag start so a resize can't push it around. */
+/** Everything else on the screen is remembered at drag start (size and place) so a resize can't push, stretch or rescale any of it: neighbours, the
+ *  contents of the selection, the containers around it. Containers that clip stay free to grow (otherwise the resize would look like it does nothing),
+ *  and a button's own face/artwork (a child that fills its width) follows the button. */
 function collectPins() {
-  const out = new Map();
-  for (const x of sels) for (let a = x; a && a !== doc.body && a.parentElement; a = a.parentElement) for (const sib of a.parentElement.children) {
-    if (sib === a || out.has(sib) || isEd(sib) || /^(script|style|link|meta|br)$/i.test(sib.localName)) continue;
-    if (sels.some(y => sib === y || sib.contains(y) || y.contains(sib))) continue;
-    const c = doc.defaultView.getComputedStyle(sib); if (c.display === 'none' || c.position === 'fixed') continue;
-    const q = sib.getBoundingClientRect(); if (!q.width && !q.height) continue;
-    out.set(sib, { el: sib, l: q.left, t: q.top, w: q.width, h: q.height });
-  }
-  // whatever is inside the selection keeps its own size and place too, so resizing a section never rescales its contents
-  for (const x of sels) for (const d of x.querySelectorAll('*')) {
-    if (out.size > 450) break;
-    const xr = x.getBoundingClientRect(), xs = doc.defaultView.getComputedStyle(x);
-    const face = x.matches(GROUP); // a button's own face/artwork scales with it; the contents of a plain section keep their size
-
-    if (out.has(d) || isEd(d) || /^(script|style|link|meta|br|path|g|circle|rect|use)$/i.test(d.localName)) continue;
-    if (sels.some(y => y === d)) continue;
-    const c = doc.defaultView.getComputedStyle(d); if (c.display === 'none' || c.position === 'fixed') continue;
-    const q = d.getBoundingClientRect(); if (!q.width && !q.height) continue;
-    const fillsW = q.width >= (xr.width - (parseFloat(xs.paddingLeft) || 0) - (parseFloat(xs.paddingRight) || 0)) * .9;
-    out.set(d, { el: d, l: q.left, t: q.top, w: q.width, h: q.height, fw: face && fillsW, fh: face && fillsW });
+  const out = new Map(), skip = /^(script|style|link|meta|br|path|g|circle|rect|use)$/i, win = doc.defaultView;
+  const roots = new Set(sels.map(x => x.closest('.screen,dialog,[role=dialog]') || doc.body));
+  for (const root of roots) for (const el of root.querySelectorAll('*')) { // document order: parents before children
+    if (out.size > 1500) break;
+    if (isEd(el) || skip.test(el.localName) || sels.includes(el)) continue;
+    const c = win.getComputedStyle(el);
+    if (c.display === 'none' || c.display === 'contents' || c.position === 'fixed') continue;
+    if (sels.some(x => el.contains(x)) && (c.overflowX !== 'visible' || c.overflowY !== 'visible')) continue;
+    const q = el.getBoundingClientRect(); if (!q.width && !q.height) continue;
+    let fill = false;
+    const x = sels.find(y => y.contains(el));
+    if (x && x.matches(GROUP)) { const xr = x.getBoundingClientRect(), xs = win.getComputedStyle(x); fill = q.width >= (xr.width - (parseFloat(xs.paddingLeft) || 0) - (parseFloat(xs.paddingRight) || 0)) * .9; }
+    out.set(el, { el, l: q.left, t: q.top, w: q.width, h: q.height, fw: fill, fh: fill });
   }
   return [...out.values()];
 }
@@ -223,23 +218,32 @@ function pinNeighbours(next) {
     let sized = false;
     for (const p of drag.pins) {
       if (!p.el.isConnected) continue;
-      const q = p.el.getBoundingClientRect(), dw = !p.fw && Math.abs(q.width - p.w) > .5, dh = !p.fh && Math.abs(q.height - p.h) > .5;
+      const q = p.el.getBoundingClientRect(), dw = !p.fw && Math.abs(q.width - p.w) > .2, dh = !p.fh && Math.abs(q.height - p.h) > .2;
       if (!dw && !dh) continue;
       const s = selectorOf(p.el);
-      if (dw) next = setProp(next, mode, s, 'width', Math.round(p.w) + 'px');
-      if (dh) next = setProp(next, mode, s, 'height', Math.round(p.h) + 'px');
+      if (dw) next = setProp(next, mode, s, 'width', Math.round(p.w * 100) / 100 + 'px');
+      if (dh) next = setProp(next, mode, s, 'height', Math.round(p.h * 100) / 100 + 'px');
       next = setProp(next, mode, s, 'box-sizing', 'border-box'); next = setProp(next, mode, s, 'flex-shrink', '0'); sized = true;
     }
     if (!sized) break;
     edits = next; applyCss();
   }
-  for (const p of drag.pins) {
-    if (!p.el.isConnected) continue;
-    const q = p.el.getBoundingClientRect(), dl = p.fw ? 0 : p.l - q.left, dt = p.fh ? 0 : p.t - q.top;
-    if (Math.abs(dl) < .5 && Math.abs(dt) < .5) continue;
+  // Positions. A pinned element moves with every pinned ancestor, so it only gets the part of the correction its ancestors did not already apply
+  // (pins are in document order, parents first). `done` = the total shift already applied to an element, own plus inherited.
+  const byEl = new Map(drag.pins.map(p => [p.el, p])), done = new Map();
+  const inherited = (el) => { for (let a = el.parentElement; a; a = a.parentElement) { const q = byEl.get(a); if (q) return done.get(q) || [0, 0]; } return [0, 0]; };
+  const measured = drag.pins.map(p => (p.el.isConnected ? p.el.getBoundingClientRect() : null)); // all measured before anything moves
+  drag.pins.forEach((p, i) => {
+    const q = measured[i]; if (!q) return;
+    const [ix, iy] = inherited(p.el);
+    // total correction this element needs (viewport), minus what its ancestors already supply
+    const wantX = p.fw ? ix : p.l - q.left, wantY = p.fh ? iy : p.t - q.top;
+    const ax = wantX - ix, ay = wantY - iy;
+    done.set(p, [ix + (Math.abs(ax) < .2 ? 0 : ax), iy + (Math.abs(ay) < .2 ? 0 : ay)]);
+    if (Math.abs(ax) < .2 && Math.abs(ay) < .2) return;
     const [tx, ty] = parseTranslate(win.getComputedStyle(p.el).translate);
-    next = setProp(next, mode, selectorOf(p.el), 'translate', formatTranslate(tx + dl, ty + dt));
-  }
+    next = setProp(next, mode, selectorOf(p.el), 'translate', formatTranslate(tx + ax, ty + ay));
+  });
   return next;
 }
 function startDrag(e, handle) {
@@ -425,7 +429,7 @@ function renderPanel() {
   p.append(row('Padding', num(Math.round(bare(cs.paddingTop)), v => set('padding', v + 'px'), { min: 0 })));
   const op = document.createElement('input'); op.type = 'range'; op.min = 0; op.max = 1; op.step = .05; op.value = cs.opacity; op.onchange = () => set('opacity', op.value); p.append(row('Opacity', op));
   const vis = document.createElement('div'); vis.className = 'row';
-  vis.append(btn(cur('display') === 'none' ? 'Show' : 'Hide', () => { set('display', cur('display') === 'none' ? '' : 'none'); place(); renderPanel(); }));
+  vis.append(btn(cur('visibility') === 'hidden' || cur('display') === 'none' ? 'Show' : 'Hide', () => { const off = cur('visibility') === 'hidden' || cur('display') === 'none'; setMany({ visibility: off ? '' : 'hidden', display: off && cur('display') === 'none' ? '' : (cur('display') ?? '') }); place(); renderPanel(); })); // Hide only hides this element: the space it takes and everything inside it stay as they are
   p.append(row('Visibility', vis));
 
   // layering

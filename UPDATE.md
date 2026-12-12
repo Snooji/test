@@ -27,7 +27,7 @@ Read this first after a context compression. Full history: `CHANGELOG.md`. Older
 - `scene.js`: `animate()` (in-game, passes ctx incl. `S`), `floatLobbyCrew(t)` (lobby/locker, hover + ticks mixers), empty-Box3 guards for unloaded models.
 - Portraits: `PHOTO_CLASSICS` + `client/public/chars/<id>.png` (300x360 transparent).
 - jmi-v3 skin: `client/src/jmi-v3.css` (heavy `!important`; add overrides at the END of the file with equal/higher specificity); `layout-overrides.css` (the user's exported layout) loads after it.
-- Layout editor: `layout-editor.js` (selection `sel` + `sels`, `collectPins`/`pinNeighbours` keep other things fixed while resizing), `layout-css.js` (`buildCss` boosts specificity). Debug handle: `window.__layoutEditor`.
+- Layout editor: `layout-editor.js` (selection `sel` + `sels`; `collectPins`/`pinNeighbours` pin everything else on the screen during a resize), `layout-css.js` (`buildCss` boosts specificity, keeps `>` combinators, Hide = visibility:hidden with children revealed). Hidden elements can't be clicked in the frame: select them via Layers/Parent/Child or Undo. Debug handle: `window.__layoutEditor`.
 - Model pipeline: `tools/model-pipeline/` (see its README). Raw artist GLBs: keep originals outside git.
 
 ## State at the end of this session

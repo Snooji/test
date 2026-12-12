@@ -3,7 +3,13 @@
 Branch: `claude/beautiful-ride-6glnlc` (repo `Snooji/test`). Newest first. Hashes are commits on that branch; items marked *(this commit)* are in the commit that adds this file.
 The earlier game history (rounds 1-3, solo AI, houses, sabotage etc.) is in `PROGRESS.md`; this file covers the art / UI / models / tooling work since.
 
-## Latest (this commit)
+## Latest-latest (this commit)
+- **Layout editor — real fix for "other layers still change".** Root cause: `cleanSelector` stripped `>` from generated selectors, so an edit to `div.mv-pick > div.locker-actions` was exported as the *descendant* selector and hit every matching element inside. Child combinators are kept now. (Older exports, incl. `layout-overrides.css`, may contain such over-broad rules: re-export from the editor.)
+- **Pinning is now screen-wide**: on a resize every other element on the screen (siblings, contents, containers that don't clip) keeps its size and place; positions are compensated cumulatively (a child only gets the part of the shift its pinned ancestors didn't already apply), sizes to 0.01px. Test: resizing/hiding the Locker inventory changes 0 other elements.
+- **Hide only hides that element**: it uses `visibility:hidden` (layout/space unchanged, siblings don't move) and keeps its children visible (`E > *{visibility:visible}`); the hide rule outranks everything (`:not(#_e4)`). Old `display:none` edits still load; the Show button clears both.
+- Nyx and Sprig a further 10% smaller (`MODEL_SCALE`: nyx 0.828 = 0.92 x 0.9, sprig 0.9).
+
+## Latest (previous commit)
 - **Layout editor — resizing a section keeps its contents.** Resizing e.g. the Locker inventory no longer rescales the tiles/icons inside it: everything inside the selection and everything next to it is "pinned" to its old size and place (only things that really changed get an edit). A button's own face/artwork (a child that fills its width) *does* follow the button.
 - **Layout editor — edits now beat the game's CSS.** Every generated rule gets three `:not(#_eN)` terms (+3 ids of specificity) so `!important` edits win over heavily qualified game rules.
 - **Layout editor — artwork scales with the element.** Elements drawn with a fixed-pixel `background-size` (Quick Play on web: 235px art) get that size, and `padding-top`, scaled with the resize.
