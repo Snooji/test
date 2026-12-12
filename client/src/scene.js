@@ -823,7 +823,7 @@ export class GameScene {
       a.legL.rotation.x = legAngle(c, -1, a.phase); a.legL.rotation.z = legSplay(c, -1);
       a.legR.rotation.x = legAngle(c, 1, a.phase); a.legR.rotation.z = legSplay(c, 1);
     }
-    if (body.userData.applyImportedPose) { const x = a.ext || (a.ext = {}); x.pose = c; x.t = bt; x.dt = dt; x.speed = a.speed; x.phase = a.phase; x.won = won; x.out = !!p.out; x.lite = lite; body.userData.applyImportedPose(x); }
+    if (body.userData.applyImportedPose) { const x = a.ext || (a.ext = {}); x.pose = c; x.t = bt; x.dt = dt; x.speed = a.speed; x.phase = a.phase; x.won = won; x.out = !!p.out; x.lite = lite; x.S = S; body.userData.applyImportedPose(x); }
   }
 
   arrangeNameTags(camera, viewer, sabotage) {

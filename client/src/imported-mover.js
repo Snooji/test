@@ -99,20 +99,46 @@ export function buildImportedMover(id, fallback) {
       mixer = new THREE.AnimationMixer(rig);
       acts = {}; for (const c of clips) acts[c.name] = mixer.clipAction(c);
     }
+    // What the mover is doing -> which baked clip. one: play once at a fixed length (throw / place), loop: cycle through the walk-style speed scaling
+    const MOVING = new Set(['Walk', 'Dash', 'Carry', 'Heavy lift', 'Team lift', 'Dolly push']);
+    const duel = { t: 0, flourish: '', fl: 0 };
     const pick = (ctx) => {
-      if (body.userData.floating) return 'Zero G';
-      if (ctx.out) return 'Injured';
-      if (ctx.won) return 'Celebrate';
+      const S = ctx.S;
+      if (body.userData.floating) return { name: 'Zero G' };
+      if (ctx.out || S?.out) return { name: 'Injured' };
+      if (ctx.won) return { name: 'Celebrate' };
+      if (S?.throwKind) return S.throwKind === 1 ? { name: 'Throw', once: 0.5 } : { name: 'Place', once: 0.4 };
+      if (S?.duel) { // tap battle, with the odd spin kick or aerial flip thrown in
+        duel.t += ctx.dt;
+        if (duel.fl > 0) { duel.fl -= ctx.dt; return { name: duel.flourish, once: duel.flourish === 'Battle spin kick' ? 0.76 : 0.86 }; }
+        if (duel.t > 2.4) { duel.t = 0; duel.flourish = Math.random() < 0.5 ? 'Battle spin kick' : 'Battle aerial flip'; duel.fl = duel.flourish === 'Battle spin kick' ? 0.76 : 0.86; return { name: duel.flourish, once: duel.fl }; }
+        return { name: 'Tap battle' };
+      }
+      if (S?.task) return { name: S.task === 1 ? 'Wrap' : 'Disassemble' };
+      if (S?.zeroG) return { name: 'Zero G' };
+      if (S?.injured) return { name: 'Injured' };
+      if (S?.dolly) return { name: 'Dolly push' };
+      if (S?.carry === 2) return { name: 'Team lift' };
+      if (S?.carry) return { name: S.heavy > 0.5 ? 'Heavy lift' : 'Carry' };
       const c = ctx.pose;
-      if (ctx.speed > 5.5) return 'Dash';
-      if (c && (c.armL < -1 || c.armR < -1 || c.armWork)) return ctx.speed > 0.4 ? 'Carry' : 'Heavy lift';
-      return ctx.speed > 0.4 ? 'Walk' : 'Idle';
+      if (!S && c && (c.armL < -1 || c.armR < -1 || c.armWork)) return { name: ctx.speed > 0.4 ? 'Carry' : 'Heavy lift' };
+      if (ctx.speed > 5.5 || S?.dash) return { name: 'Dash' };
+      return { name: ctx.speed > 0.4 ? 'Walk' : 'Idle' };
     };
     body.userData.applyImportedPose = (ctx) => {
       if (mixer) {
-        const want = ctx ? pick(ctx) : 'Idle';
-        if (want !== curClip && acts[want]) { const next = acts[want].reset().play(); if (acts[curClip]) next.crossFadeFrom(acts[curClip], 0.25, false); curClip = want; }
-        mixer.timeScale = want === 'Walk' ? Math.max(0.6, Math.min(1.6, (ctx?.speed || 1) / 2.5)) : 1;
+        const want = ctx ? pick(ctx) : { name: 'Idle' };
+        const act = acts[want.name] || acts.Idle;
+        if (want.name !== curClip && act) {
+          const prev = acts[curClip];
+          act.reset(); act.setLoop(want.once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); act.clampWhenFinished = !!want.once; act.play();
+          if (prev && prev !== act) act.crossFadeFrom(prev, 0.2, false);
+          curClip = want.name;
+        }
+        const speed = ctx?.speed || 0;
+        mixer.timeScale = want.once ? act.getClip().duration / want.once
+          : MOVING.has(want.name) ? (speed > 0.3 ? Math.max(0.6, Math.min(1.7, speed / (want.name === 'Dash' ? 6 : 2.5))) : (want.name === 'Walk' || want.name === 'Dash' ? 1 : 0.12))
+          : 1;
         mixer.update(ctx?.dt || 0);
         return;
       }
