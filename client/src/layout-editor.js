@@ -197,9 +197,19 @@ function onDrag(e) {
     if (h.includes('s')) hh += dy;
     if (h.includes('n')) { hh -= dy; my = dy; }
     if (e.shiftKey && h.length === 2) { const k = Math.max(w / drag.w, hh / drag.h); w = drag.w * k; hh = drag.h * k; if (h.includes('w')) mx = drag.w - w; if (h.includes('n')) my = drag.h - hh; }
-    w = Math.max(8, w); hh = Math.max(8, hh);
-    if (h.includes('e') || h.includes('w')) next = setProp(next, mode, s, 'width', Math.round(w) + 'px');
-    if (h.includes('s') || h.includes('n')) next = setProp(next, mode, s, 'height', Math.round(hh) + 'px');
+    w = Math.max(2, w); hh = Math.max(2, hh);
+    const cs = doc.defaultView.getComputedStyle(sel);
+    const sumOf = (a, b) => (parseFloat(cs[a]) || 0) + (parseFloat(cs[b]) || 0);
+    if (h.includes('e') || h.includes('w')) {
+      next = setProp(next, mode, s, 'width', Math.round(w) + 'px');
+      next = setProp(next, mode, s, 'min-width', '0px'); // the game's own minimum sizes must not stop the resize
+      if (w < sumOf('paddingLeft', 'paddingRight') + sumOf('borderLeftWidth', 'borderRightWidth')) { next = setProp(next, mode, s, 'padding-left', '0px'); next = setProp(next, mode, s, 'padding-right', '0px'); }
+    }
+    if (h.includes('s') || h.includes('n')) {
+      next = setProp(next, mode, s, 'height', Math.round(hh) + 'px');
+      next = setProp(next, mode, s, 'min-height', '0px');
+      if (hh < sumOf('paddingTop', 'paddingBottom') + sumOf('borderTopWidth', 'borderBottomWidth')) { next = setProp(next, mode, s, 'padding-top', '0px'); next = setProp(next, mode, s, 'padding-bottom', '0px'); }
+    }
     if (mx || my) next = setProp(next, mode, s, 'translate', formatTranslate(drag.tx + mx, drag.ty + my));
     next = setProp(next, mode, s, 'box-sizing', 'border-box');
     if (doc.defaultView.getComputedStyle(sel).display === 'inline') next = setProp(next, mode, s, 'display', 'inline-block');
