@@ -100,4 +100,4 @@ app's user-data folder (`%APPDATA%/starside-movers/data` on Windows).
 - Windows single-file exe (run on Windows or a machine with Wine): `npm run dist:win` → `release/JustMoveIt-<version>-offline.exe`
 - Windows folder build (also works from Linux/macOS): `npm run dist:win:dir` → `release/win-unpacked/Just Move It.exe`
 
-F11 toggles fullscreen. Rooms with friends only work between computers on the same network, since there is no hosted server in this mode.
+F11 toggles fullscreen. Online rooms with friends are not available in this mode (there is no hosted server).
