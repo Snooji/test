@@ -15,11 +15,20 @@ const sockets = new Set();
 const proxyPort = await freePort();
 // one-way delayed pipe; release times never go backwards so bytes stay in order
 const pipe = (from, to) => {
-  let nextAt = 0;
+  // One queue and one timer per direction: separate timers due in the same millisecond can fire out of order,
+  // which scrambles the byte stream and kills the WebSocket (looks like a random 1006 drop).
+  let nextAt = 0, timer = null;
+  const queue = [];
+  const drain = () => {
+    timer = null;
+    while (queue.length && queue[0].at <= Date.now()) { const { buf } = queue.shift(); if (!to.destroyed) to.write(buf); }
+    if (queue.length) timer = setTimeout(drain, Math.max(0, queue[0].at - Date.now()));
+  };
   from.on('data', (buf) => {
     const at = Math.max(nextAt, Date.now() + LAG + (Math.random() * 2 - 1) * JITTER);
     nextAt = at;
-    setTimeout(() => { if (!to.destroyed) to.write(buf); }, at - Date.now());
+    queue.push({ at, buf });
+    if (!timer) timer = setTimeout(drain, Math.max(0, at - Date.now()));
   });
 };
 const proxy = net.createServer((client) => {
@@ -76,6 +85,7 @@ await wait(1500);
 check(host.snaps > othersBefore[0] + 10 && p2.snaps > othersBefore[1] + 10, 'other players kept getting updates while one was cut off');
 const back = await until(() => reconnected || (p3.room.connection?.isOpen && host.snap?.players?.find(p => p.id === sid3 && !p.away)), 20000, 100);
 check(back, `cut player came back into the same seat (${((performance.now() - cutAt) / 1000).toFixed(1)} s)`);
+if (!back) console.log('--- server log (tail) ---\n' + srv.log().slice(-3000));
 clearInterval(watchAway);
 if (sawAway) check(true, 'server marked the cut player as away while they were gone (spot held)');
 else warn('never saw the cut player marked away: the SDK reconnected before a snapshot showed it, or onDrop did not fire');
