@@ -34,6 +34,8 @@ function smoothMaterial(m) {
   if (m.map) { m.map.anisotropy = 1; m.map.minFilter = THREE.LinearMipmapLinearFilter; m.map.generateMipmaps = true; }
   m.envMapIntensity = 0.6; m.needsUpdate = true;
 }
+// per-mover size trim (1 = as modelled)
+const MODEL_SCALE = Object.freeze({ nyx: 0.92 });
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** critically-ish damped spring: eases s.v / s.x towards target (rate in 1/s, stiffness k, damping d), stable for any dt */
 function spring(s, target, dt, k = 120, d = 11) {
@@ -74,6 +76,7 @@ export function buildImportedMover(id, fallback) {
       node.material = Array.isArray(node.material) ? node.material.map(material => material.clone()) : node.material.clone();
       if (SMOOTH[id] && !smoothOff) (Array.isArray(node.material) ? node.material : [node.material]).forEach(smoothMaterial);
     });
+    if (MODEL_SCALE[id]) rig.scale.multiplyScalar(MODEL_SCALE[id]);
     body.remove(fallback);
     body.add(rig);
     const delta = new THREE.Quaternion();
