@@ -56,7 +56,7 @@ const overrides = {}; // voxel look: rendered pictures of the four classic mover
 export function setPortrait(id, url) { overrides[id] = url; }
 const img = (src) => `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><image href="${src}" x="0" y="0" width="120" height="120"/></svg>`;
 /** classics that now have a rigged 3D model: their portrait is a pre-rendered picture of it (public/chars/<id>.png) */
-export const PHOTO_CLASSICS = new Set(['nova', 'glorp', 'zibble']);
+export const PHOTO_CLASSICS = new Set(['nova', 'cosmo', 'glorp', 'zibble']);
 export function portrait(id) {
   if (PHOTO_CLASSICS.has(id)) return img(`/chars/${id}.png`);
   if (overrides[id]) return img(overrides[id]);

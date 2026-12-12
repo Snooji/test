@@ -1049,4 +1049,4 @@ export function renderPortraits(ids, size = 256) {
   return out;
 }
 /** the classic movers still built from voxels (drawn at startup); Nova, Glorp and Zibble are rigged models with pre-rendered PNGs, like the roster */
-export const renderClassicPortraits = () => renderPortraits(['cosmo'], 384);
+export const renderClassicPortraits = () => ({});

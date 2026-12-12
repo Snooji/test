@@ -955,6 +955,11 @@ export class GameScene {
     for (const mover of this.lobbyCrew.values()) {
       const lobby = mover.stage?.id === 'lobby-stage';
       const root = mover.root, phase = i++ * 1.7;
+      const bud = root.userData.body?.userData;
+      if (bud) { // lobby / locker movers aren't run through animate(): tick their clips here (Cosmo's Zero G while floating in the lobby)
+        bud.floating = lobby && !this.calm;
+        if (bud.applyImportedPose) { const dt = Math.min(0.1, Math.max(0, t - (this._lobbyT ?? t))); (this._lobbyCtx ||= { pose: { armL: 0, armR: 0, crouch: 0, armWork: 0, lean: 0 }, speed: 0, phase: 0, won: false, out: false, lite: false }); const x = this._lobbyCtx; x.t = t; x.dt = dt; bud.applyImportedPose(x); }
+      }
       if (!lobby || this.calm) { root.position.y = 0; root.rotation.x = root.rotation.z = 0; if (mover.plate) mover.plate.position.y = -0.19; mover.marker.scale.setScalar(1); continue; }
       const rise = 0.5 + 0.5 * Math.sin(t * 1.5 + phase);       // 0..1
       const lift = 0.22 + 0.16 * rise;                          // hovers 0.22–0.38 above the floor
@@ -965,6 +970,7 @@ export class GameScene {
       mover.marker.scale.setScalar(1 - 0.08 * rise);            // ring tightens as it rises
       mover.marker.material.opacity = 0.86 - 0.18 * rise;
     }
+    this._lobbyT = t;
   }
 
   frameLobbyMover(t) {

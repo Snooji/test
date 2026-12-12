@@ -2109,3 +2109,17 @@ html.jmi-v3 body:has(#lobby:not(.hidden) #lobby-options:not([hidden])) #chat .qu
 @media (min-width:761px), (orientation:landscape) {
   html.jmi-v3 #lobby #lobby-options{width:min(340px,calc(100% - var(--lb-col) - var(--lb-edge-r) - 40px))!important;min-width:0!important;max-width:340px!important}
 }
+
+/* Locker on web: spread the Movers panel across the bottom like the game lobby instead of the phone-width column */
+@media (min-width:900px) and (min-height:560px){
+  #locker-screen [data-ui-section=movers]{--lk-panel:min(1120px,100%)}
+  #locker-screen #locker-chars .mv-pick{
+    display:grid;grid-template-columns:minmax(250px,.9fr) minmax(0,2.4fr) minmax(210px,.8fr);
+    grid-template-areas:"id inv act" "id inv prim";column-gap:12px;align-items:stretch;
+  }
+  #locker-screen #locker-chars .mv-pick > .locker-identity{grid-area:id;align-self:stretch;margin:0 0 3px;grid-template-columns:4.2rem minmax(0,1fr) 30px}
+  #locker-screen #locker-chars .mv-pick > .locker-inventory{grid-area:inv;margin:0 0 3px}
+  #locker-screen #locker-chars .mv-pick > .locker-actions{grid-area:act;margin:0 0 3px;align-self:start}
+  #locker-screen #locker-chars .mv-pick > .locker-primary{grid-area:prim;align-self:end;margin:0 0 3px}
+  #locker-screen #locker-chars .mv-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}

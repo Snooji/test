@@ -12,6 +12,7 @@ export const IMPORTED_MOVERS = Object.freeze({
   nova: limbJoints,
   glorp: limbJoints,
   zibble: limbJoints,
+  cosmo: ['Arm_L', 'Arm_R', 'Leg_L', 'Leg_R'], // the polished 2026 Cosmo rig (Torso + four limb joints)
 });
 // Extra bones on the three 2026 rigs (Nova, Glorp, Zibble): head, antennae, fins and backpack get secondary motion on top of the
 // limb pose the game already drives (see applySecondary). Missing bones are skipped, so a rig may carry any subset.
@@ -22,7 +23,7 @@ export const EXTRA_BONES = Object.freeze({
 });
 
 // The three skinned-in-one-piece rigs bend at the shoulder instead of having sliced arms, so sideways reach is eased in to keep the skin from stretching
-const SIDE_REACH = Object.freeze({ nova: 0.6, glorp: 0.6, zibble: 0.6 });
+const SIDE_REACH = Object.freeze({ nova: 0.6, glorp: 0.6, zibble: 0.6, cosmo: 0.6 });
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** critically-ish damped spring: eases s.v / s.x towards target (rate in 1/s, stiffness k, damping d), stable for any dt */
 function spring(s, target, dt, k = 120, d = 11) {
@@ -76,7 +77,30 @@ export function buildImportedMover(id, fallback) {
     const reach = SIDE_REACH[id] ?? 1;
     const fid = { kind: 0, t: 0, wait: 3 + Math.random() * 5, prevSpeed: 0, side: 1 };
     /** ctx: { pose, t (seconds + per-mover offset), dt, speed, phase, won, out, lite } */
+    // Cosmo plays the clips baked into his GLB (README: never mix the mixer with a pose driver), picked from what the mover is doing
+    const clips = id === 'cosmo' ? source.userData.clips : null;
+    let mixer = null, acts = null, curClip = '';
+    if (clips?.length) {
+      mixer = new THREE.AnimationMixer(rig);
+      acts = {}; for (const c of clips) acts[c.name] = mixer.clipAction(c);
+    }
+    const pick = (ctx) => {
+      if (body.userData.floating) return 'Zero G';
+      if (ctx.out) return 'Injured';
+      if (ctx.won) return 'Celebrate';
+      const c = ctx.pose;
+      if (ctx.speed > 5.5) return 'Dash';
+      if (c && (c.armL < -1 || c.armR < -1 || c.armWork)) return ctx.speed > 0.4 ? 'Carry' : 'Heavy lift';
+      return ctx.speed > 0.4 ? 'Walk' : 'Idle';
+    };
     body.userData.applyImportedPose = (ctx) => {
+      if (mixer) {
+        const want = ctx ? pick(ctx) : 'Idle';
+        if (want !== curClip && acts[want]) { const next = acts[want].reset().play(); if (acts[curClip]) next.crossFadeFrom(acts[curClip], 0.25, false); curClip = want; }
+        mixer.timeScale = want === 'Walk' ? Math.max(0.6, Math.min(1.6, (ctx?.speed || 1) / 2.5)) : 1;
+        mixer.update(ctx?.dt || 0);
+        return;
+      }
       if (ctx && sec) applySecondary(ctx);
       for (let index = 0; index < joints.length; index++) {
         const rot = controls[index].rotation;
@@ -136,7 +160,7 @@ export function buildImportedMover(id, fallback) {
     if (!asset) {
       asset = {};
       assets.set(id, asset);
-      asset.loading = new GLTFLoader().loadAsync(`/models/movers/${id}.glb`).then(({ scene }) => (asset.model = scene))
+      asset.loading = new GLTFLoader().loadAsync(`/models/movers/${id}.glb`).then(({ scene, animations }) => { scene.userData.clips = animations; return (asset.model = scene); })
         .catch(error => { assets.delete(id); throw error; });
     }
     if (asset.model) install(asset.model);
