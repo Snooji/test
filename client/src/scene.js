@@ -949,7 +949,26 @@ export class GameScene {
     this.camera.clearViewOffset();
   }
 
+  /** Anti-gravity hover: every mover in the crew lobby drifts up and down and sways gently, each on its own phase. The ring on the floor and the name plate stay put. */
+  floatLobbyCrew(t) {
+    let i = 0;
+    for (const mover of this.lobbyCrew.values()) {
+      const lobby = mover.stage?.id === 'lobby-stage';
+      const root = mover.root, phase = i++ * 1.7;
+      if (!lobby || this.calm) { root.position.y = 0; root.rotation.x = root.rotation.z = 0; if (mover.plate) mover.plate.position.y = -0.19; mover.marker.scale.setScalar(1); continue; }
+      const rise = 0.5 + 0.5 * Math.sin(t * 1.5 + phase);       // 0..1
+      const lift = 0.22 + 0.16 * rise;                          // hovers 0.22–0.38 above the floor
+      root.position.y = lift;
+      root.rotation.z = Math.sin(t * 0.9 + phase) * 0.045;      // slow drift-sway
+      root.rotation.x = Math.sin(t * 1.1 + phase + 1) * 0.035;
+      if (mover.plate) mover.plate.position.y = -0.19 - lift;   // plate stays at its floor height
+      mover.marker.scale.setScalar(1 - 0.08 * rise);            // ring tightens as it rises
+      mover.marker.material.opacity = 0.86 - 0.18 * rise;
+    }
+  }
+
   frameLobbyMover(t) {
+    this.floatLobbyCrew(t);
     const { stage } = this.lobbyMover;
     const showcase = stage.id === 'home-display';
     const locker = stage.id === 'locker-stage';

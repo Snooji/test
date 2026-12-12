@@ -1,0 +1,95 @@
+/* Layout overrides exported from the layout editor (Web + phone landscape). Loaded last so they win over the skin. */
+/* Web */
+@media (min-width: 601px) and (min-height: 601px) {
+  #btn-copy {
+    border-radius: 11px !important;
+    box-sizing: border-box !important;
+    font-size: 24px !important;
+    height: 63px !important;
+    line-height: 43px !important;
+    padding: 18px !important;
+    text-align: left !important;
+    translate: 0px 25.7px !important;
+    width: 202px !important;
+    z-index: 1 !important;
+  }
+  #btn-lobby-leave {
+    translate: 37.6px -20.6px !important;
+  }
+  #btn-start {
+    translate: 22.3px -21.8px !important;
+  }
+  #chat {
+    box-sizing: border-box !important;
+    height: 170px !important;
+    translate: 0px -11.6px !important;
+    width: 284px !important;
+  }
+  #crew-controls  div.stepper:nth-of-type(2) {
+    background-color: transparent !important;
+  }
+  #crew-controls  div.stepper:nth-of-type(2)  span.st-val {
+    background-color: transparent !important;
+  }
+  #lb-tab-crew {
+    box-sizing: border-box !important;
+    height: 54px !important;
+    translate: 74.9px -8px !important;
+    width: 218px !important;
+  }
+  #lb-tab-job {
+    box-sizing: border-box !important;
+    font-size: 19px !important;
+    height: 50px !important;
+    translate: 74.9px -8.9px !important;
+    width: 218px !important;
+  }
+  #lb-tab-mover {
+    box-sizing: border-box !important;
+    height: 50px !important;
+    translate: 72.6px -8.9px !important;
+    width: 218px !important;
+  }
+  #lobby-options {
+    box-sizing: border-box !important;
+    height: 705px !important;
+    translate: 299.3px -42.6px !important;
+    width: 328px !important;
+  }
+  #lobby-spin {
+    box-sizing: border-box !important;
+    height: 535px !important;
+    translate: 852.5px 15.6px !important;
+    width: 978px !important;
+  }
+  #lobby-stage {
+    box-sizing: border-box !important;
+    height: 847px !important;
+    translate: -865.5px -25.9px !important;
+    width: 1711px !important;
+  }
+  #lobby-wait {
+    translate: 37.6px -25px !important;
+  }
+  #share-link {
+    box-sizing: border-box !important;
+    translate: -660.6px 47.7px !important;
+    width: 356px !important;
+  }
+  #team-controls  div.stepper:nth-of-type(2) {
+    background-color: #0b2313 !important;
+  }
+}
+
+/* Phone landscape */
+@media (orientation: landscape) and (max-height: 600px) {
+  #btn-clockin {
+    padding: 23px !important;
+  }
+  #home-badge {
+    box-sizing: border-box !important;
+    height: 76px !important;
+    translate: -6.4px 0px !important;
+    width: 325px !important;
+  }
+}
