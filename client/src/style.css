@@ -1863,3 +1863,24 @@ body.couch-meet #meeting .mt-head h2 { font-size: 1.25rem !important; margin: 0;
 .cv { inset: 112px 12px auto 12px; max-height: calc(100% - 190px); }
 body.couch-meet #meeting { padding-top: 54px !important; }
 .cv { inset: 132px 12px auto 12px; max-height: calc(100% - 210px); }
+
+/* ---- couch: score and strikes sit at the top of each player's own zone ---- */
+.cp-stats { left: 8px; right: auto; top: 8px; bottom: auto; }
+.cp-msg { top: 44px; }
+.cp0 .cp-stats, .cp1 .cp-stats { top: 56px; } /* the top row sits under the shared timer bar */
+.cp0 .cp-msg, .cp1 .cp-msg { top: 92px; }
+body.couch #hud #scoreboard .sb:not(.team) { display: none; } /* team totals stay */
+body.couch:has(#results:not(.hidden)) #couch-hud { display: none; }
+
+/* ---- results: centred, and short screens fit without cutting off ---- */
+@media (min-width: 761px) { #results { align-items: center; align-content: safe center; } }
+@media (min-width: 761px) and (max-height: 760px) {
+  #results .results-card .rank-list li { min-height: 40px; }
+  #results .res-actions { display: flex; align-items: center; gap: 12px; padding-top: 8px; padding-bottom: 8px; }
+  #results .results-card .res-buttons { flex: 1; }
+  #results .res-links { flex-direction: column; gap: 0; margin: 0; }
+  #results .res-promo { display: none; }
+  #results .results-card { padding-top: 12px !important; }
+  #results .results-card #res-wait { margin: 2px 0 !important; padding: 0 !important; }
+  #results .results-card .res-buttons .big { font-size: 14px !important; white-space: nowrap !important; padding-inline: 4px !important; }
+}

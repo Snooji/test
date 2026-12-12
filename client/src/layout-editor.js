@@ -286,7 +286,7 @@ function renderPanel() {
   if (!editing) { const d = document.createElement('div'); d.id = 'hint'; d.textContent = `Play the game normally in the frame. Switch size above, open any screen, then press Edit and click anything. You're editing the ${MODE_LABEL[mode]} layout.`; p.append(d); return; }
   if (!sel || !sel.isConnected) {
     const d = document.createElement('div'); d.id = 'hint';
-    d.innerHTML = 'Click an element to select it. A button picks the whole button (its text moves with it).<br><br>• Drag to move, handles to resize (Shift keeps proportions)<br>• Double-click or Alt-click picks the exact piece inside<br>• Arrow keys nudge (Shift = 10px)<br>• Pink line = centred, blue = edges line up; it snaps (hold Alt to turn snapping off)<br>• Ctrl+Z undoes';
+    d.style.whiteSpace = 'pre-line'; d.textContent = 'Click an element to select it. A button picks the whole button (its text moves with it).\n\n• Drag to move, handles to resize (Shift keeps proportions)\n• Double-click or Alt-click picks the exact piece inside\n• Arrow keys nudge (Shift = 10px)\n• Pink line = centred, blue = edges line up; it snaps (hold Alt to turn snapping off)\n• Ctrl+Z undoes';
     p.append(d); return;
   }
   const cs = doc.defaultView.getComputedStyle(sel);
