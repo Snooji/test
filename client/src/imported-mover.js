@@ -40,6 +40,29 @@ export function nextFidgetKind(rand) { const r = rand(); return r < 0.45 ? FIDGE
 /** 0..1..0 envelope for an emote that has run u (0..1) of its length: eases in over the first 20%, out over the last 25% */
 export const fidgetEnvelope = (u) => { const a = clamp01(u / 0.2), b = clamp01((1 - u) / 0.25), e = Math.min(a, b); return e * e * (3 - 2 * e); };
 
+function loadAsset(id) {
+  let asset = assets.get(id);
+  if (!asset) {
+    asset = {};
+    assets.set(id, asset);
+    asset.loading = new GLTFLoader().loadAsync(`/models/movers/${id}.glb`).then(({ scene, animations }) => { scene.userData.clips = animations; return (asset.model = scene); })
+      .catch(error => { assets.delete(id); throw error; });
+  }
+  return asset;
+}
+
+/** Load every imported mover up front and compile its shaders against the live scene's lights, so a model never
+ *  swaps in (and compiles) mid-round. Shader compiles are slow on Windows (ANGLE/Direct3D): that was a random freeze. */
+export async function warmImportedMovers(renderer, scene, camera) {
+  if (typeof window === 'undefined' || !renderer?.compileAsync) return;
+  const models = await Promise.all(Object.keys(IMPORTED_MOVERS).map(id => loadAsset(id).loading.catch(() => null)));
+  const group = new THREE.Group();
+  for (const model of models) if (model) group.add(clone(model));
+  scene.add(group);
+  try { await renderer.compileAsync(scene, camera); } catch { /* warming is best effort */ }
+  scene.remove(group);
+}
+
 export function buildImportedMover(id, fallback) {
   const limbs = IMPORTED_MOVERS[id];
   const body = new THREE.Group();
@@ -156,13 +179,7 @@ export function buildImportedMover(id, fallback) {
   }
 
   if (typeof window !== 'undefined') {
-    let asset = assets.get(id);
-    if (!asset) {
-      asset = {};
-      assets.set(id, asset);
-      asset.loading = new GLTFLoader().loadAsync(`/models/movers/${id}.glb`).then(({ scene, animations }) => { scene.userData.clips = animations; return (asset.model = scene); })
-        .catch(error => { assets.delete(id); throw error; });
-    }
+    const asset = loadAsset(id);
     if (asset.model) install(asset.model);
     else body.userData.whenReady = asset.loading.then(install).catch(error => console.warn(`Could not load ${id}`, error));
   }

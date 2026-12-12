@@ -4,6 +4,7 @@ import { TRUCK, CELL, gridToWorld } from '../../shared/world.js';
 import { levelFromSnapshot, STOREY_H, FLOOR_DZ } from '../../shared/level.js';
 import { makeMover, makeItem, makeCat, sprite, labelTexture, mat } from './models.js';
 import * as VX from './voxel.js';
+import { warmImportedMovers } from './imported-mover.js';
 import { truckDeparture } from './truck-departure.js';
 import { newPose, newState, targetPose, smoothPose, advancePhase, stepBob, armAngle, legAngle, legSplay, stepLength, taskCode, dropInY, SPEED, THROW_SECS, PLACE_SECS } from './anim.js';
 const RAIN_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lite') === '1'; // lite mode: no rain streaks
@@ -163,7 +164,9 @@ export class GameScene {
   /** (Re)build the house for a level. Every round can be a different, generated house. */
   buildHouse(level) {
     if (this.house) { this.scene.remove(this.house); this.house.traverse(o => { o.geometry?.dispose(); if (o.material?.map && o.material.transparent) o.material.map.dispose(); }); }
-    return VX.buildHouse(this, level);
+    const house = VX.buildHouse(this, level);
+    warmImportedMovers(this.renderer, this.scene, this.camera); // no mid-round shader compile when a mover model arrives
+    return house;
   }
 
   buildTruck() { return VX.buildTruck(this); }
