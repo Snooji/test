@@ -21,6 +21,8 @@ export const EXTRA_BONES = Object.freeze({
   zibble: { head: 'Head', ants: ['AntL', 'AntR'], fins: ['FinL', 'FinR'], pack: 'Pack' },
 });
 
+// The three skinned-in-one-piece rigs bend at the shoulder instead of having sliced arms, so sideways reach is eased in to keep the skin from stretching
+const SIDE_REACH = Object.freeze({ nova: 0.6, glorp: 0.6, zibble: 0.6 });
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** critically-ish damped spring: eases s.v / s.x towards target (rate in 1/s, stiffness k, damping d), stable for any dt */
 function spring(s, target, dt, k = 120, d = 11) {
@@ -71,12 +73,14 @@ export function buildImportedMover(id, fallback) {
     };
     const eul = new THREE.Euler(), fq = new THREE.Quaternion();
     const turn = (j, x, y, z) => { eul.set(x, y, z); j.bone.quaternion.copy(j.rest).multiply(fq.setFromEuler(eul)); };
+    const reach = SIDE_REACH[id] ?? 1;
     const fid = { kind: 0, t: 0, wait: 3 + Math.random() * 5, prevSpeed: 0, side: 1 };
     /** ctx: { pose, t (seconds + per-mover offset), dt, speed, phase, won, out, lite } */
     body.userData.applyImportedPose = (ctx) => {
       if (ctx && sec) applySecondary(ctx);
       for (let index = 0; index < joints.length; index++) {
-        delta.setFromEuler(controls[index].rotation);
+        const rot = controls[index].rotation;
+        if (reach !== 1 && index < 2) { eul.set(rot.x, rot.y, rot.z * reach, rot.order); delta.setFromEuler(eul); } else delta.setFromEuler(rot);
         joints[index].quaternion.copy(inverse[index]).multiply(delta).multiply(bases[index]).multiply(rest[index]);
       }
     };
