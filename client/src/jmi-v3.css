@@ -2103,3 +2103,9 @@ html.jmi-v3 #sheet .join-row input{margin:0!important;width:auto!important}
     width:min(410px,calc(100% - var(--lb-col) - var(--lb-edge-r) - 40px))!important;
   }
 }
+
+/* quick-chat chips step aside while a lobby panel is open */
+html.jmi-v3 body:has(#lobby:not(.hidden) #lobby-options:not([hidden])) #chat .quickchat{display:none!important}
+@media (min-width:761px), (orientation:landscape) {
+  html.jmi-v3 #lobby #lobby-options{width:min(340px,calc(100% - var(--lb-col) - var(--lb-edge-r) - 40px))!important;min-width:0!important;max-width:340px!important}
+}
