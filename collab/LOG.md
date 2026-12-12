@@ -19,3 +19,4 @@
 - Details: .toolkit/logs/<step>.log
 - 2026-12-12 01:04 Cody: Quick Play: painted the squeezed hazard stripes out of quick-frame.png; removed the full-screen 'native artwork trial' that swapped in a baked-text picture (quick.png look, summary outside the button). Window and full screen now use the same frame with live text.
 - 2026-12-12 01:05 Cody: Windows 'choking' movers: likely mid-round shader compiles when a mover model finishes loading (slow on Windows/ANGLE). Fix on branch cody/windows-mover-warmup: preload + compileAsync all mover models when a house is built. Not verified on a Windows machine yet. merge-check now also merges local cody/* branches.
+- 2026-12-12 01:17 Cody: Lighting: pink-orange cast fixed with soft neutral white (~4500-5000K) on branch cody/soft-white-light (sky 0xfff6ec, sun 0xfffaf3, neutral ground bounce). Night background unchanged.
