@@ -886,13 +886,15 @@ export class GameScene {
           new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.86, depthWrite: false }));
         marker.rotation.x = -Math.PI / 2;
         marker.position.y = 0.04;
-        mover = { key, root, marker, materials, stage, height: box.max.y - box.min.y, middle: (box.max.y + box.min.y) / 2 };
+        const sane = !box.isEmpty(); // an imported mover is an empty group until its model loads: never let an empty box (±Infinity) reach the camera
+        mover = { key, root, marker, materials, stage, height: sane ? box.max.y - box.min.y : 1.3, middle: sane ? (box.max.y + box.min.y) / 2 : 0.65 };
         this.scene.add(marker);
         this.lobbyCrew.set(playerId, mover);
         this.scene.add(root);
         root.userData.body.userData.whenReady?.then(() => {
           if (root.parent !== this.scene) return;
           box.setFromObject(root.userData.body);
+          if (box.isEmpty()) return;
           mover.height = box.max.y - box.min.y;
           mover.middle = (box.max.y + box.min.y) / 2;
           root.userData.body.traverse(mesh => {
@@ -953,7 +955,7 @@ export class GameScene {
     const locker = stage.id === 'locker-stage';
     const redesigned = document.documentElement.classList.contains('jmi-v3');
     const crew = [...this.lobbyCrew.values()];
-    const highest = Math.max(...crew.map(m => m.middle + m.height / 2));
+    const highest = Math.max(1, ...crew.map(m => m.middle + m.height / 2).filter(Number.isFinite));
     const w = this.renderer.domElement.clientWidth, h = this.renderer.domElement.clientHeight;
     const bounds = (locker ? stage.querySelector('#locker-figure') : stage.firstElementChild).getBoundingClientRect();
     if (w && h && bounds.width && bounds.height) {
