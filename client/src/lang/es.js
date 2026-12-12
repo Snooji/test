@@ -156,6 +156,8 @@ export default {
  guidance_arrow: "Flecha guía",
  controller: "Mando",
  controls: "Controles",
+ general: "General",
+ rules: "Reglas",
  communication: "Comunicación",
  starside_moving_tips_offers_company: "Consejos de mudanza, ofertas y novedades de Starside",
  account: "Cuenta",

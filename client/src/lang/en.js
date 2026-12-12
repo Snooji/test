@@ -156,6 +156,8 @@ export default {
  guidance_arrow: "Guidance arrow",
  controller: "Controller",
  controls: "Controls",
+ general: "General",
+ rules: "Rules",
  communication: "Communication",
  starside_moving_tips_offers_company: "Starside moving tips, offers & company news",
  account: "Account",
