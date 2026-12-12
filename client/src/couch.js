@@ -2,7 +2,7 @@
 // the screen splits into 1, 2 or 4 panes. Player 1 is the account holder (keyboard works for them too), the rest are "local"
 // movers the server records nothing for.
 import { PAD } from './input.js';
-import { sample, dead as deadZone, currentPadMap, mapPad } from './gamepad.js';
+import { sample, dead as deadZone, currentPadMap, mapPad, isSony, padName } from './gamepad.js';
 
 export const MAX_LOCAL = 4;
 const START = PAD.menu; // button 9: Start / Menu
@@ -17,6 +17,9 @@ export function padLabel(id) {
   const s = String(id || '').replace(/\(.*?\)/g, '').replace(/vendor:\s*\w+|product:\s*\w+/gi, '').replace(/\s+/g, ' ').trim();
   return s || 'Controller';
 }
+/** the name of a standard-layout button on this controller: A B X Y LB RB … or ✕ ○ □ △ L1 R1 … on a PlayStation pad */
+const SONY = { 0: '✕', 1: '○', 2: '□', 3: '△', 4: 'L1', 5: 'R1', 6: 'L2', 7: 'R2', 8: 'Share', 9: 'Options', 10: 'L3', 11: 'R3' };
+export const padButtonName = (i, id) => (isSony(id) && SONY[i]) || padName(i);
 /** 1 → full screen, 2 → side by side, 3 and 4 → a 2×2 grid */
 export function paneLayout(n) { return n <= 1 ? 'full' : n === 2 ? 'halves' : 'quarters'; }
 

@@ -34,9 +34,9 @@ import { sfx, setMuted, isMuted, setMusic, isMusicOn, musicMood, musicDuck, setV
 import { Feel, mixFor } from './feel.js';
 import { drawMinimap } from './minimap.js';
 import { RoundReplay } from './replay.js';
-import { PadNav, activePad, sample, isSony, PAD_ACTIONS, padName, pressedAssignable } from './gamepad.js';
+import { PadNav, activePad, sample, isSony, PAD_ACTIONS, padName, pressedAssignable, currentPadMap } from './gamepad.js';
 import { setColourAssist, setTextSize, normCb, normText, reducedMotion, teamMark, assistOn } from './a11y.js';
-import { Couch, PadSlot, listPads, padLabel, paneLayout, MAX_LOCAL } from './couch.js';
+import { Couch, PadSlot, listPads, padLabel, padButtonName, paneLayout, MAX_LOCAL } from './couch.js';
 import { initBuilder, openBuilder, customOpts, customBadge, customName, readCustomLoadout, saveCustomLoadout } from './builder.js';
 import { moverPicker, keepFocus, view as pickView } from './moverpick.js'; // custom mover (Locker editor)
 import { t, tr, initLang, setLang, getLang, onLang, applyDom } from './i18n.js';
@@ -1189,10 +1189,11 @@ async function couchAddLocal(padIndex) {
     toast(`🎮 Couldn't add player ${slot + 1}: ${friendlyConnectError(String(err?.message || err))}`);
   }
 }
+const couchSplit = () => ['countdown', 'playing', 'meeting', 'driveoff'].includes(snap?.phase);
 function couchPanes() {
   if (!couchRun) return;
   const ids = [myId, ...couchRun.slots.filter(s => s.id).map(s => s.id)];
-  const split = !!snap && snap.phase !== 'lobby'; // in the lobby everyone stands in the same area on one full screen
+  const split = couchSplit(); // in the lobby and on the results everyone shares one full screen; it only splits while the round is live
   scene.setPanes(split ? ids : []);
   if (split && ids.length >= 3) scene.setQuality('low'); else if (scene.quality === 'low' && couchRun.prevQ !== 'low') scene.setQuality(couchRun.prevQ); // 3–4 panes: lighter drawing to keep it smooth
   couchHudBuild();
@@ -1204,20 +1205,84 @@ function couchStop() {
   scene.setPanes([]); input.padIndex = undefined;
   if (scene.quality !== run.prevQ) scene.setQuality(run.prevQ);
   if (sheetOpen !== 'couch') couch.watch(false);
-  show('couch-hud', false); $('couch-hud').innerHTML = ''; document.body.classList.remove('couch');
+  show('couch-hud', false); $('couch-hud').innerHTML = ''; document.body.classList.remove('couch', 'couch-meet');
+}
+function couchPadFor(i) { // the controller index that drives pane i (pane 0 = player 1)
+  const live = couchRun.slots.filter(sl => sl.id);
+  return i === 0 ? couch.pads[0] : live[i - 1]?.padIndex;
+}
+/** "A Grab/Drop · B Dash · …" for this player's own controller (PlayStation pads show ✕ ○ □ △) */
+function couchHelpHtml(i) {
+  const idx = couchPadFor(i), id = navigator.getGamepads?.()[idx]?.id || '';
+  const map = currentPadMap();
+  const rows = [['L stick', 'Move'], [map.action, 'Grab / drop'], [map.dash, 'Dash'], [map.rotate, 'Rotate'], [map.flip, 'Flip'], [map.help, 'Help'], [map.callout, 'Call out'], [map.sabotage, 'Sabotage']];
+  return rows.filter(([b]) => b !== null && b !== undefined).map(([b, label]) => `<span><kbd>${typeof b === 'number' ? padButtonName(b, id) : b}</kbd>${label}</span>`).join('');
 }
 function couchHudBuild() {
   const el = $('couch-hud'); if (!couchRun) return;
   const n = 1 + couchRun.slots.filter(s => s.id).length;
   el.className = `couch-${paneLayout(n)}`;
   el.innerHTML = Array.from({ length: n === 3 ? 4 : n }, (_, i) => i < n
-    ? `<div class="cp cp${i}"><span class="cp-tag"><i class="cp-dot"></i><b>P${i + 1}</b><em></em></span><span class="cp-bar"><i></i></span><span class="cp-msg"></span></div>`
+    ? `<div class="cp cp${i}"><span class="cp-stats"></span><span class="cp-tag"><i class="cp-dot"></i><b>P${i + 1}</b><em></em></span><span class="cp-bar"><i></i></span><span class="cp-msg"></span><div class="cp-help">${couchHelpHtml(i)}</div></div>`
     : '<div class="cp cp-empty"><span>Press <kbd>Start</kbd> on a controller<br>to join (before the round)</span></div>').join('');
-  show('couch-hud', snap?.phase !== 'lobby'); document.body.classList.add('couch');
+  show('couch-hud', couchSplit()); document.body.classList.add('couch');
+  if (snap?.phase === 'meeting') renderCouchMeeting(snap);
+}
+
+// ---------- couch co-op: every player votes on their own pane ----------
+const couchMeet = { cur: [], pick: [], prev: [] };
+function couchMeetIds() { return [myId, ...couchRun.slots.filter(sl => sl.id).map(sl => sl.id)]; }
+function couchCands(s) { return [...s.players.filter(p => !p.spectator).map(p => ({ id: p.id, name: p.name, out: !!p.out })), { id: 'skip', name: 'Skip' }]; }
+function couchMeetSend(i) {
+  const target = couchMeet.pick[i]; if (!target || !room) return;
+  const conn = i === 0 ? room : couchRun.slots.filter(sl => sl.id)[i - 1]?.room;
+  if (conn) { conn.send('vote', { target }); sfx('tick'); }
+}
+function couchMeetPick(i, id) { couchMeet.pick[i] = couchMeet.pick[i] === id ? null : id; sfx('blip'); if (snap) renderCouchMeeting(snap); }
+function renderCouchMeeting(s) {
+  if (!couchRun || !s.meeting) return;
+  const m = s.meeting, ids = couchMeetIds(), cands = couchCands(s);
+  document.querySelectorAll('#couch-hud .cp:not(.cp-empty)').forEach((pane, i) => {
+    let cv = pane.querySelector('.cv');
+    if (!cv) {
+      cv = document.createElement('div'); cv.className = 'cv'; pane.append(cv);
+      cv.addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (b && !b.classList.contains('off')) { couchMeet.cur[i] = cands.findIndex(c => c.id === b.dataset.pick); couchMeetPick(i, b.dataset.pick); } });
+      cv.addEventListener('dblclick', () => couchMeetSend(i));
+    }
+    const me = s.players.find(p => p.id === ids[i]), locked = m.voted.includes(ids[i]), canVote = !!me && !me.out && !me.spectator && !locked;
+    couchMeet.cur[i] = Math.min(Math.max(couchMeet.cur[i] ?? 0, 0), cands.length - 1);
+    const key = JSON.stringify([i, m.voted, couchMeet.cur[i], couchMeet.pick[i], canVote, cands.map(c => c.id + c.out)]);
+    if (cv.dataset.key === key) return; cv.dataset.key = key;
+    const pid = navigator.getGamepads?.()[couchPadFor(i)]?.id || '';
+    const pick = couchMeet.pick[i], name = cands.find(c => c.id === pick)?.name;
+    cv.innerHTML = `<div class="cv-h">P${i + 1} · ${esc(s.sab || s.game === 'sabotage' ? 'Who is the saboteur?' : 'Who broke it?')}</div>`
+      + `<ul>${cands.map((c, k) => `<li class="${k === couchMeet.cur[i] && canVote ? 'cur' : ''} ${pick === c.id ? 'picked' : ''} ${c.out || !canVote ? 'off' : ''}" data-pick="${c.id}"><b>${esc(c.name)}${c.id === ids[i] ? ' (you)' : ''}</b><span>${pick === c.id ? (locked ? 'Your vote' : 'Picked') : m.voted.includes(c.id) ? 'Has voted' : c.out ? 'off the truck' : ''}</span></li>`).join('')}</ul>`
+      + `<div class="cv-f">${locked ? `Voted${name ? ` ${esc(name)}` : ''}. Waiting for the crew` : !canVote ? 'You can’t vote' : `<span><kbd>D-pad ↑↓</kbd>Choose</span><span><kbd>${padButtonName(0, pid)}</kbd>Pick</span><span><kbd>${padButtonName(2, pid)}</kbd>${pick ? `Vote ${esc(name || '')}` : 'Vote'}</span>`}</div>`;
+  });
+}
+/** each controller drives its own vote list: D-pad / stick moves, A picks, X submits */
+function couchMeetTick() {
+  if (!couchRun || snap?.phase !== 'meeting' || !snap.meeting) return;
+  const ids = couchMeetIds(), cands = couchCands(snap), pads = navigator.getGamepads?.() || [];
+  ids.forEach((pid, i) => {
+    const gp = pads[couchPadFor(i)]; if (!gp) return;
+    const st = sample(gp), prev = couchMeet.prev[i] || {};
+    const now = { up: !!st.btn(12) || (st.axes[1] || 0) < -0.6, down: !!st.btn(13) || (st.axes[1] || 0) > 0.6, a: !!st.btn(0), x: !!st.btn(2) };
+    couchMeet.prev[i] = now;
+    const me = snap.players.find(p => p.id === pid), locked = snap.meeting.voted.includes(pid);
+    if (!me || me.out || me.spectator || locked) return;
+    let moved = false;
+    if (now.up && !prev.up) { couchMeet.cur[i] = (couchMeet.cur[i] + cands.length - 1) % cands.length; moved = true; }
+    if (now.down && !prev.down) { couchMeet.cur[i] = (couchMeet.cur[i] + 1) % cands.length; moved = true; }
+    if (moved) { sfx('blip'); renderCouchMeeting(snap); }
+    if (now.a && !prev.a) { const c = cands[couchMeet.cur[i]]; if (c && !c.out) couchMeetPick(i, c.id); }
+    if (now.x && !prev.x) couchMeetSend(i);
+  });
 }
 let couchHudAt = 0;
 function couchTick(dt, now) {
   const run = couchRun; if (!run) return;
+  couchMeetTick();
   const duelOf = (id) => (snap?.duels || []).some(d => d.a === id || d.b === id);
   run.slots.forEach((sl, i) => {
     if (!sl.pad) return;
@@ -1236,6 +1301,8 @@ function couchTick(dt, now) {
     const p = snap.players.find(x => x.id === ids[i]); if (!p) return;
     const it = p.carry && snap.items.find(x => x.id === p.carry);
     const msg = duelOf(p.id) ? '⚔ TAP A!' : p.out ? '🚑 Off the truck' : p.loadMode ? '🚚 Loading the truck' : it ? `📦 ${ITEM_TYPES[it.type]?.label || 'Carrying'}` : p.dolly ? '🛒 On a dolly' : '';
+    const st = el.querySelector('.cp-stats'), stTxt = snap.game === 'sabotage' ? `${p.score} pts` : `${p.score} pts · Strikes ${p.strikes}/2`;
+    if (st && st.textContent !== stTxt) st.textContent = stTxt;
     const nm = el.querySelector('em'), bar = el.querySelector('.cp-bar i'), mg = el.querySelector('.cp-msg');
     if (nm.textContent !== p.name) nm.textContent = p.name;
     const w = `${Math.round((p.energy ?? 1) * 100)}%`; if (bar.style.width !== w) bar.style.width = w;
@@ -1394,7 +1461,7 @@ addEventListener('keydown', (event) => {
 });
 
 function onPhase(phase, prev) {
-  if (couchRun) couchPanes(); // couch crews share one full-screen lobby; the screen only splits once the round starts
+  if (couchRun) { document.body.classList.toggle('couch-meet', phase === 'meeting'); if (phase === 'meeting') { couchMeet.cur = []; couchMeet.pick = []; couchMeet.prev = []; } couchPanes(); } // couch crews share one full-screen lobby; the screen only splits once the round starts
   if (phase === 'countdown' || phase === 'lobby') {
     stopReplay();
     replay.reset();
@@ -2128,6 +2195,7 @@ function renderMeeting(s, me) {
   const chatH = innerWidth < 760 && getComputedStyle($('chat')).display !== 'none' ? $('chat').offsetHeight : 0;
   const pad = chatH ? `${chatH + 16}px` : '';
   if ($('meeting').style.paddingBottom !== pad) $('meeting').style.paddingBottom = pad;
+  if (couchRun) { renderCouchMeeting(s); return; } // couch crews vote on their own pane, each with their own controller
   const key = JSON.stringify([m.voted, myVote, canVote, s.players.map(p => p.id + p.out)]);
   if ($('vote-grid').dataset.key === key) return;
   $('vote-grid').dataset.key = key;

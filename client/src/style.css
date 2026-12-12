@@ -1826,3 +1826,40 @@ body:has(#lobby:not(.hidden)) #chat:not(.collapsed), body:has(#lobby:not(.hidden
 #hud-carry.loading small { color: #7be8dc; }
 @media (max-height: 520px) { #hud-carry img { width: 40px; height: 40px; } #hud-carry { padding: 4px 12px 4px 6px; } #hud-carry b { font-size: 14px; } }
 #hud-carry img:not([src]) { visibility: hidden; }
+
+/* ---- couch co-op: per-player stats, controller help and voting on each pane ---- */
+body.couch #hud-score, body.couch #hud-strikes { display: none !important; } /* each pane carries its own score and strikes */
+.cp-stats { position: absolute; right: 8px; bottom: 34px; padding: 3px 10px; background: rgba(20,16,12,.82); color: var(--cream, #f5f0e3); font: 700 .95rem var(--cond, system-ui); border-radius: 6px; white-space: nowrap; }
+.cp-stats:empty { display: none; }
+.cp-tag { bottom: 34px; }
+.cp-bar { bottom: 28px; }
+.cp-help { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; padding: 5px 8px; background: rgba(20,16,12,.82); color: var(--cream, #f5f0e3); font: 600 .72rem/1.25 var(--cond, system-ui); }
+.cp-help span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.cp-help kbd, .cv kbd { font: 800 .68rem var(--cond, system-ui); padding: 1px 6px; border: 1px solid rgba(245,240,227,.7); border-radius: 5px; background: rgba(255,255,255,.12); }
+body.couch-meet .cp-help, body.couch-meet .cp-msg, body.couch-meet .cp-bar { display: none; }
+.cv { position: absolute; inset: 8px 8px 8px; z-index: 3; display: grid; grid-template-rows: auto 1fr auto; gap: 6px; padding: 10px 12px; background: rgba(16,27,43,.94); border: 2px solid #ff8a3d; border-radius: 12px; color: #fff2df; pointer-events: auto; overflow: hidden; }
+.cv-h { font: 800 1rem var(--cond, system-ui); letter-spacing: .02em; }
+.cv ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; overflow: auto; }
+.cv li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.07); border: 2px solid transparent; cursor: pointer; font: 600 .95rem var(--cond, system-ui); }
+.cv li.cur { border-color: #ffd7a0; background: rgba(255,138,61,.22); }
+.cv li.picked { background: #b74a0b; }
+.cv li.off { opacity: .45; cursor: default; }
+.cv li span { font-size: .8rem; opacity: .85; }
+.cv-f { display: flex; flex-wrap: wrap; gap: 2px 12px; font: 600 .78rem var(--cond, system-ui); }
+.cv-f span { display: inline-flex; gap: 5px; align-items: center; }
+/* the shared meeting card shrinks to a timer strip while the panes vote */
+body.couch-meet #meeting { pointer-events: none; background: transparent !important; align-items: start !important; justify-items: center; z-index: 6; }
+body.couch-meet #meeting .card.meeting { width: min(520px, 90vw); padding: 8px 14px; background: rgba(16,27,43,.9); }
+body.couch-meet #meeting :is(#vote-grid, .mt-actions, #meeting-evidence, #meeting-sub) { display: none !important; }
+/* results: one full screen, card centred, scrolls inside the screen instead of being cut off */
+body.couch #results { align-items: center !important; align-content: center !important; justify-items: center; overflow-y: auto; padding: 10px; background: rgba(23,19,16,.78) !important; }
+body.couch #results .results-card { max-height: calc(100dvh - 24px); overflow-y: auto; margin: 0 auto; }
+body.couch #results .res-promo { display: none; }
+.cv { inset: 70px 12px auto 12px; max-height: calc(100% - 150px); grid-template-rows: auto minmax(0, auto) auto; }
+body.couch-meet :is(#chat, #chat-toggle) { display: none !important; }
+body.couch-meet #meeting .card.meeting { width: min(380px, 80vw); padding: 4px 12px; }
+body.couch-meet #meeting .mt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+body.couch-meet #meeting .mt-head h2 { font-size: 1.25rem !important; margin: 0; }
+.cv { inset: 112px 12px auto 12px; max-height: calc(100% - 190px); }
+body.couch-meet #meeting { padding-top: 54px !important; }
+.cv { inset: 132px 12px auto 12px; max-height: calc(100% - 210px); }
