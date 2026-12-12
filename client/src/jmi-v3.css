@@ -1936,3 +1936,19 @@ html:lang(en):not([data-text=large],[data-text=xl]) #locker-title{
 html:is([data-text=large],[data-text=xl]) #locker-content{
   --lk-u:max(3.8px,min(1cqw,.53cqh));font-size:max(.95rem,calc(3.6 * var(--lk-u)));
 }
+
+/* settings (home sheet and pause menu): the choice buttons and sliders sit straight on the paper, with no dark box behind them */
+html.jmi-v3 :is(#sheet [data-pane=settings],#game-menu) .gm-seg:not(:has(> [data-v=on])){
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+}
+html.jmi-v3 :is(#sheet [data-pane=settings],#game-menu) :is(input.vol,.gm-select){background-color:transparent}
+html.jmi-v3 :is(#sheet [data-pane=settings],#game-menu) .gm-seg:not(:has(> [data-v=on])){gap:8px;flex-wrap:nowrap}
+html.jmi-v3 :is(#sheet [data-pane=settings],#game-menu) .gm-seg:not(:has(> [data-v=on])) > button{
+  min-width:66px;min-height:42px;padding:9px 18px;
+  font-size:12px;font-weight:800;letter-spacing:.03em;line-height:1;white-space:nowrap;text-align:center;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+html.jmi-v3 :is(#sheet,#game-menu) input.vol::-webkit-slider-thumb{width:30px;height:31px}
