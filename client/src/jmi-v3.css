@@ -2094,3 +2094,12 @@ html.jmi-v3 #sheet .join-row input{margin:0!important;width:auto!important}
     border-image-source:url('/jmi-artwork/derived/blank-primary-rest.png')!important;color:#1f1a16!important;
   }
 }
+
+/* lobby pop-up panel sits beside the button column, never underneath it */
+@media (min-width:761px), (orientation:landscape) {
+  html.jmi-v3 #lobby #lobby-options{
+    right:calc(var(--lb-edge-r) + var(--lb-col) + 14px)!important;left:auto!important;
+    bottom:var(--lb-edge-b)!important;
+    width:min(410px,calc(100% - var(--lb-col) - var(--lb-edge-r) - 40px))!important;
+  }
+}
