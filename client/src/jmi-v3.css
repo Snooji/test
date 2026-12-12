@@ -1579,15 +1579,8 @@ html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #lobby #lb-panel-job 
 }
 html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #lobby #lb-panel-job .crew-ui-tabs button[aria-pressed=true]{filter:drop-shadow(0 2px #e1a041)}
 html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #lobby #lb-panel-job .crew-ui-tabs button::before{content:none}
-html.jmi-v3 #lobby #setup-level button{
-  min-width:74px;
-  border-image-source:none!important;
-  border:2px solid #17212b!important;
-  border-radius:8px;
-  background:#f8e4c6!important;
-  color:#111923!important;
-}
-html.jmi-v3 #lobby #setup-level button.on{background:#c7500c!important;color:white!important}
+html.jmi-v3 #lobby #setup-level{gap:8px}
+html.jmi-v3 #lobby #setup-level button{box-sizing:border-box;width:108px;min-width:108px;height:44px;min-height:44px;padding:0 10px!important;display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;font-weight:800}
 @media(max-width:480px) and (orientation:portrait){
   html.jmi-v3 #lobby .lb-head .lb-title{display:contents}
   html.jmi-v3 #lobby .lb-head .lb-title>span{
@@ -2000,4 +1993,19 @@ html.jmi-v3 #chat .quickchat{display:grid;grid-template-columns:repeat(2,minmax(
 html.jmi-v3 #chat .quickchat button{
   width:100%;min-width:0;min-height:44px;margin:0;display:inline-flex;align-items:center;justify-content:center;
   text-align:center;white-space:nowrap;padding:8px 12px!important;line-height:1.1;
+}
+
+/* Game Setup tabs (Setup / House / Rules): the same dark and orange frames as the Settings tabs, one size, icon + label centred */
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #lobby #lb-panel-job .crew-ui-tabs{gap:8px}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #lobby #lb-panel-job .crew-ui-tabs button{
+  background:none!important;border:0!important;border-image:url('/jmi-components/crew/lb-tab-blank.png') 22 21 22 18 fill / 17px 16px 17px 14px!important;
+  color:#fff2df!important;filter:none!important;min-height:48px;padding:6px 12px!important;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  font:800 clamp(12px,.82rem,15px)/1 var(--f-ui);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;text-shadow:0 1px 0 rgba(0,0,0,.5);
+}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #lobby #lb-panel-job .crew-ui-tabs button[aria-pressed=true]{
+  border-image-source:url('/jmi-components/crew/lb-tab-blank-on.png')!important;color:#fff!important;filter:none!important;
+}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #lobby #lb-panel-job .crew-ui-tabs button::before{
+  content:""!important;display:block;inline-size:20px;block-size:20px;flex:none;background:var(--crew-icon) center / contain no-repeat;
 }
