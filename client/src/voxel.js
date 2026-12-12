@@ -602,7 +602,9 @@ function updateSky(scene, style) {
     [0x292949, 0x686683, 0xce9a99],
     [0x4b486a, 0xad7a75, 0xe6ab7d],
   ];
-  const [top, middle, horizon] = palettes[style].map(hex => new THREE.Color(hex));
+  // keep the dusk mood but take ~40% of the pink/mauve out, so the scene's whites read white (not peach)
+  const hsl = {};
+  const [top, middle, horizon] = palettes[style].map(hex => { const c = new THREE.Color(hex); c.getHSL(hsl); return c.setHSL(hsl.h, hsl.s * 0.6, hsl.l); });
   const { position, color } = scene.skyDome.geometry.attributes;
   const mix = new THREE.Color();
   for (let i = 0; i < position.count; i++) {
@@ -612,7 +614,7 @@ function updateSky(scene, style) {
     color.setXYZ(i, mix.r, mix.g, mix.b);
   }
   color.needsUpdate = true;
-  scene.scene.fog.color.copy(horizon).lerp(top, 0.55);
+  scene.scene.fog.color.copy(horizon).lerp(top, 0.55); scene.scene.fog.color.getHSL(hsl); scene.scene.fog.color.setHSL(hsl.h, hsl.s * 0.5, hsl.l); // neutral haze, no pink tint on far models
 }
 
 export const WALL_H = 2.4; // tall enough to hide what's in the next room
