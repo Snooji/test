@@ -2039,3 +2039,16 @@ html.jmi-v3 #sheet #couch-scan{min-width:220px;min-height:52px}
 html.jmi-v3 #sheet .join-row:has(#couch-scan){justify-content:center}
 html.jmi-v3 #sheet .rankcard :is(span,small){color:#3a3b37!important;opacity:1!important}
 html.jmi-v3 #sheet .rankcard small{color:#a4510a!important;font-weight:800}
+
+/* Settings / Locker tabs: same clean frames as Game Setup (no baked-text art, no stray nubs) */
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #sheet .crew-ui-tabs{display:flex;gap:8px;width:100%}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #sheet .crew-ui-tabs button{
+  background:none!important;border:0!important;border-image:url('/jmi-components/crew/lb-tab-blank.png') 22 21 22 18 fill / 17px 16px 17px 14px!important;
+  color:#fff2df!important;filter:none!important;min-height:48px;padding:6px 8px!important;flex:1 1 0;min-width:0;width:auto;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font:800 clamp(11px,.8rem,14px)/1 var(--f-ui);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;text-shadow:0 1px 0 rgba(0,0,0,.5);
+}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #sheet .crew-ui-tabs button[aria-pressed=true]{border-image-source:url('/jmi-components/crew/lb-tab-blank-on.png')!important;color:#fff!important}
+html.jmi-v3:lang(en):not([data-text=large],[data-text=xl]) #sheet .crew-ui-tabs button::before{
+  content:""!important;display:block;inline-size:18px;block-size:18px;flex:none;background:var(--crew-icon) center / contain no-repeat;
+}
