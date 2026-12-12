@@ -200,25 +200,42 @@ function collectPins() {
     const q = sib.getBoundingClientRect(); if (!q.width && !q.height) continue;
     out.set(sib, { el: sib, l: q.left, t: q.top, w: q.width, h: q.height });
   }
-  return [...out.values()].slice(0, 300);
+  // whatever is inside the selection keeps its own size and place too, so resizing a section never rescales its contents
+  for (const x of sels) for (const d of x.querySelectorAll('*')) {
+    if (out.size > 450) break;
+    const xr = x.getBoundingClientRect(), xs = doc.defaultView.getComputedStyle(x);
+    const face = x.matches(GROUP); // a button's own face/artwork scales with it; the contents of a plain section keep their size
+
+    if (out.has(d) || isEd(d) || /^(script|style|link|meta|br|path|g|circle|rect|use)$/i.test(d.localName)) continue;
+    if (sels.some(y => y === d)) continue;
+    const c = doc.defaultView.getComputedStyle(d); if (c.display === 'none' || c.position === 'fixed') continue;
+    const q = d.getBoundingClientRect(); if (!q.width && !q.height) continue;
+    const fillsW = q.width >= (xr.width - (parseFloat(xs.paddingLeft) || 0) - (parseFloat(xs.paddingRight) || 0)) * .9;
+    out.set(d, { el: d, l: q.left, t: q.top, w: q.width, h: q.height, fw: face && fillsW, fh: face && fillsW });
+  }
+  return [...out.values()];
 }
 /** After a resize: whatever else changed size gets its old size back, then whatever moved is slid back to where it was. Only things that really changed get an edit. */
 function pinNeighbours(next) {
   if (!drag?.pins.length) return next;
-  const win = doc.defaultView; let sized = false;
-  for (const p of drag.pins) {
-    if (!p.el.isConnected) continue;
-    const q = p.el.getBoundingClientRect(), dw = Math.abs(q.width - p.w) > .5, dh = Math.abs(q.height - p.h) > .5;
-    if (!dw && !dh) continue;
-    const s = selectorOf(p.el);
-    if (dw) next = setProp(next, mode, s, 'width', Math.round(p.w) + 'px');
-    if (dh) next = setProp(next, mode, s, 'height', Math.round(p.h) + 'px');
-    next = setProp(next, mode, s, 'box-sizing', 'border-box'); next = setProp(next, mode, s, 'flex-shrink', '0'); sized = true;
+  const win = doc.defaultView;
+  for (let round = 0; round < 3; round++) { // parents first, so a restored parent gives its children their old room back
+    let sized = false;
+    for (const p of drag.pins) {
+      if (!p.el.isConnected) continue;
+      const q = p.el.getBoundingClientRect(), dw = !p.fw && Math.abs(q.width - p.w) > .5, dh = !p.fh && Math.abs(q.height - p.h) > .5;
+      if (!dw && !dh) continue;
+      const s = selectorOf(p.el);
+      if (dw) next = setProp(next, mode, s, 'width', Math.round(p.w) + 'px');
+      if (dh) next = setProp(next, mode, s, 'height', Math.round(p.h) + 'px');
+      next = setProp(next, mode, s, 'box-sizing', 'border-box'); next = setProp(next, mode, s, 'flex-shrink', '0'); sized = true;
+    }
+    if (!sized) break;
+    edits = next; applyCss();
   }
-  if (sized) { edits = next; applyCss(); }
   for (const p of drag.pins) {
     if (!p.el.isConnected) continue;
-    const q = p.el.getBoundingClientRect(), dl = p.l - q.left, dt = p.t - q.top;
+    const q = p.el.getBoundingClientRect(), dl = p.fw ? 0 : p.l - q.left, dt = p.fh ? 0 : p.t - q.top;
     if (Math.abs(dl) < .5 && Math.abs(dt) < .5) continue;
     const [tx, ty] = parseTranslate(win.getComputedStyle(p.el).translate);
     next = setProp(next, mode, selectorOf(p.el), 'translate', formatTranslate(tx + dl, ty + dt));
@@ -229,7 +246,8 @@ function startDrag(e, handle) {
   if (!sel) return;
   const r = sel.getBoundingClientRect();
   cands = collectCandidates();
-  const items = sels.map(el => { const c = doc.defaultView.getComputedStyle(el), q = el.getBoundingClientRect(), [x, y] = parseTranslate(c.translate); return { el, tx: x, ty: y, w: q.width, h: q.height }; });
+  const items = sels.map(el => { const c = doc.defaultView.getComputedStyle(el), q = el.getBoundingClientRect(), [x, y] = parseTranslate(c.translate); const bg = c.backgroundImage !== 'none' ? /^([\d.]+)px (auto|[\d.]+px)$/.exec(c.backgroundSize) : null;
+    return { el, tx: x, ty: y, w: q.width, h: q.height, bgW: bg ? parseFloat(bg[1]) : 0, bgH: bg && bg[2] !== 'auto' ? parseFloat(bg[2]) : 0, pt: parseFloat(c.paddingTop) || 0 }; });
   drag = { handle, rect: r, x: e.clientX, y: e.clientY, w: r.width, h: r.height, before: JSON.stringify(edits), base: edits, items, pins: handle ? collectPins() : [], moved: false };
   e.preventDefault(); e.stopPropagation();
   doc.defaultView.addEventListener('pointermove', onDrag, true);
@@ -270,6 +288,11 @@ function onDrag(e) {
         next = setProp(next, mode, s, 'height', Math.round(ih) + 'px');
         next = setProp(next, mode, s, 'min-height', '0px');
         if (ih < sumOf('paddingTop', 'paddingBottom') + sumOf('borderTopWidth', 'borderBottomWidth')) { next = setProp(next, mode, s, 'padding-top', '0px'); next = setProp(next, mode, s, 'padding-bottom', '0px'); }
+      }
+      if (it.bgW) { // artwork drawn at a fixed pixel size scales with the element, so a bigger button gets bigger art
+        const sx = iw / it.w, sy = ih / it.h;
+        next = setProp(next, mode, s, 'background-size', `${Math.round(it.bgW * sx)}px ${it.bgH ? Math.round(it.bgH * sy) + 'px' : 'auto'}`);
+        if (it.pt > 0 && it.bgH) next = setProp(next, mode, s, 'padding-top', Math.round(it.pt * sy) + 'px');
       }
       if (mx || my) next = setProp(next, mode, s, 'translate', formatTranslate(it.tx + mx, it.ty + my));
       next = setProp(next, mode, s, 'box-sizing', 'border-box');

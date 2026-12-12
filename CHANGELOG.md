@@ -1,0 +1,45 @@
+# Changelog — Just Move It! / Starside Movers
+
+Branch: `claude/beautiful-ride-6glnlc` (repo `Snooji/test`). Newest first. Hashes are commits on that branch; items marked *(this commit)* are in the commit that adds this file.
+The earlier game history (rounds 1-3, solo AI, houses, sabotage etc.) is in `PROGRESS.md`; this file covers the art / UI / models / tooling work since.
+
+## Latest (this commit)
+- **Layout editor — resizing a section keeps its contents.** Resizing e.g. the Locker inventory no longer rescales the tiles/icons inside it: everything inside the selection and everything next to it is "pinned" to its old size and place (only things that really changed get an edit). A button's own face/artwork (a child that fills its width) *does* follow the button.
+- **Layout editor — edits now beat the game's CSS.** Every generated rule gets three `:not(#_eN)` terms (+3 ids of specificity) so `!important` edits win over heavily qualified game rules.
+- **Layout editor — artwork scales with the element.** Elements drawn with a fixed-pixel `background-size` (Quick Play on web: 235px art) get that size, and `padding-top`, scaled with the resize.
+- **Quick Play can be made bigger** on web, phone portrait and phone landscape (art follows the button; `jmi-v3.css` end of file, phone rule limited to `max-width:900px`).
+- Added `CHANGELOG.md`, `UPDATE.md` and `tools/model-pipeline/` (the scripts that make the mover GLBs).
+
+## Layout editor (`client/layout-editor.html`, `client/src/layout-editor.js`, `layout-css.js`)
+- `78fa5d8` Shift-click multi-select: dashed outlines, move/resize/arrow-nudge/restyle all selected together, "Reset selected". Resizing no longer shifts or resizes neighbours (sibling pinning).
+- `1f74678` Resizing no longer stops at the game's own minimum sizes (min-width/height 0, padding zeroed when shrinking below padding, floor 2px).
+- `c183a03` Alignment guides and snapping to centres/edges.
+- `9002b7e` Editor created: drag, resize, restyle any screen at web / phone-portrait / phone-landscape, export HTML+CSS+JSON. `1a10ed3` linked from Settings → General.
+- `802e8c8` Applied the user's exported overrides (`client/src/layout-overrides.css`, loaded after `jmi-v3.css`).
+
+## Characters / models
+- `ef60963` Cosmo and Rivet play all 17 baked clips: Idle, Walk, Dash, Carry, Heavy lift, Wrap, Disassemble, Place, Dolly push, Team lift, Tap battle, Injured, Zero G, Throw, Celebrate, Battle spin kick, Battle aerial flip (picked in `pick()` in `imported-mover.js` from the game state `S` that `scene.js animate()` now passes as `ctx.S`; Throw 0.5s / Place 0.4s one-shots; duels loop Tap battle with a spin kick / aerial flip every ~2.4s).
+- `8b87827` New Rivet ("Rigid Belt") and Cosmo ("Cosmo-animated") GLBs replace the old ones (decimated 250k/516k -> 60k tris, ~3 MB each, smoothed). New portraits `client/public/chars/{rivet,cosmo}.png`. Both float with the **Zero G** clip in the lobby.
+- `c27e548` Nyx scaled to 92% (`MODEL_SCALE` in `imported-mover.js`).
+- `ad738bc` / `3ac96ef` / `87b4d61` Smoothing pass on Nova, Cosmo, Glorp, Zibble, Rivet: matte materials, flattened maps, calmer base colour, smoothing-group-aware normals, bilateral normal filtering (flatter voxel layers, crisper hard edges). Sprig and Nyx intentionally untouched. Plane-snapping and Taubin smoothing were tried and rejected (tore/melted faces).
+- `6f596d9` First polished Cosmo (the "Beep" look; the AI bot is still *named* Beep) replaces the voxel Cosmo; clips via `AnimationMixer` (README rule: never mix mixer and pose driver). `PHOTO_CLASSICS` now includes cosmo.
+- `802e8c8` Crew movers hover with an anti-gravity float in the lobby (`floatLobbyCrew` in `scene.js`; lobby/locker movers get `applyImportedPose` ticked there).
+- `d242f02` Fixed the blank 3D scene (NaN camera from the empty Box3 of a mover whose GLB hadn't loaded) — `scene.js` guards.
+- `e5fa9fb`, `1c3d46e`, `0b07046`, `66edca4`, `96e5514`, `94e5f5a` Rigged Nova/Glorp/Zibble (sliced arms, secondary motion, idle fidgets), Sprig and Nyx added.
+
+## Couch co-op (`main.js`, `couch.js`, `style.css`)
+- `f13d3e3` Per-pane crew-meeting voting, per-player points/strikes, controller help strip on every pane, centred scrollable results, one full-screen results card.
+- `468cc9e` Couch crews share one full-screen lobby and only split when the round starts (countdown/playing/meeting/driveoff); only player 1 changes game settings, everyone picks their own mover (LB/RB). Carried-box icon badge top-left in the HUD (`item-icon.js`, `#hud-carry`).
+
+## Locker / lobby / settings UI (`jmi-v3.css`)
+- `6f596d9` Locker on web: Movers panel spread across the bottom (identity card | 6-tile grid | actions), phones keep the column.
+- `7328c8b`, `15714e8`, `757c25e`, `f8c64d7` Lobby: tabs full-width with live text, pop-up panel beside the button column (max 340px), chat chips hidden while a panel is open, web/landscape layout (chat bottom-left, tabs above Start/Leave).
+- `dc14ee2`, `808ef14`, `ebd0bb0` Settings/Locker tab frames: clean art, no cut borders/dark nubs/white edging, symmetric frames, glyphs cleaned.
+- `0889bbf`, `a4fa3a9`, `913de58`, `696851c`, `e6320b1`, `7ea7659`, `cfe1eda` Audit fixes: equal quick-chat chips, matching Setup/House/Rules tabs and Simple/Advanced chips, white crust removed from art (art edited, never replaced by CSS drawings), slider thumb, controller icon for Couch Co-op.
+
+## Desktop / offline build
+- `7935743` Electron desktop build (`desktop/main.mjs`) that runs game + server fully offline; `npm run dist:win:dir` -> `release/win-unpacked`, zipped to `release/JustMoveIt-win64.zip` (git-ignored). `2cc864a` README: no online rooms in the desktop build.
+- Latest zip built from `ef60963`; rebuild after any change with the two commands in `UPDATE.md`.
+
+## Tests
+`node --test test/*.test.js` -> 557 pass, **1 known failure** (`test/i18n.test.js` "every data-i18n key used in index.html exists", key `general`) that predates this work.

@@ -2123,3 +2123,9 @@ html.jmi-v3 body:has(#lobby:not(.hidden) #lobby-options:not([hidden])) #chat .qu
   #locker-screen #locker-chars .mv-pick > .locker-primary{grid-area:prim;align-self:end;margin:0 0 3px}
   #locker-screen #locker-chars .mv-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
+
+/* Quick Play: on phones the artwork is the .qp-word child, so it follows the button when the button is resized (layout editor) */
+@media (max-width:900px){
+  html.jmi-v3 #home.menu-screen #btn-quick.qp{grid-template-rows:minmax(0,1fr) auto!important;grid-template-columns:minmax(0,1fr)!important}
+  html.jmi-v3 #home.menu-screen #btn-quick.qp .qp-word{height:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box}
+}

@@ -35,6 +35,8 @@ export const formatTranslate = (x, y) => `${Math.round(x * 10) / 10}px ${Math.ro
 
 /** Turn edits into CSS. modes limits the output (default: every mode that has edits). Every declaration is !important so it wins
  *  over the game's own rules without hunting for their specificity. */
+/** three never-matching :not(#id) terms: +3 ids of specificity, so an edit also beats the game's heavily qualified !important rules */
+const BOOST = ':not(#_e1):not(#_e2):not(#_e3)';
 export function buildCss(edits, modes = MODES) {
   const blocks = [];
   for (const mode of modes) {
@@ -44,7 +46,7 @@ export function buildCss(edits, modes = MODES) {
     for (const selector of Object.keys(rules).sort()) {
       const props = rules[selector];
       const decls = Object.keys(props).filter(p => props[p] !== '' && props[p] != null).sort().map(p => `    ${p}: ${cleanValue(props[p])} !important;`);
-      if (decls.length) lines.push(`  ${cleanSelector(selector)} {\n${decls.join('\n')}\n  }`);
+      if (decls.length) lines.push(`  ${BOOST} ${cleanSelector(selector)} {\n${decls.join('\n')}\n  }`);
     }
     if (lines.length) blocks.push(`/* ${MODE_LABEL[mode]} */\n@media ${MEDIA[mode]} {\n${lines.join('\n')}\n}`);
   }
