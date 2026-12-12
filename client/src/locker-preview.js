@@ -34,7 +34,7 @@ export function mountLockerPreview(element, id, suit, loadout, makeMover) {
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.setAttribute('aria-hidden', 'true');
     scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x6655aa, 2.1));
+    scene.add(new THREE.HemisphereLight(0xfffaf3, 0x5a554e, 2.1));
     const light = new THREE.DirectionalLight(0xffffff, 1.6);
     light.position.set(2, 4, 5);
     scene.add(light);

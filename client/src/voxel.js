@@ -1039,7 +1039,7 @@ export function renderPortraits(ids, size = 256) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   r.setSize(size, size); r.setClearColor(0x000000, 0); r.outputColorSpace = THREE.SRGBColorSpace;
   const sc = new THREE.Scene();
-  sc.add(new THREE.HemisphereLight(0xffffff, 0x6655aa, 2.2));
+  sc.add(new THREE.HemisphereLight(0xfffaf3, 0x5a554e, 2.2));
   const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(2, 4, 5); sc.add(d);
   const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50); cam.position.set(1.45, 1.8, 4.25); cam.lookAt(0, 0.9, 0);
   for (const id of ids) {
