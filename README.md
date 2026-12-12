@@ -89,3 +89,15 @@ docs/             design spec, implementation plan, concept art
 test/             node --test unit tests + Playwright e2e scripts
 PROGRESS.md       build log
 ```
+
+## Desktop build (offline demo)
+
+`desktop/main.mjs` wraps the game in Electron and runs the game server on the same computer, so it works with no internet:
+solo and AI matches, couch co-op, training, the locker. Every request that is not to `127.0.0.1` is blocked, and saves live in the
+app's user-data folder (`%APPDATA%/starside-movers/data` on Windows).
+
+- Try it: `npm run desktop`
+- Windows single-file exe (run on Windows or a machine with Wine): `npm run dist:win` → `release/JustMoveIt-<version>-offline.exe`
+- Windows folder build (also works from Linux/macOS): `npm run dist:win:dir` → `release/win-unpacked/Just Move It.exe`
+
+F11 toggles fullscreen. Rooms with friends only work between computers on the same network, since there is no hosted server in this mode.

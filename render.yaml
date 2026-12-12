@@ -4,7 +4,7 @@ services:
     name: starside-movers-game
     runtime: node
     plan: starter            # a paid plan keeps the disk (your signup list); free works but loses signups on redeploy
-    buildCommand: npm ci --include=dev && npm run build
+    buildCommand: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --include=dev && npm run build
     startCommand: node server/index.js
     healthCheckPath: /health
     envVars:

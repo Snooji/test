@@ -9,7 +9,10 @@
     "dev:client": "vite client",
     "build": "vite build client --outDir ../dist --emptyOutDir",
     "start": "node server/index.js",
-    "test": "node --test --test-force-exit test/*.test.js"
+    "test": "node --test --test-force-exit test/*.test.js",
+    "desktop": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win portable --x64",
+    "dist:win:dir": "npm run build && electron-builder --win dir --x64"
   },
   "engines": {
     "node": ">=20"
@@ -24,7 +27,33 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "pg-mem": "^3.0.14",
     "vite": "^8.3.8"
+  },
+  "main": "desktop/main.mjs",
+  "build": {
+    "appId": "com.starside.justmoveit",
+    "productName": "Just Move It",
+    "asar": false,
+    "npmRebuild": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/**",
+      "server/**",
+      "shared/**",
+      "dist/**",
+      "package.json"
+    ],
+    "win": {
+      "icon": "client/public/icon-512.png",
+      "target": [
+        "portable"
+      ],
+      "artifactName": "JustMoveIt-${version}-offline.${ext}"
+    }
   }
 }
