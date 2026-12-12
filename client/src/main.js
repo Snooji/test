@@ -21,6 +21,7 @@ import { Input, ACTIONS, keyName, PAD_LABEL } from './input.js';
 import { mergeItems } from '../../shared/snap.js';
 import { PORTRAITS, CHARACTERS, portrait, charInfo, CREW_ORDER, setPortrait } from './portraits.js';
 import { makeMover, renderClassicPortraits } from './voxel.js';
+import { itemIcon, itemIconKey, onItemIcon } from './item-icon.js';
 import { charUnlocked, unlockText, unlockProgress } from '../../shared/roster.js';
 import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, SHOP_SUITS, suitUnlocked, weekKey, rankedKey, TWIST_LABEL, handTruckPiece, flatTurns, DOLLY_BOXES } from '../../shared/logic.js';
 import { inRamp } from '../../shared/world.js';
@@ -1191,8 +1192,9 @@ async function couchAddLocal(padIndex) {
 function couchPanes() {
   if (!couchRun) return;
   const ids = [myId, ...couchRun.slots.filter(s => s.id).map(s => s.id)];
-  scene.setPanes(ids);
-  if (ids.length >= 3) scene.setQuality('low'); else if (scene.quality === 'low' && couchRun.prevQ !== 'low') scene.setQuality(couchRun.prevQ); // 3–4 panes: lighter drawing to keep it smooth
+  const split = !!snap && snap.phase !== 'lobby'; // in the lobby everyone stands in the same area on one full screen
+  scene.setPanes(split ? ids : []);
+  if (split && ids.length >= 3) scene.setQuality('low'); else if (scene.quality === 'low' && couchRun.prevQ !== 'low') scene.setQuality(couchRun.prevQ); // 3–4 panes: lighter drawing to keep it smooth
   couchHudBuild();
 }
 function couchStop() {
@@ -1392,6 +1394,7 @@ addEventListener('keydown', (event) => {
 });
 
 function onPhase(phase, prev) {
+  if (couchRun) couchPanes(); // couch crews share one full-screen lobby; the screen only splits once the round starts
   if (phase === 'countdown' || phase === 'lobby') {
     stopReplay();
     replay.reset();
@@ -1423,7 +1426,7 @@ function onPhase(phase, prev) {
     lobbyPicks.clear();
     lobbyPadButtons.clear();
     selectLobbyTab();
-    $('lobby-tip').textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
+    $('lobby-tip').textContent = couchRun ? '🎮 Couch crew: each player presses LB / RB to change their mover. Player 1 sets up the game and starts it.' : TIPS[Math.floor(Math.random() * TIPS.length)];
   }
   if (phase === 'countdown') {
     $('toasts').innerHTML = '';
@@ -1754,6 +1757,7 @@ function renderHud(s, me) {
   }
   setText('hud-truck', `${s.loadedCount}/${s.totalItems} ${isTouch ? t('m.h.intruckshort', 'in truck') : t('m.h.intruck', 'in the truck')}`);
   const held = me?.carry ? s.items.find(i => i.id === me.carry) : null;
+  updateCarryBadge(held, me);
   const needHand = !!held && !me.loadMode && needsTwo(held.type, s.twist === 'zerog') && held.n === 1 && s.players.filter(p => !p.out && !p.spectator).length > 1 && s.phase === 'playing';
   show('hud-help', needHand && !isTouch);
   show('btn-help', needHand && isTouch);
@@ -2682,6 +2686,26 @@ function renderTrainingDone(s) {
 $('td-menu').onclick = () => leaveToMenu(false);
 $('td-play').onclick = async () => { await leaveToMenu(); connect(null, { solo: true, mode: '3min', difficulty: 'easy' }); };
 
+
+// ---------- top-left badge: the box you are loading / carrying ----------
+let carryKey = '';
+onItemIcon((key, url) => { if (carryKey === key) $('hud-carry').querySelector('img').src = url; });
+function updateCarryBadge(held, me) {
+  const el = $('hud-carry'); if (!el) return;
+  const on = !!held && !!me && !couchRun && snap?.phase === 'playing';
+  if (!on) { if (!el.classList.contains('hidden')) el.classList.add('hidden'); carryKey = ''; return; }
+  const opts = { wrapped: !!held.wrapped, assembled: !!held.assembled };
+  const key = itemIconKey(held.type, opts);
+  if (key !== carryKey) {
+    carryKey = key;
+    const url = itemIcon(held.type, opts), img = el.querySelector('img');
+    if (url) img.src = url; else img.removeAttribute('src');
+    $('hud-carry-name').textContent = tr(ITEM_TYPES[held.type]?.label || 'Item');
+  }
+  setText('hud-carry-verb', me.loadMode ? 'Loading' : 'Carrying');
+  el.classList.toggle('loading', !!me.loadMode);
+  el.classList.remove('hidden');
+}
 // ---------- loop ----------
 let last = performance.now(), lastMap = 0;
 function loop(now) {

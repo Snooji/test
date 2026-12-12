@@ -1814,3 +1814,15 @@ body:has(#lobby:not(.hidden)) #chat:not(.collapsed), body:has(#lobby:not(.hidden
   font-size: 12px;
 }
 #btn-lobby-leave { margin-top: 2px; color: var(--charcoal); }
+
+/* top-left badge: what you are carrying / loading */
+#hud-carry { position: fixed; left: max(12px, var(--sal, 0px)); top: max(12px, var(--sat, 0px)); display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 8px; border-radius: 14px; background: rgba(16,27,43,.88); border: 2px solid #ff8a3d; color: #fff2df; box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; z-index: 11; }
+#hud-carry.hidden { display: none; }
+#hud-carry img { width: 56px; height: 56px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); }
+#hud-carry span { display: grid; line-height: 1.1; }
+#hud-carry small { font: 700 11px var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: #ffb76b; }
+#hud-carry b { font: 800 16px var(--f-ui); }
+#hud-carry.loading { border-color: #2ec4b6; }
+#hud-carry.loading small { color: #7be8dc; }
+@media (max-height: 520px) { #hud-carry img { width: 40px; height: 40px; } #hud-carry { padding: 4px 12px 4px 6px; } #hud-carry b { font-size: 14px; } }
+#hud-carry img:not([src]) { visibility: hidden; }
