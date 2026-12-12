@@ -22,12 +22,12 @@ test('every response carries the security headers: CSP, no sniffing, no framing,
   const s = await serve(app => { app.use(securityHeaders); app.get('/', (_q, r) => r.send('ok')); });
   const r = await fetch(s.base + '/');
   const csp = r.headers.get('content-security-policy');
-  for (const part of ["default-src 'self'", "script-src 'self'", "object-src 'none'", "frame-ancestors 'none'", "base-uri 'self'", "font-src 'self' data:"]) assert.ok(csp.includes(part), `CSP has ${part}`);
+  for (const part of ["default-src 'self'", "script-src 'self'", "object-src 'none'", "frame-ancestors 'self'", "base-uri 'self'", "font-src 'self' data:"]) assert.ok(csp.includes(part), `CSP has ${part}`);
   assert.ok(!/googleapis|gstatic/.test(csp), 'fonts are self-hosted: no third-party font hosts allowed');
   assert.ok(!/script-src[^;]*'unsafe-(inline|eval)'/.test(csp), 'no inline scripts or JavaScript eval (WebAssembly only)');
   assert.match(csp, /connect-src 'self' https:\/\/play\.starsidemovers\.com blob: data: wss:\/\/127\.0\.0\.1:\d+/, 'the game socket on the same host');
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
-  assert.equal(r.headers.get('x-frame-options'), 'DENY');
+  assert.equal(r.headers.get('x-frame-options'), 'SAMEORIGIN');
   assert.equal(r.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
   assert.match(r.headers.get('permissions-policy'), /camera=\(\)/);
   assert.equal(r.headers.get('x-powered-by'), null);

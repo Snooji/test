@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Layout editor — Starside Movers</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#12121a;color:#e9e9f2;font:13px/1.35 system-ui,sans-serif}
+  body{display:flex;flex-direction:column}
+  #bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#1b1b28;border-bottom:1px solid #2c2c40}
+  #bar .sp{flex:1}
+  button,select,input{font:inherit}
+  button{background:#2a2a3f;color:#e9e9f2;border:1px solid #3b3b58;border-radius:7px;padding:6px 10px;cursor:pointer}
+  button:hover{background:#34344e}
+  button.on{background:#5b6cff;border-color:#8a96ff;color:#fff}
+  button:disabled{opacity:.4;cursor:default}
+  .seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:7px 0 0 7px;margin:0}.seg button:last-child{border-radius:0 7px 7px 0}
+  #main{flex:1;display:flex;min-height:0}
+  #stage{flex:1;overflow:auto;display:grid;place-items:center;padding:14px;background:repeating-conic-gradient(#171722 0 25%,#14141d 0 50%) 0 0/24px 24px}
+  #frameWrap{position:relative;box-shadow:0 8px 40px #0009;border-radius:6px;overflow:hidden;background:#000}
+  #frame{border:0;transform-origin:0 0;background:#000;display:block}
+  #panel{width:290px;overflow:auto;background:#1b1b28;border-left:1px solid #2c2c40;padding:10px}
+  #panel h3{margin:12px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9a9ab8}
+  #panel h3:first-child{margin-top:0}
+  .row{display:flex;gap:6px;align-items:center;margin:4px 0}
+  .row label{width:84px;flex:none;color:#b9b9d0}
+  .row input,.row select{flex:1;min-width:0;background:#12121a;color:#e9e9f2;border:1px solid #3b3b58;border-radius:6px;padding:4px 6px}
+  .row input[type=color]{padding:0;height:26px}
+  .row input[type=range]{padding:0}
+  .row button{padding:4px 8px}
+  .row .row{margin:0;flex:1;min-width:0}
+  .row{flex-wrap:wrap}
+  .row .row{flex-wrap:nowrap}
+  #sel{font:11px ui-monospace,monospace;color:#9fe0ff;word-break:break-all;background:#12121a;border-radius:6px;padding:6px}
+  #tree{max-height:190px;overflow:auto;font:12px ui-monospace,monospace}
+  #tree div{padding:2px 6px;border-radius:4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #tree div:hover{background:#2a2a3f}#tree div.cur{background:#5b6cff;color:#fff}
+  #hint{color:#9a9ab8;margin:8px 0}
+  #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#2b8a4e;color:#fff;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+  #toast.show{opacity:1}
+  #dlg{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:9}
+  #dlg.show{display:grid}
+  #dlg .card{width:min(720px,94vw);max-height:90vh;display:flex;flex-direction:column;gap:8px;background:#1b1b28;border:1px solid #3b3b58;border-radius:12px;padding:14px}
+  #dlg textarea{flex:1;min-height:280px;background:#0d0d14;color:#cfe;border:1px solid #3b3b58;border-radius:8px;padding:8px;font:11px ui-monospace,monospace}
+  #dlg .row{margin:0}
+</style>
+</head>
+<body>
+<div id="bar">
+  <strong>Layout editor</strong>
+  <div class="seg" id="modes">
+    <button data-mode="web">Web</button><button data-mode="portrait">Phone portrait</button><button data-mode="landscape">Phone landscape</button>
+  </div>
+  <button id="edit">✏️ Edit</button>
+  <button id="undo" title="Ctrl+Z">↶</button><button id="redo" title="Ctrl+Shift+Z">↷</button>
+  <span id="count" style="color:#9a9ab8"></span>
+  <span class="sp"></span>
+  <button id="reset">Reset this size</button>
+  <button id="export">Save / Export…</button>
+</div>
+<div id="main">
+  <div id="stage"><div id="frameWrap"><iframe id="frame" title="Game"></iframe></div></div>
+  <div id="panel"></div>
+</div>
+<div id="toast"></div>
+<div id="dlg"><div class="card">
+  <strong>Export this screen</strong>
+  <div style="color:#9a9ab8">Send me the JSON (copy or download). It has the screen's HTML, every size's CSS changes and the raw edits.</div>
+  <textarea id="out" readonly></textarea>
+  <div class="row"><button id="copy">Copy</button><button id="dlJson">Download JSON</button><button id="dlCss">Download CSS</button><span class="sp" style="flex:1"></span><button id="close">Close</button></div>
+</div></div>
+<script type="module" src="/src/layout-editor.js"></script>
+</body>
+</html>
