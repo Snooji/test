@@ -91,7 +91,7 @@ html.jmi-v3 :is(#home .sheet-x,#lobby #lobby-options-close,#lobby #lobby-prev,#l
 html.jmi-v3 :is(#sheet .seg button,#sheet .board-tabs button,#sheet .gm-seg button,#game-menu .gm-seg button,#game-menu .gm-tabs button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#lobby .stepper button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg,#chat .quickchat button){background:transparent!important;border:0!important;border-image:url('/jmi-artwork/clean/shell-paper.png') 16 22 16 16 fill / 18px!important;color:var(--jmi-ink)!important;min-width:44px;min-height:44px;padding:8px 12px;line-height:1.15;white-space:normal;word-break:normal;box-shadow:none!important;filter:none!important}
 html.jmi-v3 :is(#sheet .seg button,#sheet .board-tabs button,#sheet .gm-seg button,#game-menu .gm-seg button,#game-menu .gm-tabs button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg):is(.on,[aria-pressed=true],[aria-selected=true],[aria-expanded=true]){border-image:url('/jmi-artwork/derived/blank-primary-rest.png') 30 38 30 24 fill / 18px!important;font-weight:700}
 html.jmi-v3 :is(#sheet .seg button,#sheet .board-tabs button,#sheet .gm-seg button,#game-menu .gm-seg button,#game-menu .gm-tabs button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#lobby .stepper button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg,#chat .quickchat button):disabled{border-image-source:url('/jmi-artwork/derived/blank-secondary-disabled.png')!important;opacity:1;color:var(--jmi-disabled)!important}
-@media(hover:hover) and (pointer:fine){html.jmi-v3 :is(#sheet .seg button,#sheet .board-tabs button,#sheet .gm-seg button,#game-menu .gm-seg button,#game-menu .gm-tabs button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg):hover:not(:disabled):not(.on):not([aria-pressed=true]):not([aria-selected=true]):not([aria-expanded=true]){border-image-source:url('/jmi-artwork/derived/blank-secondary-hover.png')!important}}
+@media(hover:hover) and (pointer:fine){html.jmi-v3 :is(#sheet .seg button,#sheet .board-tabs button,#sheet .gm-seg button,#game-menu .gm-seg button,#game-menu .gm-tabs button,#lobby .modes button,#lobby .diff button,#lobby .gm-seg button,#lobby .lb-tabs button,#cb .cb-tabs button,#cb .cb-chip,#cb .cb-reg):hover:not(:disabled):not(.on):not([aria-pressed=true]):not([aria-selected=true]):not([aria-expanded=true]){border-image:url('/jmi-artwork/derived/blank-secondary-hover.png') 30 38 30 24 fill / 18px 24px 18px 16px!important}} /* hover art is a different size from the paper shell: swap the slices with it or the button squashes */
 html.jmi-v3 :is(#sheet .seg,#sheet .gm-seg,#game-menu .gm-seg,#lobby .modes,#lobby .diff,#lobby .gm-seg,#lobby .lb-tabs,#cb .cb-tabs,#cb .cb-chips){flex-wrap:wrap;overflow:visible;gap:4px;background:none;border:0}
 html.jmi-v3 #lobby .stepper{grid-template-columns:44px minmax(0,1fr) 44px;min-width:min(100%,180px)}
 /* Dynamic contract and portrait cards: no baked labels, no replacement of actual portraits. */
@@ -2240,7 +2240,13 @@ html.jmi-v3 #locker-screen .locker-gear-filter { height: 44px; }
 html.jmi-v3[data-contrast] button :is(small, p, b, span) { background-color: transparent !important; color: inherit !important; }
 @media (min-width:900px) and (min-height:560px){
   #locker-screen #locker-stage:not([data-locker-tab=movers]) [data-locker-step]{display:none}
-  #locker-screen [data-locker-step]{position:fixed;top:auto;bottom:44px;z-index:3}
-  html #locker-screen [data-locker-step="-1"]{left:max(24px,calc(50% - 600px + 40px))!important;right:auto!important}
-  html #locker-screen [data-locker-step="1"]{right:auto!important;left:max(100px,calc(50% - 600px + 116px))!important}
+  #locker-screen [data-locker-step]{z-index:3}
+  /* the mover stands in the left half: one arrow on each side of it */
+  html #locker-screen [data-locker-step="-1"]{left:max(36px,calc(25% - 22vh))!important;right:auto!important}
+  html #locker-screen [data-locker-step="1"]{right:auto!important;left:min(calc(50% - 36px),calc(25% + 22vh))!important}
 }
+
+/* phone Locker: the Crew & Record header wraps to two rows, so the Movers / Suits tabs start below it */
+@media (max-width:800px) and (orientation:portrait){ html.jmi-v3 body #locker-screen .locker-tabs{margin-top:36px} html.jmi-v3 body #locker-screen #locker-stage [data-locker-step]{top:32%} }
+/* Custom mover sits on cream paper: its grey-on-dark captions were unreadable */
+html.jmi-v3 #cb :is(.cb-box h3,.cb-prog,label.cb-name,.cb-slot small){color:var(--jmi-ink)}

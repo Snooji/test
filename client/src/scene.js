@@ -1007,6 +1007,13 @@ export class GameScene {
     const quiet = this.demoMode && !!this.lobbyMover;
     if (!quiet && !this.hushed) return;
     this.hushed = quiet;
+    // background players are hidden on the menu, so their boxes and furniture hide with them
+    for (const v of this.items.values()) {
+      if (quiet) {
+        if (v.oldObj) v.oldObj.visible = false;
+        if (v.obj.visible) { v.obj.userData.menuHidden = true; v.obj.visible = false; }
+      } else if (v.obj.userData.menuHidden) { v.obj.userData.menuHidden = false; v.obj.visible = true; }
+    }
     const plates = new Set([...(this.lobbyCrew?.values() || [])].map(m => m.plate));
     this.scene.traverse(o => {
       if (!o.isSprite || plates.has(o)) return;

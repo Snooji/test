@@ -6,7 +6,7 @@
 #home .ship-label::before,#home .ship-label::after{display:none!important}
 #home .home-notices{position:absolute;display:grid;gap:8px;left:50%;top:clamp(120px,22vh,190px);transform:translateX(-50%);width:min(520px,calc(100% - 32px));pointer-events:auto;z-index:4}
 #home .home-notices:empty{display:none}
-#home .sl-foot{position:absolute;left:16px;bottom:8px;display:block!important;font:600 12px/1.3 var(--sm-ui,sans-serif);opacity:.8;pointer-events:auto;z-index:3;max-width:calc(50% - 290px);color:#fff;font-size:11px}
+#home .sl-foot{position:absolute;left:16px;bottom:8px;display:block!important;font:600 14px/1.3 var(--sm-ui,sans-serif);opacity:.8;pointer-events:auto;z-index:3;max-width:calc(50% - 290px);color:#fff;font-size:11px}
 #home .sl-foot a{color:inherit}
 
 body:not(.sm-settings):has(#sm-menu:not([hidden])) #home #sheet{visibility:hidden;pointer-events:none}

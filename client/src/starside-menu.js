@@ -41,6 +41,9 @@ function homeView() {
   const p = profile();
   const n = Number(($('fr-badge')?.textContent || '').trim()) || 0;
   const pip = n ? `<span class="pip count" aria-hidden="true">${n}</span>` : '';
+  if (api.test()) return `<section class="home"><div class="top"><span></span><div class="line">${btn('settings')}</div></div>
+    <img class="brand" src="${ROOT}logo.svg" alt="Just Move It! Starside Movers"><div class="stage" aria-hidden="true"></div>
+    <div class="dock"><div class="group midgrid">${btn('play-modes')}${btn('crew-record')}</div>${btn('quick')}<div class="summary">${esc(($('home-pad-hint')?.textContent || '').trim())}</div></div></section>`;
   return `<section class="home"><div class="top"><button data-act="profile" aria-label="View employee record" class="profile"><span class="mini">${p.photo}</span><span><b>${esc(p.signed ? p.name : api.t('guest', 'Guest'))}</b><small>${esc(p.signed ? p.rank : api.t('clock_in', 'Clock in'))}</small></span></button><div class="line">${btn('account')}${btn('settings')}</div></div>
     <img class="brand" src="${ROOT}logo.svg" alt="Just Move It! Starside Movers"><div class="stage" aria-hidden="true"></div>
     <div class="dock"><div class="group midgrid">${btn('play-modes')}${btn('crew-record')}${btn('social', false, false, pip)}${btn('rewards', false, false, document.querySelector('#rw-list [data-claim]') ? img('badge-pip', 'pip small') : '')}</div>${btn('quick')}<div class="summary">${esc(summary())}</div></div></section>`;
@@ -57,14 +60,14 @@ function modesView() {
   let body = '';
   if (play === 'solo-online') {
     body = groups(['full', 'sab', 'contracts'], job) + img('card-' + job);
-    body += job === 'contracts' ? groups(['daily', 'weekly', 'season', 'tournament'], contract, ['season']) : groups(['solo', 'unranked', 'ranked'], queue);
-    if (queue === 'unranked' && job !== 'contracts') body += groups(['public', 'private'], access);
+    body += job === 'contracts' ? groups(['daily', 'weekly', 'season', 'tournament'], contract, ['season']) : api.test() ? '' : groups(['solo', 'unranked', 'ranked'], queue);
+    if (!api.test() && queue === 'unranked' && job !== 'contracts') body += groups(['public', 'private'], access);
     if (job === 'contracts' || queue !== 'ranked') body += `<div class="level"><div class="caps">${esc(api.t('ai_difficulty', 'AI difficulty'))}</div>${groups(['easy', 'normal', 'hard'], diff)}</div>`;
     body += (job === 'contracts' || queue !== 'ranked') ? btn(job === 'contracts' ? 'launch' : 'start') : '';
   } else if (play === 'training') body = img('card-training') + btn('start-training');
   else {
     const slots = [...document.querySelectorAll('#couch-slots .couch-slot')];
-    body = `<p class="pad">${esc(api.t('couch.hint', 'Press Start on a controller to join or leave.'))}</p>`;
+    body = `<p class="pad">${esc(api.test() ? 'Press any button on a controller to join.' : api.t('couch.hint', 'Press Start on a controller to join or leave.'))}</p>`;
     slots.forEach((s, i) => { body += `<div class="slotimg" aria-label="Player ${i + 1}">${img('player-' + (i + 1) + (s.classList.contains('on') ? '-on' : '-off'))}</div>`; });
     const joined = slots.filter(s => s.classList.contains('on')).length;
     body += btn('scan') + ($('couch-found')?.textContent ? `<p class="pad">${esc($('couch-found').textContent)}</p>` : '');
@@ -117,7 +120,7 @@ function pauseView() {
   return `<div class="overlay">${`<section class="sheet paper paused" role="dialog" aria-modal="true" aria-label="Paused"><div class="sheethead"><h1>${esc(api.t('paused', 'Paused'))}</h1><i class="stripes"></i>${btn('close')}</div><div class="scroll content">${['resume', 'pause-settings', 'quit'].map(k => btn(k)).join('')}</div></section>`}</div>`;
 }
 function lockerView() {
-  return `<section class="deep locker-deep"><div class="deephead paper">${btn('back')}<h1>${esc(api.t('crew_record', 'Crew & Record'))}</h1><i class="stripes"></i>${groups(['locker', 'record'], 'locker')}</div></section>`;
+  return `<section class="deep locker-deep"><div class="deephead paper">${btn('back')}<h1>${esc(api.t('crew_record', 'Crew & Record'))}</h1><i class="stripes"></i>${api.test() ? '' : groups(['locker', 'record'], 'locker')}</div></section>`;
 }
 const VIEWS = { locker: lockerView, settings: settingsView, pause: pauseView, home: homeView, modes: modesView, social: socialView, account: accountView, rewards: rewardsView, crew: crewView };
 const MODAL = new Set(['modes', 'social', 'rewards', 'account']);
@@ -141,7 +144,7 @@ export function setSheet(name) { // called by main.js whenever the legacy sheet 
   document.body.classList.toggle('sm-settings', name === 'settings');
   const next = map[name] || 'home';
   if (name === 'jobs') play = 'solo-online'; if (name === 'couch') play = 'couch'; if (name === 'train') play = 'training';
-  override = !!name && !map[name]; // sign-in / player count keep the game's own sheet on top
+  override = !!name && (!map[name] || (name === 'couch' && api.test())); // sign-in / player count / test-build join screen keep the game's own sheet on top
   updateHost();
   if (next !== 'account' || !name) view = next; render();
 }
@@ -172,7 +175,7 @@ function click(b) {
   switch (k) {
     case 'close': case 'back': if (view === 'locker') return $('locker-back').click(); if (view === 'pause') return $('gm-resume')?.click(); if (view === 'account') return setView('home'); return api.closeSheet();
     case 'play-modes': return api.openSheet('jobs');
-    case 'crew-record': case 'profile': return api.openSheet('record');
+    case 'crew-record': case 'profile': return api.test() ? $('btn-locker').click() : api.openSheet('record');
     case 'social': return api.openSheet('friends');
     case 'rewards': return api.openSheet('rewards');
     case 'settings': return api.openSheet('settings');
