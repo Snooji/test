@@ -1,5 +1,5 @@
 import { PARTS, REGIONS, SWATCHES, defaultLoadout, encodeLoadout, partUnlocked, partLockText } from '../../shared/custom.js';
-import { initStarsideMenu, setSheet as smSetSheet } from './starside-menu.js';
+import { initStarsideMenu, setSheet as smSetSheet, render as smRender } from './starside-menu.js';
 import { mountLockerPreview, unmountLockerPreview } from './locker-preview.js';
 import jobAtlas from './job-atlas.json';
 // fonts are self-hosted; ask for the ones canvas labels use so they are ready before the first sprite is drawn
@@ -710,7 +710,7 @@ function closeSheet() {
 for (const id of ['btn-locker', 'badge-photo']) $(id).onclick = event => openLocker(event.currentTarget);
 $('locker-back').onclick = () => closeLocker();
 $('sheet-close').onclick = () => closeSheet();
-initStarsideMenu({ openSheet, closeSheet, t });
+initStarsideMenu({ openSheet, closeSheet, t, test: () => testMode });
 $('btn-train-go').onclick = () => $('btn-train').click();
 for (const b of document.querySelectorAll('#sheet [data-hub-pane]')) b.addEventListener('click', () => openSheet(b.dataset.hubPane));
 $('hub-locker').onclick = (event) => { closeSheet(); $('btn-locker').click(); };
@@ -958,6 +958,7 @@ function applyTestMode() {
   renderBadge();
   renderCouchSheet();
   syncSettings();
+  smRender();
 }
 const configReady = fetch(httpBase + '/api/config').then(r => r.json()).then(c => {
   testMode = !!c.test;
