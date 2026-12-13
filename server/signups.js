@@ -152,7 +152,7 @@ export function signupRoutes(app, express, store) {
   });
 
   // what the client needs to know before anyone signs in (no secrets)
-  app.get('/api/config', (_req, res) => res.json({ onboarding: onboarding() }));
+  app.get('/api/config', (_req, res) => res.json({ onboarding: onboarding(), test: process.env.JMI_TEST === '1' }));
   // a guest pass for one introductory round (onboarding version B); nothing is stored about guests
   app.post('/api/guest', json, (req, res) => {
     if (!guestsAllowed()) return res.status(403).json({ error: 'Clock in first.' });

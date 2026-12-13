@@ -127,6 +127,8 @@ export function pressedAssignable(s, prev = []) {
 // ---------- menu navigation ----------
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
+const MENU_KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+
 const centre = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
 /** the best neighbour of rect `from` in direction dir ('up'|'down'|'left'|'right'): nearest along the direction, penalising sideways drift */
@@ -150,7 +152,16 @@ export class PadNav {
     this.prev = {}; this.held = {}; this.raf = null; this.onAny = null;
     const off = () => document.documentElement.classList.remove('padnav');
     addEventListener('keydown', event => { if (event.isTrusted) off(); }, true);
+    addEventListener('keydown', event => this.key(event));
     addEventListener('pointerdown', off, true); addEventListener('mousemove', off, true); addEventListener('touchstart', off, true);
+  }
+  /** arrows and WASD walk the menus the same way the d-pad does; Enter / Space press the focused button natively */
+  key(event) {
+    const dir = MENU_KEYS[event.code];
+    if (!dir || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || !this.active()) return;
+    if (event.target?.closest?.('input:not([type=range]):not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]')) return; // typing
+    const moved = this.move(dir);
+    if (moved || event.target?.matches?.('button, a, [tabindex], input')) event.preventDefault(); // else let the arrows scroll the page
   }
   start() { if (this.raf) return; const step = (t) => { this.tick(t); this.raf = requestAnimationFrame(step); }; this.raf = requestAnimationFrame(step); }
   stop() { cancelAnimationFrame(this.raf); this.raf = null; }
@@ -178,6 +189,8 @@ export class PadNav {
       const pref = [...c.keys()].find(e => e.matches('[autofocus], .gm-primary, #btn-quick, .quick, .primary')) || [...c.keys()].sort((a, b) => c.get(a).top - c.get(b).top || c.get(a).left - c.get(b).left)[0];
       target = pref;
     } else {
+      // a "carousel" element (the Locker mover) uses left / right itself; up and down still walk the menu
+      if ((dir === 'left' || dir === 'right') && cur.dispatchEvent(new CustomEvent('navstep', { detail: dir === 'right' ? 1 : -1, cancelable: true })) === false) return true;
       if (cur.matches('input[type=range]') && (dir === 'left' || dir === 'right')) { this.step(cur, dir === 'right' ? 1 : -1); return true; }
       target = pickNeighbour(c.get(cur), c, dir);
       if (!target) { this.scroll(cur, dir); return false; }
@@ -193,10 +206,12 @@ export class PadNav {
   }
   scroll(el, dir) {
     if (dir !== 'up' && dir !== 'down') return;
+    const reduced = matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || document.documentElement.classList.contains('calm');
+    const behavior = reduced ? 'auto' : 'smooth';
     for (let p = el.parentElement; p; p = p.parentElement) {
-      if (p.scrollHeight > p.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(p).overflowY)) { p.scrollBy({ top: dir === 'down' ? 180 : -180, behavior: 'smooth' }); return; }
+      if (p.scrollHeight > p.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(p).overflowY)) { p.scrollBy({ top: dir === 'down' ? 180 : -180, behavior }); return; }
     }
-    scrollBy({ top: dir === 'down' ? 180 : -180, behavior: 'smooth' });
+    scrollBy({ top: dir === 'down' ? 180 : -180, behavior });
   }
   press() {
     const el = document.activeElement;

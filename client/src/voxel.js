@@ -3,7 +3,7 @@
 // become one quad), colours live in the vertices, and everything shares one material, so a whole house
 // or truck is a single draw call. A faint grid texture draws the block lines without extra triangles.
 import * as THREE from 'three';
-import { buildImportedMover, IMPORTED_MOVERS } from './imported-mover.js';
+import { buildImportedMover, IMPORTED_MOVERS, capHeight } from './imported-mover.js';
 import { ITEM_TYPES, GRID } from '../../shared/logic.js';
 import { CELL, TRUCK, WORLD } from '../../shared/world.js';
 import { STOREY_H, FLOOR_DZ } from '../../shared/level.js';
@@ -177,6 +177,7 @@ export function makeMover(char, suit = null, loadout = null) {
   const material = voxMat.clone(); // own copy: knocked-out movers fade without fading everyone
   const body = Object.hasOwn(IMPORTED_MOVERS, char) ? buildImportedMover(char, new THREE.Group()) /* empty until the model loads: only the contact shadow shows, never another mover's body */ : MOVER_HOOKS[char] ? MOVER_HOOKS[char](loadout, material) : buildCrewBody(CREW[char] ? char : 'nova', suit, material, glowMat.clone());
   const root = new THREE.Group();
+  capHeight(body);
   root.add(body);
   root.userData.body = body;
   root.add(blobShadow());
@@ -562,7 +563,7 @@ export function buildWorld(scene) {
     for (let z = -106; z < 109; z += 2.5) b.box(x, 0.091, z, x + 1.1, 0.094, z + 0.04, 0x71695f, 1);
   }
   for (let z = -105; z < 106; z += 5) b.box(18.7, 0.006, z, 18.83, 0.009, z + 2.5, 0xe8bd77, 1);
-  for (const x of [-33, -14, 5, 30, 48]) for (const side of [-1, 1]) {
+  for (const x of [-33, -14, 1.5, 33, 48]) for (const side of [-1, 1]) { // clear of the street and its pavements
     const z = side * (WORLD.z1 + 10 + rng() * 11);
     const w = 4 + rng() * 2, h = 2.4 + rng() * 2;
     const wall = [0x9d6752, 0x6d8c93, 0xa69c7b, 0x7f8078][Math.floor(rng() * 4)];
@@ -602,7 +603,9 @@ function updateSky(scene, style) {
     [0x292949, 0x686683, 0xce9a99],
     [0x4b486a, 0xad7a75, 0xe6ab7d],
   ];
-  const [top, middle, horizon] = palettes[style].map(hex => new THREE.Color(hex));
+  // keep the dusk mood but take ~40% of the pink/mauve out, so the scene's whites read white (not peach)
+  const hsl = {};
+  const [top, middle, horizon] = palettes[style].map(hex => { const c = new THREE.Color(hex); c.getHSL(hsl); return c.setHSL(hsl.h, hsl.s * 0.6, hsl.l); });
   const { position, color } = scene.skyDome.geometry.attributes;
   const mix = new THREE.Color();
   for (let i = 0; i < position.count; i++) {
@@ -612,7 +615,7 @@ function updateSky(scene, style) {
     color.setXYZ(i, mix.r, mix.g, mix.b);
   }
   color.needsUpdate = true;
-  scene.scene.fog.color.copy(horizon).lerp(top, 0.55);
+  scene.scene.fog.color.copy(horizon).lerp(top, 0.55); scene.scene.fog.color.getHSL(hsl); scene.scene.fog.color.setHSL(hsl.h, hsl.s * 0.5, hsl.l); // neutral haze, no pink tint on far models
 }
 
 export const WALL_H = 2.4; // tall enough to hide what's in the next room
@@ -1037,7 +1040,7 @@ export function renderPortraits(ids, size = 256) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   r.setSize(size, size); r.setClearColor(0x000000, 0); r.outputColorSpace = THREE.SRGBColorSpace;
   const sc = new THREE.Scene();
-  sc.add(new THREE.HemisphereLight(0xffffff, 0x6655aa, 2.2));
+  sc.add(new THREE.HemisphereLight(0xfffaf3, 0x5a554e, 2.2));
   const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(2, 4, 5); sc.add(d);
   const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50); cam.position.set(1.45, 1.8, 4.25); cam.lookAt(0, 0.9, 0);
   for (const id of ids) {

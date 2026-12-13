@@ -38,13 +38,14 @@ function loadBinds() {
 }
 
 export class Input {
-  constructor({ onCallout, onChatKey, onHelp, onMenu, onPad, onSab }) {
+  constructor({ onCallout, onChatKey, onHelp, onMenu, onPad, onSab, onLog }) {
     this.s = { mx: 0, mz: 0, hold: false, tapN: 0, dashN: 0, rotN: 0, flipN: 0 };
     this.keys = new Set();
     this.joy = { x: 0, z: 0 };
     this.pad = { x: 0, z: 0, prev: [], connected: false };
     this.enabled = true;
-    Object.assign(this, { onCallout, onChatKey, onHelp, onMenu, onPad, onSab });
+    this.lastAxes = [0, 0, 0, 0]; this.lastAxisAt = 0;
+    Object.assign(this, { onCallout, onChatKey, onHelp, onMenu, onPad, onSab, onLog });
     this.actDown = 0; this.actTimer = null;
     this.binds = loadBinds();
     this.capture = null; // waiting for a key to bind (Menu → Controls)
@@ -54,6 +55,7 @@ export class Input {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       const a = this.actionFor(e.code), mash = e.code === 'Space';
       if (e.repeat) { if (a === 'action' || mash) e.preventDefault(); return; }
+      this.onLog?.('key', e.code, 1);
       if (a === 'chat') { this.onChatKey?.(); return; }
       if (!this.enabled) return;
       this.keys.add(e.code);
@@ -66,6 +68,7 @@ export class Input {
       if (a === 'help') this.onHelp?.();
     });
     addEventListener('keyup', (e) => {
+      if (this.keys.has(e.code) || !e.repeat) this.onLog?.('key', e.code, 0);
       this.keys.delete(e.code);
       if (this.actionFor(e.code) === 'action' || e.code === 'Space') this.actionUp();
     });
@@ -95,12 +98,19 @@ export class Input {
   resetBinds() { for (const a of ACTIONS) this.binds[a.id] = a.def; try { localStorage.removeItem('sm_keys'); } catch {} }
 
   actionDown() {
+    if (this.latched) { this.release(); this.eatUp = true; return; }
     if (this.actDown) return;
     this.actDown = performance.now();
     this.actTimer = setTimeout(() => { this.s.hold = true; }, HOLD_MS);
   }
+  release() { clearTimeout(this.latchTimer); this.latched = false; this.s.hold = false; this.actDown = 0; }
   actionUp(cancel = false) {
+    if (this.eatUp) { this.eatUp = false; return; }
+    if (cancel) this.latched = false;
     if (!this.actDown) return;
+    if (this.stickyHold && this.s.hold && !cancel) { // keep holding after the finger lifts; give up after 6 s
+      this.latched = true; this.actDown = 0; this.latchTimer = setTimeout(() => this.release(), 6000); return;
+    }
     clearTimeout(this.actTimer);
     if (!this.s.hold && !cancel) this.s.tapN++;
     this.s.hold = false;
@@ -125,6 +135,25 @@ export class Input {
       if (b(14)) x = -1; if (b(15)) x = 1; if (b(12)) z = -1; if (b(13)) z = 1; // d-pad
       this.pad.x = x; this.pad.z = z; this.pad.cam = dead(s.axes[2]); // right stick: turn the camera
       const was = (i) => !!this.pad.prev[i];
+      if (this.onLog && !this.padPaused) {
+        for (let i = 0; i < 16; i++) {
+          const down = b(i);
+          if (down !== was(i)) this.onLog('btn', String(i), down ? 1 : 0);
+        }
+        const now = performance.now();
+        if (now - this.lastAxisAt >= 50) {
+          let logged = false;
+          for (let a = 0; a < 4; a++) {
+            const val = +dead(s.axes[a] || 0).toFixed(2);
+            if (Math.abs(val - this.lastAxes[a]) > 0.1) {
+              this.lastAxes[a] = val;
+              this.onLog('axis', 'a' + a, val);
+              logged = true;
+            }
+          }
+          if (logged) this.lastAxisAt = now;
+        }
+      }
       if (this.padCapture) { this.pad.x = this.pad.z = this.pad.cam = 0; this.pad.prev = Array.from({ length: 16 }, (_, i) => b(i)); this.padLoop = requestAnimationFrame(step); return; } // Settings is listening for a new button: don't act on it
       const m = mapPad(this.padMap, b, was);
       if (m.menu.edge) this.onMenu?.();
@@ -201,6 +230,7 @@ export class Input {
     } else { mx = 0; mz = 0; }
     const l = Math.hypot(mx, mz);
     if (l > 1) { mx /= l; mz /= l; }
+    if (this.padPaused) { mx = 0; mz = 0; }
     this.s.mx = +mx.toFixed(2); this.s.mz = +mz.toFixed(2);
     return this.s;
   }

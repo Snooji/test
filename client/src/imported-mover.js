@@ -14,6 +14,14 @@ export const IMPORTED_MOVERS = Object.freeze({
   zibble: limbJoints,
   cosmo: ['Arm_L', 'Arm_R', 'Leg_L', 'Leg_R'], // the polished 2026 Cosmo rig (Torso + four limb joints)
 });
+/** Nothing on a mover (ears, hat, antenna, sprout) stands taller than Nova's antenna; shorter movers keep their size. */
+export const MOVER_CAP = 1.7;
+export function capHeight(object) {
+  object.updateMatrixWorld(true);
+  const top = new THREE.Box3().setFromObject(object).max.y;
+  if (Number.isFinite(top) && top > MOVER_CAP + 0.01) { object.userData.cap = MOVER_CAP / top; object.scale.multiplyScalar(object.userData.cap); }
+}
+
 // Extra bones on the three 2026 rigs (Nova, Glorp, Zibble): head, antennae, fins and backpack get secondary motion on top of the
 // limb pose the game already drives (see applySecondary). Missing bones are skipped, so a rig may carry any subset.
 export const EXTRA_BONES = Object.freeze({
@@ -21,8 +29,19 @@ export const EXTRA_BONES = Object.freeze({
   zibble: { head: 'Head', ants: ['AntL', 'AntR'], fins: ['FinL', 'FinR'], pack: 'Pack' },
 });
 
-// The three skinned-in-one-piece rigs bend at the shoulder instead of having sliced arms, so sideways reach is eased in to keep the skin from stretching
-const SIDE_REACH = Object.freeze({ nova: 0.6, glorp: 0.6, zibble: 0.6, cosmo: 0.6 });
+// A rig skinned in one piece bends at the shoulder, so its sideways reach is eased in to keep the skin from stretching
+const SIDE_REACH = Object.freeze({ cosmo: 0.6, rivet: 0.6, nova: 0.6 }); // the one-piece skinned clip rigs; Glorp and Zibble have separate rigid arms: full reach
+// The separate arms sit slightly off the torso: pull each shoulder this share of the way towards the middle
+const ARM_TUCK = 0.14;
+function tuckArms(rig, arms) {
+  rig.updateMatrixWorld(true);
+  const middle = rig.getWorldPosition(new THREE.Vector3());
+  for (const arm of arms) {
+    const at = arm.getWorldPosition(new THREE.Vector3());
+    at.x += (middle.x - at.x) * ARM_TUCK;
+    arm.position.copy(arm.parent.worldToLocal(at));
+  }
+}
 // Textured rigs (baked photo-style maps) are eased towards Sprig's smooth matte look: softer normal map, rougher and less metallic, a touch less noisy colour
 const SMOOTH = Object.freeze({ nova: 1, cosmo: 1, glorp: 1, zibble: 1, rivet: 1 });
 const smoothOff = typeof location !== 'undefined' && /[?&]smooth=0/.test(location.search);
@@ -45,12 +64,35 @@ function spring(s, target, dt, k = 120, d = 11) {
   return s.x;
 }
 const newSpring = () => ({ x: 0, v: 0 });
-/** Idle fidgets. A calm standing mover now and then waves, stretches or looks around. kind: 0 none, 1 wave, 2 stretch, 3 look */
-export const FIDGET = { wave: 1, stretch: 2, look: 3 };
-export const FIDGET_SECS = { 1: 2.4, 2: 1.8, 3: 3.2 };
-export function nextFidgetKind(rand) { const r = rand(); return r < 0.45 ? FIDGET.wave : r < 0.7 ? FIDGET.stretch : FIDGET.look; }
+/** Idle fidgets. A calm standing mover now and then waves, stretches or looks around. kind: 0 none, 1 wave, 2 shrug, 3 look, 4 dance, 5 salute. Never both arms overhead. */
+export const FIDGET = { wave: 1, stretch: 2, look: 3, dance: 4, salute: 5 };
+export const FIDGET_SECS = { 1: 2.4, 2: 1.8, 3: 3.2, 4: 3.6, 5: 1.6 };
+export function nextFidgetKind(rand) { const r = rand(); return r < 0.25 ? FIDGET.wave : r < 0.4 ? FIDGET.stretch : r < 0.6 ? FIDGET.look : r < 0.8 ? FIDGET.dance : FIDGET.salute; }
 /** 0..1..0 envelope for an emote that has run u (0..1) of its length: eases in over the first 20%, out over the last 25% */
 export const fidgetEnvelope = (u) => { const a = clamp01(u / 0.2), b = clamp01((1 - u) / 0.25), e = Math.min(a, b); return e * e * (3 - 2 * e); };
+
+function loadAsset(id) {
+  let asset = assets.get(id);
+  if (!asset) {
+    asset = {};
+    assets.set(id, asset);
+    asset.loading = new GLTFLoader().loadAsync(`/models/movers/${id}.glb`).then(({ scene, animations }) => { scene.userData.clips = animations; return (asset.model = scene); })
+      .catch(error => { assets.delete(id); throw error; });
+  }
+  return asset;
+}
+
+/** Load every imported mover up front and compile its shaders against the live scene's lights, so a model never
+ *  swaps in (and compiles) mid-round. Shader compiles are slow on Windows (ANGLE/Direct3D): that was a random freeze. */
+export async function warmImportedMovers(renderer, scene, camera) {
+  if (typeof window === 'undefined' || !renderer?.compileAsync) return;
+  const models = await Promise.all(Object.keys(IMPORTED_MOVERS).map(id => loadAsset(id).loading.catch(() => null)));
+  const group = new THREE.Group();
+  for (const model of models) if (model) group.add(clone(model));
+  scene.add(group);
+  try { await renderer.compileAsync(scene, camera); } catch { /* warming is best effort */ }
+  scene.remove(group);
+}
 
 export function buildImportedMover(id, fallback) {
   const limbs = IMPORTED_MOVERS[id];
@@ -72,10 +114,13 @@ export function buildImportedMover(id, fallback) {
     const rest = joints.map(joint => joint.quaternion.clone());
     rig.traverse(node => {
       if (!node.isMesh) return;
+      node.castShadow = node.receiveShadow = true; // same sun shadow as the map and the built-in movers
       node.userData.sharedImportedGeometry = true;
       node.material = Array.isArray(node.material) ? node.material.map(material => material.clone()) : node.material.clone();
       if (SMOOTH[id] && !smoothOff) (Array.isArray(node.material) ? node.material : [node.material]).forEach(smoothMaterial);
     });
+    capHeight(rig);
+    if (!CLIP_MOVERS.has(id)) tuckArms(rig, joints.slice(0, 2)); // the clip rigs (Cosmo, Rivet, Nova) are skinned in one piece
     if (MODEL_SCALE[id]) rig.scale.multiplyScalar(MODEL_SCALE[id]);
     body.remove(fallback);
     body.add(rig);
@@ -166,13 +211,17 @@ export function buildImportedMover(id, fallback) {
       if (env > 0 && fid.kind !== FIDGET.look) {
         const ai = fid.side > 0 ? 1 : 0, ctl = controls[ai];
         if (fid.kind === FIDGET.wave) { ctl.rotation.x += (-2.5 - ctl.rotation.x) * env; ctl.rotation.z += ((ai ? 0.45 : -0.45) + Math.sin(t * 11) * 0.38 * (ai ? 1 : -1) - ctl.rotation.z) * env; }
-        else { for (const k of [0, 1]) { controls[k].rotation.x += (-3.0 - controls[k].rotation.x) * env; controls[k].rotation.z += ((k ? 0.35 : -0.35) - controls[k].rotation.z) * env; } }
+        else if (fid.kind === FIDGET.salute) { ctl.rotation.x += (-2.0 - ctl.rotation.x) * env; ctl.rotation.z += ((ai ? -0.5 : 0.5) - ctl.rotation.z) * env; }
+        else for (const k of [0, 1]) { // shrug: both arms a little out and low. dance: the arms take turns pumping.
+          const dance = fid.kind === FIDGET.dance, x = dance ? -0.7 + Math.sin(t * 8 + k * Math.PI) * 0.8 : -0.35, z = (k ? 1 : -1) * (dance ? 0.35 : 0.75);
+          controls[k].rotation.x += (x - controls[k].rotation.x) * env; controls[k].rotation.z += (z - controls[k].rotation.z) * env;
+        }
       }
-      const stretch = fid.kind === FIDGET.stretch ? env : 0, look = fid.kind === FIDGET.look ? env : 0, wave = fid.kind === FIDGET.wave ? env : 0;
+      const stretch = fid.kind === FIDGET.stretch ? env : 0, look = fid.kind === FIDGET.look ? env : 0, wave = fid.kind === FIDGET.wave ? env : 0, dance = fid.kind === FIDGET.dance ? env : 0;
       const bounce = Math.abs(Math.sin(phase)) * g;
       if (sec.head) {
         const lolling = out ? 1 : 0;
-        const yaw = (Math.sin(t * 0.43) * 0.12 + Math.sin(t * 1.1 + 1) * 0.05) * idle + look * Math.sin(t * 1.9) * 0.55 + wave * fid.side * -0.25;
+        const yaw = (Math.sin(t * 0.43) * 0.12 + Math.sin(t * 1.1 + 1) * 0.05) * idle + look * Math.sin(t * 1.9) * 0.55 + wave * fid.side * -0.25 + dance * Math.sin(t * 4) * 0.35;
         const pitch = -c.lean * 0.45 + Math.sin(phase * 2) * 0.035 * g + stretch * -0.3 + lolling * 0.4 + (won ? Math.sin(t * 8) * 0.12 : 0) + Math.sin(t * 1.3) * 0.02 * idle;
         const roll = -Math.sin(phase) * 0.05 * g + look * Math.sin(t * 1.9 + 1) * 0.1 + lolling * Math.sin(t * 1.7) * 0.18;
         turn(sec.head, pitch, yaw, roll);
@@ -196,13 +245,7 @@ export function buildImportedMover(id, fallback) {
   }
 
   if (typeof window !== 'undefined') {
-    let asset = assets.get(id);
-    if (!asset) {
-      asset = {};
-      assets.set(id, asset);
-      asset.loading = new GLTFLoader().loadAsync(`/models/movers/${id}.glb`).then(({ scene, animations }) => { scene.userData.clips = animations; return (asset.model = scene); })
-        .catch(error => { assets.delete(id); throw error; });
-    }
+    const asset = loadAsset(id);
     if (asset.model) install(asset.model);
     else body.userData.whenReady = asset.loading.then(install).catch(error => console.warn(`Could not load ${id}`, error));
   }

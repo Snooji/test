@@ -12,6 +12,7 @@ import { needsTwo, isContractKey, isWeekKey, rankedKey, rankedKind, TWISTS, TWIS
 import { xpForRound } from '../shared/ranks.js';
 import { requestFriend, getSocial, pushInvite } from './social.js';
 import { rewardsAfterRound } from './rewards.js';
+import { testLog, isTestMode } from './testlog.js';
 
 import { sanitizeLoadout, decodeLoadout, encodeLoadout } from '../shared/custom.js';
 import { CLASSIC_IDS, ALL_CHAR_IDS, charUnlocked, rosterEntry, unlockText } from '../shared/roster.js';
@@ -60,6 +61,13 @@ export class MoveRoom extends Room {
     if (!joinLimit.hit(String(ip))) throw new ServerError(429, 'Too many joins. Wait a minute and try again.');
     if (this.players && this.players.size >= (this.crewSize || DEFAULT_CREW) + 2) throw new ServerError(409, 'That crew is full.');
     const kickedOut = (key) => { if (this.kicked?.has(key)) throw new ServerError(403, 'The crew chief removed you from this crew.'); };
+    if (isTestMode() && options?.test) {
+      const n = Number(options.local ?? 0);
+      if (![0, 1, 2, 3].includes(n)) throw new ServerError(400, 'Bad local player slot.');
+      const key = 'test#' + n;
+      kickedOut(key);
+      return { email: '', test: true, ...(n ? { local: true } : {}), key, name: 'Player ' + (n + 1) };
+    }
     // a guest pass (onboarding version B: one round before clocking in); no email, so nothing about them is recorded
     if (this.ranked && (options?.guest || options?.local !== undefined || [...this.players.values()].some(p => !p.bot))) {
       throw new ServerError(409, 'Ranked contracts are solo.');
@@ -157,6 +165,7 @@ export class MoveRoom extends Room {
     });
     // couch players pick their own names (the account holder's name comes from their account)
     this.onMessage('name', (c, m) => {
+      if (isTestMode()) return;
       const p = this.players.get(c.sessionId);
       if (!p?.local || (this.phase !== 'lobby' && this.phase !== 'results')) return;
       const n = cleanName(m?.name);
@@ -665,6 +674,8 @@ export class MoveRoom extends Room {
   }
 
   startRound() {
+    if (isTestMode()) { this.solo = true; this.fitCrew(); }
+    this.testT = 0;
     this.balanceTeams();
     this.resetWorld();
     let i = 0;
@@ -675,6 +686,7 @@ export class MoveRoom extends Room {
     }
     this.timeLeft = this.tutorialMode ? 3600 : RULES.MODES[this.mode] + (this.twist === 'mansion' && this.mode !== 'load' ? 60 : 0)
       + (this.mode !== 'load' ? 45 * ((this.level.floors || 1) - 1) : 0); // more stairs, more time: 45 s for each floor above the ground
+    if (isTestMode()) this.timeLeft = Math.min(this.timeLeft, 300);
     this.tutorial = this.tutorialMode ? { step: -1 } : null;
     this.autoStartAt = 0; this.zeroG = false; this.zeroT = 0; this.pup = { t: 0, cd: PUP.first, dash: null };
     if (this.quick && this.listing) Promise.resolve().then(() => this.lock()).catch(() => {}); // stop Quick Play matching into a live round
@@ -695,6 +707,7 @@ export class MoveRoom extends Room {
     this.countdown = 3;
     if (!this.demo) MoveRoom.store?.event('round_start').catch(() => {});
     this.roundHumans = [...this.players.values()].filter(p => !p.bot && !p.spectator).length;
+    if (isTestMode() && !this.demo) testLog({ kind: 'round_start', mode: this.mode, game: this.game, humans: this.roundHumans, bots: this.bots.size, floors: this.floors });
     this.event({ kind: 'start' });
   }
 
@@ -739,7 +752,8 @@ export class MoveRoom extends Room {
       if (this.twist === 'zerog') this.updateZeroG(dt);
       if (this.twist === 'pup') this.updatePup(dt);
       if (this.tutorial) this.updateTutorial();
-      this.checkEnd();
+      if (isTestMode() && (this.testT = (this.testT || 0) + dt) >= 300) this.endRound('Test build: 5-minute limit');
+      else this.checkEnd();
     } else if (this.phase === 'meeting') {
       this.updateMeeting(dt);
     } else if (this.phase === 'driveoff') {
@@ -1835,6 +1849,7 @@ export class MoveRoom extends Room {
     item.pulled = true; item.outsideT = 0; if (item.value === undefined) item.value = 1;
     p.carry = id; p.unloading = false; p.cursor.rot = 0; p.unloads = (p.unloads || 0) + 1;
     this.event({ kind: 'emote', id: p.id, e: '↩️' });
+    if (isTestMode() && !this.demo) testLog({ kind: 'unload', by: p.name, item: item.type });
     this.tell(p, `Pulled out the ${ITEM_TYPES[item.type].label.toLowerCase()}: its points come off until it's back in. Left outside too long, it loses value and rots.`);
   }
 
@@ -1889,6 +1904,7 @@ export class MoveRoom extends Room {
       o.score += share; o.loaded += 1; item.earned[id] = share;
       this.event({ kind: 'emote', id, e: `+${share}` });
     }
+    if (isTestMode() && !this.demo) testLog({ kind: 'load', by: payTo.map(id => this.players.get(id)?.name || id).join('+'), item: item.type, pts: share });
     for (const bid of res.broken) {
       const b = this.items.get(bid);
       if (!b) continue;
@@ -2154,6 +2170,7 @@ export class MoveRoom extends Room {
       teams, winTeam: teamWinner, sabotage: this.sab ? this.sab.results() : null, game: this.game, winners, saboteurId: sab?.id || null, saboteurName: sab?.name || null, crewScore: this.game === 'sabotage' ? this.crewScore() : null };
     for (const p of this.players.values()) { p.carry = null; p.loadMode = false; p.task = null; }
     this.event({ kind: 'end' });
+    if (isTestMode() && !this.demo) testLog({ kind: 'round_end', mode: this.mode, game: this.game, reason, durationS: Math.round(this.testT || 0), scores: players.map(p => ({ name: p.name, score: p.score, bot: p.bot })) });
     this.recordResults();
     if (this.quick) { if (this.listing) Promise.resolve().then(() => this.unlock()).catch(() => {}); this.autoStartAt = 30; }
   }
@@ -2228,6 +2245,7 @@ export class MoveRoom extends Room {
     }));
     return {
       phase: this.phase, mode: this.mode, hostId: this.hostId, kicked: [...this.kicked.values()].map(({ id, name }) => ({ id, name })), timeLeft: Math.max(0, Math.round(this.timeLeft)),
+      ...(isTestMode() ? { testLeft: Math.max(0, Math.round(300 - (this.testT || 0))) } : {}),
       countdown: this.phase === 'countdown' ? Math.ceil(this.countdown) : 0, driveT: this.phase === 'driveoff' ? +this.driveT.toFixed(2) : 0,
       canCallOut: this.canCallOut(), meetingCd: Math.max(0, Math.ceil((this.meetingCdUntil || 0) - (this.elapsed || 0))),
       game: this.game, overtime: !!this.overtime, sab: this.sab ? this.sab.snapshot() : null, crewScore: this.game === 'sabotage' ? this.crewScore() : null,

@@ -13,6 +13,7 @@ import { Outbox } from './integrations.js';
 import { openStore } from './store.js';
 import { healthRoute, errorRoutes } from './ops.js';
 import { securityHeaders, rateLimit, checkEnv, debugHooksOn } from './security.js';
+import { testLog, isTestMode } from './testlog.js';
 
 const PORT = Number(process.env.PORT) || 2567;
 checkEnv();
@@ -43,6 +44,30 @@ signupRoutes(app, express, store);
 rewardRoutes(app, express, store, outbox);
 socialRoutes(app, express, store);
 errorRoutes(app, store);
+
+if (isTestMode()) {
+  const VALID_KINDS = new Set(['btn', 'axis', 'key', 'rating', 'meta']);
+  app.post('/api/testlog', express.json({ limit: '256kb' }), (req, res) => {
+    const events = req.body?.events;
+    if (!Array.isArray(events)) return res.status(400).json({ error: 'events array required' });
+    const clean = [];
+    for (const e of events.slice(0, 2000)) {
+      if (!e || typeof e !== 'object' || !VALID_KINDS.has(e.kind)) continue;
+      const row = {
+        t: Number.isFinite(e.t) ? Math.round(e.t) : 0,
+        p: Math.max(1, Math.min(4, Math.round(Number(e.p) || 1))),
+        kind: e.kind,
+        key: String(e.key || '').slice(0, 32),
+        v: typeof e.v === 'number' ? +e.v.toFixed(3) : typeof e.v === 'boolean' ? e.v : String(e.v ?? '').slice(0, 32),
+      };
+      if (e.mode) row.mode = String(e.mode).slice(0, 24);
+      if (e.wall && Number.isFinite(e.wall)) row.wall = Math.round(e.wall);
+      clean.push(row);
+    }
+    testLog(clean);
+    res.status(204).end();
+  });
+}
 
 const dist = path.resolve('dist');
 if (fs.existsSync(dist)) {

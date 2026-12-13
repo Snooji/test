@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#252826" />
+  <script defer src="/grownup.js"></script>
   <script src="/a11y-early.js"></script>
   <title>Just Move It! · by Starside Movers</title>
   <meta name="description" content="Just Move It!: a 3D moving-day party game by Starside Movers. Stack the truck, don’t crush the fragile box, vote out the saboteur. Free in your browser." />
@@ -129,6 +130,7 @@
       <div class="rejoin hidden" id="rejoin" role="region" aria-label="Rejoin your crew" data-i18n-attr="aria-label:rejoin_your_crew"><p><b data-i18n="your_crew_is_still_moving">Your crew is still moving!</b> <span id="rejoin-left"></span></p><div class="rejoin-btns"><button class="btn-rejoin" id="btn-rejoin" data-i18n="rejoin_your_crew">Rejoin your crew</button><button class="ghost" id="btn-rejoin-no" data-i18n="no_thanks">No thanks</button></div></div>
       <div class="move-banner hidden" id="move-banner" role="region" aria-label="New address"><span data-i18n="move_text">We have moved to play.starsidemovers.com. Your progress comes with you.</span><button class="big" id="move-go" data-i18n="move_go">Take me there</button><button class="ghost" id="move-no" data-i18n="move_no">Not now</button></div>
       <div class="invite-offer hidden" id="invite-offer"><span><span data-i18n="you_re_invited_to_crew">You're invited to crew</span> <b id="invite-code"></b></span><button class="big" id="btn-invite-join" data-i18n="join_crew">Join crew</button><button class="link" id="btn-invite-no" data-i18n="not_now">Not now</button></div>
+      <p class="fine hidden" id="home-pad-hint">Press any button on each controller</p>
       <p class="err" id="home-err" role="alert"></p>
       </div>
       <footer class="sl-foot"><a id="btn-website" href="https://www.starsidemovers.com" rel="noopener" data-i18n="return_website">Return to Starside Website</a> · <a href="/privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy</a> · <a href="/credits.html" data-i18n="art_credits">Art credits</a> · <a class="book-cta" data-where="home" href="https://www.starsidemovers.com/book-online?utm_source=justmoveit&amp;utm_medium=game&amp;utm_campaign=just-move-it&amp;utm_content=home" target="_blank" rel="noopener"><span>Starside Movers</span></a> · <a href="/jmi-artwork/index.html">Test artwork</a></footer>
@@ -183,6 +185,19 @@
           <div class="slip">
             <h3 data-i18n="join_a_crew">Join a crew</h3>
             <div class="join-row"><input id="join-code" placeholder="Crew code or invite link" aria-label="Invite link or crew code"  data-i18n-attr="aria-label:invite_link_or_crew_code,placeholder:crew_code_or_invite_link"/><button id="btn-join" data-i18n="join">Join</button></div>
+          </div>
+        </div>
+
+        <div class="pane hidden" data-pane="tally">
+          <div class="slip">
+            <h3>How many players?</h3>
+            <p class="fine" id="tally-note">Choose local player count, then press any button on each controller.</p>
+            <div class="tally-grid" id="tally-btns" role="group" aria-label="Player count">
+              <button type="button" class="stamp-btn" data-tally="1">1</button>
+              <button type="button" class="stamp-btn" data-tally="2">2</button>
+              <button type="button" class="stamp-btn" data-tally="3">3</button>
+              <button type="button" class="stamp-btn" data-tally="4">4</button>
+            </div>
           </div>
         </div>
 
@@ -255,6 +270,8 @@
             <li><span data-i18n="graphics">Graphics</span><div class="gm-seg" data-set="gfx" role="group" aria-label="Graphics quality" data-i18n-attr="aria-label:graphics_quality"><button data-v="auto" data-i18n="auto">Auto</button><button data-v="high" data-i18n="sharp">Sharp</button><button data-v="low" data-i18n="fast">Fast</button></div></li>
             <li><span data-i18n="camera">Camera</span><div class="gm-seg" data-set="cam" role="group" aria-label="Camera distance" data-i18n-attr="aria-label:camera_distance"><button data-v="close" data-i18n="close">Close</button><button data-v="normal" data-i18n="normal">Normal</button><button data-v="far" data-i18n="far">Far</button></div></li>
             <li><span data-i18n-html="reduced_motion_no_screen_shake">Reduced motion <small class="gm-sub">No screen shake, bounce or big particle bursts; calmer menus</small></span><div class="gm-seg" data-set="motion" role="group" aria-label="Reduced motion" data-i18n-attr="aria-label:reduced_motion"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
+        <li><span data-i18n="high_contrast">High contrast</span><div class="gm-seg" data-set="contrast" role="group" aria-label="High contrast" data-i18n-attr="aria-label:high_contrast"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
+        <li><span data-i18n="sticky_hold">Tap instead of hold</span><div class="gm-seg" data-set="stickyhold" role="group" aria-label="Tap instead of hold" data-i18n-attr="aria-label:sticky_hold"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
             <li><span data-i18n-html="colour_assist_safer_team_and">Colour assist <small class="gm-sub">Safer team and status colours, plus shapes and labels</small></span><select class="gm-select" data-pref="cb" aria-label="Colour assist" data-i18n-attr="aria-label:colour_assist"><option value="off" data-i18n="off">Off</option><option value="rg" data-i18n="deuteranopia_protanopia">Deuteranopia / Protanopia</option><option value="tri" data-i18n="tritanopia">Tritanopia</option></select></li>
             <li><span data-i18n="text_size">Text size</span><div class="gm-seg" data-set="text" role="group" aria-label="Text size" data-i18n-attr="aria-label:text_size"><button data-v="normal" data-i18n="normal">Normal</button><button data-v="large" data-i18n="large">Large</button><button data-v="xl" data-i18n="extra_large">Extra large</button></div></li>
             <li><span data-i18n="screen_shake">Screen shake</span><div class="gm-seg" data-set="shake" role="group" aria-label="Screen shake" data-i18n-attr="aria-label:screen_shake"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
@@ -294,7 +311,7 @@
       </nav>
       <div class="locker-showcase" id="locker-stage">
         <button type="button" data-locker-step="-1" aria-label="Previous mover">‹</button>
-        <div class="locker-figure" id="locker-figure"></div>
+        <div class="locker-figure" id="locker-figure" tabindex="0" role="group" aria-label="Mover: left and right to choose, Enter to equip"></div>
         <button type="button" data-locker-step="1" aria-label="Next mover">›</button>
       </div>
       <div data-ui-section="movers">
@@ -363,6 +380,8 @@
         <li><span data-i18n="guidance_arrow">Guidance arrow</span><div class="gm-seg" data-set="arrow" role="group" aria-label="Guidance arrow" data-i18n-attr="aria-label:guidance_arrow"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
         <li><span data-i18n="screen_shake">Screen shake</span><div class="gm-seg" data-set="shake" role="group" aria-label="Screen shake" data-i18n-attr="aria-label:screen_shake"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
         <li><span data-i18n="reduced_motion">Reduced motion</span><div class="gm-seg" data-set="motion" role="group" aria-label="Reduced motion" data-i18n-attr="aria-label:reduced_motion"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
+        <li><span data-i18n="high_contrast">High contrast</span><div class="gm-seg" data-set="contrast" role="group" aria-label="High contrast" data-i18n-attr="aria-label:high_contrast"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
+        <li><span data-i18n="sticky_hold">Tap instead of hold</span><div class="gm-seg" data-set="stickyhold" role="group" aria-label="Tap instead of hold" data-i18n-attr="aria-label:sticky_hold"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
         <li><span data-i18n="colour_assist">Colour assist</span><select class="gm-select" data-pref="cb" aria-label="Colour assist" data-i18n-attr="aria-label:colour_assist"><option value="off" data-i18n="off">Off</option><option value="rg" data-i18n="deuteranopia_protanopia">Deuteranopia / Protanopia</option><option value="tri" data-i18n="tritanopia">Tritanopia</option></select></li>
         <li><span data-i18n="text_size">Text size</span><div class="gm-seg" data-set="text" role="group" aria-label="Text size" data-i18n-attr="aria-label:text_size"><button data-v="normal" data-i18n="normal">Normal</button><button data-v="large" data-i18n="large">Large</button><button data-v="xl" data-i18n="extra_large">Extra large</button></div></li>
       </ul>
@@ -538,6 +557,7 @@
       <div id="res-winner"></div>
       <div id="res-sab"></div>
       <div class="podium" id="res-podium"></div>
+      <div id="res-ratings" class="test-ratings hidden"></div>
       <div id="res-awards"></div>
       <details class="res-more" id="res-more"><summary data-i18n="load_report_details">Load report &amp; details</summary>
         <div id="res-drive"></div>
