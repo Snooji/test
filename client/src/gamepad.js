@@ -206,10 +206,12 @@ export class PadNav {
   }
   scroll(el, dir) {
     if (dir !== 'up' && dir !== 'down') return;
+    const reduced = matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || document.documentElement.classList.contains('calm');
+    const behavior = reduced ? 'auto' : 'smooth';
     for (let p = el.parentElement; p; p = p.parentElement) {
-      if (p.scrollHeight > p.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(p).overflowY)) { p.scrollBy({ top: dir === 'down' ? 180 : -180, behavior: 'smooth' }); return; }
+      if (p.scrollHeight > p.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(p).overflowY)) { p.scrollBy({ top: dir === 'down' ? 180 : -180, behavior }); return; }
     }
-    scrollBy({ top: dir === 'down' ? 180 : -180, behavior: 'smooth' });
+    scrollBy({ top: dir === 'down' ? 180 : -180, behavior });
   }
   press() {
     const el = document.activeElement;
