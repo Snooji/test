@@ -1,0 +1,1186 @@
+{
+  "play-modes": {
+    "name": "Play Modes",
+    "family": "home",
+    "screen": "Main Menu",
+    "style": "secondary",
+    "symbol": "gamepad-2",
+    "states": {
+      "rest": "flow-play-modes-rest",
+      "hover": "flow-play-modes-hover",
+      "pressed": "flow-play-modes-pressed",
+      "focused": "flow-play-modes-focused",
+      "disabled": "flow-play-modes-disabled"
+    }
+  },
+  "crew-record": {
+    "name": "Crew & Record",
+    "family": "home",
+    "screen": "Main Menu",
+    "style": "secondary",
+    "symbol": "id-card",
+    "states": {
+      "rest": "flow-crew-record-rest",
+      "hover": "flow-crew-record-hover",
+      "pressed": "flow-crew-record-pressed",
+      "focused": "flow-crew-record-focused",
+      "disabled": "flow-crew-record-disabled"
+    }
+  },
+  "social": {
+    "name": "Social",
+    "family": "home",
+    "screen": "Main Menu",
+    "style": "secondary",
+    "symbol": "users-round",
+    "states": {
+      "rest": "flow-social-rest",
+      "hover": "flow-social-hover",
+      "pressed": "flow-social-pressed",
+      "focused": "flow-social-focused",
+      "disabled": "flow-social-disabled"
+    }
+  },
+  "rewards": {
+    "name": "Rewards",
+    "family": "home",
+    "screen": "Main Menu",
+    "style": "secondary",
+    "symbol": "gift",
+    "states": {
+      "rest": "flow-rewards-rest",
+      "hover": "flow-rewards-hover",
+      "pressed": "flow-rewards-pressed",
+      "focused": "flow-rewards-focused",
+      "disabled": "flow-rewards-disabled"
+    }
+  },
+  "quick": {
+    "name": "Quick Play",
+    "family": "wide",
+    "screen": "Main Menu",
+    "style": "primary",
+    "symbol": "play-solid",
+    "states": {
+      "rest": "flow-quick-rest",
+      "hover": "flow-quick-hover",
+      "pressed": "flow-quick-pressed",
+      "focused": "flow-quick-focused",
+      "disabled": "flow-quick-disabled"
+    }
+  },
+  "account": {
+    "name": "Account",
+    "family": "act",
+    "screen": "Main Menu",
+    "style": "night",
+    "symbol": "circle-user-round",
+    "states": {
+      "rest": "flow-account-rest",
+      "hover": "flow-account-hover",
+      "pressed": "flow-account-pressed",
+      "focused": "flow-account-focused",
+      "disabled": "flow-account-disabled"
+    }
+  },
+  "settings": {
+    "name": "Settings",
+    "family": "icon",
+    "screen": "Main Menu",
+    "style": "night",
+    "symbol": "settings",
+    "states": {
+      "rest": "flow-settings-rest",
+      "hover": "flow-settings-hover",
+      "pressed": "flow-settings-pressed",
+      "focused": "flow-settings-focused",
+      "disabled": "flow-settings-disabled"
+    }
+  },
+  "close": {
+    "name": "Close",
+    "family": "icon",
+    "screen": "All sheets",
+    "style": "night",
+    "symbol": "x",
+    "states": {
+      "rest": "flow-close-rest",
+      "hover": "flow-close-hover",
+      "pressed": "flow-close-pressed",
+      "focused": "flow-close-focused",
+      "disabled": "flow-close-disabled"
+    }
+  },
+  "back": {
+    "name": "Back",
+    "family": "icon",
+    "screen": "All sheets",
+    "style": "night",
+    "symbol": "chevron-left",
+    "states": {
+      "rest": "flow-back-rest",
+      "hover": "flow-back-hover",
+      "pressed": "flow-back-pressed",
+      "focused": "flow-back-focused",
+      "disabled": "flow-back-disabled"
+    }
+  },
+  "prev": {
+    "name": "Previous",
+    "family": "icon",
+    "screen": "All sheets",
+    "style": "night",
+    "symbol": "chevron-left",
+    "states": {
+      "rest": "flow-prev-rest",
+      "hover": "flow-prev-hover",
+      "pressed": "flow-prev-pressed",
+      "focused": "flow-prev-focused",
+      "disabled": "flow-prev-disabled"
+    }
+  },
+  "next": {
+    "name": "Next",
+    "family": "icon",
+    "screen": "All sheets",
+    "style": "night",
+    "symbol": "chevron-right",
+    "states": {
+      "rest": "flow-next-rest",
+      "hover": "flow-next-hover",
+      "pressed": "flow-next-pressed",
+      "focused": "flow-next-focused",
+      "disabled": "flow-next-disabled"
+    }
+  },
+  "solo-online": {
+    "name": "Solo & Online",
+    "family": "nav",
+    "screen": "Play Modes",
+    "style": "night",
+    "symbol": "",
+    "states": {
+      "rest": "flow-solo-online-rest",
+      "hover": "flow-solo-online-hover",
+      "pressed": "flow-solo-online-pressed",
+      "focused": "flow-solo-online-focused",
+      "disabled": "flow-solo-online-disabled",
+      "selected": "flow-solo-online-selected"
+    }
+  },
+  "couch": {
+    "name": "Couch Co-op",
+    "family": "nav",
+    "screen": "Play Modes",
+    "style": "night",
+    "symbol": "",
+    "states": {
+      "rest": "flow-couch-rest",
+      "hover": "flow-couch-hover",
+      "pressed": "flow-couch-pressed",
+      "focused": "flow-couch-focused",
+      "disabled": "flow-couch-disabled",
+      "selected": "flow-couch-selected"
+    }
+  },
+  "training": {
+    "name": "Training",
+    "family": "nav",
+    "screen": "Play Modes",
+    "style": "night",
+    "symbol": "",
+    "states": {
+      "rest": "flow-training-rest",
+      "hover": "flow-training-hover",
+      "pressed": "flow-training-pressed",
+      "focused": "flow-training-focused",
+      "disabled": "flow-training-disabled",
+      "selected": "flow-training-selected"
+    }
+  },
+  "full": {
+    "name": "Full Load",
+    "family": "stack",
+    "screen": "Play Modes",
+    "style": "night",
+    "symbol": "boxes",
+    "states": {
+      "rest": "flow-full-rest",
+      "hover": "flow-full-hover",
+      "pressed": "flow-full-pressed",
+      "focused": "flow-full-focused",
+      "disabled": "flow-full-disabled",
+      "selected": "flow-full-selected"
+    }
+  },
+  "sab": {
+    "name": "Sabotage",
+    "family": "stack",
+    "screen": "Play Modes",
+    "style": "night",
+    "symbol": "alien",
+    "states": {
+      "rest": "flow-sab-rest",
+      "hover": "flow-sab-hover",
+      "pressed": "flow-sab-pressed",
+      "focused": "flow-sab-focused",
+      "disabled": "flow-sab-disabled",
+      "selected": "flow-sab-selected"
+    }
+  },
+  "contracts": {
+    "name": "Contracts",
+    "family": "stack",
+    "screen": "Play Modes",
+    "style": "night",
+    "symbol": "clipboard-list",
+    "states": {
+      "rest": "flow-contracts-rest",
+      "hover": "flow-contracts-hover",
+      "pressed": "flow-contracts-pressed",
+      "focused": "flow-contracts-focused",
+      "disabled": "flow-contracts-disabled",
+      "selected": "flow-contracts-selected"
+    }
+  },
+  "solo": {
+    "name": "Solo vs AI",
+    "family": "stack",
+    "screen": "Play Modes",
+    "style": "secondary",
+    "symbol": "bot",
+    "states": {
+      "rest": "flow-solo-rest",
+      "hover": "flow-solo-hover",
+      "pressed": "flow-solo-pressed",
+      "focused": "flow-solo-focused",
+      "disabled": "flow-solo-disabled",
+      "selected": "flow-solo-selected"
+    }
+  },
+  "unranked": {
+    "name": "Unranked",
+    "family": "stack",
+    "screen": "Play Modes",
+    "style": "secondary",
+    "symbol": "users-round",
+    "states": {
+      "rest": "flow-unranked-rest",
+      "hover": "flow-unranked-hover",
+      "pressed": "flow-unranked-pressed",
+      "focused": "flow-unranked-focused",
+      "disabled": "flow-unranked-disabled",
+      "selected": "flow-unranked-selected"
+    }
+  },
+  "ranked": {
+    "name": "Ranked",
+    "family": "stack",
+    "screen": "Play Modes",
+    "style": "secondary",
+    "symbol": "trophy",
+    "states": {
+      "rest": "flow-ranked-rest",
+      "hover": "flow-ranked-hover",
+      "pressed": "flow-ranked-pressed",
+      "focused": "flow-ranked-focused",
+      "disabled": "flow-ranked-disabled",
+      "selected": "flow-ranked-selected"
+    }
+  },
+  "easy": {
+    "name": "Easy",
+    "family": "act",
+    "screen": "Play Modes",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-easy-rest",
+      "hover": "flow-easy-hover",
+      "pressed": "flow-easy-pressed",
+      "focused": "flow-easy-focused",
+      "disabled": "flow-easy-disabled",
+      "selected": "flow-easy-selected"
+    }
+  },
+  "normal": {
+    "name": "Normal",
+    "family": "act",
+    "screen": "Play Modes",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-normal-rest",
+      "hover": "flow-normal-hover",
+      "pressed": "flow-normal-pressed",
+      "focused": "flow-normal-focused",
+      "disabled": "flow-normal-disabled",
+      "selected": "flow-normal-selected"
+    }
+  },
+  "hard": {
+    "name": "Hard",
+    "family": "act",
+    "screen": "Play Modes",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-hard-rest",
+      "hover": "flow-hard-hover",
+      "pressed": "flow-hard-pressed",
+      "focused": "flow-hard-focused",
+      "disabled": "flow-hard-disabled",
+      "selected": "flow-hard-selected"
+    }
+  },
+  "public": {
+    "name": "Public",
+    "family": "master",
+    "screen": "Play Modes",
+    "style": "secondary",
+    "symbol": "users-round",
+    "states": {
+      "rest": "flow-public-rest",
+      "hover": "flow-public-hover",
+      "pressed": "flow-public-pressed",
+      "focused": "flow-public-focused",
+      "disabled": "flow-public-disabled",
+      "selected": "flow-public-selected"
+    }
+  },
+  "private": {
+    "name": "Private",
+    "family": "master",
+    "screen": "Play Modes",
+    "style": "secondary",
+    "symbol": "lock-keyhole",
+    "states": {
+      "rest": "flow-private-rest",
+      "hover": "flow-private-hover",
+      "pressed": "flow-private-pressed",
+      "focused": "flow-private-focused",
+      "disabled": "flow-private-disabled",
+      "selected": "flow-private-selected"
+    }
+  },
+  "start": {
+    "name": "Start Move",
+    "family": "wide",
+    "screen": "Play Modes",
+    "style": "primary",
+    "symbol": "play-solid",
+    "states": {
+      "rest": "flow-start-rest",
+      "hover": "flow-start-hover",
+      "pressed": "flow-start-pressed",
+      "focused": "flow-start-focused",
+      "disabled": "flow-start-disabled"
+    }
+  },
+  "launch": {
+    "name": "Launch Contract",
+    "family": "wide",
+    "screen": "Play Modes",
+    "style": "primary",
+    "symbol": "play-solid",
+    "states": {
+      "rest": "flow-launch-rest",
+      "hover": "flow-launch-hover",
+      "pressed": "flow-launch-pressed",
+      "focused": "flow-launch-focused",
+      "disabled": "flow-launch-disabled"
+    }
+  },
+  "start-training": {
+    "name": "Start Training",
+    "family": "wide",
+    "screen": "Play Modes",
+    "style": "primary",
+    "symbol": "play-solid",
+    "states": {
+      "rest": "flow-start-training-rest",
+      "hover": "flow-start-training-hover",
+      "pressed": "flow-start-training-pressed",
+      "focused": "flow-start-training-focused",
+      "disabled": "flow-start-training-disabled"
+    }
+  },
+  "join": {
+    "name": "Join at least two controllers",
+    "family": "wide",
+    "screen": "Play Modes",
+    "style": "primary",
+    "symbol": "gamepad-2",
+    "states": {
+      "rest": "flow-join-rest",
+      "hover": "flow-join-hover",
+      "pressed": "flow-join-pressed",
+      "focused": "flow-join-focused",
+      "disabled": "flow-join-disabled"
+    }
+  },
+  "lobby": {
+    "name": "Enter Job Lobby",
+    "family": "wide",
+    "screen": "Play Modes",
+    "style": "primary",
+    "symbol": "play-solid",
+    "states": {
+      "rest": "flow-lobby-rest",
+      "hover": "flow-lobby-hover",
+      "pressed": "flow-lobby-pressed",
+      "focused": "flow-lobby-focused",
+      "disabled": "flow-lobby-disabled"
+    }
+  },
+  "couch-start": {
+    "name": "Start the Move",
+    "family": "wide",
+    "screen": "Play Modes",
+    "style": "primary",
+    "symbol": "play-solid",
+    "states": {
+      "rest": "flow-couch-start-rest",
+      "hover": "flow-couch-start-hover",
+      "pressed": "flow-couch-start-pressed",
+      "focused": "flow-couch-start-focused",
+      "disabled": "flow-couch-start-disabled"
+    }
+  },
+  "scan": {
+    "name": "Scan for Controllers",
+    "family": "wide",
+    "screen": "Play Modes",
+    "style": "secondary",
+    "symbol": "scan-line",
+    "states": {
+      "rest": "flow-scan-rest",
+      "hover": "flow-scan-hover",
+      "pressed": "flow-scan-pressed",
+      "focused": "flow-scan-focused",
+      "disabled": "flow-scan-disabled"
+    }
+  },
+  "locker": {
+    "name": "Locker",
+    "family": "master",
+    "screen": "Crew & Record",
+    "style": "night",
+    "symbol": "hanger",
+    "states": {
+      "rest": "flow-locker-rest",
+      "hover": "flow-locker-hover",
+      "pressed": "flow-locker-pressed",
+      "focused": "flow-locker-focused",
+      "disabled": "flow-locker-disabled",
+      "selected": "flow-locker-selected"
+    }
+  },
+  "record": {
+    "name": "Employee Record",
+    "family": "master",
+    "screen": "Crew & Record",
+    "style": "night",
+    "symbol": "clipboard-list",
+    "states": {
+      "rest": "flow-record-rest",
+      "hover": "flow-record-hover",
+      "pressed": "flow-record-pressed",
+      "focused": "flow-record-focused",
+      "disabled": "flow-record-disabled",
+      "selected": "flow-record-selected"
+    }
+  },
+  "movers": {
+    "name": "Movers",
+    "family": "small",
+    "screen": "Locker",
+    "style": "night",
+    "symbol": "",
+    "states": {
+      "rest": "flow-movers-rest",
+      "hover": "flow-movers-hover",
+      "pressed": "flow-movers-pressed",
+      "focused": "flow-movers-focused",
+      "disabled": "flow-movers-disabled",
+      "selected": "flow-movers-selected"
+    }
+  },
+  "suits": {
+    "name": "Suits",
+    "family": "small",
+    "screen": "Locker",
+    "style": "night",
+    "symbol": "",
+    "states": {
+      "rest": "flow-suits-rest",
+      "hover": "flow-suits-hover",
+      "pressed": "flow-suits-pressed",
+      "focused": "flow-suits-focused",
+      "disabled": "flow-suits-disabled",
+      "selected": "flow-suits-selected"
+    }
+  },
+  "colors": {
+    "name": "Colors",
+    "family": "small",
+    "screen": "Locker",
+    "style": "night",
+    "symbol": "",
+    "states": {
+      "rest": "flow-colors-rest",
+      "hover": "flow-colors-hover",
+      "pressed": "flow-colors-pressed",
+      "focused": "flow-colors-focused",
+      "disabled": "flow-colors-disabled",
+      "selected": "flow-colors-selected"
+    }
+  },
+  "gear": {
+    "name": "Gear",
+    "family": "small",
+    "screen": "Locker",
+    "style": "night",
+    "symbol": "",
+    "states": {
+      "rest": "flow-gear-rest",
+      "hover": "flow-gear-hover",
+      "pressed": "flow-gear-pressed",
+      "focused": "flow-gear-focused",
+      "disabled": "flow-gear-disabled",
+      "selected": "flow-gear-selected"
+    }
+  },
+  "rename": {
+    "name": "Rename",
+    "family": "master",
+    "screen": "Locker",
+    "style": "secondary",
+    "symbol": "pencil",
+    "states": {
+      "rest": "flow-rename-rest",
+      "hover": "flow-rename-hover",
+      "pressed": "flow-rename-pressed",
+      "focused": "flow-rename-focused",
+      "disabled": "flow-rename-disabled"
+    }
+  },
+  "manage": {
+    "name": "Manage",
+    "family": "master",
+    "screen": "Locker",
+    "style": "secondary",
+    "symbol": "copy",
+    "states": {
+      "rest": "flow-manage-rest",
+      "hover": "flow-manage-hover",
+      "pressed": "flow-manage-pressed",
+      "focused": "flow-manage-focused",
+      "disabled": "flow-manage-disabled"
+    }
+  },
+  "reset": {
+    "name": "Reset",
+    "family": "master",
+    "screen": "Locker",
+    "style": "secondary",
+    "symbol": "refresh-cw",
+    "states": {
+      "rest": "flow-reset-rest",
+      "hover": "flow-reset-hover",
+      "pressed": "flow-reset-pressed",
+      "focused": "flow-reset-focused",
+      "disabled": "flow-reset-disabled"
+    }
+  },
+  "save": {
+    "name": "Save",
+    "family": "master",
+    "screen": "Locker",
+    "style": "secondary",
+    "symbol": "check",
+    "states": {
+      "rest": "flow-save-rest",
+      "hover": "flow-save-hover",
+      "pressed": "flow-save-pressed",
+      "focused": "flow-save-focused",
+      "disabled": "flow-save-disabled"
+    }
+  },
+  "equip": {
+    "name": "Equip Mover",
+    "family": "wide",
+    "screen": "Locker",
+    "style": "primary",
+    "symbol": "play-solid",
+    "states": {
+      "rest": "flow-equip-rest",
+      "hover": "flow-equip-hover",
+      "pressed": "flow-equip-pressed",
+      "focused": "flow-equip-focused",
+      "disabled": "flow-equip-disabled"
+    }
+  },
+  "suit": {
+    "name": "Equip Suit",
+    "family": "wide",
+    "screen": "Locker",
+    "style": "primary",
+    "symbol": "play-solid",
+    "states": {
+      "rest": "flow-suit-rest",
+      "hover": "flow-suit-hover",
+      "pressed": "flow-suit-pressed",
+      "focused": "flow-suit-focused",
+      "disabled": "flow-suit-disabled"
+    }
+  },
+  "equipped": {
+    "name": "Equipped",
+    "family": "wide",
+    "screen": "Locker",
+    "style": "primary",
+    "symbol": "check",
+    "states": {
+      "rest": "flow-equipped-rest",
+      "hover": "flow-equipped-hover",
+      "pressed": "flow-equipped-pressed",
+      "focused": "flow-equipped-focused",
+      "disabled": "flow-equipped-disabled"
+    }
+  },
+  "apply": {
+    "name": "Apply Colors",
+    "family": "wide",
+    "screen": "Locker",
+    "style": "primary",
+    "symbol": "check",
+    "states": {
+      "rest": "flow-apply-rest",
+      "hover": "flow-apply-hover",
+      "pressed": "flow-apply-pressed",
+      "focused": "flow-apply-focused",
+      "disabled": "flow-apply-disabled"
+    }
+  },
+  "wear": {
+    "name": "Equip Gear",
+    "family": "wide",
+    "screen": "Locker",
+    "style": "primary",
+    "symbol": "play-solid",
+    "states": {
+      "rest": "flow-wear-rest",
+      "hover": "flow-wear-hover",
+      "pressed": "flow-wear-pressed",
+      "focused": "flow-wear-focused",
+      "disabled": "flow-wear-disabled"
+    }
+  },
+  "daily": {
+    "name": "Daily",
+    "family": "small",
+    "screen": "Contract boards",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-daily-rest",
+      "hover": "flow-daily-hover",
+      "pressed": "flow-daily-pressed",
+      "focused": "flow-daily-focused",
+      "disabled": "flow-daily-disabled",
+      "selected": "flow-daily-selected"
+    }
+  },
+  "weekly": {
+    "name": "Weekly",
+    "family": "small",
+    "screen": "Contract boards",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-weekly-rest",
+      "hover": "flow-weekly-hover",
+      "pressed": "flow-weekly-pressed",
+      "focused": "flow-weekly-focused",
+      "disabled": "flow-weekly-disabled",
+      "selected": "flow-weekly-selected"
+    }
+  },
+  "season": {
+    "name": "Season",
+    "family": "small",
+    "screen": "Contract boards",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-season-rest",
+      "hover": "flow-season-hover",
+      "pressed": "flow-season-pressed",
+      "focused": "flow-season-focused",
+      "disabled": "flow-season-disabled",
+      "selected": "flow-season-selected"
+    }
+  },
+  "tournament": {
+    "name": "Tournament",
+    "family": "small",
+    "screen": "Contract boards",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-tournament-rest",
+      "hover": "flow-tournament-hover",
+      "pressed": "flow-tournament-pressed",
+      "focused": "flow-tournament-focused",
+      "disabled": "flow-tournament-disabled",
+      "selected": "flow-tournament-selected"
+    }
+  },
+  "everyone": {
+    "name": "Everyone",
+    "family": "master",
+    "screen": "Employee Record",
+    "style": "secondary",
+    "symbol": "globe",
+    "states": {
+      "rest": "flow-everyone-rest",
+      "hover": "flow-everyone-hover",
+      "pressed": "flow-everyone-pressed",
+      "focused": "flow-everyone-focused",
+      "disabled": "flow-everyone-disabled",
+      "selected": "flow-everyone-selected"
+    }
+  },
+  "friends": {
+    "name": "Friends",
+    "family": "master",
+    "screen": "Employee Record",
+    "style": "secondary",
+    "symbol": "users-round",
+    "states": {
+      "rest": "flow-friends-rest",
+      "hover": "flow-friends-hover",
+      "pressed": "flow-friends-pressed",
+      "focused": "flow-friends-focused",
+      "disabled": "flow-friends-disabled",
+      "selected": "flow-friends-selected"
+    }
+  },
+  "contract": {
+    "name": "Play Contract",
+    "family": "wide",
+    "screen": "Employee Record",
+    "style": "primary",
+    "symbol": "play-solid",
+    "states": {
+      "rest": "flow-contract-rest",
+      "hover": "flow-contract-hover",
+      "pressed": "flow-contract-pressed",
+      "focused": "flow-contract-focused",
+      "disabled": "flow-contract-disabled"
+    }
+  },
+  "accept": {
+    "name": "Accept",
+    "family": "small",
+    "screen": "Social",
+    "style": "primary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-accept-rest",
+      "hover": "flow-accept-hover",
+      "pressed": "flow-accept-pressed",
+      "focused": "flow-accept-focused",
+      "disabled": "flow-accept-disabled"
+    }
+  },
+  "add": {
+    "name": "Add",
+    "family": "small",
+    "screen": "Social",
+    "style": "primary",
+    "symbol": "plus",
+    "states": {
+      "rest": "flow-add-rest",
+      "hover": "flow-add-hover",
+      "pressed": "flow-add-pressed",
+      "focused": "flow-add-focused",
+      "disabled": "flow-add-disabled"
+    }
+  },
+  "decline": {
+    "name": "Decline",
+    "family": "small",
+    "screen": "Social",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-decline-rest",
+      "hover": "flow-decline-hover",
+      "pressed": "flow-decline-pressed",
+      "focused": "flow-decline-focused",
+      "disabled": "flow-decline-disabled"
+    }
+  },
+  "copy": {
+    "name": "Copy",
+    "family": "small",
+    "screen": "Social",
+    "style": "secondary",
+    "symbol": "copy",
+    "states": {
+      "rest": "flow-copy-rest",
+      "hover": "flow-copy-hover",
+      "pressed": "flow-copy-pressed",
+      "focused": "flow-copy-focused",
+      "disabled": "flow-copy-disabled"
+    }
+  },
+  "link": {
+    "name": "Show Link Code",
+    "family": "wide",
+    "screen": "Account",
+    "style": "primary",
+    "symbol": "link",
+    "states": {
+      "rest": "flow-link-rest",
+      "hover": "flow-link-hover",
+      "pressed": "flow-link-pressed",
+      "focused": "flow-link-focused",
+      "disabled": "flow-link-disabled"
+    }
+  },
+  "claim": {
+    "name": "Claim Reward",
+    "family": "wide",
+    "screen": "Rewards",
+    "style": "primary",
+    "symbol": "gift",
+    "states": {
+      "rest": "flow-claim-rest",
+      "hover": "flow-claim-hover",
+      "pressed": "flow-claim-pressed",
+      "focused": "flow-claim-focused",
+      "disabled": "flow-claim-disabled"
+    }
+  },
+  "claimed": {
+    "name": "Claimed",
+    "family": "wide",
+    "screen": "Rewards",
+    "style": "primary",
+    "symbol": "check",
+    "states": {
+      "rest": "flow-claimed-rest",
+      "hover": "flow-claimed-hover",
+      "pressed": "flow-claimed-pressed",
+      "focused": "flow-claimed-focused",
+      "disabled": "flow-claimed-disabled"
+    }
+  },
+  "audio": {
+    "name": "Audio",
+    "family": "small",
+    "screen": "Settings",
+    "style": "night",
+    "symbol": "",
+    "states": {
+      "rest": "flow-audio-rest",
+      "hover": "flow-audio-hover",
+      "pressed": "flow-audio-pressed",
+      "focused": "flow-audio-focused",
+      "disabled": "flow-audio-disabled",
+      "selected": "flow-audio-selected"
+    }
+  },
+  "graphics": {
+    "name": "Graphics",
+    "family": "small",
+    "screen": "Settings",
+    "style": "night",
+    "symbol": "",
+    "states": {
+      "rest": "flow-graphics-rest",
+      "hover": "flow-graphics-hover",
+      "pressed": "flow-graphics-pressed",
+      "focused": "flow-graphics-focused",
+      "disabled": "flow-graphics-disabled",
+      "selected": "flow-graphics-selected"
+    }
+  },
+  "controls": {
+    "name": "Controls",
+    "family": "small",
+    "screen": "Settings",
+    "style": "night",
+    "symbol": "",
+    "states": {
+      "rest": "flow-controls-rest",
+      "hover": "flow-controls-hover",
+      "pressed": "flow-controls-pressed",
+      "focused": "flow-controls-focused",
+      "disabled": "flow-controls-disabled",
+      "selected": "flow-controls-selected"
+    }
+  },
+  "general": {
+    "name": "General",
+    "family": "small",
+    "screen": "Settings",
+    "style": "night",
+    "symbol": "",
+    "states": {
+      "rest": "flow-general-rest",
+      "hover": "flow-general-hover",
+      "pressed": "flow-general-pressed",
+      "focused": "flow-general-focused",
+      "disabled": "flow-general-disabled",
+      "selected": "flow-general-selected"
+    }
+  },
+  "auto": {
+    "name": "Auto",
+    "family": "small",
+    "screen": "Settings",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-auto-rest",
+      "hover": "flow-auto-hover",
+      "pressed": "flow-auto-pressed",
+      "focused": "flow-auto-focused",
+      "disabled": "flow-auto-disabled",
+      "selected": "flow-auto-selected"
+    }
+  },
+  "sharp": {
+    "name": "Sharp",
+    "family": "small",
+    "screen": "Settings",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-sharp-rest",
+      "hover": "flow-sharp-hover",
+      "pressed": "flow-sharp-pressed",
+      "focused": "flow-sharp-focused",
+      "disabled": "flow-sharp-disabled",
+      "selected": "flow-sharp-selected"
+    }
+  },
+  "fast": {
+    "name": "Fast",
+    "family": "small",
+    "screen": "Settings",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-fast-rest",
+      "hover": "flow-fast-hover",
+      "pressed": "flow-fast-pressed",
+      "focused": "flow-fast-focused",
+      "disabled": "flow-fast-disabled",
+      "selected": "flow-fast-selected"
+    }
+  },
+  "near": {
+    "name": "Close",
+    "family": "small",
+    "screen": "Settings",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-near-rest",
+      "hover": "flow-near-hover",
+      "pressed": "flow-near-pressed",
+      "focused": "flow-near-focused",
+      "disabled": "flow-near-disabled",
+      "selected": "flow-near-selected"
+    }
+  },
+  "normal-cam": {
+    "name": "Normal",
+    "family": "small",
+    "screen": "Settings",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-normal-cam-rest",
+      "hover": "flow-normal-cam-hover",
+      "pressed": "flow-normal-cam-pressed",
+      "focused": "flow-normal-cam-focused",
+      "disabled": "flow-normal-cam-disabled",
+      "selected": "flow-normal-cam-selected"
+    }
+  },
+  "far": {
+    "name": "Far",
+    "family": "small",
+    "screen": "Settings",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-far-rest",
+      "hover": "flow-far-hover",
+      "pressed": "flow-far-pressed",
+      "focused": "flow-far-focused",
+      "disabled": "flow-far-disabled",
+      "selected": "flow-far-selected"
+    }
+  },
+  "resume": {
+    "name": "Resume",
+    "family": "pause",
+    "screen": "Pause",
+    "style": "primary",
+    "symbol": "play-solid",
+    "states": {
+      "rest": "flow-resume-rest",
+      "hover": "flow-resume-hover",
+      "pressed": "flow-resume-pressed",
+      "focused": "flow-resume-focused",
+      "disabled": "flow-resume-disabled"
+    }
+  },
+  "restart": {
+    "name": "Restart",
+    "family": "pause",
+    "screen": "Pause",
+    "style": "secondary",
+    "symbol": "rotate-ccw",
+    "states": {
+      "rest": "flow-restart-rest",
+      "hover": "flow-restart-hover",
+      "pressed": "flow-restart-pressed",
+      "focused": "flow-restart-focused",
+      "disabled": "flow-restart-disabled"
+    }
+  },
+  "pause-settings": {
+    "name": "Settings",
+    "family": "pause",
+    "screen": "Pause",
+    "style": "secondary",
+    "symbol": "settings",
+    "states": {
+      "rest": "flow-pause-settings-rest",
+      "hover": "flow-pause-settings-hover",
+      "pressed": "flow-pause-settings-pressed",
+      "focused": "flow-pause-settings-focused",
+      "disabled": "flow-pause-settings-disabled"
+    }
+  },
+  "quit": {
+    "name": "Quit to Main Menu",
+    "family": "pause",
+    "screen": "Pause",
+    "style": "danger",
+    "symbol": "log-out",
+    "states": {
+      "rest": "flow-quit-rest",
+      "hover": "flow-quit-hover",
+      "pressed": "flow-quit-pressed",
+      "focused": "flow-quit-focused",
+      "disabled": "flow-quit-disabled"
+    }
+  },
+  "menu": {
+    "name": "Menu",
+    "family": "act",
+    "screen": "Gameplay",
+    "style": "night",
+    "symbol": "menu",
+    "states": {
+      "rest": "flow-menu-rest",
+      "hover": "flow-menu-hover",
+      "pressed": "flow-menu-pressed",
+      "focused": "flow-menu-focused",
+      "disabled": "flow-menu-disabled"
+    }
+  },
+  "skip": {
+    "name": "Skip training",
+    "family": "act",
+    "screen": "Gameplay",
+    "style": "secondary",
+    "symbol": "",
+    "states": {
+      "rest": "flow-skip-rest",
+      "hover": "flow-skip-hover",
+      "pressed": "flow-skip-pressed",
+      "focused": "flow-skip-focused",
+      "disabled": "flow-skip-disabled"
+    }
+  },
+  "invite": {
+    "name": "Invite",
+    "family": "small",
+    "screen": "Social",
+    "style": "night",
+    "symbol": "user-plus",
+    "states": {
+      "rest": "flow-invite-rest",
+      "hover": "flow-invite-hover",
+      "pressed": "flow-invite-pressed",
+      "focused": "flow-invite-focused",
+      "disabled": "flow-invite-disabled"
+    }
+  },
+  "invited": {
+    "name": "Invited",
+    "family": "small",
+    "screen": "Social",
+    "style": "night",
+    "symbol": "check",
+    "states": {
+      "rest": "flow-invited-rest",
+      "hover": "flow-invited-hover",
+      "pressed": "flow-invited-pressed",
+      "focused": "flow-invited-focused",
+      "disabled": "flow-invited-disabled"
+    }
+  },
+  "grab": {
+    "name": "Grab",
+    "family": "master",
+    "screen": "Training",
+    "style": "primary",
+    "symbol": "hand",
+    "states": {
+      "rest": "flow-grab-rest",
+      "hover": "flow-grab-hover",
+      "pressed": "flow-grab-pressed",
+      "focused": "flow-grab-focused",
+      "disabled": "flow-grab-disabled"
+    }
+  },
+  "dash": {
+    "name": "Dash",
+    "family": "master",
+    "screen": "Training",
+    "style": "primary",
+    "symbol": "zap",
+    "states": {
+      "rest": "flow-dash-rest",
+      "hover": "flow-dash-hover",
+      "pressed": "flow-dash-pressed",
+      "focused": "flow-dash-focused",
+      "disabled": "flow-dash-disabled"
+    }
+  },
+  "load": {
+    "name": "Load Truck",
+    "family": "master",
+    "screen": "Training",
+    "style": "primary",
+    "symbol": "truck",
+    "states": {
+      "rest": "flow-load-rest",
+      "hover": "flow-load-hover",
+      "pressed": "flow-load-pressed",
+      "focused": "flow-load-focused",
+      "disabled": "flow-load-disabled"
+    }
+  }
+}

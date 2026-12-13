@@ -9,72 +9,7 @@
 #home .sl-foot{position:absolute;left:16px;bottom:8px;display:block!important;font:600 12px/1.3 var(--sm-ui,sans-serif);opacity:.8;pointer-events:auto;z-index:3;max-width:calc(50% - 290px);color:#fff;font-size:11px}
 #home .sl-foot a{color:inherit}
 
-.hv4{position:absolute;inset:0;z-index:3;pointer-events:none;font-family:var(--sm-ui)}
-.hv4 > *,.hv4 .hv-grid > *{pointer-events:auto}
-.hv4 [hidden]{display:none!important}
-.hv4 .sm-control{font-size:20px;letter-spacing:.01em}
-.hv-profile{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));max-width:calc(50% - 150px);min-width:190px;justify-content:flex-start!important;gap:10px!important;text-align:left;padding:8px 22px 11px 12px!important}
-.hv-avatar{flex:none;width:42px;height:42px;border-radius:9px;background:#ff9a1f;border:2px solid #101b28;overflow:hidden;display:grid;place-items:center}
-.hv-avatar > *{width:100%;height:100%;object-fit:cover}
-.hv-who{display:grid;min-width:0;line-height:1.05;text-transform:uppercase}
-.hv-who b{font:400 17px/1.1 var(--sm-display);letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hv-who small{font:600 13px/1.2 var(--sm-ui);text-transform:none;color:#c9d4e2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hv-logo{position:absolute;left:50%;top:max(4px,env(safe-area-inset-top));transform:translateX(-50%);width:clamp(190px,27vw,290px);height:auto;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
-.hv-account{position:absolute;right:calc(max(18px,env(safe-area-inset-right)) + 76px);top:max(22px,env(safe-area-inset-top))}
-.hv-gear{position:absolute;right:max(18px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top))}
-.hv-grid{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 108px);transform:translateX(-50%);width:min(540px,calc(100% - 28px));display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
-.hv-grid .sm-control{width:100%;min-height:64px;justify-content:flex-start;padding-left:22px;font-size:22px;position:relative}
-.hv-quick{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 32px);transform:translateX(-50%);width:min(540px,calc(100% - 28px));min-height:68px;font-size:26px}
-.hv-quick:not(:disabled):active{transform:translateX(-50%) translateY(1px)}
-.hv-sub{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;width:min(540px,calc(100% - 28px));text-align:center;font:600 16px/1.2 var(--sm-ui);color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hv-count,.hv-pip{position:absolute;top:-8px;right:-4px;min-width:26px;height:26px;border-radius:13px;background:#e63937;border:2px solid #101b28;color:#fff;font:700 15px/22px var(--sm-ui);font-style:normal;text-align:center;padding:0 5px;box-sizing:border-box}
-.hv-pip{min-width:16px;width:16px;height:16px;padding:0;top:-4px}
-.hv-count.hidden,.hv-pip.hidden{display:none}
-/* short landscape screens: the hub grid moves to the right so the mover stays clear */
-@media (max-height:560px) and (min-aspect-ratio:3/2){
-  .hv-logo{width:clamp(130px,20vw,190px)}
-  .hv-grid{left:auto;right:max(14px,env(safe-area-inset-right));transform:none;width:min(360px,46%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 74px);gap:8px}
-  .hv-grid .sm-control{min-height:52px;font-size:17px;padding-left:14px}
-  .hv-quick{left:auto;right:max(14px,env(safe-area-inset-right));transform:none;width:min(360px,46%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 20px);min-height:54px;font-size:21px}
-  .hv-quick:not(:disabled):active{transform:translateY(1px)}
-  .hv-sub{left:auto;right:max(14px,env(safe-area-inset-right));transform:none;width:min(360px,46%);bottom:max(4px,env(safe-area-inset-bottom));font-size:13px}
-  .hv-account{top:12px}.hv-gear{top:8px}.hv-profile{top:8px}
-}
-@media (max-width:520px){
-  .hv-profile{min-width:0;max-width:calc(50% - 56px);padding-right:14px!important}.hv-who small{display:none}
-  .hv-account{right:84px}.hv-account span{display:none}.hv-account{padding-inline:14px!important}
-  .hv-grid .sm-control{font-size:18px;padding-left:12px;gap:6px}
-}
-/* sheets as kit panels: Play Modes / Crew & Record tab row, close control, heading */
-#sheet .hub-tabs{display:flex;gap:10px;padding:0 4px 10px;flex-wrap:wrap}
-#sheet .hub-tabs[hidden]{display:none}
-#sheet .hub-tabs .sm-control{flex:1 1 0;min-width:120px;min-height:56px;font-size:18px;padding:10px 14px 13px}
-#sheet .sheet-x.sm-control{width:56px;height:56px;min-width:56px;padding:0;flex:none}
-#sheet .train-card{display:grid;gap:14px;justify-items:start}
-#sheet .train-card .sm-control{width:100%;min-height:64px;font-size:22px}
-@media (max-width:760px){
-  #home .sl-foot{left:0;right:0;bottom:2px;max-width:none;text-align:center;font-size:10px;white-space:nowrap;overflow:hidden}
-  .hv-sub{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 14px)}
-  .hv-quick{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 44px)}
-  .hv-grid{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 120px)}
-}
-.hv-grid .sm-control span{white-space:nowrap}
-@media (max-width:520px){
-  .hv-logo{top:max(70px,calc(env(safe-area-inset-top) + 66px));width:min(210px,55vw)}
-  .hv-grid .sm-control{font-size:16px;padding-inline:10px 6px}
-  .hv-grid .sm-control span{overflow:hidden;text-overflow:ellipsis}
-}
-@media (max-height:560px) and (min-aspect-ratio:3/2){
-  .hv-grid .sm-control{font-size:15px;padding-left:10px;gap:6px}
-  #home .sl-foot{max-width:34%;font-size:10px;bottom:4px}
-}
-body.sheet-on .hv4 > :is(.hv-grid,.hv-quick,.hv-sub){visibility:hidden}
-#sheet .sheet-x.sm-control{color:#ffeed7;font-size:0}
-#sheet .sheet-x .sm-icon{width:26px;height:26px}
-#sheet .hub-tabs .sm-control{font-size:16px;padding-inline:8px;gap:6px;white-space:nowrap}
-#sheet .hub-tabs .sm-control span{overflow:hidden;text-overflow:ellipsis}
-@media (max-width:520px){
-  #sheet .hub-tabs{gap:6px}
-  #sheet .hub-tabs .sm-control{min-width:0;font-size:14px;padding-inline:4px;gap:0;letter-spacing:0}
-  #sheet .hub-tabs .sm-icon{display:none}
-}
+#home:has(#sm-menu:not([hidden])) #sheet{visibility:hidden;pointer-events:none}
+#home .sl-foot{display:none!important}
+@media (min-width:1180px){#home .sl-foot{display:block!important;left:14px;bottom:8px;max-width:300px;font-size:11px}}
+#sm-menu{position:fixed;inset:0;z-index:6;pointer-events:none}

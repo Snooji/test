@@ -1,5 +1,5 @@
 import { PARTS, REGIONS, SWATCHES, defaultLoadout, encodeLoadout, partUnlocked, partLockText } from '../../shared/custom.js';
-import { initHomeV4 } from './home-v4.js';
+import { initStarsideMenu, setSheet as smSetSheet } from './starside-menu.js';
 import { mountLockerPreview, unmountLockerPreview } from './locker-preview.js';
 import jobAtlas from './job-atlas.json';
 // fonts are self-hosted; ask for the ones canvas labels use so they are ready before the first sprite is drawn
@@ -668,7 +668,7 @@ function openSheet(name) {
   jobCloseAnimation?.cancel();
   if (sheetOpen === 'settings' && name !== 'settings') keysBack();
   sheetOpen = name;
-  $('sheet-title').textContent = sheetTitle(name); syncHub(name);
+  $('sheet-title').textContent = sheetTitle(name); syncHub(name); smSetSheet(name);
   for (const p of document.querySelectorAll('#sheet .pane')) show(p, p.dataset.pane === name);
   for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.setAttribute('aria-current', String(b.dataset.sheet === name));
   if (name === 'jobs') renderContracts();
@@ -691,6 +691,7 @@ function closeSheet() {
   const animateJobs = sheetOpen === 'jobs' && document.documentElement.classList.contains('jmi-v3')
     && !document.documentElement.classList.contains('calm') && !$('home').classList.contains('hidden');
   sheetOpen = null;
+  smSetSheet(null);
   const hideSheet = () => { show('sheet', false); document.body.classList.remove('sheet-on'); };
   if (animateJobs) {
     jobCloseAnimation?.cancel();
@@ -709,9 +710,7 @@ function closeSheet() {
 for (const id of ['btn-locker', 'badge-photo']) $(id).onclick = event => openLocker(event.currentTarget);
 $('locker-back').onclick = () => closeLocker();
 $('sheet-close').onclick = () => closeSheet();
-initHomeV4();
-$('btn-modes').onclick = () => openSheet('jobs');
-$('btn-crew').onclick = () => openSheet('record');
+initStarsideMenu({ openSheet, closeSheet, t });
 $('btn-train-go').onclick = () => $('btn-train').click();
 for (const b of document.querySelectorAll('#sheet [data-hub-pane]')) b.addEventListener('click', () => openSheet(b.dataset.hubPane));
 $('hub-locker').onclick = (event) => { closeSheet(); $('btn-locker').click(); };

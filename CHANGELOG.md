@@ -65,3 +65,7 @@ The earlier game history (rounds 1-3, solo AI, houses, sabotage etc.) is in `PRO
 - New main menu (`home-v4`, `menu-v4.css`): profile chip, logo, Account + gear, 2x2 Play Modes / Crew & Record / Social / Rewards, Quick Play with setup subtitle. The 3D scene, camera and old handlers are unchanged; the new buttons drive the existing ones.
 - Flow: Play Modes hub (Solo & Online / Couch Co-op / Training tabs + Start Training pane) and Crew & Record hub (Locker / Employee Record). Settings is the gear.
 - Still to do from Menu-flow.md: Social request filtering, Account link-code screen, Rewards claim states, pause menu, couch ready flow, full-screen Crew & Record cards.
+
+## Starside demo menu ported (replaces the first-pass home)
+- `client/src/starside-menu.js` + `starside-menu.css`: the demo's (Kit/flow) markup, CSS and baked button art for Home, Play Modes (Solo & Online / Couch Co-op / Training), Social, Account, Rewards and the Crew & Record header + Employee Record. Rendered in a shadow root so the game's own styles can't leak in. Every button drives the existing game handlers (legacy panes stay mounted underneath) and values are read back from the game.
+- Game background and camera untouched. Settings, sign-in, player-count, Locker, pause and in-game HUD still use the game's own screens.
