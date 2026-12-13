@@ -6,6 +6,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
 const ROOT = '/starside-ui/';
 let C = {}, REF = {}, api = null, root = null, host = null, ready = false;
+let override = false, pauseLegacy = false;
 let view = 'home', play = 'solo-online', period = 'daily', scope = 'everyone', linkShown = false;
 const JOBKEY = { full: 'full', sab: 'sabotage', contracts: 'contracts' };
 const JOBBACK = { full: 'full', sabotage: 'sab', contracts: 'contracts' };
@@ -42,7 +43,7 @@ function homeView() {
   const pip = n ? `<span class="pip count" aria-hidden="true">${n}</span>` : '';
   return `<section class="home"><div class="top"><button data-act="profile" aria-label="View employee record" class="profile"><span class="mini">${p.photo}</span><span><b>${esc(p.signed ? p.name : api.t('guest', 'Guest'))}</b><small>${esc(p.signed ? p.rank : api.t('clock_in', 'Clock in'))}</small></span></button><div class="line">${btn('account')}${btn('settings')}</div></div>
     <img class="brand" src="${ROOT}logo.svg" alt="Just Move It! Starside Movers"><div class="stage" aria-hidden="true"></div>
-    <div class="dock"><div class="group midgrid">${btn('play-modes')}${btn('crew-record')}${btn('social', false, false, pip)}${btn('rewards', false, false, '')}</div>${btn('quick')}<div class="summary">${esc(summary())}</div></div></section>`;
+    <div class="dock"><div class="group midgrid">${btn('play-modes')}${btn('crew-record')}${btn('social', false, false, pip)}${btn('rewards', false, false, document.querySelector('#rw-list [data-claim]') ? img('badge-pip', 'pip small') : '')}</div>${btn('quick')}<div class="summary">${esc(summary())}</div></div></section>`;
 }
 function sheet(label, inside, tabs = '', cls = '') {
   return `<div class="overlay"><section class="sheet paper ${cls}" role="dialog" aria-modal="true" aria-label="${esc(label)}"><div class="sheethead"><h1>${esc(label)}</h1><i class="stripes"></i>${btn('close')}</div>${tabs}<div class="scroll content">${inside}</div></section></div>`;
@@ -108,8 +109,19 @@ function crewView() {
   return `<section class="deep"><div class="deephead paper">${btn('back')}<h1>${esc(api.t('crew_record', 'Crew & Record'))}</h1><i class="stripes"></i>${groups(['locker', 'record'], 'record')}</div>
     <div class="deck record"><section class="paper drawer">${left}</section><section class="paper drawer"><h2 class="pad">${esc(api.t('contract_boards', 'Contract boards'))}</h2>${groups(['daily', 'weekly', 'season', 'tournament'], period, ['season'])}${groups(['everyone', 'friends'], scope)}<div class="info legacyboard">${board}</div>${btn('contract')}</section></div></section>`;
 }
-const VIEWS = { home: homeView, modes: modesView, social: socialView, account: accountView, rewards: rewardsView, crew: crewView };
+function settingsView() {
+  const cur = document.querySelector('#sheet .crew-ui-tabs [aria-pressed="true"]')?.dataset.uiTab || 'audio';
+  return `<section class="deep settings-deep"><div class="deephead paper">${btn('back')}<h1>${esc(api.t('settings', 'Settings'))}</h1><i class="stripes"></i>${groups(['audio', 'graphics', 'controls', 'general'], cur)}</div></section>`;
+}
+function pauseView() {
+  return `<div class="overlay">${`<section class="sheet paper paused" role="dialog" aria-modal="true" aria-label="Paused"><div class="sheethead"><h1>${esc(api.t('paused', 'Paused'))}</h1><i class="stripes"></i>${btn('close')}</div><div class="scroll content">${['resume', 'pause-settings', 'quit'].map(k => btn(k)).join('')}</div></section>`}</div>`;
+}
+function lockerView() {
+  return `<section class="deep locker-deep"><div class="deephead paper">${btn('back')}<h1>${esc(api.t('crew_record', 'Crew & Record'))}</h1><i class="stripes"></i>${groups(['locker', 'record'], 'locker')}</div></section>`;
+}
+const VIEWS = { locker: lockerView, settings: settingsView, pause: pauseView, home: homeView, modes: modesView, social: socialView, account: accountView, rewards: rewardsView, crew: crewView };
 const MODAL = new Set(['modes', 'social', 'rewards', 'account']);
+const GAME_VIEWS = new Set(['pause']);
 
 export function render() {
   if (!ready || !root) return;
@@ -125,23 +137,47 @@ const later = () => setTimeout(render, 40);
 function setView(v) { view = v; render(); }
 export function setSheet(name) { // called by main.js whenever the legacy sheet changes
   if (!root) return;
-  const map = { jobs: 'modes', couch: 'modes', train: 'modes', friends: 'social', rewards: 'rewards', record: 'crew' };
+  const map = { jobs: 'modes', couch: 'modes', train: 'modes', friends: 'social', rewards: 'rewards', record: 'crew', settings: 'settings' };
+  document.body.classList.toggle('sm-settings', name === 'settings');
   const next = map[name] || 'home';
   if (name === 'jobs') play = 'solo-online'; if (name === 'couch') play = 'couch'; if (name === 'train') play = 'training';
-  host.hidden = !!name && !map[name]; // settings / sign-in / player count keep the game's own sheet on top
+  override = !!name && !map[name]; // sign-in / player count keep the game's own sheet on top
+  updateHost();
   if (next !== 'account' || !name) view = next; render();
+}
+function updateHost() {
+  if (!host) return;
+  const homeOn = !$('home')?.classList.contains('hidden');
+  const lockerOn = !$('locker-screen')?.classList.contains('hidden');
+  if (lockerOn && view !== 'pause') view = 'locker'; else if (!lockerOn && view === 'locker') view = 'home';
+  host.hidden = override || !(homeOn || view === 'pause' || lockerOn);
+}
+function watchPause() {
+  const gm = $('game-menu'); if (!gm) return;
+  const sync = () => {
+    const open = !gm.classList.contains('hidden');
+    if (open && !pauseLegacy) { view = 'pause'; document.body.classList.add('sm-pause'); }
+    else if (!open) { pauseLegacy = false; document.body.classList.remove('sm-pause'); if (view === 'pause') view = 'home'; }
+    updateHost(); render();
+  };
+  new MutationObserver(sync).observe(gm, { attributes: true, attributeFilter: ['class'] });
+  const refresh = () => { updateHost(); render(); };
+  new MutationObserver(refresh).observe($('home'), { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(refresh).observe($('locker-screen'), { attributes: true, attributeFilter: ['class'] });
 }
 export function showAccount() { view = 'account'; linkShown = false; render(); }
 
 function click(b) {
   const k = b.dataset.k || b.dataset.act;
   switch (k) {
-    case 'close': case 'back': if (view === 'account') return setView('home'); return api.closeSheet();
+    case 'close': case 'back': if (view === 'locker') return $('locker-back').click(); if (view === 'pause') return $('gm-resume')?.click(); if (view === 'account') return setView('home'); return api.closeSheet();
     case 'play-modes': return api.openSheet('jobs');
     case 'crew-record': case 'profile': return api.openSheet('record');
     case 'social': return api.openSheet('friends');
     case 'rewards': return api.openSheet('rewards');
     case 'settings': return api.openSheet('settings');
+    case 'audio': case 'graphics': case 'controls': case 'general':
+      document.querySelector(`#sheet .crew-ui-tabs [data-ui-tab="${k}"]`)?.click(); return later();
     case 'account': return legacy.signedIn() ? showAccount() : api.openSheet('hire');
     case 'quick': return $('btn-quick').click();
     case 'solo-online': return api.openSheet('jobs');
@@ -168,8 +204,11 @@ function click(b) {
     case 'signin': return api.openSheet('hire');
     case 'link': linkShown = true; $('fr-link-show')?.click(); return setTimeout(render, 700);
     case 'claim': document.querySelector('#rw-list [data-claim]')?.click(); return setTimeout(render, 600);
-    case 'locker': api.closeSheet(); return $('btn-locker').click();
-    case 'record': return;
+    case 'resume': return $('gm-resume')?.click();
+    case 'pause-settings': pauseLegacy = true; document.body.classList.remove('sm-pause'); view = 'home'; updateHost(); return;
+    case 'quit': pauseLegacy = true; document.body.classList.remove('sm-pause'); view = 'home'; updateHost(); return $('gm-quit')?.click();
+    case 'locker': if (view === 'locker') return; api.closeSheet(); return $('btn-locker').click();
+    case 'record': if (view === 'locker') { $('locker-back').click(); return api.openSheet('record'); } return;
     case 'contract': return api.openSheet('jobs') || (legacy.pick('tab', 'contracts'), later());
     default:
   }
@@ -192,4 +231,6 @@ export async function initStarsideMenu(options) {
   const queue = () => { if (!q) { q = true; requestAnimationFrame(() => { q = false; if (!host.hidden) render(); }); } };
   for (const sel of ['#home .ship-label', '#sheet']) { const el = document.querySelector(sel); if (el) new MutationObserver(queue).observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'disabled', 'aria-pressed'] }); }
   setSheet(null);
+  watchPause();
+  updateHost();
 }

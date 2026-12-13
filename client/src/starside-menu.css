@@ -248,3 +248,6 @@
 #sm-menu .deephead>.group[style="--cols:4"]>.art{min-height:44px}
 }
 
+
+#sm-menu .locker-deep,#sm-menu .settings-deep{background:none;pointer-events:none;overflow:visible;height:auto;bottom:auto}
+#sm-menu .locker-deep .deephead,#sm-menu .settings-deep .deephead{pointer-events:auto}

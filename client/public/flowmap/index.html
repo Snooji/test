@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Flow map · Just Move It!</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="/flowmap/logo.svg"><link rel="stylesheet" href="/flowmap/style.css">
+<script defer src="/flowmap/app.js"></script></head>
+<body>
+<header>
+ <a class="brand" href="/flowmap/" aria-label="Flow map home"><img src="/flowmap/logo.svg" alt="Just Move It!"></a>
+ <h1>Flow map</h1>
+ <div id="searchBox"><span data-i="search"></span><input id="search" type="search" placeholder="Find a screen…" aria-label="Find a screen" autocomplete="off"><kbd>/</kbd><div id="matches" hidden></div></div>
+ <button id="allNotes"><span data-i="chat"></span><span>All notes</span><b id="total">0</b></button>
+ <a class="launch" id="launch" href="/flow/" target="_blank" rel="noopener"><span data-i="play"></span>Open demo</a>
+</header>
+<main>
+<section id="workspace" aria-label="Interactive menu connections">
+ <div id="toolbar">
+  <div class="group"><button id="connections" aria-pressed="true"><span data-i="branch"></span>Connections</button><button id="overview" aria-pressed="false"><span data-i="grid"></span>Full map <small id="count"></small></button></div>
+  <div class="group"><button id="back" aria-label="Previous node" title="Previous node" disabled><span data-i="back"></span></button><button id="home" aria-label="Main menu" title="Return to main menu"><span data-i="home"></span></button></div>
+ </div>
+ <div id="viewport"><div id="world"><svg id="wires"></svg><div id="nodes"></div></div></div>
+ <div id="lower">
+  <span id="tip">Drag to pan <i></i> Scroll to zoom</span>
+  <div class="group"><button id="less" title="Zoom out" aria-label="Zoom out">−</button><button id="scale" title="Reset zoom">100%</button><button id="more" title="Zoom in" aria-label="Zoom in">+</button><button id="fit" title="Fit map" aria-label="Fit map"><span data-i="fit"></span></button></div>
+ </div>
+</section>
+<aside id="panel" aria-label="Selected screen">
+ <div id="head"><div id="serial"></div><div class="tape"></div><h2 id="name"></h2>
+ <button id="collapse" aria-label="Expand or collapse notes"><span data-i="up"></span></button>
+ <a target="_blank" rel="noopener" id="preview"><img id="shot" alt=""><span>Open screen <span data-i="external"></span></span></a>
+ </div>
+ <nav><button id="notesTab" class="on">Notes <b></b></button><button id="routesTab">Routes <b></b></button></nav>
+ <div id="scroll">
+  <section id="notes"><form id="compose">
+   <label id="label" for="entry">Add a note</label>
+   <textarea id="entry" maxlength="6000" placeholder="What would you change on this screen?"></textarea>
+   <div id="savebar"><span id="state" role="status"></span><button type="button" id="cancel" hidden>Cancel</button><button class="primary" id="save" type="submit"><span data-i="add"></span>Save note</button></div>
+  </form><div id="thread"></div></section>
+  <section id="routes" hidden></section>
+ </div>
+</aside>
+</main>
+<dialog id="inbox"><div class="dialogHead"><h2>All notes</h2><button id="close" aria-label="Close"><span data-i="close"></span></button></div>
+<div class="filter"><select id="filter" aria-label="Note status"><option value="all">All statuses</option><option value="open">Open</option><option value="resolved">Resolved</option></select>
+<button id="export"><span data-i="download"></span>Export JSON</button></div><div id="list"></div></dialog>
+<div id="alert" role="status" hidden></div>
+</body></html>

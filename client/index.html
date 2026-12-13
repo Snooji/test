@@ -103,7 +103,6 @@
   <!-- Main menu: live mover stage framed by navigation and dispatch controls. -->
   <section id="home" class="screen menu-screen">
     <div id="home-display" aria-hidden="true"><div></div></div>
-    <div id="sm-menu" hidden></div>
     <div class="ship-label">
       <div class="tape tape-tl" aria-hidden="true"></div><div class="tape tape-br" aria-hidden="true"></div>
       <header class="sl-head">
@@ -308,6 +307,7 @@
           </div>
           <h3 class="pane-sub">Design tools</h3>
           <p class="fine"><a id="btn-layout-editor" href="/layout-editor.html" target="_blank" rel="noopener">Open the layout editor</a> — drag, resize and restyle any screen, then export it.</p>
+          <p class="fine"><a id="btn-flowmap" href="/flowmap/" target="_blank" rel="noopener">Open the menu node map</a> — every screen and the routes between them, with notes. <a id="btn-menumap" href="/map/" target="_blank" rel="noopener">Original menu map</a></p>
           <h3 class="pane-sub" data-i18n="account">Account</h3>
           <p class="fine" id="acct-line"></p>
           <div class="acct-row"><button class="link" id="btn-signout" data-i18n="switch_employee">Switch employee</button><button class="link hidden" id="btn-install" data-i18n="install_the_app">Install the app</button></div>
@@ -638,6 +638,7 @@
   </section>
 
   <script type="module" src="/src/main.js"></script>
+  <div id="sm-menu" hidden></div>
   <script defer src="/starside-ui/index.js"></script>
   <script defer src="/starside-ui/ui.js"></script>
 </body>

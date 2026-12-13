@@ -69,3 +69,8 @@ The earlier game history (rounds 1-3, solo AI, houses, sabotage etc.) is in `PRO
 ## Starside demo menu ported (replaces the first-pass home)
 - `client/src/starside-menu.js` + `starside-menu.css`: the demo's (Kit/flow) markup, CSS and baked button art for Home, Play Modes (Solo & Online / Couch Co-op / Training), Social, Account, Rewards and the Crew & Record header + Employee Record. Rendered in a shadow root so the game's own styles can't leak in. Every button drives the existing game handlers (legacy panes stay mounted underneath) and values are read back from the game.
 - Game background and camera untouched. Settings, sign-in, player-count, Locker, pause and in-game HUD still use the game's own screens.
+
+## Menu node map reachable from Settings; Settings / Pause / Locker in the demo layout
+- Settings → General now links to the menu node map (`/flowmap/`) and the original menu map (`/map/`); both apps ship in `client/public/`.
+- `server/menu-notes.js` stores map notes (add / edit / resolve / reopen, revisions, 409 on conflict) in the data folder; works in the desktop build too.
+- Settings, the pause sheet and the Locker follow the demo layout (header with tabs, cream drawer). Restart on the pause sheet is omitted: it needs game logic, not layout.

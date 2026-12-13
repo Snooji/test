@@ -2147,43 +2147,40 @@ html.jmi-v3 body:has(#lobby:not(.hidden) #lobby-options:not([hidden])) #chat .qu
   html.jmi-v3 #lobby #lobby-options{width:min(340px,calc(100% - var(--lb-col) - var(--lb-edge-r) - 40px))!important;min-width:0!important;max-width:340px!important}
 }
 
-/* Locker on web: full-screen stage, vertical tab column + one cream panel on the right (phones keep the stacked layout) */
+/* Locker (demo layout): Crew & Record header from the menu layer, 3D stage on the left, one cream drawer on the right with a row of four tabs on top */
+#locker-screen .locker-header{display:none!important}
+#locker-screen{padding-top:84px}
 @media (min-width:900px) and (min-height:560px){
-  #locker-screen{display:block;position:relative;--lk-u:4.2px}
-  #locker-screen .locker-header{position:absolute;top:12px;right:16px;z-index:5;padding:4px 10px;background:var(--lk-cream);border:1.5px solid var(--lk-edge);border-radius:8px}
-  #locker-screen .locker-header::after{flex-basis:70px;height:20px}
-  #locker-screen #locker-back{flex-basis:34px;height:34px;background-size:26px auto}
+  #locker-screen{display:block;position:relative;--lk-u:4.2px;padding-top:0}
   #locker-screen #locker-content{position:absolute;inset:0;overflow:visible;display:grid;
-    grid-template-columns:minmax(0,1fr) 188px 350px;grid-template-rows:auto minmax(0,1fr);
-    column-gap:12px;padding-top:84px;padding-right:max(18px,var(--sar));pointer-events:none}
+    grid-template-columns:minmax(0,1fr) minmax(410px,49%);grid-template-rows:auto minmax(0,1fr);
+    column-gap:22px;padding:100px max(22px,var(--sar)) 22px max(22px,var(--sal));pointer-events:none;max-width:1200px;margin:0 auto;inset-inline:0}
   #locker-screen #locker-content > *{pointer-events:auto}
-  #locker-screen .locker-showcase #locker-figure{position:absolute;inset:60px 600px 60px 0;z-index:0}
-  #locker-screen .locker-showcase{position:absolute;inset:0;grid-area:auto;pointer-events:auto;z-index:0;flex:none}
-  #locker-screen .locker-tabs{grid-column:2;grid-row:1;align-self:start;z-index:2;flex-direction:column;flex-wrap:nowrap;gap:10px;padding:0;background:none;justify-content:center}
-  #locker-screen .locker-tabs button{min-height:76px;padding:6px 12px;font-size:17px}
-  #locker-screen [data-ui-section]{grid-column:3;grid-row:1;align-self:start;z-index:2;display:block;--lk-panel:none;
-    background:var(--lk-cream);border:2px solid var(--lk-edge);border-radius:12px;padding:12px;max-height:calc(100dvh - 90px);overflow:auto;
-    box-shadow:0 6px 24px rgba(0,0,0,.35)}
+  #locker-screen .locker-showcase #locker-figure{position:absolute;inset:100px calc(min(1200px,100%) * .49 + 40px) 40px 0;z-index:0}
+  #locker-screen .locker-showcase{position:fixed;inset:0;pointer-events:auto;z-index:0;flex:none}
+  #locker-screen .locker-tabs{grid-column:2;grid-row:1;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 0 10px;background:none;align-self:end}
+  #locker-screen .locker-tabs button{min-height:54px;min-width:0;padding:6px 8px;font-size:15px;flex-direction:row;gap:6px}
+  #locker-screen [data-ui-section]{grid-column:2;grid-row:2;z-index:2;display:block;--lk-panel:none;align-self:start;
+    background:linear-gradient(140deg,#fff4e4,#ffe7c9);border:3px solid var(--lk-edge);border-radius:20px;padding:13px 17px 18px;max-height:100%;overflow:auto;
+    box-shadow:inset 0 2px #fff9f0,inset 0 -4px #c59c75,0 4px #081421}
   #locker-screen [data-ui-section][hidden]{display:none}
   #locker-screen [data-ui-section] :is(.locker-info,.locker-inventory,.locker-actions,.locker-reserves){background:none;border:0;padding:0;margin:0 0 10px;min-height:0}
-  #locker-screen [data-ui-section] .locker-info{background:none}
   #locker-screen #locker-chars .mv-pick{display:flex;flex-direction:column;gap:0}
-  #locker-screen #locker-chars .mv-pick > .locker-identity{order:2;margin:2px 0 10px;padding:8px 10px;border:1.5px solid var(--lk-edge);border-radius:8px;background-color:#fff6e4;grid-template-columns:3.2rem minmax(0,1fr) 28px}
+  #locker-screen #locker-chars .mv-pick > .locker-identity{order:2;margin:2px 0 10px;padding:8px 10px;border:2px solid #bca487;border-radius:12px;background-color:#fff6e8;grid-template-columns:3.2rem minmax(0,1fr) 28px}
   #locker-screen #locker-chars .mv-pick > .locker-inventory{order:1}
   #locker-screen #locker-chars .mv-pick > .locker-actions{order:3;display:flex;gap:8px}
   #locker-screen #locker-chars .mv-pick > .locker-actions > *{flex:1 1 0}
   #locker-screen #locker-chars .mv-pick > .locker-primary{order:4;margin:0;width:100%}
   #locker-screen [data-ui-section] .locker-page{margin-bottom:8px}
-  #locker-screen [data-ui-section] .locker-page h3{font-size:19px}
-  #locker-screen #locker-chars .mv-grid,#locker-screen #locker-suits{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
-  /* portrait only inside the framed box, name floats underneath */
+  #locker-screen [data-ui-section] .locker-page h3{font-size:20px}
+  #locker-screen #locker-chars .mv-grid,#locker-screen #locker-suits{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  /* demo choice cards: portrait and name together in one card */
   html #locker-screen #locker-chars .locker-core .mv-tile,html #locker-screen #locker-suits .lk-suit,html #locker-screen #locker-chars .locker-core .mv-tile[aria-pressed],html #locker-screen #locker-suits .lk-suit[aria-pressed]{
-    border-image-source:none!important;border-image-width:0!important;background:none!important;min-height:0;padding:0;gap:5px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
-  #locker-screen #locker-chars .locker-core .mv-tile > :is(svg,img,canvas),#locker-screen #locker-suits .lk-suit > :is(svg,img,canvas,.locker-swatch){
-    box-sizing:border-box;width:100%;height:auto;aspect-ratio:1;max-height:none;padding:7px;object-fit:contain;
-    border:0;border-image:var(--locker-tile,url('/jmi-components/locker-hd/tile.webp')) 61 fill / 13px;background:none}
-  #locker-screen #locker-chars .locker-core .mv-tile[aria-pressed=true] > :is(svg,img,canvas),#locker-screen #locker-suits .lk-suit[aria-pressed=true] > :is(svg,img,canvas,.locker-swatch){border-image-source:url('/jmi-components/locker-hd/tile-on.webp')}
-  #locker-screen #locker-chars .locker-core .mv-tile b,#locker-screen #locker-suits .lk-suit b{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#14212a}
+    border-image-source:none!important;border-image-width:0!important;background:linear-gradient(#fffdfa,#fde9cf)!important;border:2.5px solid #101b28!important;border-radius:14px;box-shadow:0 3px #b79677,inset 0 0 0 3px #fff7eb!important;
+    min-height:106px;padding:6px;gap:4px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  html #locker-screen #locker-chars .locker-core .mv-tile[aria-pressed=true],html #locker-screen #locker-suits .lk-suit[aria-pressed=true]{box-shadow:0 0 0 3px #39e9d5,inset 0 0 0 3px #87f7e7!important;background:#fff!important}
+  #locker-screen #locker-chars .locker-core .mv-tile > :is(svg,img,canvas){width:100%;height:auto;max-height:76px;aspect-ratio:auto;object-fit:contain;border:0;padding:0}
+  #locker-screen #locker-chars .locker-core .mv-tile b,#locker-screen #locker-suits .lk-suit b{font-size:15px;text-transform:uppercase;color:#101b28}
 }
 
 /* Quick Play: on phones the artwork is the .qp-word child, so it follows the button when the button is resized (layout editor) */
@@ -2241,3 +2238,9 @@ html.jmi-v3 :is(.gm-list li, .gm-seg, .gm-tabs) { flex-wrap: wrap; min-width: 0;
 html.jmi-v3 .gm-list .gm-select { max-width: 100%; }
 html.jmi-v3 #locker-screen .locker-gear-filter { height: 44px; }
 html.jmi-v3[data-contrast] button :is(small, p, b, span) { background-color: transparent !important; color: inherit !important; }
+@media (min-width:900px) and (min-height:560px){
+  #locker-screen #locker-stage:not([data-locker-tab=movers]) [data-locker-step]{display:none}
+  #locker-screen [data-locker-step]{position:fixed;top:auto;bottom:44px;z-index:3}
+  html #locker-screen [data-locker-step="-1"]{left:max(24px,calc(50% - 600px + 40px))!important;right:auto!important}
+  html #locker-screen [data-locker-step="1"]{right:auto!important;left:max(100px,calc(50% - 600px + 116px))!important}
+}
