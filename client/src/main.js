@@ -1,4 +1,5 @@
 import { PARTS, REGIONS, SWATCHES, defaultLoadout, encodeLoadout, partUnlocked, partLockText } from '../../shared/custom.js';
+import { initHomeV4 } from './home-v4.js';
 import { mountLockerPreview, unmountLockerPreview } from './locker-preview.js';
 import jobAtlas from './job-atlas.json';
 // fonts are self-hosted; ask for the ones canvas labels use so they are ready before the first sprite is drawn
@@ -646,7 +647,18 @@ lockerPane.addEventListener('click', event => {
 });
 
 // ---------- sheets: one menu page at a time ----------
-const SHEET_TITLE = { hire: 'Starside Intergalactic · New hire form', jobs: 'Select a Job', friends: 'Play with Friends', record: 'Employee Record', rewards: 'Rewards', settings: 'Settings', couch: 'Couch Co-op', tally: 'How many players?' };
+const SHEET_TITLE = { hire: 'Starside Intergalactic · New hire form', jobs: 'Play Modes', train: 'Play Modes', friends: 'Social', record: 'Crew & Record', rewards: 'Rewards', settings: 'Settings', couch: 'Play Modes', tally: 'How many players?' };
+const SHEET_KEY = { hire: 'sheet.hire', jobs: 'play_modes', train: 'play_modes', friends: 'social', record: 'crew_record', rewards: 'rewards', settings: 'settings', couch: 'play_modes' };
+const sheetTitle = (name) => (SHEET_TITLE[name] ? t(SHEET_KEY[name], SHEET_TITLE[name]) : '');
+// Play Modes (Solo & Online / Couch Co-op / Training) and Crew & Record (Locker / Employee Record) are hubs: one heading, a tab row, the old panes underneath
+const HUB = { jobs: 'modes', couch: 'modes', train: 'modes', record: 'crew' };
+function syncHub(name) {
+  const hub = HUB[name];
+  for (const nav of document.querySelectorAll('#sheet .hub-tabs')) {
+    nav.hidden = nav.dataset.hub !== hub;
+    for (const b of nav.querySelectorAll('[data-hub-pane]')) b.setAttribute('aria-pressed', String(b.dataset.hubPane === name));
+  }
+}
 const SHEET_EVENT = { jobs: 'job_board_viewed', record: 'record_viewed', rewards: 'rewards_viewed', settings: 'settings_viewed' };
 let sheetOpen = null;
 const keysPane = () => document.querySelector('.gm-pane[data-pane="keys"]');
@@ -656,7 +668,7 @@ function openSheet(name) {
   jobCloseAnimation?.cancel();
   if (sheetOpen === 'settings' && name !== 'settings') keysBack();
   sheetOpen = name;
-  $('sheet-title').textContent = SHEET_TITLE[name] ? t(name === 'hire' ? 'sheet.hire' : { jobs: 'select_a_job', friends: 'play_with_friends', record: 'employee_record', rewards: 'rewards', settings: 'settings', couch: 'couch_co_op' }[name], SHEET_TITLE[name]) : '';
+  $('sheet-title').textContent = sheetTitle(name); syncHub(name);
   for (const p of document.querySelectorAll('#sheet .pane')) show(p, p.dataset.pane === name);
   for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.setAttribute('aria-current', String(b.dataset.sheet === name));
   if (name === 'jobs') renderContracts();
@@ -697,6 +709,12 @@ function closeSheet() {
 for (const id of ['btn-locker', 'badge-photo']) $(id).onclick = event => openLocker(event.currentTarget);
 $('locker-back').onclick = () => closeLocker();
 $('sheet-close').onclick = () => closeSheet();
+initHomeV4();
+$('btn-modes').onclick = () => openSheet('jobs');
+$('btn-crew').onclick = () => openSheet('record');
+$('btn-train-go').onclick = () => $('btn-train').click();
+for (const b of document.querySelectorAll('#sheet [data-hub-pane]')) b.addEventListener('click', () => openSheet(b.dataset.hubPane));
+$('hub-locker').onclick = (event) => { closeSheet(); $('btn-locker').click(); };
 $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
 for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.addEventListener('click', () => (sheetOpen === b.dataset.sheet ? closeSheet() : openSheet(b.dataset.sheet)));
 addEventListener('keydown', (e) => {
@@ -2741,7 +2759,7 @@ for (const sel of document.querySelectorAll('select[data-lang-select]')) sel.add
 onLang(() => {
   try {
     renderContracts(); renderQuickSummary(); renderBadge(); renderRejoin(); $('btn-copy').textContent = t('m.copyinvite', 'Copy invite link'); $('gate-submit').textContent = t($('gate-code-row').classList.contains('hidden') ? 'clock_in' : 'gate.check', 'Clock in');
-    if (sheetOpen) $('sheet-title').textContent = SHEET_TITLE[sheetOpen] ? t(sheetOpen === 'hire' ? 'sheet.hire' : { jobs: 'select_a_job', friends: 'play_with_friends', record: 'employee_record', rewards: 'rewards', settings: 'settings', couch: 'couch_co_op' }[sheetOpen], SHEET_TITLE[sheetOpen]) : '';
+    if (sheetOpen) $('sheet-title').textContent = sheetTitle(sheetOpen);
     if (lockerIsOpen()) { renderLocker(); renderPatches(); }
     if (snap && room) { if (snap.phase === 'lobby') renderLobby(snap, meNow()); }
     renderKeyHelp?.(); renderPadList?.();

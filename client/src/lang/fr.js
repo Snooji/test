@@ -1,4 +1,10 @@
 export default {
+ play_modes: "Modes de jeu",
+ crew_record: "Équipe et dossier",
+ social: "Social",
+ solo_online: "Solo et en ligne",
+ "train.lede": "Apprenez les gestes avec un coach : porter, emballer, foncer et charger le camion. Sans rang, sans pression.",
+ "train.start": "Commencer l’entraînement",
  movers: "Déménageurs",
  suits: "Tenues",
  locker_colors: "Couleurs",

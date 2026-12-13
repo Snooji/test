@@ -33,6 +33,8 @@
   <!-- JMI V3 candidate: opt in via html.jmi-v3 -->
   <link rel="stylesheet" href="/src/jmi-v3.css" />
   <link rel="stylesheet" href="/src/layout-overrides.css" />
+  <link rel="stylesheet" href="/starside-ui/ui.css" />
+  <link rel="stylesheet" href="/src/menu-v4.css" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -101,6 +103,20 @@
   <!-- Main menu: live mover stage framed by navigation and dispatch controls. -->
   <section id="home" class="screen menu-screen">
     <div id="home-display" aria-hidden="true"><div></div></div>
+    <div id="home-v4" class="hv4">
+      <button type="button" class="hv-profile sm-control" data-sm="night" id="hv-profile" data-i18n-attr="aria-label:employee_record"><span class="hv-avatar" id="hv-avatar" aria-hidden="true"></span><span class="hv-who"><b id="hv-name">Nova</b><small id="hv-rank"></small></span></button>
+      <img class="hv-logo" src="/starside-ui/logo.svg" alt="Just Move It! Starside Movers" width="360" height="180" />
+      <button type="button" class="hv-account sm-control" data-sm="night" id="hv-account"><i class="sm-icon" data-icon="person" aria-hidden="true"></i><span id="hv-account-label" data-i18n="m.b.account">Account</span></button>
+      <button type="button" class="hv-gear sm-control" data-sm="icon" id="hv-gear" aria-label="Settings" data-i18n-attr="aria-label:settings"><i class="sm-icon" data-icon="settings" aria-hidden="true"></i></button>
+      <div class="hv-grid">
+        <button type="button" class="sm-control" data-sm="secondary" id="btn-modes"><i class="sm-icon" data-icon="controller" aria-hidden="true"></i><span data-i18n="play_modes">Play Modes</span></button>
+        <button type="button" class="sm-control" data-sm="secondary" id="btn-crew"><i class="sm-icon" data-icon="badge" aria-hidden="true"></i><span data-i18n="crew_record">Crew &amp; Record</span></button>
+        <button type="button" class="sm-control" data-sm="secondary" id="hv-social"><i class="sm-icon" data-icon="people" aria-hidden="true"></i><span data-i18n="social">Social</span><em class="hv-count hidden" id="hv-social-count" aria-hidden="true"></em></button>
+        <button type="button" class="sm-control" data-sm="secondary" id="hv-rewards"><i class="sm-icon" data-icon="gift" aria-hidden="true"></i><span data-i18n="rewards">Rewards</span><em class="hv-pip hidden" id="hv-rewards-pip" aria-hidden="true"></em></button>
+      </div>
+      <button type="button" class="hv-quick sm-control" data-sm="primary" id="hv-quick"><i class="sm-icon" data-icon="play" aria-hidden="true"></i><span data-i18n="quick_play">Quick Play</span></button>
+      <p class="hv-sub" id="hv-sub"></p>
+    </div>
     <div class="ship-label">
       <div class="tape tape-tl" aria-hidden="true"></div><div class="tape tape-br" aria-hidden="true"></div>
       <header class="sl-head">
@@ -139,7 +155,16 @@
     <!-- one sheet at a time, beside the label (desktop) or over it (phone) -->
     <div class="sheet hidden" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
       <div class="sheet-paper">
-        <header class="sheet-head"><h2 id="sheet-title"></h2><button class="sheet-x" id="sheet-close" aria-label="Close" data-i18n-attr="aria-label:close">✕</button></header>
+        <header class="sheet-head"><h2 id="sheet-title"></h2><button class="sheet-x sm-control" data-sm="icon" id="sheet-close" aria-label="Close" data-i18n-attr="aria-label:close"><i class="sm-icon" data-icon="close" aria-hidden="true"></i></button></header>
+        <nav class="hub-tabs" data-hub="modes" hidden aria-label="Play Modes" data-i18n-attr="aria-label:play_modes">
+          <button type="button" class="sm-control" data-sm="night" data-hub-pane="jobs" aria-pressed="false"><i class="sm-icon" data-icon="boxes" aria-hidden="true"></i><span data-i18n="solo_online">Solo &amp; Online</span></button>
+          <button type="button" class="sm-control" data-sm="night" data-hub-pane="couch" aria-pressed="false"><i class="sm-icon" data-icon="controller" aria-hidden="true"></i><span data-i18n="couch_co_op">Couch Co-op</span></button>
+          <button type="button" class="sm-control" data-sm="night" data-hub-pane="train" aria-pressed="false"><i class="sm-icon" data-icon="coach" aria-hidden="true"></i><span data-i18n="training">Training</span></button>
+        </nav>
+        <nav class="hub-tabs" data-hub="crew" hidden aria-label="Crew &amp; Record" data-i18n-attr="aria-label:crew_record">
+          <button type="button" class="sm-control" data-sm="night" id="hub-locker" aria-pressed="false"><i class="sm-icon" data-icon="hanger" aria-hidden="true"></i><span data-i18n="locker">Locker</span></button>
+          <button type="button" class="sm-control" data-sm="night" data-hub-pane="record" aria-pressed="false"><i class="sm-icon" data-icon="contract" aria-hidden="true"></i><span data-i18n="employee_record">Employee Record</span></button>
+        </nav>
 
         <div class="pane hidden" data-pane="hire">
           <p class="form-no" data-i18n="form_sim_7_new_hire">Form SIM-7 · New hire</p>
@@ -198,6 +223,14 @@
               <button type="button" class="stamp-btn" data-tally="3">3</button>
               <button type="button" class="stamp-btn" data-tally="4">4</button>
             </div>
+          </div>
+        </div>
+
+        <div class="pane hidden" data-pane="train">
+          <div class="slip train-card">
+            <h3 data-i18n="training">Training</h3>
+            <p data-i18n="train.lede">Learn the moves with a coach: carry, wrap, dash and load the truck. No rank, no pressure.</p>
+            <button type="button" class="sm-control" data-sm="primary" id="btn-train-go"><i class="sm-icon" data-icon="play" aria-hidden="true"></i><span data-i18n="train.start">Start Training</span></button>
           </div>
         </div>
 
@@ -618,5 +651,7 @@
   </section>
 
   <script type="module" src="/src/main.js"></script>
+  <script defer src="/starside-ui/index.js"></script>
+  <script defer src="/starside-ui/ui.js"></script>
 </body>
 </html>

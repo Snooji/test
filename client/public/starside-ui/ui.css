@@ -1,0 +1,348 @@
+@import url("./fonts/fonts.css");
+:root {
+  --sm-ink: #101b28;
+  --sm-panel: #23364c;
+  --sm-paper: #ffeed7;
+  --sm-action: #ff850b;
+  --sm-focus: #39e9d5;
+  --sm-danger: #e63937;
+  --sm-display: Bungee, sans-serif;
+  --sm-ui: "Barlow Semi Condensed", sans-serif;
+  --sm-mono: "IBM Plex Mono", monospace;
+  --sm-unit: 4px;
+}
+.sm-title { font: 400 32px/36px var(--sm-display); }
+.sm-counter { font: 600 16px/24px var(--sm-mono); font-variant-numeric: tabular-nums; }
+.sm-control {
+  box-sizing: border-box;
+  vertical-align: middle;
+  appearance: none;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 27px 15px;
+  min-width: 48px;
+  min-height: 48px;
+  background: transparent;
+  border: 0;
+  color: var(--sm-ink);
+  font: 700 20px/1.1 var(--sm-ui);
+  font-synthesis: none;
+  text-transform: uppercase;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: transform 80ms ease, color 100ms;
+}
+.sm-control:is([data-sm=primary],[data-sm=danger]) { padding-right:43px; }
+.sm-control::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  border-style: solid;
+  border-width: 0;
+  border-image: var(--sm-art) 22 40 24 22 fill / 22px 40px 24px 22px;
+}
+.sm-control[data-sm="icon"], .sm-control[data-sm="circle"],
+.sm-control[data-sm="slot"] { width:64px; height:64px; aspect-ratio:1; padding: 10px; }
+.sm-control[data-sm="tab"] { flex-direction:column; gap:3px; min-height:76px; min-width:100px; font-size:17px; padding-inline:16px; }
+.sm-control:is([data-sm=icon],[data-sm=circle],[data-sm=slot],[data-sm=tab])::before {
+  border-image: none;
+  background: var(--sm-art) center / 100% 100% no-repeat;
+}
+.sm-control:is([data-sm=primary],[data-sm=danger],[data-sm=circle]) { color: #fff9f1; }
+.sm-control:is([data-sm=night],[data-sm=tab],[data-sm=icon]) { color: var(--sm-paper); }
+.sm-control:where([aria-pressed=true],[aria-selected=true],[data-state=selected])::before { --sm-art: var(--sm-selected); }
+.sm-control:is([aria-pressed=true],[aria-selected=true],[data-state=selected]) { color: var(--sm-ink); }
+@media (hover:hover) {
+  .sm-control:not(:disabled):not([aria-disabled=true]):hover::before { --sm-art: var(--sm-hover); }
+  .sm-control:is([data-sm=primary],[data-sm=circle]):hover { color:var(--sm-ink); }
+}
+.sm-control:focus-visible { outline:3px solid var(--sm-focus); outline-offset:0; border-radius:14px; }
+.sm-control:not(:disabled):active { transform: translateY(1px); }
+.sm-control:not(:disabled):active::before { --sm-art: var(--sm-pressed); }
+.sm-control:is(:disabled,[aria-disabled=true]) { cursor:default; color:#eee; }
+.sm-control:is(:disabled,[aria-disabled=true])::before { --sm-art: var(--sm-disabled); }
+.sm-icon {
+  display:inline-block;
+  width:1.25em;
+  height:1.25em;
+  flex:none;
+  background:currentColor;
+  mask:var(--sm-mask) center / contain no-repeat;
+  -webkit-mask:var(--sm-mask) center / contain no-repeat;
+}
+.sm-switch {
+  appearance:none;
+  display:inline-block;
+  width:96px;
+  height:52px;
+  border:0;
+  padding:0;
+  margin:0;
+  cursor:pointer;
+  background:transparent url("motion/switch.png") left center / 700% 100% no-repeat;
+  transition:background-position 150ms steps(6);
+  vertical-align:middle;
+}
+.sm-switch:checked { background-position:100% center; }
+.sm-switch:indeterminate { background-position:50% center; }
+.sm-switch:disabled { filter:grayscale(1); cursor:default; }
+.sm-switch:focus-visible { outline:3px solid var(--sm-focus); border-radius:28px; }
+.sm-loader { display:inline-block; width:48px; height:48px; background: url("motion/loading.png") left center / 1200% 100% no-repeat; animation: sm-spin .9s steps(12) infinite; }
+@keyframes sm-spin { to { background-position:109.090909% center; } }
+.sm-window { animation: sm-open .16s ease-out; }
+@keyframes sm-open { from {opacity:0; transform:translateY(5px) scale(.99)} }
+@media (prefers-reduced-motion: reduce) {
+  .sm-control,.sm-switch,.sm-loader,.sm-window { animation:none; transition:none; transform:none!important; }
+}
+/* Generated art references */
+.sm-control[data-sm="primary"] {
+  --sm-rest: url("vectors/system/primary-rest.svg");
+  --sm-hover: url("vectors/system/primary-hover.svg");
+  --sm-pressed: url("vectors/system/primary-pressed.svg");
+  --sm-selected: url("vectors/system/primary-selected.svg");
+  --sm-focused: url("vectors/system/primary-focused.svg");
+  --sm-disabled: url("vectors/system/primary-disabled.svg");
+  --sm-art: var(--sm-rest);
+}
+.sm-control[data-sm="secondary"] {
+  --sm-rest: url("vectors/system/secondary-rest.svg");
+  --sm-hover: url("vectors/system/secondary-hover.svg");
+  --sm-pressed: url("vectors/system/secondary-pressed.svg");
+  --sm-selected: url("vectors/system/secondary-selected.svg");
+  --sm-focused: url("vectors/system/secondary-focused.svg");
+  --sm-disabled: url("vectors/system/secondary-disabled.svg");
+  --sm-art: var(--sm-rest);
+}
+.sm-control[data-sm="danger"] {
+  --sm-rest: url("vectors/system/danger-rest.svg");
+  --sm-hover: url("vectors/system/danger-hover.svg");
+  --sm-pressed: url("vectors/system/danger-pressed.svg");
+  --sm-selected: url("vectors/system/primary-rest.svg");
+  --sm-focused: url("vectors/system/danger-focused.svg");
+  --sm-disabled: url("vectors/system/primary-disabled.svg");
+  --sm-art: var(--sm-rest);
+}
+.sm-control[data-sm="night"] {
+  --sm-rest: url("vectors/system/night-rest.svg");
+  --sm-hover: url("vectors/system/night-hover.svg");
+  --sm-pressed: url("vectors/system/night-pressed.svg");
+  --sm-selected: url("vectors/system/secondary-selected.svg");
+  --sm-focused: url("vectors/system/night-focused.svg");
+  --sm-disabled: url("vectors/system/secondary-disabled.svg");
+  --sm-art: var(--sm-rest);
+}
+.sm-control[data-sm="tab"] {
+  --sm-rest: url("vectors/system/tab-rest.svg");
+  --sm-hover: url("vectors/system/tab-hover.svg");
+  --sm-pressed: url("vectors/system/tab-pressed.svg");
+  --sm-selected: url("vectors/system/tab-selected.svg");
+  --sm-focused: url("vectors/system/tab-focused.svg");
+  --sm-disabled: url("vectors/system/tab-disabled.svg");
+  --sm-art: var(--sm-rest);
+}
+.sm-control[data-sm="icon"] {
+  --sm-rest: url("vectors/system/icon-rest.svg");
+  --sm-hover: url("vectors/system/icon-hover.svg");
+  --sm-pressed: url("vectors/system/icon-pressed.svg");
+  --sm-selected: url("vectors/system/icon-selected.svg");
+  --sm-focused: url("vectors/system/icon-focused.svg");
+  --sm-disabled: url("vectors/system/icon-disabled.svg");
+  --sm-art: var(--sm-rest);
+}
+.sm-control[data-sm="circle"] {
+  --sm-rest: url("vectors/system/circle-rest.svg");
+  --sm-hover: url("vectors/system/circle-hover.svg");
+  --sm-pressed: url("vectors/system/circle-pressed.svg");
+  --sm-selected: url("vectors/system/circle-selected.svg");
+  --sm-focused: url("vectors/system/circle-focused.svg");
+  --sm-disabled: url("vectors/system/circle-disabled.svg");
+  --sm-art: var(--sm-rest);
+}
+.sm-control[data-sm="slot"] {
+  --sm-rest: url("vectors/system/slot-rest.svg");
+  --sm-hover: url("vectors/system/slot-hover.svg");
+  --sm-pressed: url("vectors/system/slot-pressed.svg");
+  --sm-selected: url("vectors/system/slot-selected.svg");
+  --sm-focused: url("vectors/system/slot-focused.svg");
+  --sm-disabled: url("vectors/system/slot-disabled.svg");
+  --sm-art: var(--sm-rest);
+}
+.sm-icon[data-icon="accept"] { --sm-mask:url("vectors/system/glyph-accept.svg"); }
+.sm-icon[data-icon="add"] { --sm-mask:url("vectors/system/glyph-add.svg"); }
+.sm-icon[data-icon="advanced"] { --sm-mask:url("vectors/system/glyph-advanced.svg"); }
+.sm-icon[data-icon="alien"] { --sm-mask:url("vectors/system/glyph-alien.svg"); }
+.sm-icon[data-icon="apply"] { --sm-mask:url("vectors/system/glyph-accept.svg"); }
+.sm-icon[data-icon="astronaut"] { --sm-mask:url("vectors/system/glyph-astronaut.svg"); }
+.sm-icon[data-icon="audio"] { --sm-mask:url("vectors/system/glyph-audio.svg"); }
+.sm-icon[data-icon="award"] { --sm-mask:url("vectors/system/glyph-award.svg"); }
+.sm-icon[data-icon="awards"] { --sm-mask:url("vectors/system/glyph-awards.svg"); }
+.sm-icon[data-icon="back"] { --sm-mask:url("vectors/system/glyph-back.svg"); }
+.sm-icon[data-icon="backpack"] { --sm-mask:url("vectors/system/glyph-back.svg"); }
+.sm-icon[data-icon="backspace"] { --sm-mask:url("vectors/system/glyph-backspace.svg"); }
+.sm-icon[data-icon="badge"] { --sm-mask:url("vectors/system/glyph-badge.svg"); }
+.sm-icon[data-icon="box"] { --sm-mask:url("vectors/system/glyph-box.svg"); }
+.sm-icon[data-icon="boxes"] { --sm-mask:url("vectors/system/glyph-boxes.svg"); }
+.sm-icon[data-icon="buy"] { --sm-mask:url("vectors/system/glyph-buy.svg"); }
+.sm-icon[data-icon="camera"] { --sm-mask:url("vectors/system/glyph-camera.svg"); }
+.sm-icon[data-icon="cancel"] { --sm-mask:url("vectors/system/glyph-cancel.svg"); }
+.sm-icon[data-icon="carry"] { --sm-mask:url("vectors/system/glyph-carry.svg"); }
+.sm-icon[data-icon="change"] { --sm-mask:url("vectors/system/glyph-change.svg"); }
+.sm-icon[data-icon="charm"] { --sm-mask:url("vectors/system/glyph-charm.svg"); }
+.sm-icon[data-icon="chat"] { --sm-mask:url("vectors/system/glyph-chat.svg"); }
+.sm-icon[data-icon="check"] { --sm-mask:url("vectors/system/glyph-accept.svg"); }
+.sm-icon[data-icon="claim"] { --sm-mask:url("vectors/system/glyph-claim.svg"); }
+.sm-icon[data-icon="clock"] { --sm-mask:url("vectors/system/glyph-clock.svg"); }
+.sm-icon[data-icon="close"] { --sm-mask:url("vectors/system/glyph-cancel.svg"); }
+.sm-icon[data-icon="coach"] { --sm-mask:url("vectors/system/glyph-coach.svg"); }
+.sm-icon[data-icon="colors"] { --sm-mask:url("vectors/system/glyph-colors.svg"); }
+.sm-icon[data-icon="confirm"] { --sm-mask:url("vectors/system/glyph-accept.svg"); }
+.sm-icon[data-icon="contract"] { --sm-mask:url("vectors/system/glyph-contract.svg"); }
+.sm-icon[data-icon="contracts"] { --sm-mask:url("vectors/system/glyph-contract.svg"); }
+.sm-icon[data-icon="controller"] { --sm-mask:url("vectors/system/glyph-controller.svg"); }
+.sm-icon[data-icon="controllers"] { --sm-mask:url("vectors/system/glyph-controller.svg"); }
+.sm-icon[data-icon="controls"] { --sm-mask:url("vectors/system/glyph-controller.svg"); }
+.sm-icon[data-icon="copy"] { --sm-mask:url("vectors/system/glyph-copy.svg"); }
+.sm-icon[data-icon="couch"] { --sm-mask:url("vectors/system/glyph-controller.svg"); }
+.sm-icon[data-icon="crew"] { --sm-mask:url("vectors/system/glyph-crew.svg"); }
+.sm-icon[data-icon="crown"] { --sm-mask:url("vectors/system/glyph-crown.svg"); }
+.sm-icon[data-icon="customise"] { --sm-mask:url("vectors/system/glyph-colors.svg"); }
+.sm-icon[data-icon="customize"] { --sm-mask:url("vectors/system/glyph-colors.svg"); }
+.sm-icon[data-icon="daily"] { --sm-mask:url("vectors/system/glyph-daily.svg"); }
+.sm-icon[data-icon="dash"] { --sm-mask:url("vectors/system/glyph-dash.svg"); }
+.sm-icon[data-icon="delete"] { --sm-mask:url("vectors/system/glyph-delete.svg"); }
+.sm-icon[data-icon="details"] { --sm-mask:url("vectors/system/glyph-details.svg"); }
+.sm-icon[data-icon="dismiss"] { --sm-mask:url("vectors/system/glyph-cancel.svg"); }
+.sm-icon[data-icon="down"] { --sm-mask:url("vectors/system/glyph-down.svg"); }
+.sm-icon[data-icon="drop"] { --sm-mask:url("vectors/system/glyph-drop.svg"); }
+.sm-icon[data-icon="edit"] { --sm-mask:url("vectors/system/glyph-edit.svg"); }
+.sm-icon[data-icon="equip"] { --sm-mask:url("vectors/system/glyph-equip.svg"); }
+.sm-icon[data-icon="equipped"] { --sm-mask:url("vectors/system/glyph-accept.svg"); }
+.sm-icon[data-icon="exit"] { --sm-mask:url("vectors/system/glyph-exit.svg"); }
+.sm-icon[data-icon="face"] { --sm-mask:url("vectors/system/glyph-face.svg"); }
+.sm-icon[data-icon="flag"] { --sm-mask:url("vectors/system/glyph-flag.svg"); }
+.sm-icon[data-icon="flip"] { --sm-mask:url("vectors/system/glyph-flip.svg"); }
+.sm-icon[data-icon="friend"] { --sm-mask:url("vectors/system/glyph-friend.svg"); }
+.sm-icon[data-icon="friends"] { --sm-mask:url("vectors/system/glyph-crew.svg"); }
+.sm-icon[data-icon="full"] { --sm-mask:url("vectors/system/glyph-full.svg"); }
+.sm-icon[data-icon="gear"] { --sm-mask:url("vectors/system/glyph-box.svg"); }
+.sm-icon[data-icon="general"] { --sm-mask:url("vectors/system/glyph-advanced.svg"); }
+.sm-icon[data-icon="gift"] { --sm-mask:url("vectors/system/glyph-claim.svg"); }
+.sm-icon[data-icon="grab"] { --sm-mask:url("vectors/system/glyph-grab.svg"); }
+.sm-icon[data-icon="graphics"] { --sm-mask:url("vectors/system/glyph-graphics.svg"); }
+.sm-icon[data-icon="hand"] { --sm-mask:url("vectors/system/glyph-grab.svg"); }
+.sm-icon[data-icon="handheld"] { --sm-mask:url("vectors/system/glyph-charm.svg"); }
+.sm-icon[data-icon="hanger"] { --sm-mask:url("vectors/system/glyph-hanger.svg"); }
+.sm-icon[data-icon="hazard"] { --sm-mask:url("vectors/system/glyph-hazard.svg"); }
+.sm-icon[data-icon="head"] { --sm-mask:url("vectors/system/glyph-head.svg"); }
+.sm-icon[data-icon="help"] { --sm-mask:url("vectors/system/glyph-help.svg"); }
+.sm-icon[data-icon="home"] { --sm-mask:url("vectors/system/glyph-home.svg"); }
+.sm-icon[data-icon="house"] { --sm-mask:url("vectors/system/glyph-home.svg"); }
+.sm-icon[data-icon="how"] { --sm-mask:url("vectors/system/glyph-how.svg"); }
+.sm-icon[data-icon="icon"] { --sm-mask:url("vectors/system/glyph-box.svg"); }
+.sm-icon[data-icon="info"] { --sm-mask:url("vectors/system/glyph-details.svg"); }
+.sm-icon[data-icon="install"] { --sm-mask:url("vectors/system/glyph-install.svg"); }
+.sm-icon[data-icon="invite"] { --sm-mask:url("vectors/system/glyph-friend.svg"); }
+.sm-icon[data-icon="job"] { --sm-mask:url("vectors/system/glyph-box.svg"); }
+.sm-icon[data-icon="jobs"] { --sm-mask:url("vectors/system/glyph-boxes.svg"); }
+.sm-icon[data-icon="join"] { --sm-mask:url("vectors/system/glyph-join.svg"); }
+.sm-icon[data-icon="keys"] { --sm-mask:url("vectors/system/glyph-keys.svg"); }
+.sm-icon[data-icon="launch"] { --sm-mask:url("vectors/system/glyph-launch.svg"); }
+.sm-icon[data-icon="leave"] { --sm-mask:url("vectors/system/glyph-exit.svg"); }
+.sm-icon[data-icon="left"] { --sm-mask:url("vectors/system/glyph-left.svg"); }
+.sm-icon[data-icon="lift"] { --sm-mask:url("vectors/system/glyph-lift.svg"); }
+.sm-icon[data-icon="light"] { --sm-mask:url("vectors/system/glyph-light.svg"); }
+.sm-icon[data-icon="link"] { --sm-mask:url("vectors/system/glyph-link.svg"); }
+.sm-icon[data-icon="load"] { --sm-mask:url("vectors/system/glyph-full.svg"); }
+.sm-icon[data-icon="lock"] { --sm-mask:url("vectors/system/glyph-lock.svg"); }
+.sm-icon[data-icon="locker"] { --sm-mask:url("vectors/system/glyph-hanger.svg"); }
+.sm-icon[data-icon="manage"] { --sm-mask:url("vectors/system/glyph-copy.svg"); }
+.sm-icon[data-icon="map"] { --sm-mask:url("vectors/system/glyph-map.svg"); }
+.sm-icon[data-icon="menu"] { --sm-mask:url("vectors/system/glyph-menu.svg"); }
+.sm-icon[data-icon="minimap"] { --sm-mask:url("vectors/system/glyph-map.svg"); }
+.sm-icon[data-icon="move"] { --sm-mask:url("vectors/system/glyph-full.svg"); }
+.sm-icon[data-icon="mover"] { --sm-mask:url("vectors/system/glyph-astronaut.svg"); }
+.sm-icon[data-icon="movers"] { --sm-mask:url("vectors/system/glyph-hanger.svg"); }
+.sm-icon[data-icon="music"] { --sm-mask:url("vectors/system/glyph-music.svg"); }
+.sm-icon[data-icon="next"] { --sm-mask:url("vectors/system/glyph-next.svg"); }
+.sm-icon[data-icon="open"] { --sm-mask:url("vectors/system/glyph-open.svg"); }
+.sm-icon[data-icon="palette"] { --sm-mask:url("vectors/system/glyph-colors.svg"); }
+.sm-icon[data-icon="patches"] { --sm-mask:url("vectors/system/glyph-patches.svg"); }
+.sm-icon[data-icon="pause"] { --sm-mask:url("vectors/system/glyph-pause.svg"); }
+.sm-icon[data-icon="people"] { --sm-mask:url("vectors/system/glyph-crew.svg"); }
+.sm-icon[data-icon="person"] { --sm-mask:url("vectors/system/glyph-person.svg"); }
+.sm-icon[data-icon="pin"] { --sm-mask:url("vectors/system/glyph-pin.svg"); }
+.sm-icon[data-icon="place"] { --sm-mask:url("vectors/system/glyph-box.svg"); }
+.sm-icon[data-icon="planet"] { --sm-mask:url("vectors/system/glyph-planet.svg"); }
+.sm-icon[data-icon="play"] { --sm-mask:url("vectors/system/glyph-equip.svg"); }
+.sm-icon[data-icon="prev"] { --sm-mask:url("vectors/system/glyph-prev.svg"); }
+.sm-icon[data-icon="previous"] { --sm-mask:url("vectors/system/glyph-prev.svg"); }
+.sm-icon[data-icon="private"] { --sm-mask:url("vectors/system/glyph-lock.svg"); }
+.sm-icon[data-icon="project"] { --sm-mask:url("vectors/system/glyph-box.svg"); }
+.sm-icon[data-icon="public"] { --sm-mask:url("vectors/system/glyph-public.svg"); }
+.sm-icon[data-icon="pull"] { --sm-mask:url("vectors/system/glyph-pull.svg"); }
+.sm-icon[data-icon="push"] { --sm-mask:url("vectors/system/glyph-grab.svg"); }
+.sm-icon[data-icon="quick"] { --sm-mask:url("vectors/system/glyph-equip.svg"); }
+.sm-icon[data-icon="quick-play"] { --sm-mask:url("vectors/system/glyph-equip.svg"); }
+.sm-icon[data-icon="quit"] { --sm-mask:url("vectors/system/glyph-exit.svg"); }
+.sm-icon[data-icon="ranked"] { --sm-mask:url("vectors/system/glyph-ranked.svg"); }
+.sm-icon[data-icon="ready"] { --sm-mask:url("vectors/system/glyph-accept.svg"); }
+.sm-icon[data-icon="record"] { --sm-mask:url("vectors/system/glyph-contract.svg"); }
+.sm-icon[data-icon="refresh"] { --sm-mask:url("vectors/system/glyph-change.svg"); }
+.sm-icon[data-icon="remove"] { --sm-mask:url("vectors/system/glyph-delete.svg"); }
+.sm-icon[data-icon="rename"] { --sm-mask:url("vectors/system/glyph-edit.svg"); }
+.sm-icon[data-icon="replay"] { --sm-mask:url("vectors/system/glyph-replay.svg"); }
+.sm-icon[data-icon="reset"] { --sm-mask:url("vectors/system/glyph-change.svg"); }
+.sm-icon[data-icon="reward"] { --sm-mask:url("vectors/system/glyph-claim.svg"); }
+.sm-icon[data-icon="rewards"] { --sm-mask:url("vectors/system/glyph-claim.svg"); }
+.sm-icon[data-icon="right"] { --sm-mask:url("vectors/system/glyph-right.svg"); }
+.sm-icon[data-icon="role"] { --sm-mask:url("vectors/system/glyph-role.svg"); }
+.sm-icon[data-icon="rotate"] { --sm-mask:url("vectors/system/glyph-rotate.svg"); }
+.sm-icon[data-icon="rules"] { --sm-mask:url("vectors/system/glyph-rules.svg"); }
+.sm-icon[data-icon="sabotage"] { --sm-mask:url("vectors/system/glyph-sabotage.svg"); }
+.sm-icon[data-icon="satellite"] { --sm-mask:url("vectors/system/glyph-satellite.svg"); }
+.sm-icon[data-icon="save"] { --sm-mask:url("vectors/system/glyph-save.svg"); }
+.sm-icon[data-icon="score"] { --sm-mask:url("vectors/system/glyph-badge.svg"); }
+.sm-icon[data-icon="search"] { --sm-mask:url("vectors/system/glyph-search.svg"); }
+.sm-icon[data-icon="select"] { --sm-mask:url("vectors/system/glyph-box.svg"); }
+.sm-icon[data-icon="select-box"] { --sm-mask:url("vectors/system/glyph-box.svg"); }
+.sm-icon[data-icon="send"] { --sm-mask:url("vectors/system/glyph-send.svg"); }
+.sm-icon[data-icon="settings"] { --sm-mask:url("vectors/system/glyph-settings.svg"); }
+.sm-icon[data-icon="setup"] { --sm-mask:url("vectors/system/glyph-settings.svg"); }
+.sm-icon[data-icon="share"] { --sm-mask:url("vectors/system/glyph-share.svg"); }
+.sm-icon[data-icon="shop"] { --sm-mask:url("vectors/system/glyph-shop.svg"); }
+.sm-icon[data-icon="show"] { --sm-mask:url("vectors/system/glyph-show.svg"); }
+.sm-icon[data-icon="simple"] { --sm-mask:url("vectors/system/glyph-simple.svg"); }
+.sm-icon[data-icon="sliders"] { --sm-mask:url("vectors/system/glyph-advanced.svg"); }
+.sm-icon[data-icon="solo"] { --sm-mask:url("vectors/system/glyph-person.svg"); }
+.sm-icon[data-icon="sound"] { --sm-mask:url("vectors/system/glyph-audio.svg"); }
+.sm-icon[data-icon="star"] { --sm-mask:url("vectors/system/glyph-badge.svg"); }
+.sm-icon[data-icon="start"] { --sm-mask:url("vectors/system/glyph-equip.svg"); }
+.sm-icon[data-icon="stop"] { --sm-mask:url("vectors/system/glyph-stop.svg"); }
+.sm-icon[data-icon="suit"] { --sm-mask:url("vectors/system/glyph-suit.svg"); }
+.sm-icon[data-icon="suits"] { --sm-mask:url("vectors/system/glyph-suit.svg"); }
+.sm-icon[data-icon="switch"] { --sm-mask:url("vectors/system/glyph-switch.svg"); }
+.sm-icon[data-icon="timer"] { --sm-mask:url("vectors/system/glyph-timer.svg"); }
+.sm-icon[data-icon="tournament"] { --sm-mask:url("vectors/system/glyph-award.svg"); }
+.sm-icon[data-icon="train"] { --sm-mask:url("vectors/system/glyph-coach.svg"); }
+.sm-icon[data-icon="training"] { --sm-mask:url("vectors/system/glyph-coach.svg"); }
+.sm-icon[data-icon="trophy"] { --sm-mask:url("vectors/system/glyph-award.svg"); }
+.sm-icon[data-icon="unlock"] { --sm-mask:url("vectors/system/glyph-unlock.svg"); }
+.sm-icon[data-icon="unranked"] { --sm-mask:url("vectors/system/glyph-crew.svg"); }
+.sm-icon[data-icon="up"] { --sm-mask:url("vectors/system/glyph-up.svg"); }
+.sm-icon[data-icon="video"] { --sm-mask:url("vectors/system/glyph-video.svg"); }
+.sm-icon[data-icon="vote"] { --sm-mask:url("vectors/system/glyph-vote.svg"); }
+.sm-icon[data-icon="wardrobe"] { --sm-mask:url("vectors/system/glyph-hanger.svg"); }
+.sm-icon[data-icon="weekly"] { --sm-mask:url("vectors/system/glyph-weekly.svg"); }
+.sm-icon[data-icon="zoom"] { --sm-mask:url("vectors/system/glyph-zoom.svg"); }
+.sm-control[data-state="rest"]:not(:disabled)::before { --sm-art: var(--sm-rest); }
+.sm-control[data-state="hover"]:not(:disabled)::before { --sm-art: var(--sm-hover); }
+.sm-control[data-state="pressed"]:not(:disabled)::before { --sm-art: var(--sm-pressed); }
+.sm-control[data-state="focused"]:not(:disabled)::before { --sm-art: var(--sm-focused); }
+.sm-control[data-state="disabled"]:not(:disabled)::before { --sm-art: var(--sm-disabled); }
+.sm-control[data-state="selected"]:not(:disabled)::before { --sm-art: var(--sm-selected); }

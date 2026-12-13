@@ -1,0 +1,34 @@
+{
+  "loading": {
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "frames": 12,
+    "msPerFrame": 75,
+    "loop": true,
+    "trigger": "busy"
+  },
+  "switch": {
+    "frameWidth": 384,
+    "frameHeight": 208,
+    "frames": 7,
+    "msPerFrame": 25,
+    "loop": false,
+    "trigger": "change"
+  },
+  "equip": {
+    "frameWidth": 1280,
+    "frameHeight": 256,
+    "frames": 3,
+    "msPerFrame": 70,
+    "loop": false,
+    "trigger": "confirm"
+  },
+  "slot": {
+    "frameWidth": 384,
+    "frameHeight": 384,
+    "frames": 3,
+    "msPerFrame": 80,
+    "loop": false,
+    "trigger": "select"
+  }
+}

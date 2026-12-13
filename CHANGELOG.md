@@ -58,3 +58,10 @@ The earlier game history (rounds 1-3, solo AI, houses, sabotage etc.) is in `PRO
 
 ## Nova clean-up
 - Re-processed `nova.glb` with `CLEAN=1`: no colour blur (it was bleeding neighbouring colours across tiny UV islands), crisp cyan light panels, visor glass flattened to clean navy, lighter geometry smoothing (BN=4 VIT=12) so the visor/light-bar squaring is kept straight.
+
+## Beautiful Second Edition merge + HD UI kit v3 (first pass)
+- Merged `beautiful-second-edition` into this work (kept: clip-driven Cosmo/Rivet/Nova, rigid-arm Glorp/Zibble re-smoothed, Locker web layout).
+- Staged the HD UI kit under `client/public/starside-ui/` (ui.css, ui.js, index.js, fonts, motion, vectors, logo) and the Job Board atlas; `tools/menu-workshop/` holds the editable node maps (flowmap + map + servers), flow docs, navigation/placement JSON (`python3 server.py`).
+- New main menu (`home-v4`, `menu-v4.css`): profile chip, logo, Account + gear, 2x2 Play Modes / Crew & Record / Social / Rewards, Quick Play with setup subtitle. The 3D scene, camera and old handlers are unchanged; the new buttons drive the existing ones.
+- Flow: Play Modes hub (Solo & Online / Couch Co-op / Training tabs + Start Training pane) and Crew & Record hub (Locker / Employee Record). Settings is the gear.
+- Still to do from Menu-flow.md: Social request filtering, Account link-code screen, Rewards claim states, pause menu, couch ready flow, full-screen Crew & Record cards.

@@ -1,0 +1,1143 @@
+{
+  "home": {
+    "id": "home",
+    "title": "Main menu",
+    "group": "Home",
+    "parent": "",
+    "view": "home",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "jobs": "Select a job",
+      "dispatch": "Quick Play",
+      "friends": "Play with friends",
+      "couch": "Couch co-op",
+      "training": "Training",
+      "locker": "Locker",
+      "record": "Employee record",
+      "rewards": "Rewards",
+      "settings": "Settings or Account",
+      "hire": "Clock in when signed out"
+    }
+  },
+  "jobs": {
+    "id": "jobs",
+    "title": "Job board",
+    "group": "Play",
+    "parent": "home",
+    "view": "jobs",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "sabjob": "Sabotage job",
+      "contracts": "Contracts",
+      "unranked": "Unranked",
+      "ranked": "Ranked",
+      "lobby": "Start solo move",
+      "home": "Back to main menu"
+    }
+  },
+  "dispatch": {
+    "id": "dispatch",
+    "title": "Quick play",
+    "group": "Play",
+    "parent": "home",
+    "view": "dispatch",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "playing": "Start now with AI",
+      "home": "Cancel"
+    }
+  },
+  "friends": {
+    "id": "friends",
+    "title": "Friends",
+    "group": "Social",
+    "parent": "home",
+    "view": "friends",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "join": "Crew code or invite link",
+      "lobby": "Create crew",
+      "guest": "Accept invite",
+      "home": "Back to main menu",
+      "device": "Show link code"
+    }
+  },
+  "couch": {
+    "id": "couch",
+    "title": "Couch co-op",
+    "group": "Social",
+    "parent": "home",
+    "view": "couch",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "controllers": "Scan for controllers",
+      "lobby": "Start couch crew",
+      "home": "Back to main menu",
+      "tally": "Test build only"
+    }
+  },
+  "training": {
+    "id": "training",
+    "title": "Training",
+    "group": "Play",
+    "parent": "home",
+    "view": "training",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "complete": "Finish or skip training",
+      "pause": "Menu"
+    }
+  },
+  "locker": {
+    "id": "locker",
+    "title": "Locker",
+    "group": "Customize",
+    "parent": "home",
+    "view": "locker",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "suits": "Suits",
+      "colors": "Colors",
+      "gear": "Gear",
+      "builder": "Rename or manage",
+      "home": "Back to main menu"
+    }
+  },
+  "record": {
+    "id": "record",
+    "title": "Employee record",
+    "group": "Profile",
+    "parent": "home",
+    "view": "record",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "board-daily": "Daily",
+      "board-weekly": "Weekly",
+      "board-season": "Season",
+      "board-tournament": "Tournament",
+      "home": "Back to main menu"
+    }
+  },
+  "rewards": {
+    "id": "rewards",
+    "title": "Rewards",
+    "group": "Profile",
+    "parent": "home",
+    "view": "rewards",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "home": "Back to main menu",
+      "interest": "Claim reward"
+    }
+  },
+  "settings": {
+    "id": "settings",
+    "title": "Settings",
+    "group": "Preferences",
+    "parent": "home",
+    "view": "settings",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "audio": "Audio",
+      "graphics": "Graphics",
+      "controls": "Controls",
+      "general": "General",
+      "hire": "Switch employee",
+      "home": "Back to main menu"
+    }
+  },
+  "hire": {
+    "id": "hire",
+    "title": "Clock in",
+    "group": "Profile",
+    "parent": "home",
+    "view": "hire",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "home": "Clock in",
+      "verify": "Existing employee code"
+    }
+  },
+  "sabjob": {
+    "id": "sabjob",
+    "title": "Sabotage job",
+    "group": "Play",
+    "parent": "jobs",
+    "view": "jobs",
+    "steps": [
+      "[data-job-key=sabotage]"
+    ],
+    "mobile": false,
+    "links": {
+      "unranked": "Unranked",
+      "ranked": "Ranked",
+      "lobby": "Start move",
+      "jobs": "Back to job board",
+      "contracts": "Switch tab"
+    }
+  },
+  "contracts": {
+    "id": "contracts",
+    "title": "Contracts",
+    "group": "Play",
+    "parent": "jobs",
+    "view": "jobs",
+    "steps": [
+      "[data-job-key=contracts]"
+    ],
+    "mobile": false,
+    "links": {
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "tournament": "Tournament",
+      "jobs": "Back to job board",
+      "sabjob": "Switch tab"
+    }
+  },
+  "unranked": {
+    "id": "unranked",
+    "title": "Unranked",
+    "group": "Play",
+    "parent": "jobs",
+    "view": "jobs",
+    "steps": [
+      "[data-job-key=unranked]"
+    ],
+    "mobile": false,
+    "links": {
+      "private": "Private",
+      "dispatch": "Public matchmaking",
+      "jobs": "Back to job board"
+    }
+  },
+  "ranked": {
+    "id": "ranked",
+    "title": "Ranked",
+    "group": "Play",
+    "parent": "jobs",
+    "view": "jobs",
+    "steps": [
+      "[data-job-key=ranked]"
+    ],
+    "mobile": false,
+    "links": {
+      "jobs": "Back to job board"
+    }
+  },
+  "daily": {
+    "id": "daily",
+    "title": "Daily contract",
+    "group": "Play",
+    "parent": "contracts",
+    "view": "jobs",
+    "steps": [
+      "[data-job-key=contracts]",
+      "[data-job-key=daily]"
+    ],
+    "mobile": false,
+    "links": {
+      "lobby": "Launch contract",
+      "contracts": "Back to contracts",
+      "weekly": "Switch tab",
+      "tournament": "Switch tab"
+    }
+  },
+  "weekly": {
+    "id": "weekly",
+    "title": "Weekly contract",
+    "group": "Play",
+    "parent": "contracts",
+    "view": "jobs",
+    "steps": [
+      "[data-job-key=contracts]",
+      "[data-job-key=weekly]"
+    ],
+    "mobile": false,
+    "links": {
+      "lobby": "Launch contract",
+      "contracts": "Back to contracts",
+      "daily": "Switch tab",
+      "tournament": "Switch tab"
+    }
+  },
+  "tournament": {
+    "id": "tournament",
+    "title": "Tournament contract",
+    "group": "Play",
+    "parent": "contracts",
+    "view": "jobs",
+    "steps": [
+      "[data-job-key=contracts]",
+      "[data-job-key=tournament]"
+    ],
+    "mobile": false,
+    "links": {
+      "lobby": "Launch contract",
+      "contracts": "Back to contracts",
+      "daily": "Switch tab",
+      "weekly": "Switch tab"
+    }
+  },
+  "private": {
+    "id": "private",
+    "title": "Private crew",
+    "group": "Play",
+    "parent": "unranked",
+    "view": "jobs",
+    "steps": [
+      "[data-job-key=unranked]",
+      "[data-job-key=private]"
+    ],
+    "mobile": false,
+    "links": {
+      "lobby": "Create private crew",
+      "unranked": "Back to unranked"
+    }
+  },
+  "join": {
+    "id": "join",
+    "title": "Join a crew",
+    "group": "Social",
+    "parent": "friends",
+    "view": "friends",
+    "steps": [
+      "#join-code"
+    ],
+    "mobile": false,
+    "links": {
+      "guest": "Join by code",
+      "friends": "Back to friends"
+    }
+  },
+  "controllers": {
+    "id": "controllers",
+    "title": "Controller setup",
+    "group": "Social",
+    "parent": "couch",
+    "view": "couch",
+    "steps": [
+      "#couch-scan"
+    ],
+    "mobile": false,
+    "links": {
+      "lobby": "Join two or more players",
+      "couch": "Back to couch co-op"
+    }
+  },
+  "complete": {
+    "id": "complete",
+    "title": "Training done",
+    "group": "Play",
+    "parent": "training",
+    "view": "complete",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "lobby": "Play a real move",
+      "home": "Back to main menu"
+    }
+  },
+  "suits": {
+    "id": "suits",
+    "title": "Suits",
+    "group": "Customize",
+    "parent": "locker",
+    "view": "locker",
+    "steps": [
+      ".locker-tabs [data-ui-tab=suits]"
+    ],
+    "mobile": false,
+    "links": {
+      "locker": "Back to locker",
+      "colors": "Switch tab",
+      "gear": "Switch tab",
+      "home": "Close screen"
+    }
+  },
+  "colors": {
+    "id": "colors",
+    "title": "Colors",
+    "group": "Customize",
+    "parent": "locker",
+    "view": "locker",
+    "steps": [
+      ".locker-tabs [data-ui-tab=colors]"
+    ],
+    "mobile": false,
+    "links": {
+      "locker": "Back to locker",
+      "suits": "Switch tab",
+      "gear": "Switch tab",
+      "home": "Close screen"
+    }
+  },
+  "gear": {
+    "id": "gear",
+    "title": "Gear",
+    "group": "Customize",
+    "parent": "locker",
+    "view": "locker",
+    "steps": [
+      ".locker-tabs [data-ui-tab=gear]"
+    ],
+    "mobile": false,
+    "links": {
+      "locker": "Back to locker",
+      "suits": "Switch tab",
+      "colors": "Switch tab",
+      "home": "Close screen"
+    }
+  },
+  "builder": {
+    "id": "builder",
+    "title": "Custom mover",
+    "group": "Customize",
+    "parent": "locker",
+    "view": "builder",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "hat": "Headwear",
+      "face": "Face",
+      "back": "Back",
+      "body": "Body",
+      "colours": "Builder colors",
+      "saves": "Saved looks",
+      "locker": "Back to locker"
+    }
+  },
+  "hat": {
+    "id": "hat",
+    "title": "Headwear",
+    "group": "Customize",
+    "parent": "builder",
+    "view": "builder",
+    "steps": [
+      ".cb-tabs [data-tab=hat]"
+    ],
+    "mobile": false,
+    "links": {
+      "builder": "Back to custom mover",
+      "face": "Switch tab",
+      "back": "Switch tab",
+      "body": "Switch tab",
+      "colours": "Switch tab",
+      "saves": "Switch tab"
+    }
+  },
+  "face": {
+    "id": "face",
+    "title": "Face",
+    "group": "Customize",
+    "parent": "builder",
+    "view": "builder",
+    "steps": [
+      ".cb-tabs [data-tab=face]"
+    ],
+    "mobile": false,
+    "links": {
+      "builder": "Back to custom mover",
+      "hat": "Switch tab",
+      "back": "Switch tab",
+      "body": "Switch tab",
+      "colours": "Switch tab",
+      "saves": "Switch tab"
+    }
+  },
+  "back": {
+    "id": "back",
+    "title": "Back",
+    "group": "Customize",
+    "parent": "builder",
+    "view": "builder",
+    "steps": [
+      ".cb-tabs [data-tab=back]"
+    ],
+    "mobile": false,
+    "links": {
+      "builder": "Back to custom mover",
+      "hat": "Switch tab",
+      "face": "Switch tab",
+      "body": "Switch tab",
+      "colours": "Switch tab",
+      "saves": "Switch tab"
+    }
+  },
+  "body": {
+    "id": "body",
+    "title": "Body",
+    "group": "Customize",
+    "parent": "builder",
+    "view": "builder",
+    "steps": [
+      ".cb-tabs [data-tab=body]"
+    ],
+    "mobile": false,
+    "links": {
+      "builder": "Back to custom mover",
+      "hat": "Switch tab",
+      "face": "Switch tab",
+      "back": "Switch tab",
+      "colours": "Switch tab",
+      "saves": "Switch tab"
+    }
+  },
+  "colours": {
+    "id": "colours",
+    "title": "Builder colors",
+    "group": "Customize",
+    "parent": "builder",
+    "view": "builder",
+    "steps": [
+      ".cb-tabs [data-tab=colours]"
+    ],
+    "mobile": false,
+    "links": {
+      "builder": "Back to custom mover",
+      "hat": "Switch tab",
+      "face": "Switch tab",
+      "back": "Switch tab",
+      "body": "Switch tab",
+      "saves": "Switch tab"
+    }
+  },
+  "saves": {
+    "id": "saves",
+    "title": "Saved looks",
+    "group": "Customize",
+    "parent": "builder",
+    "view": "builder",
+    "steps": [
+      ".cb-tabs [data-tab=saves]"
+    ],
+    "mobile": false,
+    "links": {
+      "builder": "Back to custom mover",
+      "hat": "Switch tab",
+      "face": "Switch tab",
+      "back": "Switch tab",
+      "body": "Switch tab",
+      "colours": "Switch tab"
+    }
+  },
+  "board-daily": {
+    "id": "board-daily",
+    "title": "Daily board",
+    "group": "Profile",
+    "parent": "record",
+    "view": "record",
+    "steps": [
+      "[data-board-kind=daily]"
+    ],
+    "mobile": false,
+    "links": {
+      "record": "Back to employee record",
+      "board-weekly": "Switch tab",
+      "board-season": "Switch tab",
+      "board-tournament": "Switch tab"
+    }
+  },
+  "board-weekly": {
+    "id": "board-weekly",
+    "title": "Weekly board",
+    "group": "Profile",
+    "parent": "record",
+    "view": "record",
+    "steps": [
+      "[data-board-kind=weekly]"
+    ],
+    "mobile": false,
+    "links": {
+      "record": "Back to employee record",
+      "board-daily": "Switch tab",
+      "board-season": "Switch tab",
+      "board-tournament": "Switch tab"
+    }
+  },
+  "board-season": {
+    "id": "board-season",
+    "title": "Season board",
+    "group": "Profile",
+    "parent": "record",
+    "view": "record",
+    "steps": [
+      "[data-board-kind=season]"
+    ],
+    "mobile": false,
+    "links": {
+      "record": "Back to employee record",
+      "board-daily": "Switch tab",
+      "board-weekly": "Switch tab",
+      "board-tournament": "Switch tab"
+    }
+  },
+  "board-tournament": {
+    "id": "board-tournament",
+    "title": "Tournament board",
+    "group": "Profile",
+    "parent": "record",
+    "view": "record",
+    "steps": [
+      "[data-board-kind=tournament]"
+    ],
+    "mobile": false,
+    "links": {
+      "record": "Back to employee record",
+      "board-daily": "Switch tab",
+      "board-weekly": "Switch tab",
+      "board-season": "Switch tab"
+    }
+  },
+  "audio": {
+    "id": "audio",
+    "title": "Audio",
+    "group": "Preferences",
+    "parent": "settings",
+    "view": "settings",
+    "steps": [
+      "[data-pane=settings] [data-ui-tab=audio]"
+    ],
+    "mobile": false,
+    "links": {
+      "settings": "Back to settings",
+      "graphics": "Switch tab",
+      "controls": "Switch tab",
+      "general": "Switch tab",
+      "home": "Close screen"
+    }
+  },
+  "graphics": {
+    "id": "graphics",
+    "title": "Graphics",
+    "group": "Preferences",
+    "parent": "settings",
+    "view": "settings",
+    "steps": [
+      "[data-pane=settings] [data-ui-tab=graphics]"
+    ],
+    "mobile": false,
+    "links": {
+      "settings": "Back to settings",
+      "audio": "Switch tab",
+      "controls": "Switch tab",
+      "general": "Switch tab",
+      "home": "Close screen"
+    }
+  },
+  "controls": {
+    "id": "controls",
+    "title": "Controls",
+    "group": "Preferences",
+    "parent": "settings",
+    "view": "settings",
+    "steps": [
+      "[data-pane=settings] [data-ui-tab=controls]"
+    ],
+    "mobile": false,
+    "links": {
+      "settings": "Back to settings",
+      "audio": "Switch tab",
+      "graphics": "Switch tab",
+      "general": "Switch tab",
+      "home": "Close screen"
+    }
+  },
+  "general": {
+    "id": "general",
+    "title": "General",
+    "group": "Preferences",
+    "parent": "settings",
+    "view": "settings",
+    "steps": [
+      "[data-pane=settings] [data-ui-tab=general]"
+    ],
+    "mobile": false,
+    "links": {
+      "hire": "Switch employee",
+      "settings": "Back to settings",
+      "audio": "Switch tab",
+      "graphics": "Switch tab",
+      "controls": "Switch tab",
+      "home": "Close screen"
+    }
+  },
+  "lobby": {
+    "id": "lobby",
+    "title": "Crew lobby",
+    "group": "Lobby",
+    "parent": "jobs",
+    "view": "lobby",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "lb-job": "Game setup",
+      "lb-crew": "Crew roster",
+      "lb-mover": "Your mover",
+      "playing": "Start the move",
+      "home": "Leave lobby",
+      "countdown": "Start the move"
+    }
+  },
+  "guest": {
+    "id": "guest",
+    "title": "Guest lobby",
+    "group": "Lobby",
+    "parent": "join",
+    "view": "guest",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "lb-crew": "Crew",
+      "lb-mover": "Your mover",
+      "lb-job": "Game",
+      "playing": "Ready up",
+      "home": "Leave lobby",
+      "countdown": "Crew starts the round"
+    }
+  },
+  "lb-job": {
+    "id": "lb-job",
+    "title": "Game setup",
+    "group": "Lobby",
+    "parent": "lobby",
+    "view": "lobby",
+    "steps": [
+      "#lb-tab-job"
+    ],
+    "mobile": false,
+    "links": {
+      "house": "House",
+      "rules": "Rules",
+      "advanced": "Advanced",
+      "lobby": "Confirm setup"
+    }
+  },
+  "lb-crew": {
+    "id": "lb-crew",
+    "title": "Crew roster",
+    "group": "Lobby",
+    "parent": "lobby",
+    "view": "lobby",
+    "steps": [
+      "#lb-tab-crew"
+    ],
+    "mobile": false,
+    "links": {
+      "lobby": "Close panel"
+    }
+  },
+  "lb-mover": {
+    "id": "lb-mover",
+    "title": "Your mover",
+    "group": "Lobby",
+    "parent": "lobby",
+    "view": "lobby",
+    "steps": [
+      "#lb-tab-mover"
+    ],
+    "mobile": false,
+    "links": {
+      "builder": "Edit custom mover",
+      "lobby": "Close panel"
+    }
+  },
+  "house": {
+    "id": "house",
+    "title": "House",
+    "group": "Lobby",
+    "parent": "lb-job",
+    "view": "lobby",
+    "steps": [
+      "#lb-tab-job",
+      "[data-ui-tab=house]"
+    ],
+    "mobile": false,
+    "links": {
+      "lb-job": "Back to game setup",
+      "rules": "Switch tab"
+    }
+  },
+  "rules": {
+    "id": "rules",
+    "title": "Rules",
+    "group": "Lobby",
+    "parent": "lb-job",
+    "view": "lobby",
+    "steps": [
+      "#lb-tab-job",
+      "[data-ui-tab=rules]"
+    ],
+    "mobile": false,
+    "links": {
+      "lb-job": "Back to game setup",
+      "house": "Switch tab"
+    }
+  },
+  "advanced": {
+    "id": "advanced",
+    "title": "Advanced",
+    "group": "Lobby",
+    "parent": "lb-job",
+    "view": "lobby",
+    "steps": [
+      "#lb-tab-job",
+      "[data-setup=adv]"
+    ],
+    "mobile": false,
+    "links": {
+      "lb-job": "Back to game setup"
+    }
+  },
+  "playing": {
+    "id": "playing",
+    "title": "Match HUD",
+    "group": "Match",
+    "parent": "lobby",
+    "view": "playing",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "carry": "Grab an item",
+      "duel": "Contest an item",
+      "sabotage": "Sabotage role",
+      "inspect": "Inspector role",
+      "meeting": "Call out",
+      "pause": "Menu or Escape",
+      "results": "End of round",
+      "touch-playing": "Touch layout"
+    }
+  },
+  "carry": {
+    "id": "carry",
+    "title": "Carrying",
+    "group": "Match",
+    "parent": "playing",
+    "view": "carry",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "truck": "Load item",
+      "touch-carry": "Touch layout",
+      "playing": "Set down",
+      "pause": "Menu"
+    }
+  },
+  "duel": {
+    "id": "duel",
+    "title": "Tap battle",
+    "group": "Match",
+    "parent": "playing",
+    "view": "duel",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "carry": "Win the lift",
+      "playing": "Lose the lift"
+    }
+  },
+  "sabotage": {
+    "id": "sabotage",
+    "title": "Saboteur",
+    "group": "Match",
+    "parent": "playing",
+    "view": "sabotage",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "meeting": "Call out",
+      "pause": "Menu"
+    }
+  },
+  "inspect": {
+    "id": "inspect",
+    "title": "Inspector",
+    "group": "Match",
+    "parent": "playing",
+    "view": "inspect",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "meeting": "Call out",
+      "pause": "Menu"
+    }
+  },
+  "meeting": {
+    "id": "meeting",
+    "title": "Crew meeting",
+    "group": "Match",
+    "parent": "playing",
+    "view": "meeting",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "playing": "Vote or skip"
+    }
+  },
+  "pause": {
+    "id": "pause",
+    "title": "Pause menu",
+    "group": "Pause",
+    "parent": "playing",
+    "view": "pause",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "set": "Pause settings",
+      "how": "How to play",
+      "keys": "Key bindings",
+      "quit": "Leave match",
+      "playing": "Resume"
+    }
+  },
+  "results": {
+    "id": "results",
+    "title": "Results",
+    "group": "Results",
+    "parent": "playing",
+    "view": "results",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "report": "Load report & details",
+      "feedback": "Main menu \u00b7 first exit of the day",
+      "playing": "Rematch",
+      "lobby": "Change the job",
+      "home": "Main menu",
+      "rewards": "Rewards",
+      "hire": "Clock in as guest"
+    }
+  },
+  "truck": {
+    "id": "truck",
+    "title": "Truck loading",
+    "group": "Match",
+    "parent": "carry",
+    "view": "truck",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "touch-truck": "Touch layout",
+      "playing": "Place",
+      "carry": "Back",
+      "pause": "Menu"
+    }
+  },
+  "touch-playing": {
+    "id": "touch-playing",
+    "title": "Touch HUD",
+    "group": "Touch",
+    "parent": "playing",
+    "view": "playing",
+    "steps": [],
+    "mobile": true,
+    "links": {
+      "touch-carry": "Grab",
+      "pause": "Menu",
+      "meeting": "Call out"
+    }
+  },
+  "touch-carry": {
+    "id": "touch-carry",
+    "title": "Touch carry",
+    "group": "Touch",
+    "parent": "carry",
+    "view": "carry",
+    "steps": [],
+    "mobile": true,
+    "links": {
+      "touch-truck": "Load"
+    }
+  },
+  "touch-truck": {
+    "id": "touch-truck",
+    "title": "Touch loading",
+    "group": "Touch",
+    "parent": "truck",
+    "view": "truck",
+    "steps": [],
+    "mobile": true,
+    "links": {
+      "touch-playing": "Place",
+      "touch-carry": "Back"
+    }
+  },
+  "set": {
+    "id": "set",
+    "title": "Pause settings",
+    "group": "Pause",
+    "parent": "pause",
+    "view": "pause",
+    "steps": [
+      ".gm-tabs [data-pane=set]"
+    ],
+    "mobile": false,
+    "links": {
+      "pause": "Back to pause menu",
+      "how": "Switch tab",
+      "keys": "Switch tab",
+      "playing": "Resume"
+    }
+  },
+  "how": {
+    "id": "how",
+    "title": "How to play",
+    "group": "Pause",
+    "parent": "pause",
+    "view": "pause",
+    "steps": [
+      ".gm-tabs [data-pane=how]"
+    ],
+    "mobile": false,
+    "links": {
+      "pause": "Back to pause menu",
+      "set": "Switch tab",
+      "keys": "Switch tab",
+      "playing": "Resume"
+    }
+  },
+  "keys": {
+    "id": "keys",
+    "title": "Key bindings",
+    "group": "Pause",
+    "parent": "pause",
+    "view": "pause",
+    "steps": [
+      ".gm-tabs [data-pane=keys]"
+    ],
+    "mobile": false,
+    "links": {
+      "pause": "Back to pause menu",
+      "set": "Switch tab",
+      "how": "Switch tab",
+      "playing": "Resume"
+    }
+  },
+  "quit": {
+    "id": "quit",
+    "title": "Leave match",
+    "group": "Pause",
+    "parent": "pause",
+    "view": "pause",
+    "steps": [
+      "#gm-quit"
+    ],
+    "mobile": false,
+    "links": {
+      "home": "Confirm leave",
+      "pause": "Cancel"
+    }
+  },
+  "report": {
+    "id": "report",
+    "title": "Load report",
+    "group": "Results",
+    "parent": "results",
+    "view": "results",
+    "steps": [
+      "#res-more summary"
+    ],
+    "mobile": false,
+    "links": {
+      "results": "Back to results"
+    }
+  },
+  "feedback": {
+    "id": "feedback",
+    "title": "Feedback form",
+    "group": "Results",
+    "parent": "results",
+    "view": "feedback",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "home": "Submit or skip"
+    }
+  },
+  "verify": {
+    "id": "verify",
+    "title": "Verify email",
+    "group": "Profile",
+    "parent": "hire",
+    "view": "hire",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "hire": "Change email",
+      "home": "Verify code"
+    }
+  },
+  "device": {
+    "id": "device",
+    "title": "Link a device",
+    "group": "Social",
+    "parent": "friends",
+    "view": "friends",
+    "steps": [
+      "#fr-link-show"
+    ],
+    "mobile": false,
+    "links": {
+      "friends": "Back to friends"
+    }
+  },
+  "interest": {
+    "id": "interest",
+    "title": "Moving plans",
+    "group": "Profile",
+    "parent": "rewards",
+    "view": "rewards",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "details": "Choose a moving date",
+      "rewards": "Skip"
+    }
+  },
+  "details": {
+    "id": "details",
+    "title": "Move details",
+    "group": "Profile",
+    "parent": "interest",
+    "view": "rewards",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "rewards": "Send or skip"
+    }
+  },
+  "countdown": {
+    "id": "countdown",
+    "title": "Countdown",
+    "group": "Match",
+    "parent": "lobby",
+    "view": "playing",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "playing": "Start round"
+    }
+  },
+  "tally": {
+    "id": "tally",
+    "title": "Player count",
+    "group": "Social",
+    "parent": "couch",
+    "view": "couch",
+    "steps": [],
+    "mobile": false,
+    "links": {
+      "couch": "Select players"
+    }
+  }
+}

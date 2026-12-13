@@ -1,5 +1,11 @@
 // generated: see client/src/i18n.js for how these are used
 export default {
+ play_modes: "Play Modes",
+ crew_record: "Crew & Record",
+ social: "Social",
+ solo_online: "Solo & Online",
+ "train.lede": "Learn the moves with a coach: carry, wrap, dash and load the truck. No rank, no pressure.",
+ "train.start": "Start Training",
  movers: "Movers",
  suits: "Suits",
  locker_colors: "Colors",

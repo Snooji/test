@@ -1,5 +1,11 @@
 // generated: see client/src/i18n.js for how these are used
 export default {
+ play_modes: "Modos de juego",
+ crew_record: "Equipo y expediente",
+ social: "Social",
+ solo_online: "Solo y en línea",
+ "train.lede": "Aprende los movimientos con un entrenador: cargar, envolver, correr y llenar el camión. Sin rango ni presión.",
+ "train.start": "Empezar entrenamiento",
  movers: "Mudanceros",
  suits: "Trajes",
  locker_colors: "Colores",

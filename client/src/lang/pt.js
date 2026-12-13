@@ -1,4 +1,10 @@
 export default {
+ play_modes: "Modos de jogo",
+ crew_record: "Equipe e registro",
+ social: "Social",
+ solo_online: "Solo e online",
+ "train.lede": "Aprenda os movimentos com um treinador: carregar, embalar, correr e encher o caminhão. Sem ranking, sem pressão.",
+ "train.start": "Iniciar treinamento",
  movers: "Mudanceiros",
  suits: "Trajes",
  locker_colors: "Cores",
