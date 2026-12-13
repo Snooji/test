@@ -673,6 +673,7 @@ export class GameScene {
   /** a pane's rectangle in CSS pixels */
   paneRect(i, n, W, H) {
     if (n === 2) return { x: i * W / 2, y: 0, w: W / 2, h: H };
+    if (n === 3 && i === 2) return { x: W / 4, y: H / 2, w: W / 2, h: H / 2 }; // the lone bottom pane sits in the middle
     return { x: (i % 2) * W / 2, y: Math.floor(i / 2) * H / 2, w: W / 2, h: H / 2 };
   }
   /** the camera of an extra pane (the first pane uses the main camera and its own smoothing) */
@@ -976,8 +977,8 @@ export class GameScene {
       const k = Math.min(1, Math.floor(u * 2)), f = u * 2 - k, from = path[k], to = path[k + 1];
       w.root.position.set(from[0] + (to[0] - from[0]) * f, from[1] + (to[1] - from[1]) * f, from[2] + (to[2] - from[2]) * f - (back ? 0.55 : 0));
       const face = Math.atan2((to[0] - from[0]) * (back ? -1 : 1), (to[2] - from[2]) * (back ? -1 : 1));
-      w.root.rotation.set(0, w.gag?.kind === 'wave' ? 0 : face, 0);
-      w.box.visible = !back && w.gag?.kind !== 'trip';
+      w.root.rotation.set(0, ['wave', 'dance', 'salute'].includes(w.gag?.kind) ? 0 : face, 0);
+      w.box.visible = !back && !['trip', 'wave', 'dance', 'salute'].includes(w.gag?.kind);
       const speed = stopped || this.calm ? 0 : 2;
       w.phase += dt * speed * 4;
       Object.assign(w.ctx, { t, dt, speed, phase: w.phase });
@@ -985,7 +986,7 @@ export class GameScene {
       w.root.userData.body.userData.applyImportedPose?.(w.ctx);
       if (w.gag) {
         const g = w.gag; g.t += dt;
-        const e = Math.min(1, g.t / (g.kind === 'trip' ? 2 : 1.6));
+        const e = Math.min(1, g.t / ({ trip: 2, wave: 2.4, dance: 3.6 }[g.kind] || 1.6));
         if (g.kind === 'trip') w.root.rotateX(1.4 * Math.min(1, e * 5) * Math.min(1, (1 - e) * 3)); // face first, a moment on the floor, back up
         if (g.kind === 'hop') w.root.position.y += Math.abs(Math.sin(e * Math.PI * 3)) * 0.5;
         if (e === 1) w.gag = null;
@@ -994,8 +995,9 @@ export class GameScene {
     if (!this.calm && t >= this.nextGag) {
       this.nextGag = t + 7 + Math.random() * 8;
       const w = this.walkers[Math.floor(Math.random() * this.walkers.length)];
-      const kind = ['trip', 'hop', 'wave'][Math.floor(Math.random() * 3)];
-      if (kind === 'wave') w.root.userData.body.userData.playFidget?.(1);
+      const kind = ['trip', 'hop', 'wave', 'dance', 'salute'][Math.floor(Math.random() * 5)];
+      const fidget = { wave: 1, dance: 4, salute: 5 }[kind];
+      if (fidget) w.root.userData.body.userData.playFidget?.(fidget);
       w.gag = { kind, t: 0 };
     }
   }

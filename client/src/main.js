@@ -1263,10 +1263,9 @@ function couchHelpHtml(i) {
 function couchHudBuild() {
   const el = $('couch-hud'); if (!couchRun) return;
   const n = 1 + couchRun.slots.filter(s => s.id).length;
-  el.className = `couch-${paneLayout(n)}`;
-  el.innerHTML = Array.from({ length: n === 3 ? 4 : n }, (_, i) => i < n
-    ? `<div class="cp cp${i}"><span class="cp-stats"></span><span class="cp-tag"><i class="cp-dot"></i><b>P${i + 1}</b><em></em></span><span class="cp-bar"><i></i></span><span class="cp-msg"></span><div class="cp-help">${couchHelpHtml(i)}</div></div>`
-    : '<div class="cp cp-empty"><span>Press <kbd>Start</kbd> on a controller<br>to join (before the round)</span></div>').join('');
+  el.className = `couch-${paneLayout(n)}${n === 3 ? ' couch-three' : ''}`;
+  el.innerHTML = Array.from({ length: n }, (_, i) =>
+    `<div class="cp cp${i}"><span class="cp-stats"></span><span class="cp-tag"><i class="cp-dot"></i><b>P${i + 1}</b><em></em></span><span class="cp-bar"><i></i></span><span class="cp-msg"></span><div class="cp-help">${couchHelpHtml(i)}</div></div>`).join('');
   show('couch-hud', couchSplit()); document.body.classList.add('couch');
   if (snap?.phase === 'meeting') renderCouchMeeting(snap);
 }

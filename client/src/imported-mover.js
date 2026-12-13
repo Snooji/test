@@ -32,6 +32,17 @@ export const EXTRA_BONES = Object.freeze({
 
 // A rig skinned in one piece bends at the shoulder, so its sideways reach is eased in to keep the skin from stretching
 const SIDE_REACH = Object.freeze({ cosmo: 0.6 }); // Nova, Glorp and Zibble have separate rigid arms now: full reach
+// The separate arms sit slightly off the torso: pull each shoulder this share of the way towards the middle
+const ARM_TUCK = 0.14;
+function tuckArms(rig, arms) {
+  rig.updateMatrixWorld(true);
+  const middle = rig.getWorldPosition(new THREE.Vector3());
+  for (const arm of arms) {
+    const at = arm.getWorldPosition(new THREE.Vector3());
+    at.x += (middle.x - at.x) * ARM_TUCK;
+    arm.position.copy(arm.parent.worldToLocal(at));
+  }
+}
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** critically-ish damped spring: eases s.v / s.x towards target (rate in 1/s, stiffness k, damping d), stable for any dt */
 function spring(s, target, dt, k = 120, d = 11) {
@@ -41,10 +52,10 @@ function spring(s, target, dt, k = 120, d = 11) {
   return s.x;
 }
 const newSpring = () => ({ x: 0, v: 0 });
-/** Idle fidgets. A calm standing mover now and then waves, stretches or looks around. kind: 0 none, 1 wave, 2 stretch, 3 look */
-export const FIDGET = { wave: 1, stretch: 2, look: 3 };
-export const FIDGET_SECS = { 1: 2.4, 2: 1.8, 3: 3.2 };
-export function nextFidgetKind(rand) { const r = rand(); return r < 0.45 ? FIDGET.wave : r < 0.7 ? FIDGET.stretch : FIDGET.look; }
+/** Idle fidgets. A calm standing mover now and then waves, stretches or looks around. kind: 0 none, 1 wave, 2 shrug, 3 look, 4 dance, 5 salute. Never both arms overhead. */
+export const FIDGET = { wave: 1, stretch: 2, look: 3, dance: 4, salute: 5 };
+export const FIDGET_SECS = { 1: 2.4, 2: 1.8, 3: 3.2, 4: 3.6, 5: 1.6 };
+export function nextFidgetKind(rand) { const r = rand(); return r < 0.25 ? FIDGET.wave : r < 0.4 ? FIDGET.stretch : r < 0.6 ? FIDGET.look : r < 0.8 ? FIDGET.dance : FIDGET.salute; }
 /** 0..1..0 envelope for an emote that has run u (0..1) of its length: eases in over the first 20%, out over the last 25% */
 export const fidgetEnvelope = (u) => { const a = clamp01(u / 0.2), b = clamp01((1 - u) / 0.25), e = Math.min(a, b); return e * e * (3 - 2 * e); };
 
@@ -96,6 +107,7 @@ export function buildImportedMover(id, fallback) {
       node.material = Array.isArray(node.material) ? node.material.map(material => material.clone()) : node.material.clone();
     });
     capHeight(rig);
+    if (id !== 'cosmo') tuckArms(rig, joints.slice(0, 2)); // Cosmo is skinned in one piece
     body.remove(fallback);
     body.add(rig);
     const delta = new THREE.Quaternion();
@@ -159,13 +171,17 @@ export function buildImportedMover(id, fallback) {
       if (env > 0 && fid.kind !== FIDGET.look) {
         const ai = fid.side > 0 ? 1 : 0, ctl = controls[ai];
         if (fid.kind === FIDGET.wave) { ctl.rotation.x += (-2.5 - ctl.rotation.x) * env; ctl.rotation.z += ((ai ? 0.45 : -0.45) + Math.sin(t * 11) * 0.38 * (ai ? 1 : -1) - ctl.rotation.z) * env; }
-        else { for (const k of [0, 1]) { controls[k].rotation.x += (-3.0 - controls[k].rotation.x) * env; controls[k].rotation.z += ((k ? 0.35 : -0.35) - controls[k].rotation.z) * env; } }
+        else if (fid.kind === FIDGET.salute) { ctl.rotation.x += (-2.0 - ctl.rotation.x) * env; ctl.rotation.z += ((ai ? -0.5 : 0.5) - ctl.rotation.z) * env; }
+        else for (const k of [0, 1]) { // shrug: both arms a little out and low. dance: the arms take turns pumping.
+          const dance = fid.kind === FIDGET.dance, x = dance ? -0.7 + Math.sin(t * 8 + k * Math.PI) * 0.8 : -0.35, z = (k ? 1 : -1) * (dance ? 0.35 : 0.75);
+          controls[k].rotation.x += (x - controls[k].rotation.x) * env; controls[k].rotation.z += (z - controls[k].rotation.z) * env;
+        }
       }
-      const stretch = fid.kind === FIDGET.stretch ? env : 0, look = fid.kind === FIDGET.look ? env : 0, wave = fid.kind === FIDGET.wave ? env : 0;
+      const stretch = fid.kind === FIDGET.stretch ? env : 0, look = fid.kind === FIDGET.look ? env : 0, wave = fid.kind === FIDGET.wave ? env : 0, dance = fid.kind === FIDGET.dance ? env : 0;
       const bounce = Math.abs(Math.sin(phase)) * g;
       if (sec.head) {
         const lolling = out ? 1 : 0;
-        const yaw = (Math.sin(t * 0.43) * 0.12 + Math.sin(t * 1.1 + 1) * 0.05) * idle + look * Math.sin(t * 1.9) * 0.55 + wave * fid.side * -0.25;
+        const yaw = (Math.sin(t * 0.43) * 0.12 + Math.sin(t * 1.1 + 1) * 0.05) * idle + look * Math.sin(t * 1.9) * 0.55 + wave * fid.side * -0.25 + dance * Math.sin(t * 4) * 0.35;
         const pitch = -c.lean * 0.45 + Math.sin(phase * 2) * 0.035 * g + stretch * -0.3 + lolling * 0.4 + (won ? Math.sin(t * 8) * 0.12 : 0) + Math.sin(t * 1.3) * 0.02 * idle;
         const roll = -Math.sin(phase) * 0.05 * g + look * Math.sin(t * 1.9 + 1) * 0.1 + lolling * Math.sin(t * 1.7) * 0.18;
         turn(sec.head, pitch, yaw, roll);
