@@ -130,6 +130,7 @@
       <div class="rejoin hidden" id="rejoin" role="region" aria-label="Rejoin your crew" data-i18n-attr="aria-label:rejoin_your_crew"><p><b data-i18n="your_crew_is_still_moving">Your crew is still moving!</b> <span id="rejoin-left"></span></p><div class="rejoin-btns"><button class="btn-rejoin" id="btn-rejoin" data-i18n="rejoin_your_crew">Rejoin your crew</button><button class="ghost" id="btn-rejoin-no" data-i18n="no_thanks">No thanks</button></div></div>
       <div class="move-banner hidden" id="move-banner" role="region" aria-label="New address"><span data-i18n="move_text">We have moved to play.starsidemovers.com. Your progress comes with you.</span><button class="big" id="move-go" data-i18n="move_go">Take me there</button><button class="ghost" id="move-no" data-i18n="move_no">Not now</button></div>
       <div class="invite-offer hidden" id="invite-offer"><span><span data-i18n="you_re_invited_to_crew">You're invited to crew</span> <b id="invite-code"></b></span><button class="big" id="btn-invite-join" data-i18n="join_crew">Join crew</button><button class="link" id="btn-invite-no" data-i18n="not_now">Not now</button></div>
+      <p class="fine hidden" id="home-pad-hint">Press any button on each controller</p>
       <p class="err" id="home-err" role="alert"></p>
       </div>
       <footer class="sl-foot"><a id="btn-website" href="https://www.starsidemovers.com" rel="noopener" data-i18n="return_website">Return to Starside Website</a> · <a href="/privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy</a> · <a href="/credits.html" data-i18n="art_credits">Art credits</a> · <a class="book-cta" data-where="home" href="https://www.starsidemovers.com/book-online?utm_source=justmoveit&amp;utm_medium=game&amp;utm_campaign=just-move-it&amp;utm_content=home" target="_blank" rel="noopener"><span>Starside Movers</span></a> · <a href="/jmi-artwork/index.html">Test artwork</a></footer>
@@ -184,6 +185,19 @@
           <div class="slip">
             <h3 data-i18n="join_a_crew">Join a crew</h3>
             <div class="join-row"><input id="join-code" placeholder="Crew code or invite link" aria-label="Invite link or crew code"  data-i18n-attr="aria-label:invite_link_or_crew_code,placeholder:crew_code_or_invite_link"/><button id="btn-join" data-i18n="join">Join</button></div>
+          </div>
+        </div>
+
+        <div class="pane hidden" data-pane="tally">
+          <div class="slip">
+            <h3>How many players?</h3>
+            <p class="fine" id="tally-note">Choose local player count, then press any button on each controller.</p>
+            <div class="tally-grid" id="tally-btns" role="group" aria-label="Player count">
+              <button type="button" class="stamp-btn" data-tally="1">1</button>
+              <button type="button" class="stamp-btn" data-tally="2">2</button>
+              <button type="button" class="stamp-btn" data-tally="3">3</button>
+              <button type="button" class="stamp-btn" data-tally="4">4</button>
+            </div>
           </div>
         </div>
 
@@ -543,6 +557,7 @@
       <div id="res-winner"></div>
       <div id="res-sab"></div>
       <div class="podium" id="res-podium"></div>
+      <div id="res-ratings" class="test-ratings hidden"></div>
       <div id="res-awards"></div>
       <details class="res-more" id="res-more"><summary data-i18n="load_report_details">Load report &amp; details</summary>
         <div id="res-drive"></div>

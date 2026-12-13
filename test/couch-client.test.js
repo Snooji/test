@@ -40,3 +40,30 @@ test('Start on a controller fires the menu hook; in a tap battle A mashes instea
   gp.buttons[9].pressed = true; ps.poll(); assert.equal(menu, 1); gp.buttons[9].pressed = false; ps.poll();
   gp.buttons[0].pressed = true; ps.poll(); assert.equal(mashed, 1); assert.equal(ps.s.tapN, 0);
 });
+test('anyButton joins on any button edge, keeps slot paused on disconnect, and rebinds on reconnect', () => {
+  const gp = pad(2, { id: 'DualSense Pad 1' });
+  pads.length = 0; pads[2] = gp;
+  let disconnected = null, rebound = null;
+  const c = new Couch({
+    anyButton: true,
+    onDisconnect: (idx, pos) => { disconnected = [idx, pos]; },
+    onRebind: (oldIdx, newIdx, pos) => { rebound = [oldIdx, newIdx, pos]; },
+  });
+  c.watchStep();
+  assert.deepEqual(c.pads, [], 'no button pressed yet');
+  gp.buttons[2].pressed = true; // X button (not Start)
+  c.watchStep();
+  assert.deepEqual(c.pads, [2], 'joined on X button');
+
+  c.onGamepadDisconnected(gp);
+  assert.deepEqual(disconnected, [2, 0]);
+  assert.deepEqual(c.pads, [2], 'slot stays reserved while paused');
+  assert.equal(c.paused[2], 'DualSense Pad 1');
+
+  const gpNew = pad(4, { id: 'DualSense Pad 1' });
+  pads[2] = undefined; pads[4] = gpNew;
+  c.onGamepadConnected(gpNew);
+  assert.deepEqual(rebound, [2, 4, 0]);
+  assert.deepEqual(c.pads, [4], 'rebound to new pad index');
+  assert.equal(c.paused[2], undefined);
+});

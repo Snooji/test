@@ -37,6 +37,7 @@ import { RoundReplay } from './replay.js';
 import { PadNav, activePad, sample, isSony, PAD_ACTIONS, padName, pressedAssignable, currentPadMap } from './gamepad.js';
 import { setColourAssist, setTextSize, normCb, normText, reducedMotion, teamMark, assistOn } from './a11y.js';
 import { Couch, PadSlot, listPads, padLabel, padButtonName, paneLayout, MAX_LOCAL } from './couch.js';
+import { initTestLog, setTestLogMode, logInput, flushTestLog } from './testlog.js';
 import { initBuilder, openBuilder, customOpts, customBadge, customName, readCustomLoadout, saveCustomLoadout } from './builder.js';
 import { moverPicker, keepFocus, view as pickView } from './moverpick.js'; // custom mover (Locker editor)
 import { t, tr, initLang, setLang, getLang, onLang, applyDom } from './i18n.js';
@@ -61,6 +62,7 @@ const client = new Client(wsUrl);
 
 let gate = null;
 try { gate = JSON.parse(localStorage.getItem('sm_gate') || 'null'); } catch { gate = null; }
+let testMode = false, wantPlayers = 0, pendingCouchOpts = null, ratingTimer = null;
 let room = null, snap = null, myId = null, lastPhase = null, myVote = null;
 let prefChar = null, prefDiff = 'normal', prefSuit = 'classic';
 try { prefChar = localStorage.getItem('sm_char'); prefDiff = localStorage.getItem('sm_diff') || 'normal'; prefSuit = localStorage.getItem('sm_suit') || 'classic'; } catch {}
@@ -102,6 +104,7 @@ const scene = new GameScene($('app'));
 const input = new Input({
   onCallout: () => room?.send('callout'), onSab: () => room?.send('sab'), onChatKey: () => focusChat(), onHelp: () => room?.send('help'),
   onMenu: () => padMenu(),
+  onLog: (kind, key, v) => { if (testMode) logInput(1, kind, key, v); },
   onPad: (on) => { renderKeyHelp(); toast(on ? '🎮 Controller connected: left stick moves, A grab/drop (hold to wrap), B dash, X rotate, RB flip, Y help, LB call out, Start menu. In menus: d-pad or stick to move, A to select, B to go back.' : '🎮 Controller disconnected.'); },
 });
 
@@ -162,7 +165,8 @@ const parseCode = roomFromInput;
 /** anything that plays: signed in → go; a guest round still available (version B) → go as a guest; else the hire form first */
 let pendingAction = null;
 async function play(action) {
-  if (gate?.token) return action();
+  await configReady;
+  if (testMode || gate?.token) return action();
   if (variant === 'B' && stored('sm_guest_used') !== '1') {
     try {
       const r = await fetch(httpBase + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
@@ -171,9 +175,23 @@ async function play(action) {
   }
   pendingAction = action; openSheet('hire'); track('registration_started');
 }
+function openTally(opts = {}) {
+  pendingCouchOpts = opts;
+  wantPlayers = 0;
+  const sab = opts.game === 'sabotage';
+  $('tally-note').textContent = sab
+    ? 'Sabotage needs a screen each, so it\'s solo in the test build.'
+    : 'Choose local player count, then press any button on each controller.';
+  for (const b of $('tally-btns').children) {
+    const n = Number(b.dataset.tally);
+    show(b, !sab || n === 1);
+    b.textContent = sab && n === 1 ? '1 player (+ AI movers)' : String(n);
+  }
+  openSheet('tally');
+}
 // Quick Play: the standard move, or any job-board mode (each mode matches only with its own kind)
 const quickPlay = (opts = {}) => { track('quickplay_click'); track('matchmaking_started'); connect(null, { difficulty: prefDiff, ...opts, quick: opts.quick || opts.game || opts.mode || true }); };
-$('btn-quick').onclick = () => play(() => quickPlay());
+$('btn-quick').onclick = () => play(() => (testMode ? openTally({ difficulty: prefDiff, mode: '3min' }) : quickPlay()));
 $('coach-skip').onclick = () => { track('tutorial_skipped'); room?.send('skipTutorial'); };
 $('btn-create').onclick = () => play(() => { track('create_click'); track('crew_created'); connect(null); });
 const startTraining = () => { track('tutorial_start'); track('training_started'); connect(null, { tutorial: true }); };
@@ -288,6 +306,7 @@ $('contracts').addEventListener('click', (e) => {
   try { localStorage.setItem('sm_job', c.id); } catch {}
   sfx('stamp');
   const opts = { difficulty: prefDiff, ...c.opts };
+  if (testMode) { play(() => openTally(opts)); return; }
   if (tab === 'contracts' && contract === 'tournament' && !gate?.token) {
     pendingAction = () => connect(null, { solo: true, ...opts });
     openSheet('hire');
@@ -627,12 +646,13 @@ lockerPane.addEventListener('click', event => {
 });
 
 // ---------- sheets: one menu page at a time ----------
-const SHEET_TITLE = { hire: 'Starside Intergalactic · New hire form', jobs: 'Select a Job', friends: 'Play with Friends', record: 'Employee Record', rewards: 'Rewards', settings: 'Settings', couch: 'Couch Co-op' };
+const SHEET_TITLE = { hire: 'Starside Intergalactic · New hire form', jobs: 'Select a Job', friends: 'Play with Friends', record: 'Employee Record', rewards: 'Rewards', settings: 'Settings', couch: 'Couch Co-op', tally: 'How many players?' };
 const SHEET_EVENT = { jobs: 'job_board_viewed', record: 'record_viewed', rewards: 'rewards_viewed', settings: 'settings_viewed' };
 let sheetOpen = null;
 const keysPane = () => document.querySelector('.gm-pane[data-pane="keys"]');
 let jobCloseAnimation;
 function openSheet(name) {
+  if (testMode && ['hire', 'friends', 'rewards', 'record'].includes(name)) return;
   jobCloseAnimation?.cancel();
   if (sheetOpen === 'settings' && name !== 'settings') keysBack();
   sheetOpen = name;
@@ -688,6 +708,13 @@ let homeMoverDirty = true;
 function renderBadge() {
   homeMoverDirty = true;
   $('badge-photo').innerHTML = prefChar === 'custom' ? customBadge() : portrait(prefChar && charUnlocked(prefChar, myProfile) ? prefChar : 'nova');
+  if (testMode) {
+    $('home-hi').textContent = 'Test build';
+    $('home-rank').textContent = 'Offline couch mode · Players 1–4';
+    show('btn-clockin', false);
+    $('home-badge').classList.toggle('in', true);
+    return;
+  }
   $('home-hi').textContent = (gate?.name || t('m.b.not', 'Not clocked in yet')) + (gate ? ' ' + PATCHES.filter(p => p.earned()).map(p => p.icon).join('') : '');
   $('home-rank').textContent = gate ? `${rankFor(myProfile.xp || 0).name} · ${myProfile.xp || 0} XP` : t('m.b.look', 'Look around, then clock in to play');
   $('btn-clockin').textContent = gate ? t('m.b.account', 'Account') : t('clock_in', 'Clock in');
@@ -849,6 +876,7 @@ function renderRecord() {
 }
 
 async function loadHome() {
+  if (testMode) { renderBadge(); return; }
   renderBoards(); loadStreak();
   if (!gate?.token) { renderBadge(); renderRecord(); return; }
   try {
@@ -903,7 +931,20 @@ async function loadStreak() {
 const markDiff = (el, level) => { for (const b of el.children) b.classList.toggle('on', b.dataset.level === level); };
 // which onboarding version this device gets (server setting; A/B assigned once per device), then count the visit
 track('game_opened');
-fetch(httpBase + '/api/config').then(r => r.json()).then(c => {
+function applyTestMode() {
+  initTestLog(true, httpBase);
+  couch.anyButton = true;
+  couch.watch(true);
+  for (const id of ['btn-clockin', 'btn-friends', 'btn-rewards', 'btn-record', 'res-guest']) show(id, false);
+  show('home-pad-hint', true);
+  document.querySelector('#results .res-links')?.classList.add('hidden');
+  renderBadge();
+  renderCouchSheet();
+  syncSettings();
+}
+const configReady = fetch(httpBase + '/api/config').then(r => r.json()).then(c => {
+  testMode = !!c.test;
+  if (testMode) applyTestMode();
   const had = stored('sm_variant');
   variant = c.onboarding === 'after-first' ? 'B' : c.onboarding === 'ab' ? (had || (Math.random() < 0.5 ? 'A' : 'B')) : 'A';
   try { localStorage.setItem('sm_variant', variant); } catch {}
@@ -1043,9 +1084,11 @@ async function connect(roomId, extra = {}) {
   show('home', false); closeSheet();
   $('joining-text').textContent = tr(roomId ? 'Joining your crew…' : extra.quick ? 'Finding an open game…' : 'Setting up the house…');
   show('joining'); // loading state until the room answers (attach) or fails (route)
-  const who = gate?.token ? { name: gate.name, email: gate.email, token: gate.token } : guest ? { guest: guest.guest, token: guest.token, name: 'New hire' } : null;
+  const who = testMode ? { test: true, name: 'Player 1' }
+    : gate?.token ? { name: gate.name, email: gate.email, token: gate.token }
+    : guest ? { guest: guest.guest, token: guest.token, name: 'New hire' } : null;
   if (!who) { route(); return; }
-  if (!gate?.token) { try { localStorage.setItem('sm_guest_used', '1'); } catch {} track('guest_match_started'); }
+  if (!testMode && !gate?.token) { try { localStorage.setItem('sm_guest_used', '1'); } catch {} track('guest_match_started'); }
   const opts = { ...who, char: prefChar, suit: prefSuit, ...(prefChar === 'custom' ? customOpts() : {}), ...extra };
   let hadToken = false;
   try {
@@ -1056,7 +1099,7 @@ async function connect(roomId, extra = {}) {
   } catch (err) {
     room = null;
     const msg = String(err?.message || err);
-    if (/gate|sign in/i.test(msg) || err?.code === 401) { try { localStorage.removeItem('sm_gate'); } catch {} gate = null; guest = null; route(); openSheet('hire'); $('gate-err').textContent = tr('Please clock in again.'); return; }
+    if (!testMode && (/gate|sign in/i.test(msg) || err?.code === 401)) { try { localStorage.removeItem('sm_gate'); } catch {} gate = null; guest = null; route(); openSheet('hire'); $('gate-err').textContent = tr('Please clock in again.'); return; }
     history.replaceState(null, '', location.pathname);
     route();
     $('home-err').textContent = hadToken ? tr(rejoinError(msg)) : friendlyConnectError(msg);
@@ -1160,10 +1203,37 @@ setInterval(() => {
 // ---------- couch co-op: up to four controllers on one screen ----------
 // Player 1 is this tab's own connection (keyboard works too); players 2–4 are extra connections to the same room, each with
 // its own controller. The scene draws one pane per player; the server sees four ordinary movers.
-const couch = new Couch({ onChange: () => { renderCouchSheet(); if (couchRun) couchHudBuild(); }, onJoin: (idx) => { if (couchRun) couchAddLocal(idx); } });
+const couch = new Couch({
+  onChange: () => {
+    renderCouchSheet();
+    if (couchRun) couchHudBuild();
+    if (testMode && sheetOpen === 'couch' && wantPlayers > 0 && couch.count >= wantPlayers && !couchRun) {
+      const o = pendingCouchOpts || {};
+      wantPlayers = 0;
+      startCouch(o);
+    }
+  },
+  onJoin: (idx) => { if (couchRun) couchAddLocal(idx); },
+  onDisconnect: (idx, pos) => {
+    if (pos === 0) { input.padPaused = true; toast('Player 1: reconnect controller'); }
+    else if (couchRun) {
+      const sl = couchRun.slots.find(s => s.padIndex === idx);
+      if (sl?.pad) sl.pad.paused = true;
+      if (sl) toast(`Player ${sl.slot + 1}: reconnect controller`);
+    }
+  },
+  onRebind: (oldIdx, newIdx, pos) => {
+    if (pos === 0) { input.padIndex = newIdx; input.padPaused = false; input.pad.connected = true; input.pollPad(); toast('Player 1 controller reconnected'); }
+    else if (couchRun) {
+      const sl = couchRun.slots.find(s => s.padIndex === oldIdx);
+      if (sl) { sl.padIndex = newIdx; if (sl.pad) { sl.pad.index = newIdx; sl.pad.paused = false; } toast(`Player ${sl.slot + 1} controller reconnected`); }
+    }
+  },
+});
 let couchRun = null; // { slots: [{ slot, pad: PadSlot, room, id, padIndex }], prevQ } while a couch crew is on this screen
 const ZERO_IN = { mx: 0, mz: 0, hold: false, tapN: 0, dashN: 0, rotN: 0 };
 function padMenu() { // Start on a controller: lobby → start the move; results → play again; in a round → pause
+  if (testMode && sheetOpen === 'couch' && couch.count >= 1 && !couchRun) { startCouch(pendingCouchOpts || {}); return; }
   if (couchRun && snap?.phase === 'lobby') { if (snap.hostId === myId) $('btn-start').click(); return; }
   if (couchRun && snap?.phase === 'results') { $('btn-ready').click(); return; }
   if (!$('hud').classList.contains('hidden')) (menuOpen ? closeGameMenu() : openGameMenu());
@@ -1174,41 +1244,71 @@ function renderCouchSheet() {
   if (document.activeElement?.classList?.contains('couch-name')) return; // don't redraw under someone who is typing
   if (!$('couch-slots')) return;
   const live = listPads(), byIdx = new Map(live.map(p => [p.index, p]));
-  $('couch-slots').innerHTML = Array.from({ length: MAX_LOCAL }, (_, i) => {
+  const nSlots = testMode && wantPlayers ? wantPlayers : MAX_LOCAL;
+  $('couch-slots').innerHTML = Array.from({ length: nSlots }, (_, i) => {
     const idx = couch.pads[i], pd = byIdx.get(idx);
-    return idx === undefined
-      ? `<div class="couch-slot empty"><b>P${i + 1}</b><span>Press <kbd>Start</kbd> on a controller</span></div>`
-      : `<div class="couch-slot on"><b>P${i + 1}</b><span>🎮 ${esc(pd ? pd.label : 'Controller unplugged')}${i ? `<input class="couch-name" data-slot="${i}" maxlength="16" placeholder="Player ${i + 1} name" value="${esc(couchNameLoad()[i] || '')}" aria-label="Name for player ${i + 1}" />` : `<small class="couch-who">${esc(gate?.name || 'Player 1')} (you)</small>`}</span><button data-leave="${idx}" aria-label="Remove player ${i + 1}">✕</button></div>`;
+    if (idx === undefined) {
+      return `<div class="couch-slot empty"><b>P${i + 1}</b><span>${testMode ? 'Press any button on a controller' : 'Press <kbd>Start</kbd> on a controller'}</span></div>`;
+    }
+    const paused = couch.paused[idx] !== undefined;
+    const statusText = pd ? pd.label : paused ? 'Reconnect controller' : 'Controller unplugged';
+    const labelHtml = testMode
+      ? `<small class="couch-who">Player ${i + 1}${paused ? ' (reconnect controller)' : ''}</small>`
+      : (i ? `<input class="couch-name" data-slot="${i}" maxlength="16" placeholder="Player ${i + 1} name" value="${esc(couchNameLoad()[i] || '')}" aria-label="Name for player ${i + 1}" />` : `<small class="couch-who">${esc(gate?.name || 'Player 1')} (you)</small>`);
+    return `<div class="couch-slot on"><b>P${i + 1}</b><span>${esc(statusText)}${labelHtml}</span><button data-leave="${idx}" aria-label="Remove player ${i + 1}">✕</button></div>`;
   }).join('');
   const free = live.filter(p => !couch.pads.includes(p.index));
-  $('couch-list').innerHTML = free.map(p => `<li><span>🎮 ${esc(p.label)}</span><button data-join="${p.index}">Join</button></li>`).join('');
-  const ok = couch.count >= 2 && !couchRun;
+  $('couch-list').innerHTML = free.map(p => `<li><span>${esc(p.label)}</span><button data-join="${p.index}">Join</button></li>`).join('');
+  const ok = !couchRun && (couch.count >= (testMode ? 1 : 2) || (testMode && wantPlayers === 1));
   $('couch-play').disabled = !ok;
-  $('couch-play').textContent = couch.count >= 2 ? `Start couch crew · ${couch.count} players` : 'Join at least two controllers';
+  $('couch-play').textContent = testMode
+    ? (couch.count >= 1 ? `Start couch crew · ${couch.count} player${couch.count > 1 ? 's' : ''}` : wantPlayers === 1 ? 'Start solo (keyboard / mouse)' : 'Press any button on a controller')
+    : (couch.count >= 2 ? `Start couch crew · ${couch.count} players` : 'Join at least two controllers');
 }
 function couchScan() {
   const f = listPads(), out = $('couch-found');
   out.textContent = f.length
-    ? `Found ${f.length} controller${f.length > 1 ? 's' : ''}: ${f.map(p => padLabel(p.id)).join(', ')}. Press Start on each one to join.`
+    ? `Found ${f.length} controller${f.length > 1 ? 's' : ''}: ${f.map(p => padLabel(p.id)).join(', ')}. Press ${testMode ? 'any button' : 'Start'} on each one to join.`
     : 'No controllers found yet. Plug one in, or pair it over Bluetooth, then press any button on it and scan again (a browser only sees a controller after a button press).';
   renderCouchSheet();
 }
+$('tally-btns')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tally]'); if (!b) return;
+  wantPlayers = Number(b.dataset.tally) || 1;
+  sfx('blip');
+  openSheet('couch');
+});
 $('couch-scan').onclick = () => { $('couch-found').textContent = 'Scanning…'; setTimeout(couchScan, 250); track('couch_scan'); };
 $('couch-slots').addEventListener('input', (e) => { const i = e.target.closest?.('.couch-name'); if (i) couchNameSave(Number(i.dataset.slot), i.value.trim()); });
 $('couch-slots').addEventListener('click', (e) => { const b = e.target.closest('[data-leave]'); if (b) couch.leave(Number(b.dataset.leave)); });
 $('couch-list').addEventListener('click', (e) => { const b = e.target.closest('[data-join]'); if (b && !couch.join(Number(b.dataset.join))) $('couch-err').textContent = tr('The couch is full (four players).'); });
 $('couch-play').onclick = () => {
+  const opts = pendingCouchOpts || {};
+  if (testMode) {
+    if (couch.count < 1 && wantPlayers !== 1) return;
+    startCouch(opts);
+    return;
+  }
   if (couch.count < 2) return;
   if (!gate?.token) { pendingAction = startCouch; openSheet('hire'); track('registration_started'); return; } // couch players share this account's clock-in
-  startCouch();
+  startCouch(opts);
 };
-async function startCouch() {
-  if (couch.count < 2 || couchRun) return;
+async function startCouch(extraOpts = {}) {
+  if (couchRun) return;
+  if (testMode && couch.count < 1) {
+    if (wantPlayers !== 1 && !pendingCouchOpts) return;
+    pendingCouchOpts = null; wantPlayers = 0;
+    closeSheet();
+    await connect(null, { crew: 4, ...extraOpts });
+    return;
+  }
+  if (couch.count < (testMode ? 1 : 2)) return;
   track('couch_start'); $('couch-err').textContent = '';
+  pendingCouchOpts = null; wantPlayers = 0;
   couchRun = { slots: [], prevQ: scene.quality || 'auto' };
-  input.padIndex = couch.pads[0]; input.pad.connected = true; input.pollPad(); // player 1's controller drives the main player
+  input.padIndex = couch.pads[0]; input.padPaused = false; input.pad.connected = true; input.pollPad(); // player 1's controller drives the main player
   closeSheet(); couch.watch(true);
-  await connect(null, { crew: 4 });
+  await connect(null, { crew: 4, ...extraOpts });
   if (!room) { couchStop(); return; }
   for (let i = 1; i < couch.count; i++) await couchAddLocal(couch.pads[i]);
 }
@@ -1218,17 +1318,24 @@ async function couchAddLocal(padIndex) {
   const entry = { slot, padIndex, room: null, id: null, pad: null };
   run.slots.push(entry); // reserve the seat while joining
   try {
-    const r = await client.joinById(room.roomId, { name: couchNameLoad()[slot] || `${(gate.name || 'Mover').slice(0, 10)} ${slot + 1}`, email: gate.email, token: gate.token, local: slot, suit: prefSuit });
+    const joinOpts = testMode
+      ? { test: true, local: slot, suit: prefSuit }
+      : { name: couchNameLoad()[slot] || `${(gate.name || 'Mover').slice(0, 10)} ${slot + 1}`, email: gate.email, token: gate.token, local: slot, suit: prefSuit };
+    const r = await client.joinById(room.roomId, joinOpts);
     if (couchRun !== run) { r.leave(true).catch(() => {}); return; }
     const say = (t) => () => r.send(t);
     entry.room = r; entry.id = r.sessionId;
-    entry.pad = new PadSlot(padIndex, { onHelp: say('help'), onCallout: say('callout'), onSab: say('sab'), onMenu: () => { if (snap?.phase !== 'lobby') padMenu(); } });
+    entry.pad = new PadSlot(padIndex, {
+      onHelp: say('help'), onCallout: say('callout'), onSab: say('sab'),
+      onMenu: () => { if (snap?.phase !== 'lobby') padMenu(); },
+      onLog: (kind, key, v) => { if (testMode) logInput(slot + 1, kind, key, v); },
+    });
     r.onMessage('*', () => {}); // only the main connection draws the world
-    r.onLeave(() => { if (couchRun !== run) return; run.slots = run.slots.filter(x => x !== entry); couch.leave(padIndex); toast(`🎮 Player ${slot + 1} left the couch crew`); couchPanes(); });
+    r.onLeave(() => { if (couchRun !== run) return; run.slots = run.slots.filter(x => x !== entry); couch.leave(padIndex); toast(`Player ${slot + 1} left the couch crew`); couchPanes(); });
     couchPanes(); track('couch_player_joined');
   } catch (err) {
     run.slots = run.slots.filter(x => x !== entry); couch.leave(padIndex);
-    toast(`🎮 Couldn't add player ${slot + 1}: ${friendlyConnectError(String(err?.message || err))}`);
+    toast(`Couldn't add player ${slot + 1}: ${friendlyConnectError(String(err?.message || err))}`);
   }
 }
 const couchSplit = () => ['countdown', 'playing', 'meeting', 'driveoff'].includes(snap?.phase);
@@ -1246,7 +1353,9 @@ function couchStop() {
   for (const s of run.slots) s.room?.leave(true).catch(() => {});
   scene.setPanes([]); input.padIndex = undefined;
   if (scene.quality !== run.prevQ) scene.setQuality(run.prevQ);
-  if (sheetOpen !== 'couch') couch.watch(false);
+  if (testMode && !couch.anyButton) couch.anyButton = true;
+  if (sheetOpen !== 'couch' && !testMode) couch.watch(false);
+  input.padPaused = false;
   show('couch-hud', false); $('couch-hud').innerHTML = ''; document.body.classList.remove('couch', 'couch-meet');
 }
 function couchPadFor(i) { // the controller index that drives pane i (pane 0 = player 1)
@@ -1320,10 +1429,29 @@ function couchMeetTick() {
     if (now.x && !prev.x) couchMeetSend(i);
   });
 }
+const couchRatePrev = new Map();
+function couchRateTick() {
+  if (!testMode || !couchRun || snap?.phase !== 'results' || $('res-ratings')?.classList.contains('hidden')) return;
+  const pads = navigator.getGamepads?.() || [];
+  for (const sl of couchRun.slots) {
+    const row = document.querySelector(`.test-rate[data-rate-row="${sl.slot + 1}"]`);
+    const gp = pads[sl.padIndex];
+    if (!row || !gp) continue;
+    const st = sample(gp), prev = couchRatePrev.get(sl.slot) || {};
+    const now = { left: !!st.btn(14) || (st.axes[0] || 0) < -0.6, right: !!st.btn(15) || (st.axes[0] || 0) > 0.6, a: !!st.btn(0) };
+    couchRatePrev.set(sl.slot, now);
+    const btns = [...row.querySelectorAll('button')];
+    let idx = Math.max(0, btns.findIndex(b => b.getAttribute('aria-pressed') === 'true'));
+    if (now.left && !prev.left) idx = (idx + btns.length - 1) % btns.length;
+    if (now.right && !prev.right) idx = (idx + 1) % btns.length;
+    if ((now.left && !prev.left) || (now.right && !prev.right) || (now.a && !prev.a)) btns[idx]?.click();
+  }
+}
 let couchHudAt = 0;
 function couchTick(dt, now) {
   const run = couchRun; if (!run) return;
   couchMeetTick();
+  couchRateTick();
   const duelOf = (id) => (snap?.duels || []).some(d => d.a === id || d.b === id);
   run.slots.forEach((sl, i) => {
     if (!sl.pad) return;
@@ -1423,6 +1551,7 @@ $('replay-play').onclick = () => {
 };
 function onSnap(s) {
   snap = s;
+  if (testMode) setTestLogMode(s.game === 'sabotage' ? 'sabotage' : s.mode);
   scene.apply(s, myId);
   replay.capture(s, scene.level, myId, performance.now());
   const me = s.players.find(p => p.id === myId);
@@ -1657,7 +1786,7 @@ function renderLobby(s, me) {
     const acts = (p.id !== myId ? [
       gate?.token && !p.bot && !isFriend ? `<button class="rowbtn" data-friend="${esc(p.id)}" aria-label="Add ${esc(p.name)} as a friend">+ Friend</button>` : isFriend && !p.bot ? '<span class="rowtag">Friend</span>' : '',
       host ? `<button class="rowbtn kick" data-kick="${esc(p.id)}" aria-label="${p.bot ? 'Remove' : 'Kick'} ${esc(p.name)} from the crew">${p.bot ? 'Remove' : 'Kick'}</button>` : '',
-    ] : []).join('') + (p.local && couchRun?.slots.some(x => x.id === p.id) ? `<button class="rowbtn" data-rename="${esc(p.id)}" aria-label="Rename ${esc(p.name)}">✎ Name</button>` : '');
+    ] : []).join('') + (!testMode && p.local && couchRun?.slots.some(x => x.id === p.id) ? `<button class="rowbtn" data-rename="${esc(p.id)}" aria-label="Rename ${esc(p.name)}">✎ Name</button>` : '');
     return `<li class="${p.id === myId ? 'me' : ''}"><span class="cl-pic">${portrait(p.char)}</span><b>${esc(p.name)}${p.id === myId ? ' <small>(you)</small>' : ''}</b><span class="cl-st ${p.ready || p.id === s.hostId || p.bot || p.local ? 'ok' : ''} ${p.id === s.hostId ? 'host' : ''}">${st}</span>${acts ? `<span class="cl-acts">${acts}</span>` : ''}</li>`;
   };
   if (s.teamN) { // a column per team, with a button to switch to it
@@ -1843,7 +1972,7 @@ function renderHud(s, me) {
   vg.toggle('tired', !!me && (me.energy ?? 1) < 0.25 && !(me.injured > 0));
   vg.toggle('hurt', !!me && me.injured > 0);
   vg.toggle('urgent', s.phase === 'playing' && s.mode !== 'load' && !s.level?.tutorial && s.timeLeft <= 20);
-  setText('hud-timer', s.level?.tutorial ? 'Training' : s.mode === 'load' ? `Full load · ${fmt(s.timeLeft)}` : fmt(s.timeLeft));
+  setText('hud-timer', testMode && s.testLeft != null ? fmt(s.testLeft) : s.level?.tutorial ? 'Training' : s.mode === 'load' ? `Full load · ${fmt(s.timeLeft)}` : fmt(s.timeLeft));
   const tut = s.tutorial;
   show('coach', !!tut && s.phase === 'playing');
   if (tut) {
@@ -1887,7 +2016,7 @@ function renderHud(s, me) {
   show('btn-callout', canCall);
   // pack the house: no clock; the lost % and (Driver, or everyone with 4) the live safety; the role button; the job list
   const sabOn = !!s.sab && s.phase !== 'lobby';
-  show('hud-timer', !sabOn); show('hud-strikes', !sabOn && s.game !== 'sabotage');
+  show('hud-timer', !sabOn || testMode); show('hud-strikes', !sabOn && s.game !== 'sabotage');
   show('sab-lost', sabOn); show('sab-safety', sabOn && (myRoleName === 'driver' || !Object.values(s.sab.roles || {}).includes('driver')));
   if (sabOn) {
     setText('sab-lost', `💥 Lost ${s.sab.lostPct}%${assistOn() && s.sab.lostPct >= s.sab.lossLine - 8 ? ' ⚠ HIGH' : ''}`); $('sab-lost').classList.toggle('danger', s.sab.lostPct >= s.sab.lossLine - 8);
@@ -2288,7 +2417,25 @@ function renderResults(s, me) {
   $('results').dataset.key = key;
   $('res-reason').textContent = tr(r.reason);
   setText('res-invoice', `Moving invoice · Job ${s.level?.code || (s.level?.daily ? 'Daily ' + s.level.daily : 'Training')} · ${s.level?.name || ''}`);
-  show('res-guest', !gate?.token);
+  show('res-guest', !testMode && !gate?.token);
+  show('btn-res-rewards', !testMode);
+  show('btn-share-res', !testMode);
+  clearTimeout(ratingTimer);
+  if (testMode) {
+    const count = couchRun ? 1 + couchRun.slots.filter(sl => sl.id).length : 1;
+    const faces = [[1, String.fromCodePoint(0x1F600), 'Good'], [0, String.fromCodePoint(0x1F610), 'Okay'], [-1, String.fromCodePoint(0x1F61E), 'Bad']];
+    const box = $('res-ratings');
+    const rateHtml = Array.from({ length: count }, (_, i) => {
+      const p = i + 1;
+      return `<div class="test-rate" data-rate-row="${p}"><b>Player ${p}</b><div class="test-rate-btns">${faces.map(([v, face, lbl]) => `<button type="button" data-rate-p="${p}" data-rate-v="${v}" aria-label="Player ${p}: ${lbl}" aria-pressed="false">${face}</button>`).join('')}</div></div>`;
+    }).join('');
+    box.innerHTML = rateHtml;
+    show('res-ratings', true);
+    ratingTimer = setTimeout(() => show('res-ratings', false), 15000);
+  } else {
+    show('res-ratings', false);
+    $('res-ratings').innerHTML = '';
+  }
   show('res-replay', replay.frames.length > 1);
   $('replay-seek').max = String(Math.max(0, replay.frames.length - 1));
   const moments = $('replay-moments');
@@ -2376,6 +2523,13 @@ $('btn-ready-lobby').onclick = () => { room?.send('ready'); sfx('blip'); };
 // settings: newsletter on/off (opt-in) and the account line
 async function syncSettings() {
   syncGameMenu();
+  if (testMode) {
+    show('settings', false); show('btn-signout', false); show('acct-line', false);
+    if ($('settings')?.previousElementSibling) $('settings').previousElementSibling.hidden = true;
+    if ($('acct-line')?.previousElementSibling) $('acct-line').previousElementSibling.hidden = true;
+    if ($('acct-line')?.nextElementSibling) $('acct-line').nextElementSibling.hidden = true;
+    return;
+  }
   $('acct-line').textContent = gate ? `Clocked in as ${gate.name} (${gate.email}).` : 'Not clocked in on this device.';
   show('settings', !!gate?.token); show('btn-signout', !!gate);
   $('btn-signout').textContent = gate ? 'Switch employee' : '';
@@ -2396,6 +2550,14 @@ $('set-news').onchange = async () => {
     $('set-note').textContent = r.ok ? (on ? '✅ You’ll get moving tips and offers.' : '✅ Unsubscribed. No more emails.') : 'Could not save. Try again.';
   } catch { $('set-note').textContent = 'Could not save. Try again.'; }
 };
+$('res-ratings')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rate-p]'); if (!b) return;
+  const p = Number(b.dataset.rateP), v = Number(b.dataset.rateV);
+  for (const sib of b.parentElement.children) sib.setAttribute('aria-pressed', String(sib === b));
+  logInput(p, 'rating', 'round', v);
+  flushTestLog();
+  sfx('blip');
+});
 $('btn-newgame').onclick = () => leaveToMenu(true);
 $('btn-tocrew').onclick = () => { track('rematch_selected'); room?.send('lobby'); sfx('blip'); }; // the crew stays together: back to the lobby to change the job
 $('btn-res-clockin').onclick = () => leaveToMenu(false).then(() => openSheet('hire'));
