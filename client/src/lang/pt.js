@@ -1,5 +1,8 @@
 export default {
  play_modes: "Modos de jogo",
+ "lobby.title": "Sala da equipe",
+ "lobby.copycode": "Copiar código",
+ "lobby.confirmed": "Configuração confirmada",
  crew_record: "Equipe e registro",
  social: "Social",
  solo_online: "Solo e online",

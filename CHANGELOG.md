@@ -74,3 +74,9 @@ The earlier game history (rounds 1-3, solo AI, houses, sabotage etc.) is in `PRO
 - Settings → General now links to the menu node map (`/flowmap/`) and the original menu map (`/map/`); both apps ship in `client/public/`.
 - `server/menu-notes.js` stores map notes (add / edit / resolve / reopen, revisions, 409 on conflict) in the data folder; works in the desktop build too.
 - Settings, the pause sheet and the Locker follow the demo layout (header with tabs, cream drawer). Restart on the pause sheet is omitted: it needs game logic, not layout.
+
+## Crew lobby in the Lobby kit layout
+- The lobby follows `Starside-Lobby.zip`: cream header with back, stripes, room code and Copy code; dark summary box; Game / Crew / Your mover / Chat tabs on one cream drawer; orange Confirm bar; Start the move and a red Leave lobby along the bottom. Desktop, phone landscape and phone portrait layouts.
+- The kit's flat placeholder movers and truck are not used: the real 3D movers, truck and background stay, framed in the left column.
+- Time and AI level now show in Simple setup (the kit's Time / Level rows); Mode only in Advanced. Chat moved into its own tab. The drawer always shows one pane, so Confirm setup keeps it open.
+- The saved layout-editor nudges for the old lobby are neutralised in this layout only (`client/src/lobby-demo.css`, every rule under `body.sm-lobby`).

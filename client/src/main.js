@@ -1609,6 +1609,8 @@ $('dispatch-cancel').onclick = () => { track('matchmaking_cancelled'); show('dis
 const lobbyTabs = [...document.querySelectorAll('[data-lobby-tab]')];
 function selectLobbyTab(tab = null) {
   $('lobby-options').hidden = !tab;
+  $('lobby').classList.toggle('lobby-chat-open', tab?.dataset.lobbyTab === 'chat');
+  document.body.classList.toggle('lb-chat', tab?.dataset.lobbyTab === 'chat');
   for (const button of lobbyTabs) {
     const selected = button === tab;
     button.setAttribute('aria-expanded', String(selected));
@@ -1616,7 +1618,7 @@ function selectLobbyTab(tab = null) {
   }
 }
 lobbyTabs.forEach(tab => {
-  tab.onclick = () => selectLobbyTab(tab.getAttribute('aria-expanded') === 'true' ? null : tab);
+  tab.onclick = () => selectLobbyTab(tab); // the lobby drawer always shows one pane, like the Lobby kit
 });
 function closeLobbyOptions() {
   const open = lobbyTabs.find(tab => tab.getAttribute('aria-expanded') === 'true');
@@ -1641,7 +1643,7 @@ document.addEventListener('click', event => {
   sfx('blip');
 });
 $('crew-overview-invite').onclick = () => $('btn-copy').click();
-$('confirm-setup').onclick = closeLobbyOptions;
+$('confirm-setup').onclick = () => { toast(t('lobby.confirmed', 'Setup confirmed')); sfx('blip'); };
 $('lobby-options-close').onclick = closeLobbyOptions;
 addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !event.defaultPrevented && closeLobbyOptions()) event.preventDefault();
@@ -1679,7 +1681,7 @@ function onPhase(phase, prev) {
   if (phase === 'lobby') {
     lobbyPicks.clear();
     lobbyPadButtons.clear();
-    selectLobbyTab();
+    selectLobbyTab($(snap?.hostId === myId ? 'lb-tab-job' : 'lb-tab-crew'));
     $('lobby-tip').textContent = couchRun ? '🎮 Couch crew: each player presses LB / RB to change their mover. Player 1 sets up the game and starts it.' : TIPS[Math.floor(Math.random() * TIPS.length)];
   }
   if (phase === 'countdown') {
@@ -1755,7 +1757,7 @@ function renderLobby(s, me) {
   if ($('share-link').value !== link) $('share-link').value = link;
   const host = s.hostId === myId;
   show('lb-tab-job', host);
-  if (!host && $('lb-tab-job').getAttribute('aria-expanded') === 'true') selectLobbyTab();
+  if (!host && $('lb-tab-job').getAttribute('aria-expanded') === 'true') selectLobbyTab($('lb-tab-crew'));
   const lv = s.level;
   const key = JSON.stringify([s.players.map(p => [p.id, p.name, p.char, p.bot, p.suit, p.ready, p.setup, p.team]), s.hostId, s.mode, s.difficulty, s.level?.seed, s.game, s.twist, s.floors, s.crewSize, s.teamN, (s.kicked || []).map(k => k.id), social.friends.map(f => f.name), social.friends.length, scene.pal]);
   if ($('lobby').dataset.key === key) return;

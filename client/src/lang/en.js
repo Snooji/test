@@ -1,6 +1,9 @@
 // generated: see client/src/i18n.js for how these are used
 export default {
  play_modes: "Play Modes",
+ "lobby.title": "Crew lobby",
+ "lobby.copycode": "Copy code",
+ "lobby.confirmed": "Setup confirmed",
  crew_record: "Crew & Record",
  social: "Social",
  solo_online: "Solo & Online",

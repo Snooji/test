@@ -119,7 +119,15 @@ function pauseView() {
 function lockerView() {
   return `<section class="deep locker-deep"><div class="deephead paper">${btn('back')}<h1>${esc(api.t('crew_record', 'Crew & Record'))}</h1><i class="stripes"></i>${groups(['locker', 'record'], 'locker')}</div></section>`;
 }
-const VIEWS = { locker: lockerView, settings: settingsView, pause: pauseView, home: homeView, modes: modesView, social: socialView, account: accountView, rewards: rewardsView, crew: crewView };
+function lobbyView() {
+  const on = (id) => document.querySelector(`#${id} .on, #${id} [aria-pressed="true"]`)?.textContent?.trim() || '';
+  const [, have, cap] = (document.getElementById('crew-overview-count')?.textContent || '').match(/(\d+)\s*\/\s*(\d+)/) || [];
+  const mode = on('games') || api.t('competitive', 'Competitive');
+  const bits = [on('modes'), on('lobby-diff') && `${on('lobby-diff')} AI`, on('floors') && `${on('floors')}F`, on('twists')].filter(Boolean).join(' · ');
+  return `<section class="bay lobby-bay"><header class="paper"><button class="lc" data-act="lobby-leave" aria-label="Leave lobby">‹</button><h1>${esc(api.t('lobby.title', 'Crew lobby'))}</h1><i class="stripes"></i><b class="code">${esc(document.getElementById('lobby-code')?.textContent || '')}</b><button class="lc" data-act="copy-code">${esc(api.t('lobby.copycode', 'Copy code'))}</button></header>
+  <div class="baygrid"><div class="bayleft"><div class="dark summarybox"><span>${have ? esc(have + '/' + cap + ' ' + api.t('movers', 'movers')) : ''}</span><h2>${esc(mode)}</h2><span>${esc(bits)}</span></div></div></div></section>`;
+}
+const VIEWS = { lobby: lobbyView, locker: lockerView, settings: settingsView, pause: pauseView, home: homeView, modes: modesView, social: socialView, account: accountView, rewards: rewardsView, crew: crewView };
 const MODAL = new Set(['modes', 'social', 'rewards', 'account']);
 const GAME_VIEWS = new Set(['pause']);
 
@@ -149,8 +157,11 @@ function updateHost() {
   if (!host) return;
   const homeOn = !$('home')?.classList.contains('hidden');
   const lockerOn = !$('locker-screen')?.classList.contains('hidden');
-  if (lockerOn && view !== 'pause') view = 'locker'; else if (!lockerOn && view === 'locker') view = 'home';
-  host.hidden = override || !(homeOn || view === 'pause' || lockerOn);
+  const lobbyOn = !$('lobby')?.classList.contains('hidden');
+  if (lobbyOn && view !== 'pause') view = 'lobby'; else if (!lobbyOn && view === 'lobby') view = 'home';
+  else if (lockerOn && view !== 'pause') view = 'locker'; else if (!lockerOn && view === 'locker') view = 'home';
+  document.body.classList.toggle('sm-lobby', lobbyOn);
+  host.hidden = override || !(homeOn || view === 'pause' || lockerOn || lobbyOn);
 }
 function watchPause() {
   const gm = $('game-menu'); if (!gm) return;
@@ -164,6 +175,8 @@ function watchPause() {
   const refresh = () => { updateHost(); render(); };
   new MutationObserver(refresh).observe($('home'), { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(refresh).observe($('locker-screen'), { attributes: true, attributeFilter: ['class'] });
+  for (const id of ['lobby']) if ($(id)) new MutationObserver(refresh).observe($(id), { attributes: true, attributeFilter: ['class'] });
+  for (const id of ['crew-overview-count', 'lobby-code', 'games', 'modes', 'lobby-diff', 'floors', 'twists']) if ($(id)) new MutationObserver(() => { if (view === 'lobby') render(); }).observe($(id), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
 }
 export function showAccount() { view = 'account'; linkShown = false; render(); }
 
@@ -196,6 +209,8 @@ function click(b) {
     case 'scan': $('couch-scan')?.click(); return later();
     case 'lobby': case 'couch-start': case 'join': return $('couch-play')?.click();
     case 'copy': $('fr-copy')?.click(); return;
+    case 'lobby-leave': return $('btn-lobby-leave')?.click();
+    case 'copy-code': return $('btn-copy')?.click();
     case 'add': { const v = root.querySelector('#sm-friend-code')?.value || ''; $('fr-add-code').value = v; $('fr-add').click(); setTimeout(render, 600); return; }
     case 'accept': case 'decline': {
       const li = document.querySelectorAll('#fr-req-list li')[Number(b.dataset.req)];
