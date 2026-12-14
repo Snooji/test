@@ -933,10 +933,12 @@ async function loadHome() {
 let boardKind = 'daily', boardWho = 'all';
 const boardKey = () => boardKind === 'weekly' ? weekKey() : boardKind === 'daily' ? todayUTC() : rankedKey(boardKind);
 async function renderBoard(el, day, n, who = 'all') {
+  const query = `${day}|${who}`; el.dataset.boardQuery = query; // a slower, older request must not overwrite a newer one
   try {
     const friends = who === 'friends' && gate?.token;
     const r = await fetch(`${httpBase}/api/leaderboard${friends ? '/friends' : ''}?day=${day}`, { headers: friends ? authHeaders() : {} });
     const { rows = [] } = await r.json();
+    if (el.dataset.boardQuery !== query) return;
     const kind = day.startsWith('season-') ? 'season' : day.startsWith('tournament-') ? 'tournament' : /W/.test(day) ? 'weekly' : 'daily';
     const title = t(kind === 'season' || kind === 'tournament' ? 'board.' + kind : kind, kind);
     const empty = friends ? t('board.friendsEmpty', 'No friends have posted a score for this contract.')
