@@ -1690,6 +1690,7 @@ export class GameScene {
       this.arrangeNameTags(this.camera, this.players.get(this.myId), snap?.game === 'sabotage');
       this.renderer.render(this.scene, this.camera);
     }
+    if (this.shot) { const done = this.shot; this.shot = null; done(this.renderer.domElement.toDataURL('image/png')); } // same frame: the buffer is still there
   }
 }
 

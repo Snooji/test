@@ -258,3 +258,4 @@
 
 #sm-menu .locker-deep,#sm-menu .settings-deep{background:none;pointer-events:none;overflow:visible;height:auto;bottom:auto}
 #sm-menu .locker-deep .deephead,#sm-menu .settings-deep .deephead{pointer-events:auto}
+#sm-menu .deephead [data-act="simlab"]{flex:none;min-height:40px;padding:0 12px;border-radius:8px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700}

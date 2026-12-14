@@ -41,6 +41,7 @@ import { Couch, PadSlot, listPads, padLabel, padButtonName, paneLayout, MAX_LOCA
 import { initTestLog, setTestLogMode, logInput, flushTestLog } from './testlog.js';
 import { initBuilder, openBuilder, customOpts, customBadge, customName, readCustomLoadout, saveCustomLoadout } from './builder.js';
 import { moverPicker, keepFocus, view as pickView } from './moverpick.js'; // custom mover (Locker editor)
+import { openSimLab, botLevel } from './sim-lab.js';
 import { ageCheck } from './age-check.js';
 import { t, tr, initLang, setLang, getLang, onLang, applyDom } from './i18n.js';
 import { saveRejoin, clearRejoin, pendingRejoin, tokenFor, rejoinError, HEARTBEAT_MS } from './rejoin.js';
@@ -735,7 +736,7 @@ const launchCouchLobby = (opts = {}) => play(() => startCouch(opts));
 for (const id of ['btn-locker', 'badge-photo']) $(id).onclick = event => openLocker(event.currentTarget);
 $('locker-back').onclick = () => closeLocker();
 $('sheet-close').onclick = () => closeSheet();
-initStarsideMenu({ openSheet, closeSheet, startCouch: () => launchCouchLobby(), onScreenChange: (screen) => { if (!room) scene.setMenuScreenAngle(screen); }, t, test: () => testMode });
+initStarsideMenu({ openSheet, closeSheet, startCouch: () => launchCouchLobby(), simLab: () => openSimLab({ base: httpBase, shoot: () => new Promise(done => { scene.shot = done; }), setLevel: (level) => room?.send('botLevel', { level }) }), onScreenChange: (screen) => { if (!room) scene.setMenuScreenAngle(screen); }, t, test: () => testMode });
 $('btn-train-go').onclick = () => $('btn-train').click();
 for (const b of document.querySelectorAll('#sheet [data-hub-pane]')) b.addEventListener('click', () => (b.dataset.hubPane === 'couch' ? launchCouchLobby() : openSheet(b.dataset.hubPane)));
 $('hub-locker').onclick = (event) => { closeSheet(); $('btn-locker').click(); };
@@ -1131,7 +1132,7 @@ async function connect(roomId, extra = {}) {
   show('home', false); closeSheet();
   $('joining-text').textContent = tr(roomId ? 'Joining your crew…' : extra.quick ? 'Finding an open game…' : 'Setting up the house…');
   show('joining'); // loading state until the room answers (attach) or fails (route)
-  const who = testMode ? { test: true, name: 'Player 1' }
+  const who = testMode ? { test: true, name: 'Player 1', botLevel: botLevel() }
     : gate?.token ? { name: gate.name, email: gate.email, token: gate.token }
     : guest ? { guest: guest.guest, token: guest.token, child: guest.child, name: 'New hire' } : null;
   if (!who) { route(); return; }

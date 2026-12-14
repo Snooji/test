@@ -2095,3 +2095,17 @@ body.couch-meet #meeting { padding-top: 52px !important; } /* below the round cl
 #age-check div { display: flex; gap: 12px; }
 #age-check button { flex: 1; min-height: 48px; border-radius: 8px; background: var(--surface2); color: var(--ink); border: 1px solid var(--line); font-size: 18px; font-weight: 700; }
 #age-check button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* test build: the simulation lab */
+#sim-lab { width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 24px); box-sizing: border-box; padding: 16px; background: var(--surface); color: var(--ink); border: 2px solid var(--accent); border-radius: 12px; font-family: var(--f-ui); overflow-x: hidden; }
+#sim-lab::backdrop { background: color-mix(in srgb, var(--c-bg) 75%, transparent); }
+#sim-lab h2 { margin: 0 0 12px; font-size: 22px; }
+#sim-lab p { margin: 0 0 12px; color: var(--dim); font-size: 14px; }
+#sim-lab label { display: grid; gap: 4px; margin-bottom: 8px; font-weight: 700; }
+#sim-lab input[type="range"] { width: 100%; accent-color: var(--accent); }
+#sim-lab select { min-height: 40px; border-radius: 6px; background: var(--surface2); color: var(--ink); border: 1px solid var(--line); }
+#sim-lab > div { display: flex; gap: 8px; margin-top: 8px; }
+#sim-lab button { flex: 1; min-height: 44px; border-radius: 8px; background: var(--surface2); color: var(--ink); border: 1px solid var(--line); font-weight: 700; }
+#sim-lab table { width: 100%; border-collapse: collapse; font-size: 15px; }
+#sim-lab td, #sim-lab th { padding: 4px; text-align: right; border-bottom: 1px solid var(--line); }
+#sl-out { overflow-wrap: anywhere; }

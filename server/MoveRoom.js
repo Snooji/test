@@ -5,6 +5,7 @@ import { SAB } from '../shared/sabotage.js';
 import { debugHooksOn, limiter, isProd } from './security.js';
 import { createGrid, placeItem, cloneGrid, tallyVotes, ITEM_TYPES, RULES, GRID, footprint, orientations, ORIENT_LABEL, canFitAny, isRemovable, removeFromGrid, topItemAt, SUITS, suitUnlocked, dailySeed, driveOffCheck, placementQuality, gridGaps, bestSpot, canRevive, PROXIMITY_CHAT_RADIUS, resolveQuickChat } from '../shared/logic.js';
 import { Bot, BOT_NAMES, DIFFICULTY } from './bot.js';
+import { levelCfg, clampLevel, saveRecording, RECORDED } from './sim.js';
 import { PLAYER_SPAWNS, inRamp, TRUCK } from '../shared/world.js';
 import { generateLevel, classicLevel, newSeed, freeSpot, tutorialLevel, houseCode, seedFromCode } from '../shared/level.js';
 import { createNav } from './nav.js';
@@ -96,7 +97,7 @@ export class MoveRoom extends Room {
     // flood guard: each client's messages draw on a budget (refills 80/s, holds 200). Over it, messages are dropped;
     // a client that keeps hammering far past it is disconnected.
     const on = this.onMessage.bind(this);
-    this.onMessage = (type, fn) => on(type, (c, m) => (this.flooding(c) ? undefined : fn(c, m)));
+    this.onMessage = (type, fn) => on(type, (c, m) => { if (this.flooding(c)) return undefined; if (this.rec && RECORDED.includes(type)) this.record(c, type, m); return fn(c, m); });
     this.phase = 'lobby';
     this.crewSize = Math.max(2, Math.min(MAX_CREW, Math.round(Number(options.crew) || DEFAULT_CREW)));
     this.teamN = 0; // 0 = everyone for themselves; 2 or 3 teams sharing the truck, scored as a team
@@ -105,6 +106,7 @@ export class MoveRoom extends Room {
     this.sab = null;
     this.difficulty = DIFFICULTY[options.difficulty] ? options.difficulty : 'normal';
     this.bots = new Map();
+    this.botLevel = isTestMode() && options.botLevel !== undefined ? clampLevel(options.botLevel) : null; // test build: the experience slider
     this.standIns = new Map(); // playerId -> Bot driving a dropped human's mover until they're back
     this.botSeq = 0;
     this.kicked = new Map(); // key (email or guest id) → { id, name }: kicked from THIS crew, until the chief clears the list
@@ -364,8 +366,13 @@ export class MoveRoom extends Room {
     const hostInLobby = (c) => !this.ranked && c.sessionId === this.hostId && (this.phase === 'lobby' || this.phase === 'results');
     this.onMessage('difficulty', (c, m) => {
       if (!hostInLobby(c) || !DIFFICULTY[m?.level]) return;
-      this.difficulty = m.level;
+      this.difficulty = m.level; this.botLevel = null;
       for (const b of this.bots.values()) b.setDifficulty(m.level);
+    });
+    this.onMessage('botLevel', (c, m) => {
+      if (!isTestMode() || !hostInLobby(c)) return;
+      this.botLevel = clampLevel(m?.level);
+      for (const b of this.bots.values()) b.setDifficulty(this.difficulty, levelCfg(this.botLevel));
     });
     this.onMessage('addBot', (c) => { if (hostInLobby(c)) this.addBot(); });
     // crew size (2-6 movers): the crew chief's call. Solo games fill the crew with AI movers; with friends, extra AI step out.
@@ -507,6 +514,11 @@ export class MoveRoom extends Room {
   }
   inRound() { return this.phase === 'playing' || this.phase === 'meeting' || this.phase === 'countdown'; }
 
+  /** test build: keep what each human sends during a round, so it can be replayed against other AI levels (server/sim.js) */
+  record(c, type, m) {
+    const slot = this.rec.ids.indexOf(c.sessionId);
+    if (slot >= 0 && this.phase === 'playing' && this.rec.events.length < 40000) this.rec.events.push({ t: +((this.elapsed || 0) - this.rec.at).toFixed(3), p: slot, type, m });
+  }
   addBot() {
     if (this.movers().length >= this.crewSize || this.inRound()) return null;
     const used = new Set([...this.players.values()].map(p => p.char));
@@ -517,7 +529,9 @@ export class MoveRoom extends Room {
     const p = this.newPlayer(id, name, char, { bot: true });
     this.placeAtSpawn(p, this.players.size);
     this.players.set(id, p);
-    this.bots.set(id, new Bot(this, p, this.difficulty));
+    const bot = new Bot(this, p, this.difficulty);
+    if (this.botLevel !== null) bot.setDifficulty(this.difficulty, levelCfg(this.botLevel));
+    this.bots.set(id, bot);
     return p;
   }
 
@@ -695,6 +709,8 @@ export class MoveRoom extends Room {
   startRound() {
     if (isTestMode()) { this.solo = true; this.fitCrew(); }
     this.testT = 0;
+    // bots that joined before the slider was set still pick it up
+    if (this.botLevel !== null) for (const b of this.bots.values()) b.setDifficulty(this.difficulty, levelCfg(this.botLevel));
     this.balanceTeams();
     if (!this.tutorialMode && !!this.level?.soloOnly !== this.isOneVOne()) this.newLevel(false);
     this.resetWorld();
@@ -714,6 +730,9 @@ export class MoveRoom extends Room {
     this.results = null;
     for (const b of this.bots.values()) b.reset();
     for (const b of this.standIns.values()) b.reset();
+    const humans = [...this.players.values()].filter(p => !p.bot && !p.spectator);
+    this.rec = isTestMode() && !this.sim && humans.length
+      ? { at: this.elapsed || 0, ids: humans.map(p => p.id), humans: humans.map((p, i) => 'Player ' + (i + 1)), seed: this.level.seed, mode: this.mode, game: this.game, floors: this.floors, twist: this.twist, crew: this.crewSize, level: this.botLevel, events: [] } : null;
     this.overtime = false; this.drain = 0; this.driveoff = null; this.pendingEnd = null; this.resultsT = 0; this.tally = null;
     for (const p of this.players.values()) { p.saboteur = false; p.lastMeeting = 0; }
     this.sab = this.game === 'sabotage' && !this.tutorialMode ? new SabotageGame(this) : null; // pack the house: its own rules
@@ -2377,6 +2396,8 @@ export class MoveRoom extends Room {
 
   finishRound(reason, forcedWinnerId = null, winners = null) {
     this.phase = 'results';
+    if (this.rec?.events.length) { try { saveRecording({ ...this.rec, ids: undefined, at: undefined }); } catch (e) { console.error('replay not saved:', e.message); } }
+    this.rec = null;
     const players = [...this.players.values()].filter(p => !p.spectator)
       .map(p => ({ id: p.id, name: p.name, char: p.char, score: p.score, strikes: p.strikes, out: p.out, loaded: p.loaded, breaks: p.breaks || 0, bot: !!p.bot }))
       .sort((a, b) => b.score - a.score);

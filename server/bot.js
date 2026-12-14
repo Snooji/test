@@ -84,7 +84,7 @@ export class Bot {
     this.setDifficulty(difficulty);
     this.reset();
   }
-  setDifficulty(d) { this.difficulty = DIFFICULTY[d] ? d : 'normal'; this.cfg = DIFFICULTY[this.difficulty]; }
+  setDifficulty(d, cfg = null) { this.difficulty = DIFFICULTY[d] ? d : 'normal'; this.cfg = cfg || DIFFICULTY[this.difficulty]; } // cfg: the test build's blended experience level
   reset() {
     this.targetId = null; this.path = null; this.pathI = 0; this.repathT = 0;
     this.waitT = this.react(); this.waitAlone = 0; this.stuckT = 0; this.last = null; this.placed = null;
@@ -300,7 +300,7 @@ export class Bot {
     let tired = DUEL_FATIGUE * Math.min(1, into / total);
     const behind = them >= me && d.t < 2.5, grit = this.cfg.grit || 0;
     if (behind) tired *= 1 - 0.7 * grit; // behind on the home straight: a second wind instead of fading
-    const rate = (DUEL_TAPS[this.difficulty] || DUEL_TAPS.normal) * (1 - tired) * (behind ? 1 + 0.12 * grit : 1);
+    const rate = (this.cfg.taps || DUEL_TAPS[this.difficulty] || DUEL_TAPS.normal) * (1 - tired) * (behind ? 1 + 0.12 * grit : 1);
     this.duelAcc += dt * rate * (0.75 + this.rng() * 0.5);
     const n = Math.floor(this.duelAcc);
     this.duelAcc -= n;

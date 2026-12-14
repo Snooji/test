@@ -114,7 +114,7 @@ function crewView() {
 }
 function settingsView() {
   const cur = document.querySelector('#sheet .crew-ui-tabs [aria-pressed="true"]')?.dataset.uiTab || 'audio';
-  return `<section class="deep settings-deep"><div class="deephead paper">${btn('back')}<h1>${esc(api.t('settings', 'Settings'))}</h1><i class="stripes"></i>${groups(['audio', 'graphics', 'controls', 'general'], cur)}</div></section>`;
+  return `<section class="deep settings-deep"><div class="deephead paper">${btn('back')}<h1>${esc(api.t('settings', 'Settings'))}</h1><i class="stripes"></i>${groups(['audio', 'graphics', 'controls', 'general'], cur)}${api.test() ? '<button type="button" data-act="simlab">Simulation lab</button>' : ''}</div></section>`;
 }
 function pauseView() {
   return `<div class="overlay">${`<section class="sheet paper paused" role="dialog" aria-modal="true" aria-label="Paused"><div class="sheethead"><h1>${esc(api.t('paused', 'Paused'))}</h1><i class="stripes"></i>${btn('close')}</div><div class="scroll content">${['resume', 'pause-settings', 'quit'].map(k => btn(k)).join('')}</div></section>`}</div>`;
@@ -194,6 +194,7 @@ function click(b) {
     case 'settings': return api.openSheet('settings');
     case 'audio': case 'graphics': case 'controls': case 'general':
       document.querySelector(`#sheet .crew-ui-tabs [data-ui-tab="${k}"]`)?.click(); return later();
+    case 'simlab': return api.simLab();
     case 'account': return legacy.signedIn() ? showAccount() : api.openSheet('hire');
     case 'quick': return $('btn-quick').click();
     case 'solo-online': return api.openSheet('jobs');

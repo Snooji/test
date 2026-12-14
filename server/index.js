@@ -1,3 +1,4 @@
+import { sweep, listRecordings, loadRecording, saveShot } from './sim.js';
 import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -48,6 +49,22 @@ errorRoutes(app, store);
 
 if (isTestMode()) {
   const VALID_KINDS = new Set(['btn', 'axis', 'key', 'rating', 'meta']);
+  // simulation lab (test build only)
+  let simBusy = false;
+  app.get('/api/sim/recordings', (_req, res) => res.json(listRecordings()));
+  app.post('/api/sim/run', express.json({ limit: '4kb' }), async (req, res) => {
+    if (simBusy) return res.status(429).json({ error: 'A simulation is already running.' });
+    const { levels, rounds, replay } = req.body || {};
+    if (!Array.isArray(levels) || !levels.length) return res.status(400).json({ error: 'Pick a level.' });
+    const recording = replay ? loadRecording(replay) : null;
+    if (replay && !recording) return res.status(404).json({ error: 'Recording not found.' });
+    simBusy = true;
+    try { res.json(await sweep(MoveRoom, { levels, rounds, recording })); } catch (e) { console.error(e); res.status(500).json({ error: 'Simulation failed; see the server log.' }); } finally { simBusy = false; }
+  });
+  app.post('/api/sim/shot', express.json({ limit: '12mb' }), (req, res) => {
+    const file = saveShot(req.body?.png);
+    return file ? res.json({ file }) : res.status(400).json({ error: 'Not a PNG.' });
+  });
   app.post('/api/testlog', express.json({ limit: '256kb' }), (req, res) => {
     const events = req.body?.events;
     if (!Array.isArray(events)) return res.status(400).json({ error: 'events array required' });
