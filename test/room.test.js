@@ -1125,3 +1125,9 @@ test('rude player names are refused; ordinary names that contain the letters pas
   for (const n of ['fuck', 'F u u c k', 'sh1t', 'b!tch', 'big ass']) assert.equal(cleanName(n), '', n);
   for (const n of ['Cassie', 'Dickens', 'Yoshitaka', 'Niger', 'Sussex Sam', 'Player 1']) assert.equal(cleanName(n), n, n);
 });
+
+test('the name filter covers other languages and scripts, and leaves ordinary names alone', async () => {
+  const { cleanName } = await import('../server/signups.js');
+  for (const n of ['Mierda', 'm i e r d a', 'putain', 'Scheisse', 'cazzo', 'kurwa', 'orospu', 'anjing', 'сука', 'хуйло', 'كس امك', 'चूत', '傻逼', 'くそ', '씨발', 'ควย']) assert.equal(cleanName(n), '', n);
+  for (const n of ['María', 'José', 'Zoë', 'Luka', 'Dimitri', 'さくら', 'はか', '민준', 'Анна', 'محمد', 'प्रिया', '小明', 'Chloé', 'Sam Hill', 'Kumar']) assert.equal(cleanName(n), n, n);
+});

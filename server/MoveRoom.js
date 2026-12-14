@@ -74,7 +74,7 @@ export class MoveRoom extends Room {
       throw new ServerError(409, 'Ranked contracts are solo.');
     }
     if (options?.guest) {
-      if (!guestsAllowed() || !verifyGuest(options.guest, options.token)) throw new ServerError(401, 'Sign in at the gate first.');
+      if (!(guestsAllowed() || options.child === true) || !verifyGuest(options.guest, options.token)) throw new ServerError(401, 'Sign in at the gate first.');
       kickedOut(String(options.guest));
       return { email: '', guest: true, key: String(options.guest), name: cleanName(options?.name) || 'New hire' };
     }

@@ -2086,3 +2086,12 @@ body.couch-meet #meeting { padding-top: 52px !important; } /* below the round cl
 #couch-hud .cv ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; min-height: 0; }
 #couch-hud .cv li { flex-direction: column; gap: 0; padding: 3px 6px; border-radius: 4px; overflow: hidden; }
 #couch-hud .cv li b, #couch-hud .cv li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the yes/no age question */
+#age-check { width: min(360px, calc(100vw - 32px)); box-sizing: border-box; padding: 20px; text-align: center; background: var(--surface); color: var(--ink); border: 2px solid var(--accent); border-radius: 12px; font-family: var(--f-ui); }
+#age-check::backdrop { background: color-mix(in srgb, var(--c-bg) 75%, transparent); }
+#age-check h2 { margin: 0 0 8px; font-size: 22px; }
+#age-check p { margin: 0 0 16px; color: var(--dim); font-size: 16px; line-height: 1.4; }
+#age-check div { display: flex; gap: 12px; }
+#age-check button { flex: 1; min-height: 48px; border-radius: 8px; background: var(--surface2); color: var(--ink); border: 1px solid var(--line); font-size: 18px; font-weight: 700; }
+#age-check button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }

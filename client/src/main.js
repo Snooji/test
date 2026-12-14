@@ -41,6 +41,7 @@ import { Couch, PadSlot, listPads, padLabel, padButtonName, paneLayout, MAX_LOCA
 import { initTestLog, setTestLogMode, logInput, flushTestLog } from './testlog.js';
 import { initBuilder, openBuilder, customOpts, customBadge, customName, readCustomLoadout, saveCustomLoadout } from './builder.js';
 import { moverPicker, keepFocus, view as pickView } from './moverpick.js'; // custom mover (Locker editor)
+import { ageCheck } from './age-check.js';
 import { t, tr, initLang, setLang, getLang, onLang, applyDom } from './i18n.js';
 import { saveRejoin, clearRejoin, pendingRejoin, tokenFor, rejoinError, HEARTBEAT_MS } from './rejoin.js';
 { // the voxel crew's rendered portraits for the four classic movers
@@ -168,6 +169,7 @@ let pendingAction = null;
 async function play(action) {
   await configReady;
   if (testMode || gate?.token) return action();
+  if (stored('sm_age') === 'child') { pendingAction = action; return playAsChild(); }
   if (variant === 'B' && stored('sm_guest_used') !== '1') {
     try {
       const r = await fetch(httpBase + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
@@ -175,6 +177,16 @@ async function play(action) {
     } catch {}
   }
   pendingAction = action; openSheet('hire'); track('registration_started');
+}
+/** under 13: a guest pass, so nothing about them is collected or stored */
+async function playAsChild() {
+  const action = pendingAction || (() => quickPlay()); pendingAction = null;
+  if (!guest?.child) {
+    const r = await fetch(httpBase + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"child":true}' }).catch(() => null);
+    if (!r?.ok) return toast(t('age.offline', 'Couldn’t connect. Try again.'));
+    guest = { ...await r.json(), child: true };
+  }
+  action();
 }
 /** the test build's couch: straight to the lobby, where more controllers press a button to join (Sabotage is one screen each: solo) */
 function openCouch(opts = {}) {
@@ -673,6 +685,8 @@ const keysPane = () => document.querySelector('.gm-pane[data-pane="keys"]');
 let jobCloseAnimation;
 function openSheet(name) {
   if (testMode && ['hire', 'friends', 'rewards', 'record'].includes(name)) return;
+  // the sign-up form asks for a name and email: ask the age first (the test build has its own parental consent)
+  if (name === 'hire' && !testMode && stored('sm_age') !== 'adult') return ageCheck({ onAdult: () => openSheet('hire'), onChild: playAsChild });
   jobCloseAnimation?.cancel();
   if (sheetOpen === 'settings' && name !== 'settings') keysBack();
   sheetOpen = name;
@@ -1119,7 +1133,7 @@ async function connect(roomId, extra = {}) {
   show('joining'); // loading state until the room answers (attach) or fails (route)
   const who = testMode ? { test: true, name: 'Player 1' }
     : gate?.token ? { name: gate.name, email: gate.email, token: gate.token }
-    : guest ? { guest: guest.guest, token: guest.token, name: 'New hire' } : null;
+    : guest ? { guest: guest.guest, token: guest.token, child: guest.child, name: 'New hire' } : null;
   if (!who) { route(); return; }
   if (!testMode && !gate?.token) { try { localStorage.setItem('sm_guest_used', '1'); } catch {} track('guest_match_started'); }
   const opts = { ...who, char: prefChar, suit: prefSuit, ...(prefChar === 'custom' ? customOpts() : {}), ...extra };
@@ -1356,7 +1370,7 @@ async function couchAddLocal(padIndex) {
       : gate?.token
         ? { name: couchNameLoad()[slot] || `${(gate.name || 'Mover').slice(0, 10)} ${slot + 1}`, email: gate.email, token: gate.token, local: slot, suit: prefSuit }
         : guest
-          ? { name: couchNameLoad()[slot] || `Mover ${slot + 1}`, guest: guest.guest, token: guest.token, local: slot, suit: prefSuit }
+          ? { name: couchNameLoad()[slot] || `Mover ${slot + 1}`, guest: guest.guest, token: guest.token, child: guest.child, local: slot, suit: prefSuit }
           : { name: couchNameLoad()[slot] || `Mover ${slot + 1}`, local: slot, suit: prefSuit };
     const r = await client.joinById(room.roomId, joinOpts);
     if (couchRun !== run) { r.leave(true).catch(() => {}); return; }

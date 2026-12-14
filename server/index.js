@@ -83,9 +83,8 @@ if (fs.existsSync(dist)) {
   } }));
   const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   for (const page of ['privacy', 'terms']) app.get(`/${page}`, (_req, res) => {
-    const contact = process.env.CONTACT_EMAIL
-      ? `email <a href="mailto:${esc(process.env.CONTACT_EMAIL)}">${esc(process.env.CONTACT_EMAIL)}</a> from the address you signed up with and we’ll remove it`
-      : 'use the unsubscribe link in any of our emails and ask us to delete it, and we’ll remove it';
+    const email = esc(process.env.CONTACT_EMAIL || 'info@starsidemovers.com');
+    const contact = `email <a href="mailto:${email}">${email}</a> and we’ll remove it`;
     res.type('html').send(fs.readFileSync(path.join(dist, `${page}.html`), 'utf8').replaceAll('{{CONTACT}}', contact));
   });
   app.get('/', (_req, res) => res.sendFile(path.join(dist, 'index.html')));
