@@ -63,7 +63,7 @@ const client = new Client(wsUrl);
 
 let gate = null;
 try { gate = JSON.parse(localStorage.getItem('sm_gate') || 'null'); } catch { gate = null; }
-let testMode = false, wantPlayers = 0, pendingCouchOpts = null, ratingTimer = null;
+let testMode = false, pendingCouchOpts = null, ratingTimer = null;
 let room = null, snap = null, myId = null, lastPhase = null, myVote = null;
 let prefChar = null, prefDiff = 'normal', prefSuit = 'classic';
 try { prefChar = localStorage.getItem('sm_char'); prefDiff = localStorage.getItem('sm_diff') || 'normal'; prefSuit = localStorage.getItem('sm_suit') || 'classic'; } catch {}
@@ -176,23 +176,14 @@ async function play(action) {
   }
   pendingAction = action; openSheet('hire'); track('registration_started');
 }
-function openTally(opts = {}) {
-  pendingCouchOpts = opts;
-  wantPlayers = 0;
-  const sab = opts.game === 'sabotage';
-  $('tally-note').textContent = sab
-    ? 'Sabotage needs a screen each, so it\'s solo in the test build.'
-    : 'Choose local player count, then press any button on each controller.';
-  for (const b of $('tally-btns').children) {
-    const n = Number(b.dataset.tally);
-    show(b, !sab || n === 1);
-    b.textContent = sab && n === 1 ? '1 player (+ AI movers)' : String(n);
-  }
-  openSheet('tally');
+/** the test build's couch: straight to the lobby, where more controllers press a button to join (Sabotage is one screen each: solo) */
+function openCouch(opts = {}) {
+  if (opts.game === 'sabotage') return connect(null, opts);
+  startCouch(opts);
 }
 // Quick Play: the standard move, or any job-board mode (each mode matches only with its own kind)
 const quickPlay = (opts = {}) => { track('quickplay_click'); track('matchmaking_started'); connect(null, { difficulty: prefDiff, ...opts, quick: opts.quick || opts.game || opts.mode || true }); };
-$('btn-quick').onclick = () => play(() => (testMode ? openTally({ difficulty: prefDiff, mode: '3min' }) : quickPlay()));
+$('btn-quick').onclick = () => play(() => (testMode ? openCouch({ difficulty: prefDiff, mode: '3min' }) : quickPlay()));
 $('coach-skip').onclick = () => { track('tutorial_skipped'); room?.send('skipTutorial'); };
 $('btn-create').onclick = () => play(() => { track('create_click'); track('crew_created'); connect(null); });
 const startTraining = () => { track('tutorial_start'); track('training_started'); connect(null, { tutorial: true }); };
@@ -307,7 +298,7 @@ $('contracts').addEventListener('click', (e) => {
   try { localStorage.setItem('sm_job', c.id); } catch {}
   sfx('stamp');
   const opts = { difficulty: prefDiff, ...c.opts };
-  if (testMode) { play(() => openTally(opts)); return; }
+  if (testMode) { play(() => openCouch(opts)); return; }
   if (tab === 'contracts' && contract === 'tournament' && !gate?.token) {
     pendingAction = () => connect(null, { solo: true, ...opts });
     openSheet('hire');
@@ -663,7 +654,7 @@ lockerPane.addEventListener('click', event => {
 });
 
 // ---------- sheets: one menu page at a time ----------
-const SHEET_TITLE = { hire: 'Starside Intergalactic · New hire form', jobs: 'Play Modes', train: 'Play Modes', friends: 'Social', record: 'Crew & Record', rewards: 'Rewards', settings: 'Settings', couch: 'Play Modes', tally: 'How many players?' };
+const SHEET_TITLE = { hire: 'Starside Intergalactic · New hire form', jobs: 'Play Modes', train: 'Play Modes', friends: 'Social', record: 'Crew & Record', rewards: 'Rewards', settings: 'Settings', couch: 'Play Modes' };
 const SHEET_KEY = { hire: 'sheet.hire', jobs: 'play_modes', train: 'play_modes', friends: 'social', record: 'crew_record', rewards: 'rewards', settings: 'settings', couch: 'play_modes' };
 const sheetTitle = (name) => (SHEET_TITLE[name] ? t(SHEET_KEY[name], SHEET_TITLE[name]) : '');
 // Play Modes (Solo & Online / Couch Co-op / Training) and Crew & Record (Locker / Employee Record) are hubs: one heading, a tab row, the old panes underneath
@@ -676,7 +667,7 @@ function syncHub(name) {
   }
 }
 const SHEET_EVENT = { jobs: 'job_board_viewed', record: 'record_viewed', rewards: 'rewards_viewed', settings: 'settings_viewed' };
-const SHEET_MENU_SCREEN = { jobs: 'play', train: 'play', couch: 'play', tally: 'play', friends: 'social', rewards: 'rewards', record: 'locker', settings: 'settings', hire: 'account' };
+const SHEET_MENU_SCREEN = { jobs: 'play', train: 'play', couch: 'play', friends: 'social', rewards: 'rewards', record: 'locker', settings: 'settings', hire: 'account' };
 let sheetOpen = null;
 const keysPane = () => document.querySelector('.gm-pane[data-pane="keys"]');
 let jobCloseAnimation;
@@ -1252,11 +1243,6 @@ const couch = new Couch({
   onChange: () => {
     renderCouchSheet();
     if (couchRun) couchHudBuild();
-    if (testMode && sheetOpen === 'couch' && wantPlayers > 0 && couch.count >= wantPlayers && !couchRun) {
-      const o = pendingCouchOpts || {};
-      wantPlayers = 0;
-      startCouch(o);
-    }
   },
   onJoin: (idx, pos) => {
     if (!couchRun) return;
@@ -1302,8 +1288,7 @@ function renderCouchSheet() {
   if (document.activeElement?.classList?.contains('couch-name')) return; // don't redraw under someone who is typing
   if (!$('couch-slots')) return;
   const live = listPads(), byIdx = new Map(live.map(p => [p.index, p]));
-  const nSlots = testMode && wantPlayers ? wantPlayers : MAX_LOCAL;
-  $('couch-slots').innerHTML = Array.from({ length: nSlots }, (_, i) => {
+  $('couch-slots').innerHTML = Array.from({ length: MAX_LOCAL }, (_, i) => {
     const idx = couch.pads[i], pd = byIdx.get(idx);
     if (idx === undefined) {
       return `<div class="couch-slot empty"><b>P${i + 1}</b><span>${testMode ? 'Press any button on a controller' : 'Press <kbd>Start</kbd> on a controller'}</span></div>`;
@@ -1330,12 +1315,6 @@ function couchScan() {
     : 'No controllers found yet. Plug one in, or pair it over Bluetooth, then press any button on it and scan again (a browser only sees a controller after a button press).';
   renderCouchSheet();
 }
-$('tally-btns')?.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-tally]'); if (!b) return;
-  wantPlayers = Number(b.dataset.tally) || 1;
-  sfx('blip');
-  openSheet('couch');
-});
 $('couch-scan').onclick = () => { $('couch-found').textContent = 'Scanning…'; setTimeout(couchScan, 250); track('couch_scan'); };
 $('couch-slots').addEventListener('input', (e) => { const i = e.target.closest?.('.couch-name'); if (i) couchNameSave(Number(i.dataset.slot), i.value.trim()); });
 $('couch-slots').addEventListener('click', (e) => { const b = e.target.closest('[data-leave]'); if (b) couch.leave(Number(b.dataset.leave)); });
@@ -1351,7 +1330,7 @@ $('couch-play').onclick = () => {
 async function startCouch(extraOpts = {}) {
   if (couchRun) return;
   track('couch_start'); if ($('couch-err')) $('couch-err').textContent = '';
-  pendingCouchOpts = null; wantPlayers = 0;
+  pendingCouchOpts = null;
   if (couch.count === 0) {
     const ap = activePad();
     if (ap) couch.join(ap.index);
@@ -1475,7 +1454,7 @@ function renderCouchMeeting(s) {
     const pick = couchMeet.pick[i], name = cands.find(c => c.id === pick)?.name;
     cv.innerHTML = `<div class="cv-h">P${i + 1} · ${esc(s.sab || s.game === 'sabotage' ? 'Who is the saboteur?' : 'Who broke it?')}</div>`
       + `<ul>${cands.map((c, k) => `<li class="${k === couchMeet.cur[i] && canVote ? 'cur' : ''} ${pick === c.id ? 'picked' : ''} ${c.out || !canVote ? 'off' : ''}" data-pick="${c.id}"><b>${esc(c.name)}${c.id === ids[i] ? ' (you)' : ''}</b><span>${pick === c.id ? (locked ? 'Your vote' : 'Picked') : m.voted.includes(c.id) ? 'Has voted' : c.out ? 'off the truck' : ''}</span></li>`).join('')}</ul>`
-      + `<div class="cv-f">${locked ? `Voted${name ? ` ${esc(name)}` : ''}. Waiting for the crew` : !canVote ? 'You can’t vote' : `<span><kbd>D-pad ↑↓</kbd>Choose</span><span><kbd>${padButtonName(0, pid)}</kbd>Pick</span><span><kbd>${padButtonName(2, pid)}</kbd>${pick ? `Vote ${esc(name || '')}` : 'Vote'}</span>`}</div>`;
+      + `<div class="cv-f">${locked ? `Voted${name ? ` ${esc(name)}` : ''}. Waiting for the crew` : !canVote ? 'You can’t vote' : `<span><kbd>D-pad</kbd>Choose</span><span><kbd>${padButtonName(0, pid)}</kbd>Pick</span><span><kbd>${padButtonName(2, pid)}</kbd>${pick ? `Vote ${esc(name || '')}` : 'Vote'}</span>`}</div>`;
   });
 }
 /** each controller drives its own vote list: D-pad / stick moves, A picks, X submits */
@@ -1485,13 +1464,13 @@ function couchMeetTick() {
   ids.forEach((pid, i) => {
     const gp = pads[couchPadFor(i)]; if (!gp) return;
     const st = sample(gp), prev = couchMeet.prev[i] || {};
-    const now = { up: !!st.btn(12) || (st.axes[1] || 0) < -0.6, down: !!st.btn(13) || (st.axes[1] || 0) > 0.6, a: !!st.btn(0), x: !!st.btn(2) };
+    const now = { up: !!st.btn(12) || (st.axes[1] || 0) < -0.6, down: !!st.btn(13) || (st.axes[1] || 0) > 0.6, left: !!st.btn(14) || (st.axes[0] || 0) < -0.6, right: !!st.btn(15) || (st.axes[0] || 0) > 0.6, a: !!st.btn(0), x: !!st.btn(2) };
     couchMeet.prev[i] = now;
     const me = snap.players.find(p => p.id === pid), locked = snap.meeting.voted.includes(pid);
     if (!me || me.out || me.spectator || locked) return;
     let moved = false;
-    if (now.up && !prev.up) { couchMeet.cur[i] = (couchMeet.cur[i] + cands.length - 1) % cands.length; moved = true; }
-    if (now.down && !prev.down) { couchMeet.cur[i] = (couchMeet.cur[i] + 1) % cands.length; moved = true; }
+    for (const [dir, step] of [['left', -1], ['right', 1], ['up', -2], ['down', 2]]) // the list is two columns
+      if (now[dir] && !prev[dir]) { couchMeet.cur[i] = (couchMeet.cur[i] + step + cands.length) % cands.length; moved = true; }
     if (moved) { sfx('blip'); renderCouchMeeting(snap); }
     if (now.a && !prev.a) { const c = cands[couchMeet.cur[i]]; if (c && !c.out) couchMeetPick(i, c.id); }
     if (now.x && !prev.x) couchMeetSend(i);

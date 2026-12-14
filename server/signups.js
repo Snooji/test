@@ -62,7 +62,17 @@ async function domainTakesMail(domain) {
   mxCache.set(domain, ok);
   return ok;
 }
-export const cleanName = (n) => String(n || '').replace(/[<>]/g, '').trim().slice(0, 16);
+// Names show to other players (some of them children), so rude ones are refused and the default name is used.
+// STRONG is matched anywhere, even spaced out or stretched ("f u u c k"); WORDS only as whole words, so Dickens and Yoshitaka pass.
+const STRONG = /f+u+c+k+|n+i+g{2,}(e+r|a)|f+a+g{2,}o+t|c+u+n+t+|b+i+t+c+h+|a+s{2,}h+o+l+e|m+o+t+h+e+r+f|p+e+n+i+s|v+a+g+i+n+a|w+h+o+r+e/;
+const WORDS = /^(ass|arse|cock|cum|dick|fag|kkk|nazi|piss|porn|rape|sex|shit|slut|tit)(s|es|y|head|ty)?$/;
+const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i' };
+export function rudeName(name) {
+  const plain = String(name).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+  return [plain, plain.replace(/[013457@$!]/g, c => LEET[c])].some(s =>
+    STRONG.test(s.replace(/[^a-z]/g, '')) || s.split(/[^a-z]+/).some(w => WORDS.test(w)));
+}
+export const cleanName = (n) => { const s = String(n || '').replace(/[<>]/g, '').trim().slice(0, 16); return rudeName(s) ? '' : s; };
 export const cleanEmail = (e) => String(e || '').trim().toLowerCase().slice(0, 254);
 
 const sign = (purpose, email) => crypto.createHmac('sha256', SECRET).update(purpose + ':' + cleanEmail(email)).digest('hex').slice(0, 32);

@@ -1119,3 +1119,9 @@ test('nobody can take a piece another mover is wrapping', () => {
   assert.notEqual(b.carry, it.id);
   assert.equal(it.state, 'floor');
 });
+
+test('rude player names are refused; ordinary names that contain the letters pass', async () => {
+  const { cleanName } = await import('../server/signups.js');
+  for (const n of ['fuck', 'F u u c k', 'sh1t', 'b!tch', 'big ass']) assert.equal(cleanName(n), '', n);
+  for (const n of ['Cassie', 'Dickens', 'Yoshitaka', 'Niger', 'Sussex Sam', 'Player 1']) assert.equal(cleanName(n), n, n);
+});

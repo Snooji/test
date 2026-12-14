@@ -7,7 +7,7 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(keys =
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  if (/^\/(api|admin|confirm|unsubscribe|health|matchmake|privacy)/.test(url.pathname)) return; // always live
+  if (/^\/(api|admin|confirm|unsubscribe|health|matchmake|privacy|terms)/.test(url.pathname)) return; // always live
   if (/\.(png|webmanifest)$/.test(url.pathname) && !url.pathname.startsWith('/assets/')) {
     // icons, share image, manifest: same name when they change, so network first, cache when offline
     e.respondWith(fetch(e.request).then(res => { if (good(res)) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return res; }).catch(() => caches.match(e.request)));

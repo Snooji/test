@@ -71,6 +71,7 @@ export default {
  send_a_new_code: "Send a new code",
  use_a_different_email: "Use a different email",
  privacy_policy: "Privacy policy",
+  terms_of_use: "Terms of use",
  ai_skill: "AI skill",
  ai_difficulty: "AI difficulty",
  easy: "Easy",

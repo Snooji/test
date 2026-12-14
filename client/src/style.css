@@ -1929,9 +1929,7 @@ body.couch:has(#results:not(.hidden)) #couch-hud { display: none; }
   #results .results-card .res-buttons .big { font-size: max(14px, 14px)!important; white-space: nowrap !important; padding-inline: 4px !important; }
 }
 
-/* ---- test build: tally popup and after-round ratings ---- */
-.tally-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 10px; margin-top: 12px; }
-.tally-grid button { min-width: 44px; min-height: 48px; font-size: max(14px, 1.1rem); border-radius: 8px; }
+/* ---- test build: after-round ratings ---- */
 .test-ratings { display: grid; gap: 8px; margin: 10px 0; }
 .test-rate { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 2px solid var(--jmi-ink, var(--line)); border-radius: 8px; background: var(--jmi-paper, var(--surface2)); color: var(--jmi-ink, var(--ink)); font-size: max(14px, 1rem); }
 .test-rate-btns { display: flex; gap: 8px; }
@@ -2079,3 +2077,12 @@ body.couch:has(#results:not(.hidden)) #couch-hud { display: none; }
 .cp-duel .dl-bar span { position: relative; z-index: 1; overflow: hidden; text-overflow: ellipsis; }
 .cp-duel .dl-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
 .cp-duel strong { font-size: 1.6rem; color: var(--gold); }
+
+/* split screen meeting: a small clock at the top, and a small two-column list in the middle of each player's own pane */
+body.couch-meet #meeting .card.meeting { width: auto; max-width: 90vw; padding: 4px 12px; }
+body.couch-meet #meeting .mt-head h2 { display: none; }
+body.couch-meet #meeting { padding-top: 52px !important; } /* below the round clock */
+#couch-hud .cv { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(300px, calc(100% - 16px)); max-height: calc(100% - 56px); box-sizing: border-box; gap: 4px; padding: 6px 8px; }
+#couch-hud .cv ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; min-height: 0; }
+#couch-hud .cv li { flex-direction: column; gap: 0; padding: 3px 6px; border-radius: 4px; overflow: hidden; }
+#couch-hud .cv li b, #couch-hud .cv li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
