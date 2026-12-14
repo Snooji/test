@@ -101,3 +101,6 @@ app's user-data folder (`%APPDATA%/starside-movers/data` on Windows).
 - Windows folder build (also works from Linux/macOS): `npm run dist:win:dir` → `release/win-unpacked/Just Move It.exe`
 
 F11 toggles fullscreen. Online rooms with friends are not available in this mode (there is no hosted server).
+
+## Blender scripts
+Rules for the `qa/` Blender scripts: [docs/BLENDER.md](docs/BLENDER.md).
