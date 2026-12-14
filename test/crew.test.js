@@ -2,6 +2,8 @@
 // all of them get the walk gait), draw calls stay small, the suit colour still tints each character, and every human has the same head.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { IMPORTED_MOVERS } from '../client/src/imported-mover.js';
 import '../client/src/custom.js';
 import { makeMover } from '../client/src/voxel.js';
 import { CREW, U, SKEL, HEAD_RATIO } from '../client/src/crew.js';
@@ -11,14 +13,15 @@ import { ROSTER, CLASSIC_IDS } from '../shared/roster.js';
 const meshes = (o) => { const out = []; o.traverse(x => { if (x.isMesh) out.push(x); }); return out; };
 const palette = (o) => { const s = new Set(); for (const m of meshes(o)) { const a = m.geometry.attributes.color; if (!a) continue; for (let i = 0; i < a.count; i++) s.add([a.getX(i), a.getY(i), a.getZ(i)].map(x => Math.round(x * 1000)).join(',')); } return s; };
 const HUMAN_KINDS = new Set(['Alien', 'Robot']);
+const PROCEDURAL_IDS = CREW_ORDER.filter(id => !Object.hasOwn(IMPORTED_MOVERS, id));
 
-test('every roster and classic id has its own procedural model (no fallback, no GLB)', () => {
-  for (const id of [...CLASSIC_IDS, ...ROSTER.map(r => r.id)]) assert.ok(CREW[id], `${id} has a crew model`);
+test('every roster and classic id has a procedural or imported model', () => {
+  for (const id of PROCEDURAL_IDS) assert.ok(CREW[id], `${id} has a crew model`);
   assert.deepEqual([...CREW_ORDER].sort(), [...CLASSIC_IDS, ...ROSTER.map(r => r.id)].sort());
 });
 
 test('every mover follows the rig contract with limb groups', () => {
-  for (const id of ['custom', ...CREW_ORDER]) {
+  for (const id of ['custom', ...PROCEDURAL_IDS]) {
     const root = makeMover(id), body = root.userData.body;
     assert.ok(body && body.parent === root, `${id} body`);
     const arms = body.children.filter(c => c.userData.arm !== undefined);
@@ -43,7 +46,7 @@ test('every mover follows the rig contract with limb groups', () => {
 
 test('all humans share one head size: head height / body height is the same for every one', () => {
   const ratios = [];
-  for (const id of ['custom', ...CREW_ORDER]) {
+  for (const id of ['custom', ...PROCEDURAL_IDS]) {
     const body = makeMover(id).userData.body, rig = body.userData.rig;
     assert.ok(rig, `${id} describes its rig`);
     const human = id === 'custom' || (!!CREW[id]?.human);
@@ -66,17 +69,30 @@ test('all humans share one head size: head height / body height is the same for 
 });
 
 test('helmets and aliens stay on the same scale as the humans', () => {
-  for (const id of CREW_ORDER) {
+  for (const id of PROCEDURAL_IDS) {
     const root = makeMover(id); root.updateMatrixWorld(true);
     let top = 0; for (const m of meshes(root.userData.body)) { m.geometry.computeBoundingBox(); const p = m.getWorldPosition(m.position.clone()); top = Math.max(top, m.geometry.boundingBox.max.y + p.y); }
     assert.ok(top > 1.4 && top < 2.1, `${id} height ${top.toFixed(2)} m`);
   }
 });
 
-test('the Locker suit colour tints every character', () => {
-  for (const id of CREW_ORDER) {
+test('the Locker suit colour tints the procedural movers', () => {
+  for (const id of PROCEDURAL_IDS) {
     const plain = palette(makeMover(id)), tinted = palette(makeMover(id, 0x00ff00));
     assert.notDeepEqual([...tinted].sort(), [...plain].sort(), `${id} changes with the suit`);
     assert.ok(tinted.has('0,1000,0'), `${id} shows the suit colour`);
+  }
+});
+
+test('imported movers have their own skinned asset, portrait, and native pose controls', () => {
+  for (const [id, joints] of Object.entries(IMPORTED_MOVERS)) {
+    const model = readFileSync(new URL(`../client/public/models/movers/${id}.glb`, import.meta.url));
+    assert.equal(model.toString('ascii', 0, 4), 'glTF');
+    const rig = JSON.parse(model.toString('utf8', 20, 20 + model.readUInt32LE(12)));
+    assert.ok(rig.skins.some(skin => joints.every(name => skin.joints.some(joint => rig.nodes[joint].name === name))), id);
+    assert.ok(readFileSync(new URL(`../client/public/chars/${id}.png`, import.meta.url)).length, id);
+    const { body } = makeMover(id).userData;
+    assert.deepEqual(body.children.map(node => node.userData.arm).filter(Boolean), [-1, 1], id);
+    assert.ok(body.userData.legL?.isObject3D && body.userData.legR?.isObject3D, id);
   }
 });

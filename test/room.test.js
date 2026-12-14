@@ -579,13 +579,15 @@ test('Zero-G twist: gravity cuts out on a cycle and floor items drift', () => {
   join('A', 'Ada');
   send('A', 'twist', { twist: 'zerog' });
   send('A', 'start');
-  const it = [...room.items.values()].find(i => i.state === 'floor');
-  const x0 = it.x, z0 = it.z;
+  // any loose floor item may drift (one wedged against a wall in a random house stays put), so check the whole set
+  const loose = [...room.items.values()].filter(i => i.state === 'floor');
+  const start = new Map(loose.map(i => [i.id, [i.x, i.z]]));
   let sawZeroG = false;
   for (let i = 0; i < 40 * 20; i++) { room.tick(0.05); if (room.zeroG) sawZeroG = true; }
   assert.ok(sawZeroG);
-  assert.ok(Math.hypot(it.x - x0, it.z - z0) > 0.05, 'floor items drift in zero-G');
-  assert.equal(room.level.hitsWall(it.x, it.z, 0.4), false, 'never drift into walls');
+  const moved = loose.filter(i => Math.hypot(i.x - start.get(i.id)[0], i.z - start.get(i.id)[1]) > 0.05);
+  assert.ok(moved.length > 0, 'floor items drift in zero-G');
+  for (const it of moved) assert.equal(room.level.hitsWall(it.x, it.z, 0.4), false, 'never drift into walls');
 });
 
 test('suit colors: locked until earned', () => {

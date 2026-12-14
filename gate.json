@@ -1,0 +1,14 @@
+{
+  "steps": [
+    { "name": "tree", "run": ["python3", "../project-toolkit/tools/tree_check.py"] },
+    { "name": "unit-and-room-tests", "run": ["npm", "test"] },
+    { "name": "game-rules", "run": ["node", "qa/invariants.mjs"] },
+    { "name": "security-code-scan", "run": ["node", "qa/security-static.mjs"] },
+    { "name": "ui-ratchet", "run": ["python3", "../project-toolkit/tools/ui_check.py", "client/src"] },
+    { "name": "build", "run": ["npm", "run", "build"] },
+    { "name": "secrets-in-build", "run": ["node", "../project-toolkit/tools/secret_scan.mjs", "dist"] },
+    { "name": "security-live", "run": ["node", "qa/security-probe.mjs"] },
+    { "name": "multiplayer-bad-network", "run": ["node", "qa/netchaos.mjs"] },
+    { "name": "cpu-ram-capacity", "run": ["node", "qa/perf.mjs"] }
+  ]
+}

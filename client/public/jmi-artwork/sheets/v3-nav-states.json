@@ -1,0 +1,56 @@
+[
+  {
+    "id": "trace-nav-rest",
+    "xywh": [
+      0,
+      0,
+      156,
+      62
+    ]
+  },
+  {
+    "id": "trace-nav-hover",
+    "xywh": [
+      156,
+      0,
+      156,
+      62
+    ]
+  },
+  {
+    "id": "trace-nav-pressed",
+    "xywh": [
+      312,
+      0,
+      156,
+      62
+    ]
+  },
+  {
+    "id": "trace-nav-focused",
+    "xywh": [
+      468,
+      0,
+      156,
+      62
+    ]
+  },
+  {
+    "id": "trace-nav-disabled",
+    "xywh": [
+      624,
+      0,
+      156,
+      62
+    ]
+  },
+  {
+    "id": "trace-nav-selected",
+    "xywh": [
+      780,
+      0,
+      156,
+      62
+    ]
+  }
+]

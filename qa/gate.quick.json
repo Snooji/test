@@ -1,0 +1,8 @@
+{
+  "steps": [
+    { "name": "tree", "run": ["python3", "../project-toolkit/tools/tree_check.py"] },
+    { "name": "unit-and-room-tests", "run": ["npm", "test"] },
+    { "name": "game-rules", "run": ["node", "qa/invariants.mjs"], "env": { "SEEDS": "1" } },
+    { "name": "security-code-scan", "run": ["node", "qa/security-static.mjs"] }
+  ]
+}

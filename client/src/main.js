@@ -1,3 +1,6 @@
+import { PARTS, REGIONS, SWATCHES, defaultLoadout, encodeLoadout, partUnlocked, partLockText } from '../../shared/custom.js';
+import { mountLockerPreview, unmountLockerPreview } from './locker-preview.js';
+import jobAtlas from './job-atlas.json';
 // fonts are self-hosted; ask for the ones canvas labels use so they are ready before the first sprite is drawn
 try { for (const f of ["700 24px \"Barlow Semi Condensed\"", "400 24px Bungee", "600 24px \"IBM Plex Mono\""]) document.fonts?.load(f); } catch {}
 // crash-loop breaker: if the last load never got to run for 8 s (iOS kills the page when it runs out of graphics memory),
@@ -17,7 +20,7 @@ const teamChip = (t) => t ? `<span class="tchip" style="--tc:${TEAM_COLORS[t - 1
 import { Input, ACTIONS, keyName, PAD_LABEL } from './input.js';
 import { mergeItems } from '../../shared/snap.js';
 import { PORTRAITS, CHARACTERS, portrait, charInfo, CREW_ORDER, setPortrait } from './portraits.js';
-import { renderClassicPortraits } from './voxel.js';
+import { makeMover, renderClassicPortraits } from './voxel.js';
 import { charUnlocked, unlockText, unlockProgress } from '../../shared/roster.js';
 import { needsTwo, ITEM_TYPES, TIPS, footprint, orientations, ORIENT_LABEL, SUITS, SHOP_SUITS, suitUnlocked, weekKey, rankedKey, TWIST_LABEL, handTruckPiece, flatTurns, DOLLY_BOXES } from '../../shared/logic.js';
 import { inRamp } from '../../shared/world.js';
@@ -33,7 +36,7 @@ import { RoundReplay } from './replay.js';
 import { PadNav, activePad, sample, isSony, PAD_ACTIONS, padName, pressedAssignable } from './gamepad.js';
 import { setColourAssist, setTextSize, normCb, normText, reducedMotion, teamMark, assistOn } from './a11y.js';
 import { Couch, PadSlot, listPads, padLabel, paneLayout, MAX_LOCAL } from './couch.js';
-import { initBuilder, openBuilder, customOpts, customBadge, customName } from './builder.js';
+import { initBuilder, openBuilder, customOpts, customBadge, customName, readCustomLoadout, saveCustomLoadout } from './builder.js';
 import { moverPicker, keepFocus, view as pickView } from './moverpick.js'; // custom mover (Locker editor)
 import { t, tr, initLang, setLang, getLang, onLang, applyDom } from './i18n.js';
 import { saveRejoin, clearRejoin, pendingRejoin, tokenFor, rejoinError, HEARTBEAT_MS } from './rejoin.js';
@@ -168,7 +171,7 @@ async function play(action) {
   pendingAction = action; openSheet('hire'); track('registration_started');
 }
 // Quick Play: the standard move, or any job-board mode (each mode matches only with its own kind)
-const quickPlay = (opts = {}) => { track('quickplay_click'); track('matchmaking_started'); connect(null, { difficulty: prefDiff, ...opts, quick: opts.game || opts.mode || true }); };
+const quickPlay = (opts = {}) => { track('quickplay_click'); track('matchmaking_started'); connect(null, { difficulty: prefDiff, ...opts, quick: opts.quick || opts.game || opts.mode || true }); };
 $('btn-quick').onclick = () => play(() => quickPlay());
 $('coach-skip').onclick = () => { track('tutorial_skipped'); room?.send('skipTutorial'); };
 $('btn-create').onclick = () => play(() => { track('create_click'); track('crew_created'); connect(null); });
@@ -189,45 +192,225 @@ const CONTRACTS = () => [
   { id: 'tournament', name: 'Weekly Tournament', tag: weekKey(), rule: 'A fixed three-floor house each week. Take on Hard AI and post your best score.', level: 3, opts: { daily: rankedKey('tournament') }, how: ['solo'] },
   { id: 'custom', name: 'Custom Contract', tag: 'Your rules', rule: 'A private crew with every setting: mode, house code, floors, twists, teams, AI.', level: 1, opts: {}, how: ['private'] },
 ];
-const HOW = { solo: 'Solo vs AI', public: 'Public', private: 'Private crew' };
-const jobText = (c, f) => t(`job.${c.id}.${f}`, c[f]); // the daily and weekly tags are dates: no key, so they stay as they are
-function renderContracts() {
-  $('contracts').innerHTML = CONTRACTS().map(c => `<article class="contract c-${c.id}">
-    <header><span class="c-tag">${esc(jobText(c, 'tag'))}</span><h3>${esc(jobText(c, 'name'))}</h3><span class="c-level" aria-label="${esc(t('difficulty.n', 'Difficulty {n} of 3', { n: c.level }))}">${'▮'.repeat(c.level)}${'▯'.repeat(3 - c.level)}</span></header>
-    <p>${esc(jobText(c, 'rule'))}</p>
-    <div class="c-how">${c.how.map(h => `<button data-job="${c.id}" data-how="${h}">${esc(t('how.' + h, HOW[h]))}</button>`).join('')}</div>
-  </article>`).join('');
+const jobText = (c, f) => t(`job.${c.id}.${f}`, c[f]);
+const jobSelection = { tab: 'full', mode: 'solo', access: 'public', contract: 'daily' };
+const jobLabels = {
+  full: 'Full Load', sabotage: 'Sabotage', contracts: 'Contracts',
+  solo: 'Solo vs AI', unranked: 'Unranked', ranked: 'Ranked',
+  public: 'Public', private: 'Private',
+  daily: 'Daily', weekly: 'Weekly', tournament: 'Weekly Tournament',
+  start: 'Start Move', launch: 'Launch Contract',
+};
+const jobAtlasUrl = '/jmi-components/job/atlas.webp';
+const jobAtlasImage = new Image();
+jobAtlasImage.src = jobAtlasUrl;
+jobAtlasImage.decode().then(() => document.documentElement.classList.add('job-atlas-ready')).catch(() => {});
+function jobSprite(key) {
+  const [x, y, width, height] = jobAtlas.slots[key];
+  return `<svg class="job-sprite" viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false"><svg width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}" overflow="hidden"><image href="${jobAtlasUrl}" width="${jobAtlas.width}" height="${jobAtlas.height}"/></svg></svg>`;
+}
+function updateJobButton(button, next) {
+  button.setAttribute('aria-pressed', next.getAttribute('aria-pressed'));
+  const [frame, crop] = button.querySelectorAll('svg');
+  const [nextFrame, nextCrop] = next.querySelectorAll('svg');
+  frame.setAttribute('viewBox', nextFrame.getAttribute('viewBox'));
+  for (const attribute of ['width', 'height', 'viewBox']) crop.setAttribute(attribute, nextCrop.getAttribute(attribute));
+}
+function renderContracts(changedGroup) {
+  const { tab, mode, access, contract } = jobSelection;
+  const contractsTab = tab === 'contracts';
+  const entry = CONTRACTS().find(item => item.id === (contractsTab ? contract : tab));
+  const image = contractsTab ? 'contract' : tab;
+  const title = contractsTab ? t(contract, jobLabels[contract]) : jobText(entry, 'name');
+  const button = (group, key, selected, label = t(key, jobLabels[key])) =>
+    `<button type="button" class="job-art" data-job-group="${group}" data-job-key="${key}" ${selected === undefined ? '' : `aria-pressed="${selected}"`}>${jobSprite(key + (selected ? '-on' : ''))}<span>${esc(label)}</span></button>`;
+  const group = (name, keys, selected, label) =>
+    `<div class="job-row job-${name}" role="group" aria-label="${esc(label)}">${keys.map(key => button(name, key, key === selected, name === 'difficulty' ? diffName(key) : undefined)).join('')}</div>`;
+  const hero = `<article class="job-hero">${jobSprite('art-' + image)}<div><h3>${esc(title)}</h3><p>${esc(jobText(entry, 'rule'))}</p></div></article>`;
+  const view = document.createElement('template');
+  view.innerHTML = `
+    ${group('tab', ['full', 'sabotage', 'contracts'], tab, t('select_a_job', 'Select a Job'))}
+    <div class="job-content">
+      ${contractsTab ? `<div class="job-contract-grid">${group('contract', ['daily', 'weekly', 'tournament'], contract, t('contracts', 'Contracts'))}${hero}</div>` : `
+        ${hero}
+        ${group('mode', ['solo', 'unranked', 'ranked'], mode, t('game_mode', 'Game mode'))}
+        ${mode === 'unranked' ? group('access', ['public', 'private'], access, t('crew', 'Crew')) : ''}
+        ${mode !== 'ranked' ? `<div class="job-ai"><strong>${esc(t('ai_difficulty', 'AI difficulty'))}</strong>${group('difficulty', ['easy', 'normal', 'hard'], prefDiff, t('ai_difficulty', 'AI difficulty'))}</div>` : `<p class="job-ranked-note" role="status">${esc(t('job.ranked_unavailable', 'Ranked multiplayer is not available yet.'))}</p>`}
+      `}
+    </div>
+    <div class="job-launch">${mode === 'ranked' && !contractsTab ? '' : button('launch', contractsTab ? 'launch' : 'start')}</div>`;
+  const root = $('contracts');
+  if (!root.firstElementChild || !changedGroup) {
+    root.replaceChildren(view.content);
+    return;
+  }
+  if (changedGroup === 'difficulty' || changedGroup === 'access') {
+    for (const next of view.content.querySelectorAll(`[data-job-group="${changedGroup}"]`)) {
+      const current = root.querySelector(`[data-job-group="${changedGroup}"][data-job-key="${next.dataset.jobKey}"]`);
+      updateJobButton(current, next);
+    }
+    return;
+  }
+  const nextTab = view.content.querySelector('.job-tab');
+  for (const next of nextTab.children) {
+    const current = root.querySelector(`.job-tab [data-job-key="${next.dataset.jobKey}"]`);
+    updateJobButton(current, next);
+  }
+  const nextContent = view.content.querySelector('.job-content');
+  const currentContent = root.querySelector('.job-content');
+  const nextLaunch = view.content.querySelector('.job-launch');
+  currentContent.replaceWith(nextContent);
+  const currentLaunch = root.querySelector('.job-launch');
+  if (!nextLaunch.isEqualNode(currentLaunch)) currentLaunch.replaceWith(nextLaunch);
+
+
 }
 $('contracts').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-job]'); if (!b) return;
-  const c = CONTRACTS().find(x => x.id === b.dataset.job), how = b.dataset.how;
+  const b = e.target.closest('[data-job-group]');
+  if (!b) return;
+  const { jobGroup, jobKey } = b.dataset;
+  if (jobGroup !== 'launch') {
+    if (b.getAttribute('aria-pressed') === 'true') return;
+    if (jobGroup === 'difficulty') {
+      prefDiff = jobKey;
+      try { localStorage.setItem('sm_diff', prefDiff); } catch {}
+      renderQuickSummary();
+    } else jobSelection[jobGroup] = jobKey;
+    sfx('blip');
+    renderContracts(jobGroup);
+    $('contracts').querySelector(`[data-job-group="${jobGroup}"][data-job-key="${jobKey}"]`).focus({ preventScroll: true });
+    return;
+  }
+  const { tab, mode, access, contract } = jobSelection;
+  if (mode === 'ranked' && tab !== 'contracts') return;
+  const c = CONTRACTS().find(item => item.id === (tab === 'contracts' ? contract : tab));
   try { localStorage.setItem('sm_job', c.id); } catch {}
   sfx('stamp');
-  if (['season', 'tournament'].includes(c.id) && !gate?.token) {
-    pendingAction = () => connect(null, { solo: true, ...c.opts });
+  const opts = { difficulty: prefDiff, ...c.opts };
+  if (tab === 'contracts' && contract === 'tournament' && !gate?.token) {
+    pendingAction = () => connect(null, { solo: true, ...opts });
     openSheet('hire');
     return;
   }
   play(() => {
-    if (how === 'public') return quickPlay(c.id === 'standard' ? {} : c.opts);
-    if (how === 'solo') { track('solo_click'); return connect(null, { solo: true, difficulty: prefDiff, ...c.opts }); }
-    track('create_click'); track('crew_created'); connect(null, { ...c.opts });
+    if (tab === 'contracts' || mode === 'solo') return connect(null, { solo: true, ...opts });
+    if (access === 'public') return quickPlay({ ...opts, quick: `job-${tab}-${prefDiff}` });
+    return connect(null, opts);
   });
 });
 function renderQuickSummary() { $('qp-summary').textContent = t('qp.summary', 'Standard Move · {level} AI · 3 min · up to 4 movers', { level: diffName(prefDiff) }); }
 
 // ---------- the Locker: mover + suit (saved on this device, sent when joining; looks only) ----------
+let lockerSuit = null;
+let suitPage = 0;
+let lockerDraft = null;
+let gearSlot = 'hat';
+let gearPage = 0;
+let colorRegion = 'suit';
+const lockerColorLabels = { suit: 'Primary', trim: 'Trim', skin: 'Skin', hat: 'Headwear', pack: 'Backpack' };
+const lockerSwatchIndices = { suit: [0,1,4,6,9], trim: [5,10,3,8,13], skin: [11,10,0,1,2], hat: [4,3,5,6,13], pack: [7,0,12,8,4] };
+const lockerTab = () => document.querySelector('.locker-tabs [aria-pressed=true]')?.dataset.uiTab || 'movers';
+function refreshLockerPreview() {
+  if (!lockerIsOpen()) return;
+  const tab = lockerTab();
+  const customizing = tab === 'colors' || tab === 'gear';
+  const id = customizing ? 'custom' : (tab === 'movers' && pickView.peek) || prefChar || 'nova';
+  const suit = tab === 'suits' ? lockerSuit || prefSuit : prefSuit;
+  const custom = customizing ? encodeLoadout(lockerDraft ||= readCustomLoadout()) : id === 'custom' ? customOpts().custom : null;
+  const stage = $('locker-stage');
+  const figure = $('locker-figure');
+  stage.dataset.lockerTab = tab;
+  if (scene.demoMode && scene.level) {
+    unmountLockerPreview();
+    figure.replaceChildren();
+    stage.classList.add('locker-home-scene');
+    scene.showLobbyCrew([{ playerId: 'locker', id, suit, custom, name: '', selected: true }], stage);
+    return;
+  }
+  stage.classList.remove('locker-home-scene');
+  if (!figure.querySelector('canvas')) figure.innerHTML = id === 'custom' ? customBadge() : portrait(id);
+  mountLockerPreview(figure, id, SUITS.find(item => item.id === suit)?.color, custom, makeMover);
+}
+let lockerDragX;
+$('locker-figure').addEventListener('pointerdown', event => {
+  if (scene.lobbyMover?.stage !== $('locker-stage')) return;
+  lockerDragX = event.clientX;
+  event.currentTarget.setPointerCapture(event.pointerId);
+});
+$('locker-figure').addEventListener('pointermove', event => {
+  if (lockerDragX === undefined) return;
+  scene.rotateLobbyMover((event.clientX - lockerDragX) * .018, 'locker');
+  lockerDragX = event.clientX;
+});
+$('locker-figure').addEventListener('lostpointercapture', () => { lockerDragX = undefined; });
+const lockerHex = value => `#${value.toString(16).padStart(6, '0')}`;
+const gearLabels = { hat: 'Head', face: 'Face', back: 'Backpack', body: 'Body' };
+const gearDisplaySlots = { hat: 'Head', face: 'Face', back: 'Backpack', handheld: 'Handheld', badge: 'Badge', charm: 'Charm' };
+const lockerPartLabel = part => part?.id === 'plain' ? 'No face gear' : part?.label;
+function selectLockerGear(slot) {
+  gearSlot = slot;
+  gearPage = Math.max(0, Math.floor(PARTS[slot].findIndex(part => part.id === lockerDraft[slot]) / 4));
+}
+function renderLockerOptions() {
+  const tab = lockerTab();
+  if (tab !== 'colors' && tab !== 'gear') return;
+  lockerDraft ||= readCustomLoadout();
+  if (tab === 'colors') {
+    $('locker-colors').innerHTML = `<section class="locker-inventory"><h3>Color zones</h3>
+      ${REGIONS.map(region => `<div class="locker-color-row"><label>${lockerColorLabels[region]} <input type="color" data-locker-color="${region}" value="${lockerHex(lockerDraft.colors[region])}"></label><span>${lockerSwatchIndices[region].map(index => {
+        const color = SWATCHES[index];
+        return `<button type="button" data-color-region="${region}" data-color-value="${color}" style="--swatch:${lockerHex(color)}" aria-label="${lockerColorLabels[region]} ${lockerHex(color)}" aria-pressed="${lockerDraft.colors[region] === color}"></button>`;
+      }).join('')}</span></div>`).join('')}
+      <label class="locker-spectrum"><span>Hue · ${lockerColorLabels[colorRegion]}</span><input type="range" min="0" max="359" value="${lockerHue(lockerDraft.colors[colorRegion])}" data-locker-hue><output style="--swatch:${lockerHex(lockerDraft.colors[colorRegion])}"></output></label>
+      <h3>Palettes</h3><div class="locker-palettes">${['Classic','Ocean','Berry','Field'].map((label, index) => `<button type="button" data-palette="${index}">${label}</button>`).join('')}</div></section>
+      <div class="locker-actions"><button type="button" class="locker-reset">Reset</button><button type="button" class="locker-primary locker-apply" data-apply-look>Apply Colors</button></div>`;
+  } else {
+    const parts = PARTS[gearSlot];
+    const pages = Math.ceil(parts.length / 4);
+    const selected = parts.find(part => part.id === lockerDraft[gearSlot]);
+    setText('locker-gear-name', lockerPartLabel(selected) || gearLabels[gearSlot]);
+    setText('locker-gear-description', `${gearLabels[gearSlot]} slot`);
+    setText('locker-gear-details', selected?.from ? partLockText(gearSlot, selected.id) : 'Available for your custom mover.');
+    $('locker-gear').innerHTML = `<section class="locker-inventory"><h3>Gear slots</h3>
+      <div class="locker-gear-slots">${Object.entries(gearDisplaySlots).map(([key, label]) => `<button type="button" data-gear-slot="${key}" aria-pressed="${gearSlot === key}" ${PARTS[key] ? '' : 'disabled title="Unavailable in this build"'}>${label}</button>`).join('')}</div>
+      <div class="locker-page"><h3>Inventory (${parts.length})</h3><div>
+        <select class="locker-gear-filter" aria-label="Gear inventory category" data-gear-filter>${Object.entries(gearLabels).map(([key, label]) => `<option value="${key}" ${gearSlot === key ? 'selected' : ''}>${label}</option>`).join('')}</select>
+        <button type="button" data-gear-page="-1" aria-label="Previous gear page" ${gearPage === 0 ? 'disabled' : ''}>‹</button>
+        <span aria-live="polite">${gearPage + 1}/${pages}</span>
+        <button type="button" data-gear-page="1" aria-label="Next gear page" ${gearPage + 1 === pages ? 'disabled' : ''}>›</button>
+      </div></div>
+      <div class="locker-gear-parts">${parts.slice(gearPage * 4, gearPage * 4 + 4).map(part => {
+        const unlocked = partUnlocked(gearSlot, part.id, myProfile);
+        return `<button type="button" data-gear-part="${part.id}" aria-pressed="${lockerDraft[gearSlot] === part.id}" ${unlocked ? '' : 'disabled'}><span>${esc(lockerPartLabel(part))}</span>${unlocked ? '' : `<small>${esc(partLockText(gearSlot, part.id))}</small>`}</button>`;
+      }).join('')}</div></section>`;
+  }
+}
 function renderLocker() {
   keepFocus($('locker-chars'), () => { $('locker-chars').innerHTML = moverPicker({ mode: 'locker', sel: prefChar || 'nova', profile: myProfile, t }); });
-  $('locker-suits').innerHTML = SUITS.filter(x => !x.cost || suitUnlocked(x.id, myProfile)).map(x => {
-    const open = suitUnlocked(x.id, myProfile), on = prefSuit === x.id;
-    const need = x.wins ? `${x.wins} wins` : x.games ? `${x.games} moves` : '';
-    return `<button class="lk-suit ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-suit="${x.id}" aria-pressed="${on}"><i style="--sc:#${(x.color ?? 0xf5f0e3).toString(16).padStart(6, '0')}"></i><b>${esc(x.label)}</b><small>${open ? (on ? 'Equipped' : 'Unlocked') : '🔒 ' + need}</small></button>`;
+  refreshLockerPreview();
+  if (lockerIsOpen()) renderLockerOptions();
+  const picked = lockerSuit || prefSuit;
+  const suit = SUITS.find(item => item.id === picked);
+  setText('locker-suit-name', suit?.label || 'Classic Suit');
+  setText('locker-suit-status', picked === prefSuit ? 'Equipped' : suit && suitUnlocked(picked, myProfile) ? 'Ready to equip' : 'Locked');
+  setText('locker-suit-details', suit?.wins ? `Unlocks after ${suit.wins} wins` : suit?.games ? `Unlocks after ${suit.games} moves` : 'Standard crew uniform');
+  $('locker-equip-suit').disabled = !suit || picked === prefSuit || !suitUnlocked(picked, myProfile);
+  setText('locker-equip-suit', picked === prefSuit ? 'Equipped' : suit && suitUnlocked(picked, myProfile) ? 'Equip Suit' : 'Locked');
+  $('locker-equip-suit').classList.toggle('locker-equipped', picked === prefSuit);
+  const suitPages = Math.ceil(SUITS.length / 6);
+  setText('locker-suit-count', `Suits (${SUITS.filter(x => suitUnlocked(x.id, myProfile)).length}/${SUITS.length})`);
+  setText('locker-suit-page', `${suitPage + 1}/${suitPages}`);
+  document.querySelector('[data-suit-page="-1"]').disabled = suitPage === 0;
+  document.querySelector('[data-suit-page="1"]').disabled = suitPage + 1 === suitPages;
+  $('locker-suits').innerHTML = SUITS.slice(suitPage * 6, suitPage * 6 + 6).map(x => {
+    const unlocked = suitUnlocked(x.id, myProfile);
+    const need = x.cost ? `${x.cost} credits` : x.wins ? `${x.wins} wins` : x.games ? `${x.games} moves` : '';
+    return `<button type="button" class="lk-suit ${picked === x.id ? 'on' : ''} ${unlocked ? '' : 'locked'}" data-suit="${x.id}" aria-pressed="${picked === x.id}"><i class="locker-swatch" aria-hidden="true" style="--sc:#${(x.color ?? 0xf5f0e3).toString(16).padStart(6, '0')}"></i><b>${esc(x.label)}</b><small>${unlocked ? x.id === prefSuit ? 'Equipped' : '' : esc(need)}</small></button>`;
   }).join('');
   $('shop-credit').textContent = t('shop.balance', '{credits} crew credits', { credits: myProfile.credits || 0 });
   $('shop-suits').innerHTML = SHOP_SUITS.map(suit => {
     const owned = suitUnlocked(suit.id, myProfile);
-    return `<button class="lk-suit" type="button" data-buy-suit="${suit.id}" ${owned ? 'disabled' : ''}><i style="--sc:#${suit.color.toString(16).padStart(6, '0')}"></i><b>${esc(suit.label)}</b><small>${owned ? t('shop.owned', 'Owned') : t('shop.cost', 'Buy · {credits}', { credits: suit.cost })}</small></button>`;
+    return `<button class="lk-suit" type="button" data-buy-suit="${suit.id}" ${owned ? 'disabled' : ''}><i class="locker-swatch" aria-hidden="true" style="--sc:#${suit.color.toString(16).padStart(6, '0')}"></i><b>${esc(suit.label)}</b><small>${owned ? t('shop.owned', 'Owned') : t('shop.cost', 'Buy · {credits}', { credits: suit.cost })}</small></button>`;
   }).join('');
 }
 $('shop-suits').onclick = async (event) => {
@@ -254,7 +437,7 @@ $('shop-suits').onclick = async (event) => {
     button.disabled = false;
   }
 };
-initBuilder({ getProfile: () => myProfile, toast: (x) => toast(x), sfx: (n) => sfx(n), t, onChange: (c) => { if (prefChar === 'custom') { renderBadge(); if (room && snap?.phase === 'lobby') room.send('custom', { custom: c }); } }, onClose: () => { renderLocker(); renderBadge(); if (room && snap?.phase === 'lobby' && prefChar === 'custom') room.send('char', { id: 'custom', ...customOpts() }); }, onExit: () => closeSheet() });
+initBuilder({ getProfile: () => myProfile, toast: (x) => toast(x), sfx: (n) => sfx(n), t, onChange: (c) => { if (prefChar === 'custom') { renderBadge(); if (room && snap?.phase === 'lobby') room.send('custom', { custom: c }); } }, onClose: () => { renderLocker(); renderBadge(); if (room && snap?.phase === 'lobby' && prefChar === 'custom') room.send('char', { id: 'custom', ...customOpts() }); }, onExit: () => lockerIsOpen() ? closeLocker() : closeSheet() });
 // employee patches: earned on this device, shown on the badge (looks only)
 const PATCHES = [
   { id: 'orientation', icon: '🎓', name: 'Orientation', how: 'Finish training', earned: () => stored('sm_trained') === '1' },
@@ -265,36 +448,155 @@ const PATCHES = [
 function renderPatches() {
   $('locker-patches').innerHTML = PATCHES.map(p => `<div class="lk-patch ${p.earned() ? 'on' : 'locked'}"><i aria-hidden="true">${p.icon}</i><b>${p.name}</b><small>${p.earned() ? 'Earned' : '🔒 ' + p.how}</small></div>`).join('');
 }
-$('locker-chars').addEventListener('click', (e) => {
-  if (e.target.closest('[data-more]')) { pickView.showLocked = !pickView.showLocked; sfx('blip'); renderLocker(); return; }
-  const b = e.target.closest('[data-edit], .lk-char'); if (!b) return;
-  const id = b.hasAttribute('data-edit') ? 'custom' : b.dataset.char;
-  if (b.classList.contains('locked')) { pickView.peek = id; toast(`🔒 ${charInfo(id).name} unlocks when you ${unlockText(id).toLowerCase()}.`); sfx('blip'); renderLocker(); return; }
+const lockerPane = $('locker-content');
+const lockerIsOpen = () => !$('locker-screen').classList.contains('hidden');
+let lockerLauncher;
+
+function openLocker(launcher) {
+  closeSheet();
+  jobCloseAnimation?.cancel();
+  show('sheet', false);
+  document.body.classList.remove('sheet-on');
+  lockerLauncher = launcher;
+  lockerDraft = readCustomLoadout();
+  lockerSuit = prefSuit;
   pickView.peek = null;
-  prefChar = id; try { localStorage.setItem('sm_char', prefChar); } catch {}
-  sfx('blip'); renderLocker(); renderBadge();
-  if (prefChar === 'custom') openBuilder();
+  show('home', false);
+  show('locker-screen');
+  lockerPane.scrollTop = 0;
+  renderLocker();
+  renderPatches();
+  $('locker-back').focus({ preventScroll: true });
+  sfx('open');
+  track('locker_viewed');
+}
+
+function closeLocker({ returnHome = true } = {}) {
+  if (!lockerIsOpen()) return;
+  unmountLockerPreview();
+  show('locker-screen', false);
+  if (returnHome) {
+    show('home');
+    lockerLauncher?.focus({ preventScroll: true });
+    sfx('close');
+  }
+  lockerLauncher = null;
+}
+lockerPane.addEventListener('change', event => {
+  if (!event.target.hasAttribute('data-gear-filter')) return;
+  selectLockerGear(event.target.value);
+  renderLocker();
+  lockerPane.querySelector('[data-gear-filter]')?.focus({ preventScroll: true });
 });
-$('locker-suits').addEventListener('click', (e) => {
-  const b = e.target.closest('.lk-suit'); if (!b) return;
-  if (b.classList.contains('locked')) { toast('🔒 Keep moving to unlock this suit.'); return; }
-  prefSuit = b.dataset.suit; try { localStorage.setItem('sm_suit', prefSuit); } catch {}
-  sfx('blip'); renderLocker(); renderBadge();
+function lockerHue(color) {
+  const r = color >> 16, g = color >> 8 & 255, b = color & 255;
+  const high = Math.max(r, g, b), span = high - Math.min(r, g, b);
+  if (!span) return 0;
+  const sector = high === r ? (g - b) / span : high === g ? 2 + (b - r) / span : 4 + (r - g) / span;
+  return Math.round((sector + 6) * 60) % 360;
+}
+lockerPane.addEventListener('input', event => {
+  const input = event.target;
+  if (input.dataset.lockerColor) {
+    colorRegion = input.dataset.lockerColor;
+    lockerDraft.colors[colorRegion] = Number.parseInt(input.value.slice(1), 16);
+    const spectrum = lockerPane.querySelector('.locker-spectrum');
+    spectrum.querySelector('span').textContent = `Hue · ${lockerColorLabels[colorRegion]}`;
+    spectrum.querySelector('input').value = lockerHue(lockerDraft.colors[colorRegion]);
+  } else if (input.hasAttribute('data-locker-hue')) {
+    const hue = Number(input.value) / 60;
+    const channel = offset => Math.round(255 * Math.max(0, Math.min(1, Math.abs((hue + offset) % 6 - 3) - 1)));
+    lockerDraft.colors[colorRegion] = (channel(0) << 16) | (channel(4) << 8) | channel(2);
+    lockerPane.querySelector(`[data-locker-color="${colorRegion}"]`).value = lockerHex(lockerDraft.colors[colorRegion]);
+  } else return;
+  lockerPane.querySelector('.locker-spectrum output').style.setProperty('--swatch', lockerHex(lockerDraft.colors[colorRegion]));
+  refreshLockerPreview();
+});
+lockerPane.addEventListener('click', event => {
+  const b = event.target.closest('button');
+  if (!b) return;
+  if (b.dataset.lockerPage) {
+    pickView.lockerPage += Number(b.dataset.lockerPage);
+  } else if (b.dataset.lockerStep) {
+    const index = CREW_ORDER.indexOf(pickView.peek || prefChar || 'nova');
+    pickView.peek = CREW_ORDER[(index + Number(b.dataset.lockerStep) + CREW_ORDER.length) % CREW_ORDER.length];
+    const ordered = [...CREW_ORDER.filter(id => charUnlocked(id, myProfile)), ...CREW_ORDER.filter(id => !charUnlocked(id, myProfile))];
+    pickView.lockerPage = Math.floor(ordered.indexOf(pickView.peek) / 6);
+  } else if (b.hasAttribute('data-edit') || b.dataset.char === 'custom') {
+    pickView.peek = null;
+    prefChar = 'custom';
+    try { localStorage.setItem('sm_char', prefChar); } catch {}
+    renderBadge();
+    openBuilder();
+    return;
+  } else if (b.hasAttribute('data-equip-preview')) {
+    if (!pickView.peek || !charUnlocked(pickView.peek, myProfile)) return;
+    prefChar = pickView.peek;
+    pickView.peek = null;
+    try { localStorage.setItem('sm_char', prefChar); } catch {}
+    renderBadge();
+  } else if (b.classList.contains('lk-char')) {
+    pickView.peek = b.dataset.char;
+  } else if (b.dataset.suit) {
+    lockerSuit = b.dataset.suit;
+  } else if (b.dataset.suitPage) {
+    suitPage += Number(b.dataset.suitPage);
+  } else if (b.id === 'locker-equip-suit') {
+    if (!lockerSuit || !suitUnlocked(lockerSuit, myProfile)) return;
+    prefSuit = lockerSuit;
+    try { localStorage.setItem('sm_suit', prefSuit); } catch {}
+    renderBadge();
+  } else if (b.dataset.colorRegion) {
+    colorRegion = b.dataset.colorRegion;
+    lockerDraft.colors[colorRegion] = Number(b.dataset.colorValue);
+  } else if (b.dataset.palette !== undefined) {
+    const palettes = [[0xff8a3d,0x1d2b6b,0xffc6a5,0x1d2b6b,0x9aa0a6],[0x2ec4b6,0x3a86ff,0xe8d6a8,0x1d2b6b,0x2ec4b6],[0x8d5bff,0xe63946,0xffc6a5,0x252826,0x8d5bff],[0x39ff88,0x6b4a2b,0xc68642,0x252826,0xf4b400]];
+    REGIONS.forEach((region, index) => { lockerDraft.colors[region] = palettes[Number(b.dataset.palette)][index]; });
+  } else if (b.classList.contains('locker-reset')) {
+    lockerDraft.colors = defaultLoadout().colors;
+  } else if (b.dataset.gearSlot) {
+    if (!PARTS[b.dataset.gearSlot]) return;
+    selectLockerGear(b.dataset.gearSlot);
+  } else if (b.dataset.gearPage) {
+    gearPage += Number(b.dataset.gearPage);
+  } else if (b.dataset.gearPart) {
+    if (!partUnlocked(gearSlot, b.dataset.gearPart, myProfile)) return;
+    lockerDraft[gearSlot] = b.dataset.gearPart;
+  } else if (b.hasAttribute('data-remove-suit')) {
+    lockerSuit = SUITS[0].id;
+    suitPage = 0;
+  } else if (b.hasAttribute('data-remove-gear')) {
+    lockerDraft[gearSlot] = PARTS[gearSlot][0].id;
+    gearPage = 0;
+  } else if (b.hasAttribute('data-apply-look')) {
+    if (lockerTab() === 'colors') saveCustomLoadout({ ...readCustomLoadout(), colors: lockerDraft.colors });
+    else {
+      const current = readCustomLoadout();
+      for (const slot of Object.keys(gearLabels)) current[slot] = lockerDraft[slot];
+      saveCustomLoadout(current);
+    }
+    prefChar = 'custom';
+    try { localStorage.setItem('sm_char', prefChar); } catch {}
+    renderBadge();
+  } else return;
+  sfx('blip');
+  renderLocker();
 });
 
 // ---------- sheets: one menu page at a time ----------
-const SHEET_TITLE = { hire: 'Starside Intergalactic · New hire form', jobs: 'Select a Job', friends: 'Play with Friends', locker: 'Locker', record: 'Employee Record', rewards: 'Rewards', settings: 'Settings', couch: 'Couch Co-op' };
-const SHEET_EVENT = { jobs: 'job_board_viewed', locker: 'locker_viewed', record: 'record_viewed', rewards: 'rewards_viewed', settings: 'settings_viewed' };
+const SHEET_TITLE = { hire: 'Starside Intergalactic · New hire form', jobs: 'Select a Job', friends: 'Play with Friends', record: 'Employee Record', rewards: 'Rewards', settings: 'Settings', couch: 'Couch Co-op' };
+const SHEET_EVENT = { jobs: 'job_board_viewed', record: 'record_viewed', rewards: 'rewards_viewed', settings: 'settings_viewed' };
 let sheetOpen = null;
 const keysPane = () => document.querySelector('.gm-pane[data-pane="keys"]');
+let jobCloseAnimation;
 function openSheet(name) {
+  jobCloseAnimation?.cancel();
   if (sheetOpen === 'settings' && name !== 'settings') keysBack();
   sheetOpen = name;
-  $('sheet-title').textContent = SHEET_TITLE[name] ? t(name === 'hire' ? 'sheet.hire' : { jobs: 'select_a_job', friends: 'play_with_friends', locker: 'locker', record: 'employee_record', rewards: 'rewards', settings: 'settings', couch: 'couch_co_op' }[name], SHEET_TITLE[name]) : '';
+  $('sheet-title').textContent = SHEET_TITLE[name] ? t(name === 'hire' ? 'sheet.hire' : { jobs: 'select_a_job', friends: 'play_with_friends', record: 'employee_record', rewards: 'rewards', settings: 'settings', couch: 'couch_co_op' }[name], SHEET_TITLE[name]) : '';
   for (const p of document.querySelectorAll('#sheet .pane')) show(p, p.dataset.pane === name);
   for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.setAttribute('aria-current', String(b.dataset.sheet === name));
   if (name === 'jobs') renderContracts();
-  if (name === 'locker') { renderLocker(); renderPatches(); }
   if (name === 'record') { renderRecord(); loadHome(); }
   if (name === 'rewards') loadRewards();
   if (name === 'friends') { renderFriends(); loadSocial(); }
@@ -311,14 +613,34 @@ function closeSheet() {
   if (sheetOpen === 'couch' && !couchRun) couch.watch(false);
   if (sheetOpen === 'settings') keysBack();
   if (sheetOpen === 'hire') pendingAction = null;
-  sheetOpen = null; show('sheet', false); document.body.classList.remove('sheet-on'); sfx('close');
+  const animateJobs = sheetOpen === 'jobs' && document.documentElement.classList.contains('jmi-v3')
+    && !document.documentElement.classList.contains('calm') && !$('home').classList.contains('hidden');
+  sheetOpen = null;
+  const hideSheet = () => { show('sheet', false); document.body.classList.remove('sheet-on'); };
+  if (animateJobs) {
+    jobCloseAnimation?.cancel();
+    jobCloseAnimation = $('sheet').querySelector('.sheet-paper').animate(
+      [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(12px)' }],
+      { duration: 140, easing: 'ease-in', fill: 'forwards' },
+    );
+    jobCloseAnimation.onfinish = () => {
+      hideSheet();
+      jobCloseAnimation.cancel();
+    };
+  } else hideSheet();
+  sfx('close');
   for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.setAttribute('aria-current', 'false');
 }
-$('badge-photo').onclick = () => openSheet('locker');
+for (const id of ['btn-locker', 'badge-photo']) $(id).onclick = event => openLocker(event.currentTarget);
+$('locker-back').onclick = () => closeLocker();
 $('sheet-close').onclick = () => closeSheet();
 $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
 for (const b of document.querySelectorAll('.sl-nav [data-sheet]')) b.addEventListener('click', () => (sheetOpen === b.dataset.sheet ? closeSheet() : openSheet(b.dataset.sheet)));
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen && !room) { e.preventDefault(); closeSheet(); } });
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented || room || $('cb')) return;
+  if (lockerIsOpen()) { e.preventDefault(); closeLocker(); }
+  else if (sheetOpen) { e.preventDefault(); closeSheet(); }
+});
 let homeMoverDirty = true;
 function renderBadge() {
   homeMoverDirty = true;
@@ -497,7 +819,7 @@ async function loadHome() {
       return;
     }
   } catch {}
-  renderBadge(); if (sheetOpen === 'record') renderRecord(); if (sheetOpen === 'locker') renderLocker();
+  renderBadge(); if (sheetOpen === 'record') renderRecord(); if (lockerIsOpen()) renderLocker();
 }
 // boards: Daily / Weekly, among everyone or just friends
 let boardKind = 'daily', boardWho = 'all';
@@ -536,13 +858,6 @@ async function loadStreak() {
   } catch {}
 }
 const markDiff = (el, level) => { for (const b of el.children) b.classList.toggle('on', b.dataset.level === level); };
-markDiff($('home-diff'), prefDiff);
-$('home-diff').addEventListener('click', (e) => {
-  const b = e.target.closest('button'); if (!b) return;
-  prefDiff = b.dataset.level; markDiff($('home-diff'), prefDiff);
-  try { localStorage.setItem('sm_diff', prefDiff); } catch {}
-  renderQuickSummary(); sfx('blip');
-});
 // which onboarding version this device gets (server setting; A/B assigned once per device), then count the visit
 track('game_opened');
 fetch(httpBase + '/api/config').then(r => r.json()).then(c => {
@@ -624,12 +939,14 @@ function stopDemo() {
   const d = demoRoom; demoRoom = null;
   d?.leave(true).catch(() => {});
   scene.resetDrive();
+  if (lockerIsOpen()) refreshLockerPreview();
 }
 
 // booking button: same link everywhere, counted per screen
 document.addEventListener('click', (e) => { const a = e.target.closest('.book-cta'); if (a) track('book_click_' + (a.dataset.where || 'home')); });
 
 function route() {
+  closeLocker({ returnHome: false });
   show('joining', false); show('dispatch', false);
   for (const sc of ['home', 'lobby', 'meeting', 'results']) show(sc, false);
   startDemo();
@@ -678,6 +995,7 @@ let serverRestarting = false;
 
 async function connect(roomId, extra = {}) {
   $('home-err').textContent = '';
+  closeLocker({ returnHome: false });
   stopDemo();
   show('home', false); closeSheet();
   $('joining-text').textContent = tr(roomId ? 'Joining your crew…' : extra.quick ? 'Finding an open game…' : 'Setting up the house…');
@@ -764,6 +1082,7 @@ async function rejoinNow() {
   if (!p?.token || room) { renderRejoin(); return; }
   clearTimeout(rejoinTimer); show('rejoin', false);
   $('home-err').textContent = '';
+  closeLocker({ returnHome: false });
   stopDemo(); show('home', false); closeSheet();
   $('joining-text').textContent = tr('Rejoining your crew…'); show('joining');
   try { room = await client.reconnect(p.token); } catch (err) {
@@ -1050,6 +1369,23 @@ function closeLobbyOptions() {
   open.focus();
   return true;
 }
+document.addEventListener('click', event => {
+  const button = event.target.closest('.crew-ui-tabs button[data-ui-tab]');
+  if (!button || button.getAttribute('aria-pressed') === 'true') return;
+  const nav = button.parentElement;
+  for (const tab of nav.children) tab.setAttribute('aria-pressed', String(tab === button));
+  for (const section of nav.parentElement.querySelectorAll(':scope > [data-ui-section]')) {
+    const audioOverview = button.dataset.uiTab === 'audio' && section.dataset.uiSection === 'graphics';
+    section.hidden = section.dataset.uiSection !== button.dataset.uiTab && !audioOverview;
+  }
+  if (nav.classList.contains('locker-tabs')) {
+    lockerPane.scrollTop = 0;
+    renderLocker();
+  }
+  sfx('blip');
+});
+$('crew-overview-invite').onclick = () => $('btn-copy').click();
+$('confirm-setup').onclick = closeLobbyOptions;
 $('lobby-options-close').onclick = closeLobbyOptions;
 addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !event.defaultPrevented && closeLobbyOptions()) event.preventDefault();
@@ -1140,6 +1476,12 @@ function stepperize() {
 
 function renderLobby(s, me) {
   renderLobbyMover(s, me);
+  setText('setup-rules-copy', s.game === 'sabotage'
+    ? t('job.sabotage.rule', 'Pack the house as a crew while a saboteur disrupts the move.')
+    : s.mode === 'load'
+      ? t('job.full.rule', 'Pack the whole house into the truck. No clock.')
+      : t('job.standard.rule', 'Load more of the house than your crewmates before time runs out.'));
+
   $('lobby-code').textContent = room.roomId;
   $('lobby').classList.toggle('ranked-lobby', !!s.ranked);
   show('lobby-pad-help', !!couchRun);
@@ -1192,6 +1534,11 @@ function renderLobby(s, me) {
     : '🏆 Everyone for themselves. Most points still on the truck wins.';
   const movers = s.players.filter(p => !p.spectator);
   const bots = s.players.filter(p => p.bot);
+  $('crew-overview-count').textContent = `${t('crew', 'Crew')} ${movers.length} / ${s.crewSize || 4}`;
+  $('crew-overview-list').innerHTML = movers.slice(0, 3).map(player => {
+    const status = player.id === s.hostId ? 'Crew chief' : player.bot ? 'AI mover' : player.ready ? 'Ready' : 'Not ready';
+    return `<li>${portrait(player.char)}<span><b>${esc(player.name)}</b><small>${esc(tr(status))}</small></span></li>`;
+  }).join('');
   // the crew as a list; status is words, not icons
   const row = (p) => {
     const st = p.id === s.hostId ? 'Crew chief' : p.bot ? 'AI mover' : p.spectator ? 'Watching' : p.local ? 'On the couch' : p.ready ? 'Ready' : 'Not ready yet';
@@ -1221,7 +1568,7 @@ function renderLobby(s, me) {
   $('btn-ready-lobby').textContent = tr(meReadyL ? 'Ready (tap to undo)' : 'I\'m ready');
   $('lobby-house').innerHTML = lv ? `🏠 <b>${esc(lv.name)}</b><small class="house-meta">${lv.rooms} rooms${(lv.floors || 1) > 1 ? ` on ${lv.floors} floors` : ''} · ${Math.round(lv.yard)} m to the truck</small>` : '';
   show('btn-reroll', host && lv && !lv.classic);
-  show('bot-controls', !s.ranked && (host || bots.length > 0));
+  show('bot-controls', !s.ranked && !s.daily && (host || bots.length > 0));
   markDiff($('lobby-diff'), s.difficulty);
   for (const b of $('lobby-diff').children) b.disabled = !host;
   show($('btn-addbot').parentElement, host);
@@ -1229,7 +1576,10 @@ function renderLobby(s, me) {
   $('btn-rmbot').disabled = bots.length === 0;
   show('btn-start', host);
   $('btn-start').disabled = host && waitingOn.length > 0;
-  if (host) $('btn-start').textContent = tr(waitingOn.length ? `Waiting for ${waitingOn.length} to get ready` : 'Start the move');
+  if (host) {
+    $('btn-start').textContent = tr(waitingOn.length ? `Waiting for ${waitingOn.length} to get ready` : 'Start the move');
+    $('btn-start').classList.toggle('start-art-ready', !waitingOn.length);
+  }
   $('lobby-wait').textContent = tr(!host ? (meReadyL ? 'You\'re ready. The crew chief 👑 starts when everyone is.' : 'Tap “I’m ready” when you are.')
     : waitingOn.length ? `Waiting on ${waitingOn.map(p => p.name).join(', ')}.`
     : s.game === 'sabotage' && movers.length < 4 ? 'Sabotage needs 4+ movers (6 is best). Add AI movers or invite friends.'
@@ -1575,6 +1925,7 @@ function renderPrompt(s, me) {
   const [w, sub] = WORD[action] || [action, ''];
   if ($('action-label').textContent !== w) setText('action-label', w);
   // nothing in reach (a plant, a built-in bookshelf, an empty corner): the button greys out, so it's clear what can be picked up
+  $('btn-action').classList.toggle('sheet-place', action === 'DROP');
   const idle = action === 'ACTION' && !myDuel && !me.carry && !me.dolly && !me.flatDolly;
   if ($('btn-action').classList.contains('idle') !== idle) $('btn-action').classList.toggle('idle', idle);
   const taskP = me.task ? holdP(s, me) : 0;
@@ -2081,7 +2432,13 @@ function closeGameMenu() {
 $('hud-menu').onclick = () => (menuOpen ? closeGameMenu() : openGameMenu());
 $('gm-resume').onclick = closeGameMenu;
 $('game-menu').addEventListener('click', (e) => { if (e.target.id === 'game-menu') closeGameMenu(); }); // tap outside the sheet
-function syncVolumes() { const v = getVolumes(); for (const r of document.querySelectorAll('input.vol')) r.value = Math.round(v[r.dataset.vol] * 100); }
+function syncVolumes() {
+  const volumes = getVolumes();
+  for (const slider of document.querySelectorAll('input.vol')) {
+    slider.value = Math.round(volumes[slider.dataset.vol] * 100);
+    slider.style.setProperty('--volume-percent', `${slider.value}%`);
+  }
+}
 for (const r of document.querySelectorAll('input.vol')) { r.addEventListener('input', () => { setVolume(r.dataset.vol, r.value / 100); syncVolumes(); }); r.addEventListener('change', () => sfx('blip')); }
 for (const seg of document.querySelectorAll('.gm-seg')) seg.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -2107,8 +2464,8 @@ for (const sel of document.querySelectorAll('select[data-lang-select]')) sel.add
 onLang(() => {
   try {
     renderContracts(); renderQuickSummary(); renderBadge(); renderRejoin(); $('btn-copy').textContent = t('m.copyinvite', 'Copy invite link'); $('gate-submit').textContent = t($('gate-code-row').classList.contains('hidden') ? 'clock_in' : 'gate.check', 'Clock in');
-    if (sheetOpen) $('sheet-title').textContent = SHEET_TITLE[sheetOpen] ? t(sheetOpen === 'hire' ? 'sheet.hire' : { jobs: 'select_a_job', friends: 'play_with_friends', locker: 'locker', record: 'employee_record', rewards: 'rewards', settings: 'settings', couch: 'couch_co_op' }[sheetOpen], SHEET_TITLE[sheetOpen]) : '';
-    if (sheetOpen === 'locker') { renderLocker(); renderPatches(); }
+    if (sheetOpen) $('sheet-title').textContent = SHEET_TITLE[sheetOpen] ? t(sheetOpen === 'hire' ? 'sheet.hire' : { jobs: 'select_a_job', friends: 'play_with_friends', record: 'employee_record', rewards: 'rewards', settings: 'settings', couch: 'couch_co_op' }[sheetOpen], SHEET_TITLE[sheetOpen]) : '';
+    if (lockerIsOpen()) { renderLocker(); renderPatches(); }
     if (snap && room) { if (snap.phase === 'lobby') renderLobby(snap, meNow()); }
     renderKeyHelp?.(); renderPadList?.();
   } catch (e) { console.warn('i18n redraw', e.message); }
@@ -2349,8 +2706,10 @@ function loop(now) {
       const axis = state?.axes[2] || 0;
       if (Math.abs(axis) > 0.18) scene.rotateLobbyMover(axis * dt * 3.2, connection.sessionId);
     }
+  } else if (scene.demoMode && lockerIsOpen()) {
+    if (scene.lobbyMover?.stage !== $('locker-stage') && scene.level) refreshLockerPreview();
   } else if (scene.demoMode && !$('home').classList.contains('hidden')) {
-    if (homeMoverDirty || !scene.lobbyMover) {
+    if (homeMoverDirty || scene.lobbyMover?.stage !== $('home-display')) {
       const id = prefChar === 'custom' || charUnlocked(prefChar, myProfile) ? prefChar : 'nova';
       scene.showLobbyCrew([{
         playerId: 'home', id, suit: prefSuit, custom: id === 'custom' ? customOpts().custom : null,

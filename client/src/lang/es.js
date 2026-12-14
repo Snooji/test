@@ -1,5 +1,9 @@
 // generated: see client/src/i18n.js for how these are used
 export default {
+ movers: "Mudanceros",
+ suits: "Trajes",
+ locker_colors: "Colores",
+ gear: "Equipo",
  aim_in_the_truck: "Apunta en el camión",
  aim_up: "Apuntar arriba",
  aim_left: "Apuntar a la izquierda",
@@ -152,6 +156,8 @@ export default {
  guidance_arrow: "Flecha guía",
  controller: "Mando",
  controls: "Controles",
+ general: "General",
+ rules: "Reglas",
  communication: "Comunicación",
  starside_moving_tips_offers_company: "Consejos de mudanza, ofertas y novedades de Starside",
  account: "Cuenta",

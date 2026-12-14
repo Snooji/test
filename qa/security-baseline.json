@@ -1,0 +1,14 @@
+{
+  "eval": 0,
+  "child-process": 0,
+  "sql-concat": 0,
+  "weak-random-secret": 0,
+  "plain-compare-secret": 0,
+  "innerhtml-var": 11,
+  "reflect-input": 0,
+  "cors-any": 0,
+  "json-no-limit": 0,
+  "hardcoded-secret": 0,
+  "tls-off": 1,
+  "proto-merge": 1
+}

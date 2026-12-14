@@ -1,0 +1,62 @@
+{
+  "primary-rest": {
+    "regions_xyxy": [
+      [
+        27,
+        60,
+        125,
+        61
+      ],
+      [
+        141,
+        60,
+        168,
+        61
+      ],
+      [
+        176,
+        60,
+        180,
+        61
+      ],
+      [
+        209,
+        60,
+        214,
+        61
+      ]
+    ],
+    "translucent_pixels_removed": 134,
+    "opaque_pixels_retained_in_regions": 0
+  },
+  "secondary-focused": {
+    "regions_xyxy": [
+      [
+        0,
+        20,
+        1,
+        48
+      ],
+      [
+        219,
+        22,
+        220,
+        45
+      ],
+      [
+        173,
+        64,
+        182,
+        65
+      ],
+      [
+        191,
+        64,
+        197,
+        65
+      ]
+    ],
+    "translucent_pixels_removed": 66,
+    "opaque_pixels_retained_in_regions": 0
+  }
+}

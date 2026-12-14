@@ -1,0 +1,35 @@
+{
+  "primary-rest": {
+    "asset": "assets/native-candidates/primary-rest.png",
+    "canvas": [
+      235,
+      64
+    ],
+    "changed_boundary_pixels": 399,
+    "original_opaque_pixels_preserved": 11155,
+    "ambiguous_edge_pixels_retained": 130,
+    "status": "pending independent review"
+  },
+  "secondary-focused": {
+    "asset": "assets/native-candidates/secondary-focused.png",
+    "canvas": [
+      220,
+      68
+    ],
+    "changed_boundary_pixels": 374,
+    "original_opaque_pixels_preserved": 12468,
+    "ambiguous_edge_pixels_retained": 185,
+    "status": "pending independent review"
+  },
+  "circle-rest": {
+    "asset": "assets/native-candidates/circle-rest.png",
+    "canvas": [
+      85,
+      64
+    ],
+    "changed_boundary_pixels": 212,
+    "original_opaque_pixels_preserved": 2580,
+    "ambiguous_edge_pixels_retained": 17,
+    "status": "pending independent review"
+  }
+}

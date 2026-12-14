@@ -149,6 +149,7 @@ export class PadNav {
     this.active = active || (() => true); this.back = back; this.padFor = padFor || activePad;
     this.prev = {}; this.held = {}; this.raf = null; this.onAny = null;
     const off = () => document.documentElement.classList.remove('padnav');
+    addEventListener('keydown', event => { if (event.isTrusted) off(); }, true);
     addEventListener('pointerdown', off, true); addEventListener('mousemove', off, true); addEventListener('touchstart', off, true);
   }
   start() { if (this.raf) return; const step = (t) => { this.tick(t); this.raf = requestAnimationFrame(step); }; this.raf = requestAnimationFrame(step); }

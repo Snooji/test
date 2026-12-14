@@ -3,6 +3,7 @@
 // become one quad), colours live in the vertices, and everything shares one material, so a whole house
 // or truck is a single draw call. A faint grid texture draws the block lines without extra triangles.
 import * as THREE from 'three';
+import { buildImportedMover, IMPORTED_MOVERS } from './imported-mover.js';
 import { ITEM_TYPES, GRID } from '../../shared/logic.js';
 import { CELL, TRUCK, WORLD } from '../../shared/world.js';
 import { STOREY_H, FLOOR_DZ } from '../../shared/level.js';
@@ -174,7 +175,7 @@ function blobShadow() {
 export const MOVER_HOOKS = {};
 export function makeMover(char, suit = null, loadout = null) {
   const material = voxMat.clone(); // own copy: knocked-out movers fade without fading everyone
-  const body = MOVER_HOOKS[char] ? MOVER_HOOKS[char](loadout, material) : buildCrewBody(CREW[char] ? char : 'nova', suit, material, glowMat.clone());
+  const body = Object.hasOwn(IMPORTED_MOVERS, char) ? buildImportedMover(char, buildCrewBody('nova', suit, material, glowMat.clone())) : MOVER_HOOKS[char] ? MOVER_HOOKS[char](loadout, material) : buildCrewBody(CREW[char] ? char : 'nova', suit, material, glowMat.clone());
   const root = new THREE.Group();
   root.add(body);
   root.userData.body = body;
@@ -1048,4 +1049,4 @@ export function renderPortraits(ids, size = 256) {
   return out;
 }
 /** the four classic movers (drawn at startup; the roster's pictures are the pre-rendered PNGs) */
-export const renderClassicPortraits = () => renderPortraits(['nova', 'cosmo', 'glorp', 'zibble']);
+export const renderClassicPortraits = () => renderPortraits(['nova', 'cosmo', 'glorp', 'zibble'], 384);

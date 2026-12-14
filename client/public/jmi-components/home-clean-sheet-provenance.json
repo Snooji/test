@@ -1,0 +1,77 @@
+{
+  "source_sha256": "04807ac5f7651b95afaa4ac8eef25e1cac4c217202cd667b03bc9c80177a52aa",
+  "native_size": [
+    720,
+    1280
+  ],
+  "crop_xyxy": {
+    "jobs": [
+      48,
+      666,
+      350,
+      757
+    ],
+    "friends-focus": [
+      366,
+      662,
+      675,
+      759
+    ],
+    "couch": [
+      48,
+      760,
+      350,
+      853
+    ],
+    "train": [
+      369,
+      760,
+      672,
+      853
+    ],
+    "locker": [
+      48,
+      854,
+      350,
+      945
+    ],
+    "record": [
+      369,
+      854,
+      672,
+      945
+    ],
+    "rewards": [
+      48,
+      948,
+      350,
+      1041
+    ],
+    "settings": [
+      369,
+      948,
+      672,
+      1041
+    ],
+    "quick": [
+      39,
+      1058,
+      683,
+      1163
+    ],
+    "clock": [
+      507,
+      41,
+      676,
+      108
+    ],
+    "badge": [
+      385,
+      18,
+      701,
+      132
+    ]
+  },
+  "badge": "source shell with live control slots",
+  "friends_default": "Earlier source-derived cream variant, since this sheet shows the controller-selected state only."
+}

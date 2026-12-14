@@ -1,5 +1,9 @@
 // generated: see client/src/i18n.js for how these are used
 export default {
+ movers: "Movers",
+ suits: "Suits",
+ locker_colors: "Colors",
+ gear: "Gear",
  aim_in_the_truck: "Aim in the truck",
  aim_up: "Aim up",
  aim_left: "Aim left",
@@ -152,6 +156,8 @@ export default {
  guidance_arrow: "Guidance arrow",
  controller: "Controller",
  controls: "Controls",
+ general: "General",
+ rules: "Rules",
  communication: "Communication",
  starside_moving_tips_offers_company: "Starside moving tips, offers & company news",
  account: "Account",

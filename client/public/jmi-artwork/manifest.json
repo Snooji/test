@@ -1,0 +1,4676 @@
+{
+  "primary-rest": {
+    "file": "assets/clean/primary-rest.png",
+    "width": 226,
+    "height": 61,
+    "source_rect_xyxy": [
+      115,
+      181,
+      350,
+      245
+    ],
+    "trimmed_source_xyxy": [
+      123,
+      187,
+      343,
+      242
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/primary-rest.png",
+    "frame_size": [
+      250,
+      78
+    ],
+    "body_bbox_xyxy": [
+      3,
+      4,
+      222,
+      57
+    ],
+    "frame_offset_xy": [
+      12,
+      8
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ]
+  },
+  "primary-hover": {
+    "file": "assets/clean/primary-hover.png",
+    "width": 227,
+    "height": 61,
+    "source_rect_xyxy": [
+      115,
+      245,
+      350,
+      307
+    ],
+    "trimmed_source_xyxy": [
+      123,
+      249,
+      344,
+      304
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/primary-hover.png",
+    "frame_size": [
+      250,
+      78
+    ],
+    "body_bbox_xyxy": [
+      4,
+      4,
+      223,
+      57
+    ],
+    "frame_offset_xy": [
+      12,
+      8
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ]
+  },
+  "primary-pressed": {
+    "file": "assets/clean/primary-pressed.png",
+    "width": 227,
+    "height": 61,
+    "source_rect_xyxy": [
+      115,
+      307,
+      350,
+      367
+    ],
+    "trimmed_source_xyxy": [
+      123,
+      310,
+      344,
+      365
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/primary-pressed.png",
+    "frame_size": [
+      250,
+      78
+    ],
+    "body_bbox_xyxy": [
+      4,
+      5,
+      223,
+      56
+    ],
+    "frame_offset_xy": [
+      12,
+      8
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ]
+  },
+  "primary-focused": {
+    "file": "assets/clean/primary-focused.png",
+    "width": 238,
+    "height": 68,
+    "source_rect_xyxy": [
+      115,
+      367,
+      350,
+      435
+    ],
+    "trimmed_source_xyxy": [
+      118,
+      370,
+      350,
+      432
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/primary-focused.png",
+    "frame_size": [
+      250,
+      78
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      228,
+      60
+    ],
+    "frame_offset_xy": [
+      7,
+      5
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ]
+  },
+  "primary-disabled": {
+    "file": "assets/clean/primary-disabled.png",
+    "width": 227,
+    "height": 57,
+    "source_rect_xyxy": [
+      115,
+      435,
+      350,
+      495
+    ],
+    "trimmed_source_xyxy": [
+      123,
+      438,
+      344,
+      489
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/primary-disabled.png",
+    "frame_size": [
+      250,
+      78
+    ],
+    "body_bbox_xyxy": [
+      3,
+      3,
+      223,
+      54
+    ],
+    "frame_offset_xy": [
+      12,
+      10
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ]
+  },
+  "secondary-rest": {
+    "file": "assets/clean/secondary-rest.png",
+    "width": 215,
+    "height": 59,
+    "source_rect_xyxy": [
+      350,
+      181,
+      570,
+      245
+    ],
+    "trimmed_source_xyxy": [
+      355,
+      188,
+      564,
+      241
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/secondary-rest.png",
+    "frame_size": [
+      236,
+      78
+    ],
+    "body_bbox_xyxy": [
+      3,
+      3,
+      211,
+      55
+    ],
+    "frame_offset_xy": [
+      11,
+      10
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ]
+  },
+  "secondary-hover": {
+    "file": "assets/clean/secondary-hover.png",
+    "width": 215,
+    "height": 59,
+    "source_rect_xyxy": [
+      350,
+      245,
+      570,
+      307
+    ],
+    "trimmed_source_xyxy": [
+      355,
+      250,
+      564,
+      303
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/secondary-hover.png",
+    "frame_size": [
+      236,
+      78
+    ],
+    "body_bbox_xyxy": [
+      3,
+      3,
+      211,
+      55
+    ],
+    "frame_offset_xy": [
+      11,
+      10
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ]
+  },
+  "secondary-pressed": {
+    "file": "assets/clean/secondary-pressed.png",
+    "width": 216,
+    "height": 59,
+    "source_rect_xyxy": [
+      350,
+      307,
+      570,
+      367
+    ],
+    "trimmed_source_xyxy": [
+      355,
+      311,
+      565,
+      364
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/secondary-pressed.png",
+    "frame_size": [
+      236,
+      78
+    ],
+    "body_bbox_xyxy": [
+      3,
+      3,
+      212,
+      55
+    ],
+    "frame_offset_xy": [
+      10,
+      10
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ]
+  },
+  "secondary-focused": {
+    "file": "assets/clean/secondary-focused.png",
+    "width": 226,
+    "height": 68,
+    "source_rect_xyxy": [
+      350,
+      367,
+      570,
+      435
+    ],
+    "trimmed_source_xyxy": [
+      350,
+      370,
+      570,
+      432
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/secondary-focused.png",
+    "frame_size": [
+      236,
+      78
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      218,
+      60
+    ],
+    "frame_offset_xy": [
+      5,
+      5
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ]
+  },
+  "secondary-disabled": {
+    "file": "assets/clean/secondary-disabled.png",
+    "width": 216,
+    "height": 58,
+    "source_rect_xyxy": [
+      350,
+      435,
+      570,
+      495
+    ],
+    "trimmed_source_xyxy": [
+      355,
+      437,
+      565,
+      489
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/secondary-disabled.png",
+    "frame_size": [
+      236,
+      78
+    ],
+    "body_bbox_xyxy": [
+      4,
+      3,
+      212,
+      54
+    ],
+    "frame_offset_xy": [
+      10,
+      10
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ]
+  },
+  "danger-rest": {
+    "file": "assets/clean/danger-rest.png",
+    "width": 173,
+    "height": 61,
+    "source_rect_xyxy": [
+      570,
+      181,
+      750,
+      245
+    ],
+    "trimmed_source_xyxy": [
+      577,
+      187,
+      744,
+      242
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/danger-rest.png",
+    "frame_size": [
+      194,
+      78
+    ],
+    "body_bbox_xyxy": [
+      4,
+      4,
+      170,
+      57
+    ],
+    "frame_offset_xy": [
+      10,
+      8
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ]
+  },
+  "danger-hover": {
+    "file": "assets/clean/danger-hover.png",
+    "width": 174,
+    "height": 60,
+    "source_rect_xyxy": [
+      570,
+      245,
+      750,
+      307
+    ],
+    "trimmed_source_xyxy": [
+      577,
+      249,
+      745,
+      303
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/danger-hover.png",
+    "frame_size": [
+      194,
+      78
+    ],
+    "body_bbox_xyxy": [
+      4,
+      4,
+      170,
+      56
+    ],
+    "frame_offset_xy": [
+      10,
+      9
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ]
+  },
+  "danger-pressed": {
+    "file": "assets/clean/danger-pressed.png",
+    "width": 174,
+    "height": 61,
+    "source_rect_xyxy": [
+      570,
+      307,
+      750,
+      367
+    ],
+    "trimmed_source_xyxy": [
+      577,
+      310,
+      745,
+      365
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/danger-pressed.png",
+    "frame_size": [
+      194,
+      78
+    ],
+    "body_bbox_xyxy": [
+      4,
+      5,
+      170,
+      57
+    ],
+    "frame_offset_xy": [
+      10,
+      8
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ]
+  },
+  "danger-focused": {
+    "file": "assets/clean/danger-focused.png",
+    "width": 184,
+    "height": 68,
+    "source_rect_xyxy": [
+      570,
+      367,
+      750,
+      435
+    ],
+    "trimmed_source_xyxy": [
+      572,
+      370,
+      750,
+      432
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/danger-focused.png",
+    "frame_size": [
+      194,
+      78
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      176,
+      60
+    ],
+    "frame_offset_xy": [
+      5,
+      5
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ]
+  },
+  "danger-disabled": {
+    "file": "assets/clean/danger-disabled.png",
+    "width": 174,
+    "height": 58,
+    "source_rect_xyxy": [
+      570,
+      435,
+      750,
+      495
+    ],
+    "trimmed_source_xyxy": [
+      577,
+      437,
+      745,
+      489
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/danger-disabled.png",
+    "frame_size": [
+      194,
+      78
+    ],
+    "body_bbox_xyxy": [
+      4,
+      4,
+      170,
+      55
+    ],
+    "frame_offset_xy": [
+      10,
+      10
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ]
+  },
+  "square-rest": {
+    "file": "assets/clean/square-rest.png",
+    "width": 69,
+    "height": 62,
+    "source_rect_xyxy": [
+      758,
+      181,
+      841,
+      245
+    ],
+    "trimmed_source_xyxy": [
+      769,
+      185,
+      832,
+      241
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/square-rest.png",
+    "frame_size": [
+      92,
+      80
+    ],
+    "body_bbox_xyxy": [
+      4,
+      5,
+      65,
+      58
+    ],
+    "frame_offset_xy": [
+      12,
+      8
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ]
+  },
+  "square-hover": {
+    "file": "assets/clean/square-hover.png",
+    "width": 69,
+    "height": 60,
+    "source_rect_xyxy": [
+      758,
+      245,
+      841,
+      307
+    ],
+    "trimmed_source_xyxy": [
+      769,
+      249,
+      832,
+      303
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/square-hover.png",
+    "frame_size": [
+      92,
+      80
+    ],
+    "body_bbox_xyxy": [
+      5,
+      4,
+      65,
+      56
+    ],
+    "frame_offset_xy": [
+      11,
+      10
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ]
+  },
+  "square-pressed": {
+    "file": "assets/clean/square-pressed.png",
+    "width": 68,
+    "height": 61,
+    "source_rect_xyxy": [
+      758,
+      307,
+      841,
+      367
+    ],
+    "trimmed_source_xyxy": [
+      770,
+      310,
+      832,
+      365
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/square-pressed.png",
+    "frame_size": [
+      92,
+      80
+    ],
+    "body_bbox_xyxy": [
+      4,
+      5,
+      64,
+      56
+    ],
+    "frame_offset_xy": [
+      12,
+      10
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ]
+  },
+  "square-focused": {
+    "file": "assets/clean/square-focused.png",
+    "width": 80,
+    "height": 68,
+    "source_rect_xyxy": [
+      758,
+      367,
+      841,
+      435
+    ],
+    "trimmed_source_xyxy": [
+      765,
+      369,
+      839,
+      431
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/square-focused.png",
+    "frame_size": [
+      92,
+      80
+    ],
+    "body_bbox_xyxy": [
+      8,
+      9,
+      70,
+      61
+    ],
+    "frame_offset_xy": [
+      7,
+      5
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ]
+  },
+  "square-disabled": {
+    "file": "assets/clean/square-disabled.png",
+    "width": 72,
+    "height": 58,
+    "source_rect_xyxy": [
+      758,
+      435,
+      841,
+      495
+    ],
+    "trimmed_source_xyxy": [
+      769,
+      437,
+      835,
+      489
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/square-disabled.png",
+    "frame_size": [
+      92,
+      80
+    ],
+    "body_bbox_xyxy": [
+      3,
+      4,
+      68,
+      55
+    ],
+    "frame_offset_xy": [
+      10,
+      10
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ]
+  },
+  "circle-rest": {
+    "file": "assets/clean/circle-rest.png",
+    "width": 67,
+    "height": 66,
+    "source_rect_xyxy": [
+      880,
+      181,
+      965,
+      245
+    ],
+    "trimmed_source_xyxy": [
+      894,
+      182,
+      955,
+      242
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/circle-rest.png",
+    "frame_size": [
+      90,
+      86
+    ],
+    "body_bbox_xyxy": [
+      4,
+      4,
+      63,
+      62
+    ],
+    "frame_offset_xy": [
+      12,
+      10
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ]
+  },
+  "circle-hover": {
+    "file": "assets/clean/circle-hover.png",
+    "width": 67,
+    "height": 66,
+    "source_rect_xyxy": [
+      880,
+      245,
+      965,
+      307
+    ],
+    "trimmed_source_xyxy": [
+      894,
+      245,
+      955,
+      305
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/circle-hover.png",
+    "frame_size": [
+      90,
+      86
+    ],
+    "body_bbox_xyxy": [
+      4,
+      4,
+      63,
+      62
+    ],
+    "frame_offset_xy": [
+      12,
+      10
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ]
+  },
+  "circle-pressed": {
+    "file": "assets/clean/circle-pressed.png",
+    "width": 67,
+    "height": 66,
+    "source_rect_xyxy": [
+      880,
+      307,
+      965,
+      367
+    ],
+    "trimmed_source_xyxy": [
+      894,
+      307,
+      955,
+      367
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/circle-pressed.png",
+    "frame_size": [
+      90,
+      86
+    ],
+    "body_bbox_xyxy": [
+      4,
+      4,
+      63,
+      62
+    ],
+    "frame_offset_xy": [
+      12,
+      10
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ]
+  },
+  "circle-focused": {
+    "file": "assets/clean/circle-focused.png",
+    "width": 78,
+    "height": 74,
+    "source_rect_xyxy": [
+      880,
+      367,
+      965,
+      435
+    ],
+    "trimmed_source_xyxy": [
+      889,
+      367,
+      961,
+      435
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/circle-focused.png",
+    "frame_size": [
+      90,
+      86
+    ],
+    "body_bbox_xyxy": [
+      8,
+      9,
+      69,
+      67
+    ],
+    "frame_offset_xy": [
+      6,
+      5
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ]
+  },
+  "circle-disabled": {
+    "file": "assets/clean/circle-disabled.png",
+    "width": 64,
+    "height": 61,
+    "source_rect_xyxy": [
+      880,
+      435,
+      965,
+      495
+    ],
+    "trimmed_source_xyxy": [
+      896,
+      435,
+      954,
+      490
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid",
+    "frame_file": "assets/states/circle-disabled.png",
+    "frame_size": [
+      90,
+      86
+    ],
+    "body_bbox_xyxy": [
+      4,
+      4,
+      60,
+      58
+    ],
+    "frame_offset_xy": [
+      13,
+      12
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ]
+  },
+  "nav-play": {
+    "file": "assets/clean/nav-play.png",
+    "width": 146,
+    "height": 63,
+    "source_rect_xyxy": [
+      9,
+      545,
+      151,
+      608
+    ],
+    "trimmed_source_xyxy": [
+      11,
+      548,
+      151,
+      605
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "nav-jobs": {
+    "file": "assets/clean/nav-jobs.png",
+    "width": 135,
+    "height": 57,
+    "source_rect_xyxy": [
+      151,
+      549,
+      280,
+      608
+    ],
+    "trimmed_source_xyxy": [
+      151,
+      554,
+      280,
+      605
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "nav-customize": {
+    "file": "assets/clean/nav-customize.png",
+    "width": 151,
+    "height": 57,
+    "source_rect_xyxy": [
+      279,
+      549,
+      424,
+      608
+    ],
+    "trimmed_source_xyxy": [
+      279,
+      554,
+      424,
+      605
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "nav-settings": {
+    "file": "assets/clean/nav-settings.png",
+    "width": 152,
+    "height": 57,
+    "source_rect_xyxy": [
+      424,
+      549,
+      573,
+      608
+    ],
+    "trimmed_source_xyxy": [
+      424,
+      554,
+      570,
+      605
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "chip-all": {
+    "file": "assets/clean/chip-all.png",
+    "width": 78,
+    "height": 42,
+    "source_rect_xyxy": [
+      590,
+      541,
+      665,
+      582
+    ],
+    "trimmed_source_xyxy": [
+      591,
+      544,
+      663,
+      580
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "chip-official": {
+    "file": "assets/clean/chip-official.png",
+    "width": 91,
+    "height": 42,
+    "source_rect_xyxy": [
+      667,
+      541,
+      755,
+      582
+    ],
+    "trimmed_source_xyxy": [
+      668,
+      544,
+      753,
+      580
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "chip-custom": {
+    "file": "assets/clean/chip-custom.png",
+    "width": 88,
+    "height": 42,
+    "source_rect_xyxy": [
+      756,
+      541,
+      839,
+      582
+    ],
+    "trimmed_source_xyxy": [
+      757,
+      544,
+      839,
+      580
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "chip-new": {
+    "file": "assets/clean/chip-new.png",
+    "width": 77,
+    "height": 42,
+    "source_rect_xyxy": [
+      841,
+      541,
+      916,
+      582
+    ],
+    "trimmed_source_xyxy": [
+      843,
+      544,
+      914,
+      580
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "chip-selected": {
+    "file": "assets/clean/chip-selected.png",
+    "width": 139,
+    "height": 47,
+    "source_rect_xyxy": [
+      595,
+      594,
+      737,
+      643
+    ],
+    "trimmed_source_xyxy": [
+      600,
+      597,
+      733,
+      638
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "chip-option": {
+    "file": "assets/clean/chip-option.png",
+    "width": 119,
+    "height": 48,
+    "source_rect_xyxy": [
+      741,
+      594,
+      862,
+      643
+    ],
+    "trimmed_source_xyxy": [
+      746,
+      597,
+      859,
+      639
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "job-horizon-apartments": {
+    "file": "assets/clean/job-horizon-apartments.png",
+    "width": 298,
+    "height": 128,
+    "source_rect_xyxy": [
+      932,
+      535,
+      1231,
+      663
+    ],
+    "trimmed_source_xyxy": [
+      935,
+      538,
+      1227,
+      660
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "job-orbital-office": {
+    "file": "assets/clean/job-orbital-office.png",
+    "width": 293,
+    "height": 128,
+    "source_rect_xyxy": [
+      1234,
+      535,
+      1528,
+      663
+    ],
+    "trimmed_source_xyxy": [
+      1237,
+      538,
+      1524,
+      660
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "checkbox-off": {
+    "file": "assets/clean/checkbox-off.png",
+    "width": 34,
+    "height": 34,
+    "source_rect_xyxy": [
+      17,
+      699,
+      51,
+      731
+    ],
+    "trimmed_source_xyxy": [
+      20,
+      701,
+      48,
+      729
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "checkbox-on": {
+    "file": "assets/clean/checkbox-on.png",
+    "width": 34,
+    "height": 32,
+    "source_rect_xyxy": [
+      16,
+      733,
+      51,
+      765
+    ],
+    "trimmed_source_xyxy": [
+      20,
+      735,
+      48,
+      761
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "radio-off": {
+    "file": "assets/clean/radio-off.png",
+    "width": 34,
+    "height": 34,
+    "source_rect_xyxy": [
+      210,
+      698,
+      243,
+      732
+    ],
+    "trimmed_source_xyxy": [
+      212,
+      701,
+      240,
+      729
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "radio-on": {
+    "file": "assets/clean/radio-on.png",
+    "width": 34,
+    "height": 35,
+    "source_rect_xyxy": [
+      210,
+      733,
+      242,
+      765
+    ],
+    "trimmed_source_xyxy": [
+      212,
+      733,
+      240,
+      762
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "toggle-off": {
+    "file": "assets/clean/toggle-off.png",
+    "width": 67,
+    "height": 31,
+    "source_rect_xyxy": [
+      372,
+      681,
+      438,
+      713
+    ],
+    "trimmed_source_xyxy": [
+      374,
+      686,
+      435,
+      711
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "toggle-on": {
+    "file": "assets/clean/toggle-on.png",
+    "width": 66,
+    "height": 31,
+    "source_rect_xyxy": [
+      372,
+      711,
+      438,
+      741
+    ],
+    "trimmed_source_xyxy": [
+      375,
+      714,
+      435,
+      739
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "toggle-mixed": {
+    "file": "assets/clean/toggle-mixed.png",
+    "width": 66,
+    "height": 32,
+    "source_rect_xyxy": [
+      372,
+      741,
+      438,
+      770
+    ],
+    "trimmed_source_xyxy": [
+      375,
+      741,
+      435,
+      767
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "slider": {
+    "file": "assets/clean/slider.png",
+    "width": 348,
+    "height": 47,
+    "source_rect_xyxy": [
+      649,
+      705,
+      999,
+      751
+    ],
+    "trimmed_source_xyxy": [
+      653,
+      707,
+      995,
+      748
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "progress-68": {
+    "file": "assets/clean/progress-68.png",
+    "width": 425,
+    "height": 43,
+    "source_rect_xyxy": [
+      1027,
+      706,
+      1455,
+      750
+    ],
+    "trimmed_source_xyxy": [
+      1031,
+      710,
+      1450,
+      747
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "field-normal": {
+    "file": "assets/clean/field-normal.png",
+    "width": 214,
+    "height": 47,
+    "source_rect_xyxy": [
+      16,
+      824,
+      230,
+      868
+    ],
+    "trimmed_source_xyxy": [
+      20,
+      824,
+      228,
+      865
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "field-focused": {
+    "file": "assets/clean/field-focused.png",
+    "width": 205,
+    "height": 48,
+    "source_rect_xyxy": [
+      240,
+      824,
+      445,
+      868
+    ],
+    "trimmed_source_xyxy": [
+      243,
+      824,
+      442,
+      866
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "field-error": {
+    "file": "assets/clean/field-error.png",
+    "width": 224,
+    "height": 48,
+    "source_rect_xyxy": [
+      455,
+      824,
+      681,
+      868
+    ],
+    "trimmed_source_xyxy": [
+      458,
+      824,
+      676,
+      866
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "back": {
+    "file": "assets/clean/back.png",
+    "width": 118,
+    "height": 51,
+    "source_rect_xyxy": [
+      698,
+      815,
+      817,
+      865
+    ],
+    "trimmed_source_xyxy": [
+      701,
+      817,
+      813,
+      862
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "close": {
+    "file": "assets/clean/close.png",
+    "width": 124,
+    "height": 49,
+    "source_rect_xyxy": [
+      821,
+      816,
+      948,
+      865
+    ],
+    "trimmed_source_xyxy": [
+      825,
+      819,
+      943,
+      862
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "skeleton-square": {
+    "file": "assets/clean/skeleton-square.png",
+    "width": 77,
+    "height": 55,
+    "source_rect_xyxy": [
+      1063,
+      813,
+      1140,
+      870
+    ],
+    "trimmed_source_xyxy": [
+      1066,
+      817,
+      1137,
+      866
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "skeleton-line-1": {
+    "file": "assets/clean/skeleton-line-1.png",
+    "width": 134,
+    "height": 18,
+    "source_rect_xyxy": [
+      1145,
+      815,
+      1283,
+      834
+    ],
+    "trimmed_source_xyxy": [
+      1150,
+      819,
+      1278,
+      831
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "skeleton-line-2": {
+    "file": "assets/clean/skeleton-line-2.png",
+    "width": 149,
+    "height": 18,
+    "source_rect_xyxy": [
+      1145,
+      841,
+      1297,
+      860
+    ],
+    "trimmed_source_xyxy": [
+      1150,
+      844,
+      1293,
+      856
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "logo": {
+    "file": "assets/clean/logo.png",
+    "width": 272,
+    "height": 133,
+    "source_rect_xyxy": [
+      7,
+      5,
+      283,
+      135
+    ],
+    "trimmed_source_xyxy": [
+      11,
+      6,
+      277,
+      133
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "multi"
+  },
+  "job-art-horizon": {
+    "file": "assets/clean/job-art-horizon.png",
+    "width": 117,
+    "height": 86,
+    "source_rect_xyxy": [
+      944,
+      549,
+      1059,
+      633
+    ],
+    "trimmed_source_xyxy": [
+      946,
+      551,
+      1057,
+      631
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "job-art-orbital": {
+    "file": "assets/clean/job-art-orbital.png",
+    "width": 118,
+    "height": 88,
+    "source_rect_xyxy": [
+      1247,
+      550,
+      1362,
+      633
+    ],
+    "trimmed_source_xyxy": [
+      1249,
+      551,
+      1361,
+      633
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "loading-spinner": {
+    "file": "assets/clean/loading-spinner.png",
+    "width": 62,
+    "height": 60,
+    "source_rect_xyxy": [
+      980,
+      810,
+      1046,
+      872
+    ],
+    "trimmed_source_xyxy": [
+      986,
+      814,
+      1042,
+      868
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "stroke"
+  },
+  "focus-ring": {
+    "file": "assets/clean/focus-ring.png",
+    "width": 196,
+    "height": 62,
+    "source_rect_xyxy": [
+      1326,
+      810,
+      1521,
+      871
+    ],
+    "trimmed_source_xyxy": [
+      1329,
+      813,
+      1519,
+      869
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "stroke"
+  },
+  "shell-primary": {
+    "file": "assets/clean/shell-primary.png",
+    "width": 178,
+    "height": 48,
+    "source_rect_xyxy": [
+      9,
+      918,
+      188,
+      968
+    ],
+    "trimmed_source_xyxy": [
+      13,
+      922,
+      185,
+      964
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "shell-secondary": {
+    "file": "assets/clean/shell-secondary.png",
+    "width": 168,
+    "height": 48,
+    "source_rect_xyxy": [
+      199,
+      918,
+      367,
+      968
+    ],
+    "trimmed_source_xyxy": [
+      202,
+      922,
+      364,
+      964
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "shell-danger": {
+    "file": "assets/clean/shell-danger.png",
+    "width": 171,
+    "height": 48,
+    "source_rect_xyxy": [
+      377,
+      918,
+      549,
+      968
+    ],
+    "trimmed_source_xyxy": [
+      380,
+      922,
+      545,
+      964
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "shell-paper": {
+    "file": "assets/clean/shell-paper.png",
+    "width": 177,
+    "height": 47,
+    "source_rect_xyxy": [
+      9,
+      970,
+      188,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      14,
+      974,
+      185,
+      1015
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "shell-dashed": {
+    "file": "assets/clean/shell-dashed.png",
+    "width": 168,
+    "height": 47,
+    "source_rect_xyxy": [
+      198,
+      970,
+      367,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      202,
+      974,
+      364,
+      1015
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "stroke"
+  },
+  "shell-focus": {
+    "file": "assets/clean/shell-focus.png",
+    "width": 176,
+    "height": 51,
+    "source_rect_xyxy": [
+      376,
+      970,
+      549,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      377,
+      972,
+      547,
+      1017
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "stroke"
+  },
+  "icon-play": {
+    "file": "assets/clean/icon-play.png",
+    "width": 52,
+    "height": 48,
+    "source_rect_xyxy": [
+      574,
+      918,
+      623,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      576,
+      921,
+      622,
+      963
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-pause": {
+    "file": "assets/clean/icon-pause.png",
+    "width": 52,
+    "height": 48,
+    "source_rect_xyxy": [
+      627,
+      918,
+      677,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      630,
+      921,
+      676,
+      963
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-stop": {
+    "file": "assets/clean/icon-stop.png",
+    "width": 53,
+    "height": 48,
+    "source_rect_xyxy": [
+      681,
+      918,
+      732,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      683,
+      921,
+      730,
+      963
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-check": {
+    "file": "assets/clean/icon-check.png",
+    "width": 51,
+    "height": 47,
+    "source_rect_xyxy": [
+      736,
+      918,
+      783,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      738,
+      921,
+      783,
+      962
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-close": {
+    "file": "assets/clean/icon-close.png",
+    "width": 53,
+    "height": 48,
+    "source_rect_xyxy": [
+      790,
+      918,
+      839,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      790,
+      920,
+      837,
+      962
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-left": {
+    "file": "assets/clean/icon-left.png",
+    "width": 51,
+    "height": 49,
+    "source_rect_xyxy": [
+      843,
+      918,
+      892,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      845,
+      920,
+      890,
+      963
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-right": {
+    "file": "assets/clean/icon-right.png",
+    "width": 52,
+    "height": 48,
+    "source_rect_xyxy": [
+      898,
+      918,
+      947,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      898,
+      921,
+      944,
+      963
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-up": {
+    "file": "assets/clean/icon-up.png",
+    "width": 52,
+    "height": 48,
+    "source_rect_xyxy": [
+      951,
+      918,
+      1000,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      951,
+      921,
+      997,
+      963
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-down": {
+    "file": "assets/clean/icon-down.png",
+    "width": 52,
+    "height": 47,
+    "source_rect_xyxy": [
+      1005,
+      918,
+      1054,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      1005,
+      921,
+      1051,
+      962
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-home": {
+    "file": "assets/clean/icon-home.png",
+    "width": 52,
+    "height": 47,
+    "source_rect_xyxy": [
+      1058,
+      918,
+      1107,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      1059,
+      921,
+      1105,
+      962
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-settings": {
+    "file": "assets/clean/icon-settings.png",
+    "width": 50,
+    "height": 47,
+    "source_rect_xyxy": [
+      1112,
+      918,
+      1160,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      1114,
+      921,
+      1158,
+      962
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-crew": {
+    "file": "assets/clean/icon-crew.png",
+    "width": 53,
+    "height": 48,
+    "source_rect_xyxy": [
+      1166,
+      918,
+      1216,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      1166,
+      921,
+      1213,
+      963
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-person": {
+    "file": "assets/clean/icon-person.png",
+    "width": 52,
+    "height": 47,
+    "source_rect_xyxy": [
+      1220,
+      918,
+      1268,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      1220,
+      921,
+      1266,
+      962
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-hanger": {
+    "file": "assets/clean/icon-hanger.png",
+    "width": 52,
+    "height": 48,
+    "source_rect_xyxy": [
+      1274,
+      918,
+      1322,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      1274,
+      921,
+      1320,
+      963
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-palette": {
+    "file": "assets/clean/icon-palette.png",
+    "width": 51,
+    "height": 48,
+    "source_rect_xyxy": [
+      1327,
+      918,
+      1375,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      1327,
+      921,
+      1372,
+      963
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-crown": {
+    "file": "assets/clean/icon-crown.png",
+    "width": 50,
+    "height": 48,
+    "source_rect_xyxy": [
+      1380,
+      918,
+      1428,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      1380,
+      921,
+      1424,
+      963
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-trophy": {
+    "file": "assets/clean/icon-trophy.png",
+    "width": 48,
+    "height": 48,
+    "source_rect_xyxy": [
+      1433,
+      918,
+      1480,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      1433,
+      921,
+      1475,
+      963
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-star": {
+    "file": "assets/clean/icon-star.png",
+    "width": 48,
+    "height": 47,
+    "source_rect_xyxy": [
+      1484,
+      918,
+      1529,
+      965
+    ],
+    "trimmed_source_xyxy": [
+      1484,
+      921,
+      1526,
+      962
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-box": {
+    "file": "assets/clean/icon-box.png",
+    "width": 51,
+    "height": 50,
+    "source_rect_xyxy": [
+      573,
+      967,
+      625,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      576,
+      970,
+      621,
+      1014
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-boxes": {
+    "file": "assets/clean/icon-boxes.png",
+    "width": 57,
+    "height": 50,
+    "source_rect_xyxy": [
+      629,
+      967,
+      685,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      631,
+      970,
+      682,
+      1014
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-truck": {
+    "file": "assets/clean/icon-truck.png",
+    "width": 58,
+    "height": 49,
+    "source_rect_xyxy": [
+      688,
+      967,
+      746,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      691,
+      970,
+      743,
+      1013
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-hand": {
+    "file": "assets/clean/icon-hand.png",
+    "width": 55,
+    "height": 50,
+    "source_rect_xyxy": [
+      750,
+      967,
+      805,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      753,
+      970,
+      802,
+      1014
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-refresh": {
+    "file": "assets/clean/icon-refresh.png",
+    "width": 53,
+    "height": 50,
+    "source_rect_xyxy": [
+      809,
+      967,
+      862,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      811,
+      970,
+      858,
+      1014
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-timer": {
+    "file": "assets/clean/icon-timer.png",
+    "width": 52,
+    "height": 50,
+    "source_rect_xyxy": [
+      865,
+      967,
+      918,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      868,
+      970,
+      914,
+      1014
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-flag": {
+    "file": "assets/clean/icon-flag.png",
+    "width": 52,
+    "height": 49,
+    "source_rect_xyxy": [
+      921,
+      967,
+      973,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      923,
+      970,
+      969,
+      1013
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-pin": {
+    "file": "assets/clean/icon-pin.png",
+    "width": 49,
+    "height": 50,
+    "source_rect_xyxy": [
+      976,
+      967,
+      1025,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      979,
+      970,
+      1022,
+      1014
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-satellite": {
+    "file": "assets/clean/icon-satellite.png",
+    "width": 53,
+    "height": 50,
+    "source_rect_xyxy": [
+      1028,
+      967,
+      1082,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      1031,
+      970,
+      1078,
+      1014
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-planet": {
+    "file": "assets/clean/icon-planet.png",
+    "width": 62,
+    "height": 50,
+    "source_rect_xyxy": [
+      1085,
+      967,
+      1149,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      1088,
+      970,
+      1144,
+      1014
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-rocket": {
+    "file": "assets/clean/icon-rocket.png",
+    "width": 53,
+    "height": 50,
+    "source_rect_xyxy": [
+      1152,
+      967,
+      1205,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      1154,
+      970,
+      1201,
+      1014
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-alien": {
+    "file": "assets/clean/icon-alien.png",
+    "width": 52,
+    "height": 50,
+    "source_rect_xyxy": [
+      1209,
+      967,
+      1260,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      1211,
+      970,
+      1257,
+      1014
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-astronaut": {
+    "file": "assets/clean/icon-astronaut.png",
+    "width": 52,
+    "height": 50,
+    "source_rect_xyxy": [
+      1263,
+      967,
+      1315,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      1266,
+      970,
+      1312,
+      1014
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-gift": {
+    "file": "assets/clean/icon-gift.png",
+    "width": 51,
+    "height": 49,
+    "source_rect_xyxy": [
+      1317,
+      967,
+      1369,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      1320,
+      970,
+      1365,
+      1013
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-lock": {
+    "file": "assets/clean/icon-lock.png",
+    "width": 50,
+    "height": 49,
+    "source_rect_xyxy": [
+      1372,
+      967,
+      1423,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      1375,
+      970,
+      1419,
+      1013
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-unlock": {
+    "file": "assets/clean/icon-unlock.png",
+    "width": 49,
+    "height": 49,
+    "source_rect_xyxy": [
+      1425,
+      967,
+      1476,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      1428,
+      970,
+      1471,
+      1013
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "icon-sliders": {
+    "file": "assets/clean/icon-sliders.png",
+    "width": 51,
+    "height": 50,
+    "source_rect_xyxy": [
+      1478,
+      967,
+      1528,
+      1018
+    ],
+    "trimmed_source_xyxy": [
+      1480,
+      970,
+      1525,
+      1014
+    ],
+    "origin": "master JPEG; concave mask + local edge unmatte",
+    "clear_pad_px": 3,
+    "mode": "solid"
+  },
+  "glyph-play": {
+    "file": "assets/glyphs/glyph-play.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-play",
+    "glyph_bounds_xywh": [
+      12,
+      11,
+      19,
+      22
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-pause": {
+    "file": "assets/glyphs/glyph-pause.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-pause",
+    "glyph_bounds_xywh": [
+      12,
+      11,
+      19,
+      21
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-stop": {
+    "file": "assets/glyphs/glyph-stop.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-stop",
+    "glyph_bounds_xywh": [
+      11,
+      12,
+      21,
+      19
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-check": {
+    "file": "assets/glyphs/glyph-check.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-check",
+    "glyph_bounds_xywh": [
+      9,
+      12,
+      25,
+      19
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-close": {
+    "file": "assets/glyphs/glyph-close.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-close",
+    "glyph_bounds_xywh": [
+      11,
+      11,
+      21,
+      21
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-left": {
+    "file": "assets/glyphs/glyph-left.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-left",
+    "glyph_bounds_xywh": [
+      10,
+      13,
+      23,
+      18
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-right": {
+    "file": "assets/glyphs/glyph-right.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-right",
+    "glyph_bounds_xywh": [
+      10,
+      13,
+      23,
+      18
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-up": {
+    "file": "assets/glyphs/glyph-up.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-up",
+    "glyph_bounds_xywh": [
+      11,
+      11,
+      21,
+      21
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-down": {
+    "file": "assets/glyphs/glyph-down.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-down",
+    "glyph_bounds_xywh": [
+      12,
+      11,
+      19,
+      22
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-home": {
+    "file": "assets/glyphs/glyph-home.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-home",
+    "glyph_bounds_xywh": [
+      9,
+      10,
+      26,
+      24
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-settings": {
+    "file": "assets/glyphs/glyph-settings.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-settings",
+    "glyph_bounds_xywh": [
+      9,
+      9,
+      26,
+      25
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-crew": {
+    "file": "assets/glyphs/glyph-crew.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-crew",
+    "glyph_bounds_xywh": [
+      7,
+      11,
+      30,
+      22
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-person": {
+    "file": "assets/glyphs/glyph-person.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-person",
+    "glyph_bounds_xywh": [
+      9,
+      9,
+      25,
+      25
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-hanger": {
+    "file": "assets/glyphs/glyph-hanger.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-hanger",
+    "glyph_bounds_xywh": [
+      8,
+      10,
+      28,
+      23
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-palette": {
+    "file": "assets/glyphs/glyph-palette.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-palette",
+    "glyph_bounds_xywh": [
+      9,
+      10,
+      26,
+      24
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-crown": {
+    "file": "assets/glyphs/glyph-crown.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-crown",
+    "glyph_bounds_xywh": [
+      8,
+      11,
+      27,
+      22
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-trophy": {
+    "file": "assets/glyphs/glyph-trophy.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-trophy",
+    "glyph_bounds_xywh": [
+      9,
+      9,
+      26,
+      25
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-star": {
+    "file": "assets/glyphs/glyph-star.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-star",
+    "glyph_bounds_xywh": [
+      9,
+      10,
+      25,
+      23
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-box": {
+    "file": "assets/glyphs/glyph-box.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-box",
+    "glyph_bounds_xywh": [
+      9,
+      8,
+      25,
+      27
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-boxes": {
+    "file": "assets/glyphs/glyph-boxes.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-boxes",
+    "glyph_bounds_xywh": [
+      6,
+      8,
+      32,
+      27
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-truck": {
+    "file": "assets/glyphs/glyph-truck.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-truck",
+    "glyph_bounds_xywh": [
+      6,
+      11,
+      32,
+      22
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-hand": {
+    "file": "assets/glyphs/glyph-hand.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-hand",
+    "glyph_bounds_xywh": [
+      8,
+      8,
+      27,
+      27
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-refresh": {
+    "file": "assets/glyphs/glyph-refresh.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-refresh",
+    "glyph_bounds_xywh": [
+      9,
+      9,
+      26,
+      25
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-timer": {
+    "file": "assets/glyphs/glyph-timer.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-timer",
+    "glyph_bounds_xywh": [
+      10,
+      9,
+      23,
+      26
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-flag": {
+    "file": "assets/glyphs/glyph-flag.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-flag",
+    "glyph_bounds_xywh": [
+      11,
+      9,
+      22,
+      26
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-pin": {
+    "file": "assets/glyphs/glyph-pin.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-pin",
+    "glyph_bounds_xywh": [
+      12,
+      8,
+      20,
+      27
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-satellite": {
+    "file": "assets/glyphs/glyph-satellite.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-satellite",
+    "glyph_bounds_xywh": [
+      9,
+      9,
+      26,
+      26
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-planet": {
+    "file": "assets/glyphs/glyph-planet.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-planet",
+    "glyph_bounds_xywh": [
+      2,
+      10,
+      40,
+      23
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-rocket": {
+    "file": "assets/glyphs/glyph-rocket.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-rocket",
+    "glyph_bounds_xywh": [
+      8,
+      9,
+      27,
+      26
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-alien": {
+    "file": "assets/glyphs/glyph-alien.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-alien",
+    "glyph_bounds_xywh": [
+      9,
+      9,
+      25,
+      26
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-astronaut": {
+    "file": "assets/glyphs/glyph-astronaut.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-astronaut",
+    "glyph_bounds_xywh": [
+      9,
+      9,
+      26,
+      26
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-gift": {
+    "file": "assets/glyphs/glyph-gift.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-gift",
+    "glyph_bounds_xywh": [
+      9,
+      9,
+      25,
+      26
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-lock": {
+    "file": "assets/glyphs/glyph-lock.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-lock",
+    "glyph_bounds_xywh": [
+      12,
+      9,
+      20,
+      26
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-unlock": {
+    "file": "assets/glyphs/glyph-unlock.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-unlock",
+    "glyph_bounds_xywh": [
+      12,
+      9,
+      19,
+      25
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-sliders": {
+    "file": "assets/glyphs/glyph-sliders.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived from cleaned icon-sliders",
+    "glyph_bounds_xywh": [
+      9,
+      10,
+      25,
+      24
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "blank-primary-rest": {
+    "file": "assets/derived/blank-primary-rest.png",
+    "width": 250,
+    "height": 78,
+    "origin": "derived from aligned primary-rest; label area reconstructed, outline retained",
+    "source_id": "primary-rest",
+    "label_edit_rect_xyxy": [
+      35,
+      20,
+      209,
+      58
+    ],
+    "body_bbox_xyxy": [
+      15,
+      12,
+      234,
+      65
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ]
+  },
+  "blank-primary-hover": {
+    "file": "assets/derived/blank-primary-hover.png",
+    "width": 250,
+    "height": 78,
+    "origin": "derived from aligned primary-hover; label area reconstructed, outline retained",
+    "source_id": "primary-hover",
+    "label_edit_rect_xyxy": [
+      36,
+      20,
+      210,
+      58
+    ],
+    "body_bbox_xyxy": [
+      16,
+      12,
+      235,
+      65
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ]
+  },
+  "blank-primary-pressed": {
+    "file": "assets/derived/blank-primary-pressed.png",
+    "width": 250,
+    "height": 78,
+    "origin": "derived from aligned primary-pressed; label area reconstructed, outline retained",
+    "source_id": "primary-pressed",
+    "label_edit_rect_xyxy": [
+      36,
+      21,
+      210,
+      57
+    ],
+    "body_bbox_xyxy": [
+      16,
+      13,
+      235,
+      64
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ]
+  },
+  "blank-primary-focused": {
+    "file": "assets/derived/blank-primary-focused.png",
+    "width": 250,
+    "height": 78,
+    "origin": "derived from aligned primary-focused; label area reconstructed, outline retained",
+    "source_id": "primary-focused",
+    "label_edit_rect_xyxy": [
+      35,
+      21,
+      210,
+      58
+    ],
+    "body_bbox_xyxy": [
+      15,
+      13,
+      235,
+      65
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ]
+  },
+  "blank-primary-disabled": {
+    "file": "assets/derived/blank-primary-disabled.png",
+    "width": 250,
+    "height": 78,
+    "origin": "derived from aligned primary-disabled; label area reconstructed, outline retained",
+    "source_id": "primary-disabled",
+    "label_edit_rect_xyxy": [
+      35,
+      21,
+      210,
+      57
+    ],
+    "body_bbox_xyxy": [
+      15,
+      13,
+      235,
+      64
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ]
+  },
+  "blank-secondary-rest": {
+    "file": "assets/derived/blank-secondary-rest.png",
+    "width": 236,
+    "height": 78,
+    "origin": "derived from aligned secondary-rest; label area reconstructed, outline retained",
+    "source_id": "secondary-rest",
+    "label_edit_rect_xyxy": [
+      33,
+      21,
+      199,
+      58
+    ],
+    "body_bbox_xyxy": [
+      14,
+      13,
+      222,
+      65
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ]
+  },
+  "blank-secondary-hover": {
+    "file": "assets/derived/blank-secondary-hover.png",
+    "width": 236,
+    "height": 78,
+    "origin": "derived from aligned secondary-hover; label area reconstructed, outline retained",
+    "source_id": "secondary-hover",
+    "label_edit_rect_xyxy": [
+      33,
+      21,
+      199,
+      58
+    ],
+    "body_bbox_xyxy": [
+      14,
+      13,
+      222,
+      65
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ]
+  },
+  "blank-secondary-pressed": {
+    "file": "assets/derived/blank-secondary-pressed.png",
+    "width": 236,
+    "height": 78,
+    "origin": "derived from aligned secondary-pressed; label area reconstructed, outline retained",
+    "source_id": "secondary-pressed",
+    "label_edit_rect_xyxy": [
+      32,
+      21,
+      198,
+      58
+    ],
+    "body_bbox_xyxy": [
+      13,
+      13,
+      222,
+      65
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ]
+  },
+  "blank-secondary-focused": {
+    "file": "assets/derived/blank-secondary-focused.png",
+    "width": 236,
+    "height": 78,
+    "origin": "derived from aligned secondary-focused; label area reconstructed, outline retained",
+    "source_id": "secondary-focused",
+    "label_edit_rect_xyxy": [
+      32,
+      21,
+      199,
+      58
+    ],
+    "body_bbox_xyxy": [
+      13,
+      13,
+      223,
+      65
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ]
+  },
+  "blank-secondary-disabled": {
+    "file": "assets/derived/blank-secondary-disabled.png",
+    "width": 236,
+    "height": 78,
+    "origin": "derived from aligned secondary-disabled; label area reconstructed, outline retained",
+    "source_id": "secondary-disabled",
+    "label_edit_rect_xyxy": [
+      33,
+      21,
+      199,
+      57
+    ],
+    "body_bbox_xyxy": [
+      14,
+      13,
+      222,
+      64
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ]
+  },
+  "blank-danger-rest": {
+    "file": "assets/derived/blank-danger-rest.png",
+    "width": 194,
+    "height": 78,
+    "origin": "derived from aligned danger-rest; label area reconstructed, outline retained",
+    "source_id": "danger-rest",
+    "label_edit_rect_xyxy": [
+      29,
+      20,
+      161,
+      58
+    ],
+    "body_bbox_xyxy": [
+      14,
+      12,
+      180,
+      65
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ]
+  },
+  "blank-danger-hover": {
+    "file": "assets/derived/blank-danger-hover.png",
+    "width": 194,
+    "height": 78,
+    "origin": "derived from aligned danger-hover; label area reconstructed, outline retained",
+    "source_id": "danger-hover",
+    "label_edit_rect_xyxy": [
+      29,
+      21,
+      161,
+      58
+    ],
+    "body_bbox_xyxy": [
+      14,
+      13,
+      180,
+      65
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ]
+  },
+  "blank-danger-pressed": {
+    "file": "assets/derived/blank-danger-pressed.png",
+    "width": 194,
+    "height": 78,
+    "origin": "derived from aligned danger-pressed; label area reconstructed, outline retained",
+    "source_id": "danger-pressed",
+    "label_edit_rect_xyxy": [
+      29,
+      21,
+      161,
+      58
+    ],
+    "body_bbox_xyxy": [
+      14,
+      13,
+      180,
+      65
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ]
+  },
+  "blank-danger-focused": {
+    "file": "assets/derived/blank-danger-focused.png",
+    "width": 194,
+    "height": 78,
+    "origin": "derived from aligned danger-focused; label area reconstructed, outline retained",
+    "source_id": "danger-focused",
+    "label_edit_rect_xyxy": [
+      28,
+      21,
+      162,
+      58
+    ],
+    "body_bbox_xyxy": [
+      13,
+      13,
+      181,
+      65
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ]
+  },
+  "blank-danger-disabled": {
+    "file": "assets/derived/blank-danger-disabled.png",
+    "width": 194,
+    "height": 78,
+    "origin": "derived from aligned danger-disabled; label area reconstructed, outline retained",
+    "source_id": "danger-disabled",
+    "label_edit_rect_xyxy": [
+      29,
+      22,
+      161,
+      58
+    ],
+    "body_bbox_xyxy": [
+      14,
+      14,
+      180,
+      65
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ]
+  },
+  "blank-square-rest": {
+    "file": "assets/derived/blank-square-rest.png",
+    "width": 92,
+    "height": 80,
+    "origin": "derived from aligned square-rest; label area reconstructed, outline retained",
+    "source_id": "square-rest",
+    "label_edit_rect_xyxy": [
+      26,
+      17,
+      67,
+      62
+    ],
+    "body_bbox_xyxy": [
+      16,
+      13,
+      77,
+      66
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ]
+  },
+  "blank-square-hover": {
+    "file": "assets/derived/blank-square-hover.png",
+    "width": 92,
+    "height": 80,
+    "origin": "derived from aligned square-hover; label area reconstructed, outline retained",
+    "source_id": "square-hover",
+    "label_edit_rect_xyxy": [
+      26,
+      18,
+      66,
+      62
+    ],
+    "body_bbox_xyxy": [
+      16,
+      14,
+      76,
+      66
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ]
+  },
+  "blank-square-pressed": {
+    "file": "assets/derived/blank-square-pressed.png",
+    "width": 92,
+    "height": 80,
+    "origin": "derived from aligned square-pressed; label area reconstructed, outline retained",
+    "source_id": "square-pressed",
+    "label_edit_rect_xyxy": [
+      26,
+      19,
+      66,
+      62
+    ],
+    "body_bbox_xyxy": [
+      16,
+      15,
+      76,
+      66
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ]
+  },
+  "blank-square-focused": {
+    "file": "assets/derived/blank-square-focused.png",
+    "width": 92,
+    "height": 80,
+    "origin": "derived from aligned square-focused; label area reconstructed, outline retained",
+    "source_id": "square-focused",
+    "label_edit_rect_xyxy": [
+      25,
+      18,
+      67,
+      62
+    ],
+    "body_bbox_xyxy": [
+      15,
+      14,
+      77,
+      66
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ]
+  },
+  "blank-square-disabled": {
+    "file": "assets/derived/blank-square-disabled.png",
+    "width": 92,
+    "height": 80,
+    "origin": "derived from aligned square-disabled; label area reconstructed, outline retained",
+    "source_id": "square-disabled",
+    "label_edit_rect_xyxy": [
+      24,
+      18,
+      67,
+      61
+    ],
+    "body_bbox_xyxy": [
+      13,
+      14,
+      78,
+      65
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ]
+  },
+  "blank-circle-rest": {
+    "file": "assets/derived/blank-circle-rest.png",
+    "width": 90,
+    "height": 86,
+    "origin": "derived from aligned circle-rest; label area reconstructed, outline retained",
+    "source_id": "circle-rest",
+    "label_edit_rect_xyxy": [
+      32,
+      27,
+      59,
+      59
+    ],
+    "body_bbox_xyxy": [
+      16,
+      14,
+      75,
+      72
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ]
+  },
+  "blank-circle-hover": {
+    "file": "assets/derived/blank-circle-hover.png",
+    "width": 90,
+    "height": 86,
+    "origin": "derived from aligned circle-hover; label area reconstructed, outline retained",
+    "source_id": "circle-hover",
+    "label_edit_rect_xyxy": [
+      32,
+      27,
+      59,
+      59
+    ],
+    "body_bbox_xyxy": [
+      16,
+      14,
+      75,
+      72
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ]
+  },
+  "blank-circle-pressed": {
+    "file": "assets/derived/blank-circle-pressed.png",
+    "width": 90,
+    "height": 86,
+    "origin": "derived from aligned circle-pressed; label area reconstructed, outline retained",
+    "source_id": "circle-pressed",
+    "label_edit_rect_xyxy": [
+      32,
+      27,
+      59,
+      59
+    ],
+    "body_bbox_xyxy": [
+      16,
+      14,
+      75,
+      72
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ]
+  },
+  "blank-circle-focused": {
+    "file": "assets/derived/blank-circle-focused.png",
+    "width": 90,
+    "height": 86,
+    "origin": "derived from aligned circle-focused; label area reconstructed, outline retained",
+    "source_id": "circle-focused",
+    "label_edit_rect_xyxy": [
+      31,
+      27,
+      58,
+      59
+    ],
+    "body_bbox_xyxy": [
+      14,
+      14,
+      75,
+      72
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ]
+  },
+  "blank-circle-disabled": {
+    "file": "assets/derived/blank-circle-disabled.png",
+    "width": 90,
+    "height": 86,
+    "origin": "derived from aligned circle-disabled; label area reconstructed, outline retained",
+    "source_id": "circle-disabled",
+    "label_edit_rect_xyxy": [
+      32,
+      28,
+      58,
+      58
+    ],
+    "body_bbox_xyxy": [
+      17,
+      16,
+      73,
+      70
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ]
+  },
+  "slider-thumb": {
+    "file": "assets/derived/slider-thumb.png",
+    "width": 42,
+    "height": 41,
+    "origin": "derived from source slider; separate native thumb"
+  },
+  "blank-field-normal": {
+    "file": "assets/derived/blank-field-normal.png",
+    "width": 214,
+    "height": 47,
+    "origin": "derived from field-normal; baked label removed by row fill",
+    "source_id": "field-normal",
+    "label_edit_rect_xyxy": [
+      18,
+      10,
+      196,
+      37
+    ]
+  },
+  "blank-field-focused": {
+    "file": "assets/derived/blank-field-focused.png",
+    "width": 205,
+    "height": 48,
+    "origin": "derived from field-focused; baked label removed by row fill",
+    "source_id": "field-focused",
+    "label_edit_rect_xyxy": [
+      18,
+      10,
+      187,
+      38
+    ]
+  },
+  "blank-field-error": {
+    "file": "assets/derived/blank-field-error.png",
+    "width": 224,
+    "height": 48,
+    "origin": "derived from field-error; baked label removed by row fill",
+    "source_id": "field-error",
+    "label_edit_rect_xyxy": [
+      18,
+      10,
+      206,
+      38
+    ]
+  },
+  "nav-play-active": {
+    "file": "assets/derived/nav-play-active.png",
+    "width": 146,
+    "height": 63,
+    "origin": "same cleaned reference nav-play",
+    "source_id": "nav-play"
+  },
+  "nav-play-inactive": {
+    "file": "assets/derived/nav-play-inactive.png",
+    "width": 146,
+    "height": 63,
+    "origin": "derived from nav-play; fill-only recolor",
+    "source_id": "nav-play"
+  },
+  "nav-jobs-active": {
+    "file": "assets/derived/nav-jobs-active.png",
+    "width": 135,
+    "height": 57,
+    "origin": "derived from nav-jobs; fill-only recolor",
+    "source_id": "nav-jobs"
+  },
+  "nav-jobs-inactive": {
+    "file": "assets/derived/nav-jobs-inactive.png",
+    "width": 135,
+    "height": 57,
+    "origin": "same cleaned reference nav-jobs",
+    "source_id": "nav-jobs"
+  },
+  "nav-customize-active": {
+    "file": "assets/derived/nav-customize-active.png",
+    "width": 151,
+    "height": 57,
+    "origin": "derived from nav-customize; fill-only recolor",
+    "source_id": "nav-customize"
+  },
+  "nav-customize-inactive": {
+    "file": "assets/derived/nav-customize-inactive.png",
+    "width": 151,
+    "height": 57,
+    "origin": "same cleaned reference nav-customize",
+    "source_id": "nav-customize"
+  },
+  "nav-settings-active": {
+    "file": "assets/derived/nav-settings-active.png",
+    "width": 152,
+    "height": 57,
+    "origin": "derived from nav-settings; fill-only recolor",
+    "source_id": "nav-settings"
+  },
+  "nav-settings-inactive": {
+    "file": "assets/derived/nav-settings-inactive.png",
+    "width": 152,
+    "height": 57,
+    "origin": "same cleaned reference nav-settings",
+    "source_id": "nav-settings"
+  },
+  "glyph-leave": {
+    "file": "assets/derived/glyph-leave.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived luminance/chroma mask from specific master button",
+    "source_rect_xyxy": [
+      602,
+      193,
+      640,
+      234
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-select-box": {
+    "file": "assets/derived/glyph-select-box.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived luminance/chroma mask from specific master button",
+    "source_rect_xyxy": [
+      374,
+      192,
+      412,
+      233
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "glyph-quick-play": {
+    "file": "assets/derived/glyph-quick-play.png",
+    "width": 44,
+    "height": 44,
+    "origin": "derived luminance/chroma mask from specific master button",
+    "source_rect_xyxy": [
+      145,
+      193,
+      182,
+      233
+    ],
+    "pivot_xy": [
+      22,
+      22
+    ]
+  },
+  "trace-primary-rest": {
+    "file": "assets/traced/trace-primary-rest.png",
+    "svg_file": "assets/traced/trace-primary-rest.svg",
+    "width": 250,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "primary-rest",
+    "body_bbox_xyxy": [
+      15,
+      12,
+      234,
+      65
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ],
+    "state": "rest"
+  },
+  "trace-primary-hover": {
+    "file": "assets/traced/trace-primary-hover.png",
+    "svg_file": "assets/traced/trace-primary-hover.svg",
+    "width": 250,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "primary-hover",
+    "body_bbox_xyxy": [
+      15,
+      12,
+      234,
+      65
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ],
+    "state": "hover"
+  },
+  "trace-primary-pressed": {
+    "file": "assets/traced/trace-primary-pressed.png",
+    "svg_file": "assets/traced/trace-primary-pressed.svg",
+    "width": 250,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "primary-pressed",
+    "body_bbox_xyxy": [
+      15,
+      12,
+      234,
+      65
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ],
+    "state": "pressed"
+  },
+  "trace-primary-focused": {
+    "file": "assets/traced/trace-primary-focused.png",
+    "svg_file": "assets/traced/trace-primary-focused.svg",
+    "width": 250,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "primary-focused",
+    "body_bbox_xyxy": [
+      15,
+      12,
+      234,
+      65
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ],
+    "state": "focused"
+  },
+  "trace-primary-disabled": {
+    "file": "assets/traced/trace-primary-disabled.png",
+    "svg_file": "assets/traced/trace-primary-disabled.svg",
+    "width": 250,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "primary-disabled",
+    "body_bbox_xyxy": [
+      15,
+      12,
+      234,
+      65
+    ],
+    "pivot_xy": [
+      125.0,
+      39.0
+    ],
+    "state": "disabled"
+  },
+  "trace-secondary-rest": {
+    "file": "assets/traced/trace-secondary-rest.png",
+    "svg_file": "assets/traced/trace-secondary-rest.svg",
+    "width": 236,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "secondary-rest",
+    "body_bbox_xyxy": [
+      14,
+      13,
+      222,
+      65
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ],
+    "state": "rest"
+  },
+  "trace-secondary-hover": {
+    "file": "assets/traced/trace-secondary-hover.png",
+    "svg_file": "assets/traced/trace-secondary-hover.svg",
+    "width": 236,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "secondary-hover",
+    "body_bbox_xyxy": [
+      14,
+      13,
+      222,
+      65
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ],
+    "state": "hover"
+  },
+  "trace-secondary-pressed": {
+    "file": "assets/traced/trace-secondary-pressed.png",
+    "svg_file": "assets/traced/trace-secondary-pressed.svg",
+    "width": 236,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "secondary-pressed",
+    "body_bbox_xyxy": [
+      14,
+      13,
+      222,
+      65
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ],
+    "state": "pressed"
+  },
+  "trace-secondary-focused": {
+    "file": "assets/traced/trace-secondary-focused.png",
+    "svg_file": "assets/traced/trace-secondary-focused.svg",
+    "width": 236,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "secondary-focused",
+    "body_bbox_xyxy": [
+      14,
+      13,
+      222,
+      65
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ],
+    "state": "focused"
+  },
+  "trace-secondary-disabled": {
+    "file": "assets/traced/trace-secondary-disabled.png",
+    "svg_file": "assets/traced/trace-secondary-disabled.svg",
+    "width": 236,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "secondary-disabled",
+    "body_bbox_xyxy": [
+      14,
+      13,
+      222,
+      65
+    ],
+    "pivot_xy": [
+      118.0,
+      39.0
+    ],
+    "state": "disabled"
+  },
+  "trace-danger-rest": {
+    "file": "assets/traced/trace-danger-rest.png",
+    "svg_file": "assets/traced/trace-danger-rest.svg",
+    "width": 194,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "danger-rest",
+    "body_bbox_xyxy": [
+      14,
+      12,
+      180,
+      65
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ],
+    "state": "rest"
+  },
+  "trace-danger-hover": {
+    "file": "assets/traced/trace-danger-hover.png",
+    "svg_file": "assets/traced/trace-danger-hover.svg",
+    "width": 194,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "danger-hover",
+    "body_bbox_xyxy": [
+      14,
+      12,
+      180,
+      65
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ],
+    "state": "hover"
+  },
+  "trace-danger-pressed": {
+    "file": "assets/traced/trace-danger-pressed.png",
+    "svg_file": "assets/traced/trace-danger-pressed.svg",
+    "width": 194,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "danger-pressed",
+    "body_bbox_xyxy": [
+      14,
+      12,
+      180,
+      65
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ],
+    "state": "pressed"
+  },
+  "trace-danger-focused": {
+    "file": "assets/traced/trace-danger-focused.png",
+    "svg_file": "assets/traced/trace-danger-focused.svg",
+    "width": 194,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "danger-focused",
+    "body_bbox_xyxy": [
+      14,
+      12,
+      180,
+      65
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ],
+    "state": "focused"
+  },
+  "trace-danger-disabled": {
+    "file": "assets/traced/trace-danger-disabled.png",
+    "svg_file": "assets/traced/trace-danger-disabled.svg",
+    "width": 194,
+    "height": 78,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "danger-disabled",
+    "body_bbox_xyxy": [
+      14,
+      12,
+      180,
+      65
+    ],
+    "pivot_xy": [
+      97.0,
+      39.0
+    ],
+    "state": "disabled"
+  },
+  "trace-square-rest": {
+    "file": "assets/traced/trace-square-rest.png",
+    "svg_file": "assets/traced/trace-square-rest.svg",
+    "width": 92,
+    "height": 80,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "square-rest",
+    "body_bbox_xyxy": [
+      16,
+      13,
+      77,
+      66
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ],
+    "state": "rest"
+  },
+  "trace-square-hover": {
+    "file": "assets/traced/trace-square-hover.png",
+    "svg_file": "assets/traced/trace-square-hover.svg",
+    "width": 92,
+    "height": 80,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "square-hover",
+    "body_bbox_xyxy": [
+      16,
+      13,
+      77,
+      66
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ],
+    "state": "hover"
+  },
+  "trace-square-pressed": {
+    "file": "assets/traced/trace-square-pressed.png",
+    "svg_file": "assets/traced/trace-square-pressed.svg",
+    "width": 92,
+    "height": 80,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "square-pressed",
+    "body_bbox_xyxy": [
+      16,
+      13,
+      77,
+      66
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ],
+    "state": "pressed"
+  },
+  "trace-square-focused": {
+    "file": "assets/traced/trace-square-focused.png",
+    "svg_file": "assets/traced/trace-square-focused.svg",
+    "width": 92,
+    "height": 80,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "square-focused",
+    "body_bbox_xyxy": [
+      16,
+      13,
+      77,
+      66
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ],
+    "state": "focused"
+  },
+  "trace-square-disabled": {
+    "file": "assets/traced/trace-square-disabled.png",
+    "svg_file": "assets/traced/trace-square-disabled.svg",
+    "width": 92,
+    "height": 80,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "square-disabled",
+    "body_bbox_xyxy": [
+      16,
+      13,
+      77,
+      66
+    ],
+    "pivot_xy": [
+      46.0,
+      40.0
+    ],
+    "state": "disabled"
+  },
+  "trace-circle-rest": {
+    "file": "assets/traced/trace-circle-rest.png",
+    "svg_file": "assets/traced/trace-circle-rest.svg",
+    "width": 90,
+    "height": 86,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "circle-rest",
+    "body_bbox_xyxy": [
+      16,
+      14,
+      75,
+      72
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ],
+    "state": "rest"
+  },
+  "trace-circle-hover": {
+    "file": "assets/traced/trace-circle-hover.png",
+    "svg_file": "assets/traced/trace-circle-hover.svg",
+    "width": 90,
+    "height": 86,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "circle-hover",
+    "body_bbox_xyxy": [
+      16,
+      14,
+      75,
+      72
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ],
+    "state": "hover"
+  },
+  "trace-circle-pressed": {
+    "file": "assets/traced/trace-circle-pressed.png",
+    "svg_file": "assets/traced/trace-circle-pressed.svg",
+    "width": 90,
+    "height": 86,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "circle-pressed",
+    "body_bbox_xyxy": [
+      16,
+      14,
+      75,
+      72
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ],
+    "state": "pressed"
+  },
+  "trace-circle-focused": {
+    "file": "assets/traced/trace-circle-focused.png",
+    "svg_file": "assets/traced/trace-circle-focused.svg",
+    "width": 90,
+    "height": 86,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "circle-focused",
+    "body_bbox_xyxy": [
+      16,
+      14,
+      75,
+      72
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ],
+    "state": "focused"
+  },
+  "trace-circle-disabled": {
+    "file": "assets/traced/trace-circle-disabled.png",
+    "svg_file": "assets/traced/trace-circle-disabled.svg",
+    "width": 90,
+    "height": 86,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "circle-disabled",
+    "body_bbox_xyxy": [
+      16,
+      14,
+      75,
+      72
+    ],
+    "pivot_xy": [
+      45.0,
+      43.0
+    ],
+    "state": "disabled"
+  },
+  "trace-chip-rest": {
+    "file": "assets/traced/trace-chip-rest.png",
+    "svg_file": "assets/traced/trace-chip-rest.svg",
+    "width": 132,
+    "height": 54,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "chip-option",
+    "state": "rest",
+    "pivot_xy": [
+      66.0,
+      27.0
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      124,
+      46
+    ]
+  },
+  "trace-chip-hover": {
+    "file": "assets/traced/trace-chip-hover.png",
+    "svg_file": "assets/traced/trace-chip-hover.svg",
+    "width": 132,
+    "height": 54,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "chip-option",
+    "state": "hover",
+    "pivot_xy": [
+      66.0,
+      27.0
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      124,
+      46
+    ]
+  },
+  "trace-chip-pressed": {
+    "file": "assets/traced/trace-chip-pressed.png",
+    "svg_file": "assets/traced/trace-chip-pressed.svg",
+    "width": 132,
+    "height": 54,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "chip-option",
+    "state": "pressed",
+    "pivot_xy": [
+      66.0,
+      27.0
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      124,
+      46
+    ]
+  },
+  "trace-chip-focused": {
+    "file": "assets/traced/trace-chip-focused.png",
+    "svg_file": "assets/traced/trace-chip-focused.svg",
+    "width": 132,
+    "height": 54,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "chip-option",
+    "state": "focused",
+    "pivot_xy": [
+      66.0,
+      27.0
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      124,
+      46
+    ]
+  },
+  "trace-chip-disabled": {
+    "file": "assets/traced/trace-chip-disabled.png",
+    "svg_file": "assets/traced/trace-chip-disabled.svg",
+    "width": 132,
+    "height": 54,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "chip-option",
+    "state": "disabled",
+    "pivot_xy": [
+      66.0,
+      27.0
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      124,
+      46
+    ]
+  },
+  "trace-chip-selected": {
+    "file": "assets/traced/trace-chip-selected.png",
+    "svg_file": "assets/traced/trace-chip-selected.svg",
+    "width": 132,
+    "height": 54,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "chip-option",
+    "state": "selected",
+    "pivot_xy": [
+      66.0,
+      27.0
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      124,
+      46
+    ]
+  },
+  "trace-nav-rest": {
+    "file": "assets/traced/trace-nav-rest.png",
+    "svg_file": "assets/traced/trace-nav-rest.svg",
+    "width": 156,
+    "height": 62,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "nav-jobs",
+    "state": "rest",
+    "pivot_xy": [
+      78.0,
+      31.0
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      148,
+      54
+    ]
+  },
+  "trace-nav-hover": {
+    "file": "assets/traced/trace-nav-hover.png",
+    "svg_file": "assets/traced/trace-nav-hover.svg",
+    "width": 156,
+    "height": 62,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "nav-jobs",
+    "state": "hover",
+    "pivot_xy": [
+      78.0,
+      31.0
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      148,
+      54
+    ]
+  },
+  "trace-nav-pressed": {
+    "file": "assets/traced/trace-nav-pressed.png",
+    "svg_file": "assets/traced/trace-nav-pressed.svg",
+    "width": 156,
+    "height": 62,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "nav-jobs",
+    "state": "pressed",
+    "pivot_xy": [
+      78.0,
+      31.0
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      148,
+      54
+    ]
+  },
+  "trace-nav-focused": {
+    "file": "assets/traced/trace-nav-focused.png",
+    "svg_file": "assets/traced/trace-nav-focused.svg",
+    "width": 156,
+    "height": 62,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "nav-jobs",
+    "state": "focused",
+    "pivot_xy": [
+      78.0,
+      31.0
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      148,
+      54
+    ]
+  },
+  "trace-nav-disabled": {
+    "file": "assets/traced/trace-nav-disabled.png",
+    "svg_file": "assets/traced/trace-nav-disabled.svg",
+    "width": 156,
+    "height": 62,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "nav-jobs",
+    "state": "disabled",
+    "pivot_xy": [
+      78.0,
+      31.0
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      148,
+      54
+    ]
+  },
+  "trace-nav-selected": {
+    "file": "assets/traced/trace-nav-selected.png",
+    "svg_file": "assets/traced/trace-nav-selected.svg",
+    "width": 156,
+    "height": 62,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "nav-jobs",
+    "state": "selected",
+    "pivot_xy": [
+      78.0,
+      31.0
+    ],
+    "body_bbox_xyxy": [
+      8,
+      8,
+      148,
+      54
+    ]
+  },
+  "trace-contract-rest": {
+    "file": "assets/traced/trace-contract-rest.png",
+    "svg_file": "assets/traced/trace-contract-rest.svg",
+    "width": 300,
+    "height": 132,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "job-horizon-apartments",
+    "state": "rest",
+    "pivot_xy": [
+      150,
+      66
+    ],
+    "body_bbox_xyxy": [
+      5,
+      5,
+      295,
+      127
+    ]
+  },
+  "trace-contract-hover": {
+    "file": "assets/traced/trace-contract-hover.png",
+    "svg_file": "assets/traced/trace-contract-hover.svg",
+    "width": 300,
+    "height": 132,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "job-horizon-apartments",
+    "state": "hover",
+    "pivot_xy": [
+      150,
+      66
+    ],
+    "body_bbox_xyxy": [
+      5,
+      5,
+      295,
+      127
+    ]
+  },
+  "trace-contract-pressed": {
+    "file": "assets/traced/trace-contract-pressed.png",
+    "svg_file": "assets/traced/trace-contract-pressed.svg",
+    "width": 300,
+    "height": 132,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "job-horizon-apartments",
+    "state": "pressed",
+    "pivot_xy": [
+      150,
+      66
+    ],
+    "body_bbox_xyxy": [
+      5,
+      5,
+      295,
+      127
+    ]
+  },
+  "trace-contract-focused": {
+    "file": "assets/traced/trace-contract-focused.png",
+    "svg_file": "assets/traced/trace-contract-focused.svg",
+    "width": 300,
+    "height": 132,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "job-horizon-apartments",
+    "state": "focused",
+    "pivot_xy": [
+      150,
+      66
+    ],
+    "body_bbox_xyxy": [
+      5,
+      5,
+      295,
+      127
+    ]
+  },
+  "trace-contract-selected": {
+    "file": "assets/traced/trace-contract-selected.png",
+    "svg_file": "assets/traced/trace-contract-selected.svg",
+    "width": 300,
+    "height": 132,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "job-horizon-apartments",
+    "state": "selected",
+    "pivot_xy": [
+      150,
+      66
+    ],
+    "body_bbox_xyxy": [
+      5,
+      5,
+      295,
+      127
+    ]
+  },
+  "trace-contract-disabled": {
+    "file": "assets/traced/trace-contract-disabled.png",
+    "svg_file": "assets/traced/trace-contract-disabled.svg",
+    "width": 300,
+    "height": 132,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "job-horizon-apartments",
+    "state": "disabled",
+    "pivot_xy": [
+      150,
+      66
+    ],
+    "body_bbox_xyxy": [
+      5,
+      5,
+      295,
+      127
+    ]
+  },
+  "trace-toggle-00": {
+    "file": "assets/traced/trace-toggle-00.png",
+    "svg_file": "assets/traced/trace-toggle-00.svg",
+    "width": 70,
+    "height": 34,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "toggle-on",
+    "pivot_xy": [
+      35,
+      17
+    ],
+    "frame_index": 0,
+    "duration_ms": 25
+  },
+  "trace-toggle-01": {
+    "file": "assets/traced/trace-toggle-01.png",
+    "svg_file": "assets/traced/trace-toggle-01.svg",
+    "width": 70,
+    "height": 34,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "toggle-on",
+    "pivot_xy": [
+      35,
+      17
+    ],
+    "frame_index": 1,
+    "duration_ms": 25
+  },
+  "trace-toggle-02": {
+    "file": "assets/traced/trace-toggle-02.png",
+    "svg_file": "assets/traced/trace-toggle-02.svg",
+    "width": 70,
+    "height": 34,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "toggle-on",
+    "pivot_xy": [
+      35,
+      17
+    ],
+    "frame_index": 2,
+    "duration_ms": 25
+  },
+  "trace-toggle-03": {
+    "file": "assets/traced/trace-toggle-03.png",
+    "svg_file": "assets/traced/trace-toggle-03.svg",
+    "width": 70,
+    "height": 34,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "toggle-on",
+    "pivot_xy": [
+      35,
+      17
+    ],
+    "frame_index": 3,
+    "duration_ms": 25
+  },
+  "trace-toggle-04": {
+    "file": "assets/traced/trace-toggle-04.png",
+    "svg_file": "assets/traced/trace-toggle-04.svg",
+    "width": 70,
+    "height": 34,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "toggle-on",
+    "pivot_xy": [
+      35,
+      17
+    ],
+    "frame_index": 4,
+    "duration_ms": 25
+  },
+  "trace-toggle-05": {
+    "file": "assets/traced/trace-toggle-05.png",
+    "svg_file": "assets/traced/trace-toggle-05.svg",
+    "width": 70,
+    "height": 34,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "toggle-on",
+    "pivot_xy": [
+      35,
+      17
+    ],
+    "frame_index": 5,
+    "duration_ms": 25
+  },
+  "trace-toggle-06": {
+    "file": "assets/traced/trace-toggle-06.png",
+    "svg_file": "assets/traced/trace-toggle-06.svg",
+    "width": 70,
+    "height": 34,
+    "origin": "V3 editable trace; sampled fill and measured source silhouette; not exact recovered source alpha",
+    "source_id": "toggle-on",
+    "pivot_xy": [
+      35,
+      17
+    ],
+    "frame_index": 6,
+    "duration_ms": 25
+  }
+}
