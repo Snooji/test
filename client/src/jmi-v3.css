@@ -242,7 +242,7 @@ html.jmi-v3 #role .card{
   border:3px solid var(--jmi-ink)!important;
   border-radius:8px!important;
 }
-html.jmi-v3 #role h2{color:#216452;text-shadow:none}
+html.jmi-v3 #role h2{color:var(--c-teal-26);text-shadow:none}
 html.jmi-v3 #role.sab h2{color:#9c302a}
 html.jmi-v3 #meeting .meeting{
   max-block-size:calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
@@ -261,9 +261,9 @@ html.jmi-v3 #chat-toggle,html.jmi-v3 #coach-skip,html.jmi-v3 #replay-play,html.j
 @media(orientation:landscape) and (max-height:520px){html.jmi-v3 #lobby .lobby-card{max-height:calc(100dvh - 32px);overflow-y:auto}html.jmi-v3 #game-menu .gm-sheet{max-height:calc(100dvh - 24px);overflow-y:auto}}
 @media(prefers-reduced-motion:reduce){html.jmi-v3 :is(#home,#lobby,#game-menu,#cb,#meeting,#results,#train-done,#feedback) :is(button,input,select,textarea){transition:none!important;animation:none!important}}
 /* Source primary and danger labels are cream/white. Dark text is the reference primary hover state. */
-html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary,#lobby #btn-lobby-leave,#lobby .rowbtn.kick,#gm-quit,#gm-quit-yes):not(:disabled){color:#fff4e3!important;text-shadow:0 1px 1px #101b2890!important}
+html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary,#lobby #btn-lobby-leave,#lobby .rowbtn.kick,#gm-quit,#gm-quit-yes):not(:disabled){color:var(--c-orange-94)!important;text-shadow:0 1px 1px #101b2890!important}
 html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary):hover:not(:disabled){color:var(--jmi-ink)!important;text-shadow:none!important}
-html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary):active:not(:disabled){color:#fff4e3!important;text-shadow:0 1px 1px #101b2890!important}
+html.jmi-v3 :is(#home .qp,#home .stamp-btn,#home .badge-btn,#lobby #btn-start,#lobby #btn-ready-lobby,#dispatch-ai,#gm-resume,#btn-vote,#btn-ready,#btn-again,#btn-res-clockin,#td-menu,#cb .cb-hbtns .primary):active:not(:disabled){color:var(--c-orange-94)!important;text-shadow:0 1px 1px #101b2890!important}
 html.jmi-v3 #controls button,html.jmi-v3 #dpad button{background-size:125% auto!important}
 html.jmi-v3 #dpad button[data-dir]{font-size:0}
 html.jmi-v3 #dpad button[data-dir]::before{
@@ -444,9 +444,9 @@ html.jmi-v3 #home .nv small{font-size:max(14px, 13px);line-height:1.2}
 /* The game sets dark pause headings for its original paper header. */
 html.jmi-v3 #game-menu #gm-title{color:var(--jmi-paper)!important}
 html.jmi-v3 #game-menu .gm-head p{color:var(--jmi-paper)!important}
-html.jmi-v3 #coach .coach-head{color:#216452}
+html.jmi-v3 #coach .coach-head{color:var(--c-teal-26)}
 html.jmi-v3 #coach #coach-step{color:#35465b}
-html.jmi-v3 #coach #coach-skip{color:#216452;opacity:1}
+html.jmi-v3 #coach #coach-skip{color:var(--c-teal-26);opacity:1}
 
 /* Paper feedback and orange result actions need dark lettering. */
 html.jmi-v3 #feedback :is(.tag,#fb-skip),
@@ -699,7 +699,7 @@ html.jmi-v3 #home.menu-screen #btn-jobs{
   --phone-menu-glyph:url('/jmi-artwork/home-nav/crisp/jobs.png');
 }
 html.jmi-v3 #home.menu-screen #btn-clockin:not(:disabled){
-  color:#fff4e3!important;
+  color:var(--c-orange-94)!important;
   text-shadow:0 1px 1px #101b2890!important;
 }
 html.jmi-v3 #home.menu-screen #btn-friends{--phone-menu-glyph:url('/jmi-artwork/home-nav/crisp/friends.png')}
@@ -1050,7 +1050,7 @@ html.jmi-v3 #sheet:has([data-pane=jobs]:not(.hidden)) .sheet-paper{
   overflow:auto;
   box-sizing:border-box;
   background:#ffedd2!important;
-  border:3px solid #161615!important;
+  border:3px solid var(--c-bg)!important;
   border-radius:17px;
   color:#121518!important;
   padding:8px;
@@ -1067,7 +1067,7 @@ html.jmi-v3 #sheet:has([data-pane=jobs]:not(.hidden)) .sheet-head{
   gap:8px;
 }
 html.jmi-v3 #sheet:has([data-pane=jobs]:not(.hidden)) #sheet-title{
-  color:#101215!important;
+  color:var(--c-gray-6)!important;
   font:400 clamp(15px,5vw,28px)/1.07 var(--f-display);
   text-transform:uppercase;
 }
@@ -1103,7 +1103,7 @@ html.jmi-v3 #contracts{
   min-width:0;
   padding:8px 8px 12px;
   background:#ffecd2 url('/jmi-components/job/stripe.png') right 6px bottom 4px / 53px auto no-repeat;
-  border:2px solid #181614;
+  border:2px solid var(--c-bg);
   border-radius:11px;
   box-shadow:inset 0 -3px #cdb895;
 }
@@ -1322,7 +1322,7 @@ html.jmi-v3 #lobby #lobby-options:has(#lb-panel-job:not([hidden])){
 html.jmi-v3 #lobby #lb-panel-job{padding:8px 10px;color:#122232}
 html.jmi-v3 #lobby #lb-panel-job .crew-setup-title{margin:0 43px 8px 0;text-transform:uppercase}
 html.jmi-v3 #lobby #lb-panel-job :is(.lb-label,.fine,.setup-note,.house-row,#lobby-house){color:#223243!important}
-html.jmi-v3 #lobby #lb-panel-job .stepper{background:#0e2232;color:#fff0dd}
+html.jmi-v3 #lobby #lb-panel-job .stepper{background:#0e2232;color:var(--c-orange-94)}
 html.jmi-v3 #lobby #confirm-setup{
   display:block;
   width:100%;
@@ -1401,7 +1401,7 @@ html.jmi-v3 #lobby #lb-panel-crew .lobby-players li{
 html.jmi-v3:not(:lang(en)) #lobby .lb-tabs button,
 html.jmi-v3:is([data-text=large],[data-text=xl]) #lobby .lb-tabs button{
   background:#172a3c!important;
-  color:#fbefdc!important;
+  color:var(--c-orange-94)!important;
 }
 html.jmi-v3:not(:lang(en)) #lobby .lb-tabs button[aria-expanded=true],
 html.jmi-v3:is([data-text=large],[data-text=xl]) #lobby .lb-tabs button[aria-expanded=true]{
@@ -1638,7 +1638,7 @@ html.jmi-v3 #lobby #setup-level button{box-sizing:border-box;width:108px;min-wid
     border:1px solid #4b858e;
     border-radius:8px;
     background:#13283a;
-    color:#fff1db;
+    color:var(--c-orange-94);
   }
   html.jmi-v3 #lobby #crew-overview-list svg{width:28px;height:28px}
   html.jmi-v3 #lobby #crew-overview-list :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
