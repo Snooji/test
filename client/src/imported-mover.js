@@ -31,22 +31,33 @@ export const EXTRA_BONES = Object.freeze({
 
 // A rig skinned in one piece bends at the shoulder, so its sideways reach is eased in to keep the skin from stretching
 const SIDE_REACH = Object.freeze({ cosmo: 0.6, rivet: 0.6, nova: 0.6 }); // the one-piece skinned clip rigs; Glorp and Zibble have separate rigid arms: full reach
-// The separate arms sit slightly off the torso: pull each shoulder this share of the way towards the middle
-const ARM_TUCK = 0.14;
-function tuckArms(rig, arms) {
+// The separate arms sit slightly off the torso: pull each shoulder gently towards the middle so arms stay clearly visible from the front
+const ARM_TUCK = 0.04;
+const ARM_TUCK_BY_ID = Object.freeze({ glorp: 0.04, zibble: 0.04, sprig: 0.03, nyx: 0.03 });
+function tuckArms(rig, arms, id) {
+  const tuck = ARM_TUCK_BY_ID[id] ?? ARM_TUCK;
+  if (!tuck) return;
   rig.updateMatrixWorld(true);
   const middle = rig.getWorldPosition(new THREE.Vector3());
   for (const arm of arms) {
     const at = arm.getWorldPosition(new THREE.Vector3());
-    at.x += (middle.x - at.x) * ARM_TUCK;
+    at.x += (middle.x - at.x) * tuck;
     arm.position.copy(arm.parent.worldToLocal(at));
   }
 }
-// Textured rigs (baked photo-style maps) are eased towards Sprig's smooth matte look: softer normal map, rougher and less metallic, a touch less noisy colour
-const SMOOTH = Object.freeze({ nova: 1, cosmo: 1, glorp: 1, zibble: 1, rivet: 1 });
+// Every mover gets smooth shading and a cohesive matte polish (textured maps soften normals; flat-colour rigs like Sprig/Nyx get smooth shading & balanced roughness)
+const SMOOTH = Object.freeze({ nova: 1, cosmo: 1, glorp: 1, zibble: 1, rivet: 1, sprig: 1, nyx: 1 });
 const smoothOff = typeof location !== 'undefined' && /[?&]smooth=0/.test(location.search);
 function smoothMaterial(m) {
-  if (!m?.isMeshStandardMaterial || !m.map) return; // flat-colour materials (the *_cut caps, Sprig, Nyx) are already smooth
+  if (!m?.isMeshStandardMaterial) return;
+  m.flatShading = false;
+  if (!m.map) { // flat-colour materials (the *_cut caps, Sprig, Nyx): smooth shading & matte finish
+    m.roughness = Math.max(m.roughness ?? 0.85, 0.85);
+    m.metalness = Math.min(m.metalness ?? 0.04, 0.04);
+    m.envMapIntensity = 0.6;
+    m.needsUpdate = true;
+    return;
+  }
   if (m.normalScale) m.normalScale.setScalar(0.18);
   m.roughness = 1; m.metalness = 0.04; m.roughnessMap = null; m.metalnessMap = null; m.aoMap = m.aoMap ? m.aoMap : null; if (m.aoMapIntensity != null) m.aoMapIntensity = 0.5;
   if (m.map) { m.map.anisotropy = 1; m.map.minFilter = THREE.LinearMipmapLinearFilter; m.map.generateMipmaps = true; }
@@ -120,7 +131,7 @@ export function buildImportedMover(id, fallback) {
       if (SMOOTH[id] && !smoothOff) (Array.isArray(node.material) ? node.material : [node.material]).forEach(smoothMaterial);
     });
     capHeight(rig);
-    if (!CLIP_MOVERS.has(id)) tuckArms(rig, joints.slice(0, 2)); // the clip rigs (Cosmo, Rivet, Nova) are skinned in one piece
+    if (!CLIP_MOVERS.has(id)) tuckArms(rig, joints.slice(0, 2), id); // the clip rigs (Cosmo, Rivet, Nova) are skinned in one piece
     if (MODEL_SCALE[id]) rig.scale.multiplyScalar(MODEL_SCALE[id]);
     body.remove(fallback);
     body.add(rig);

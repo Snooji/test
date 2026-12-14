@@ -123,8 +123,20 @@ function lockerView() {
   return `<section class="deep locker-deep"><div class="deephead paper">${btn('back')}<h1>${esc(api.t('crew_record', 'Crew & Record'))}</h1><i class="stripes"></i>${api.test() ? '' : groups(['locker', 'record'], 'locker')}</div></section>`;
 }
 const VIEWS = { locker: lockerView, settings: settingsView, pause: pauseView, home: homeView, modes: modesView, social: socialView, account: accountView, rewards: rewardsView, crew: crewView };
+const VIEW_SCREEN = { home: 'home', modes: 'play', locker: 'locker', crew: 'locker', social: 'social', rewards: 'rewards', settings: 'settings', account: 'account' };
 const MODAL = new Set(['modes', 'social', 'rewards', 'account']);
 const GAME_VIEWS = new Set(['pause']);
+let lastScreen = null;
+function notifyScreen() {
+  if (view === 'pause') return;
+  const menuVisible = !$('home')?.classList.contains('hidden') || !$('locker-screen')?.classList.contains('hidden');
+  if (!menuVisible) { lastScreen = null; return; }
+  const screen = VIEW_SCREEN[view] || 'home';
+  if (screen !== lastScreen) {
+    lastScreen = screen;
+    api?.onScreenChange?.(screen);
+  }
+}
 
 export function render() {
   if (!ready || !root) return;
@@ -135,6 +147,7 @@ export function render() {
   const sc = root.querySelector('.sheet .content, .drawer'); if (sc) sc.scrollTop = top;
   root.dataset.view = view;
   document.body.classList.toggle('sm-modal', view !== 'home');
+  notifyScreen();
 }
 const later = () => setTimeout(render, 40);
 function setView(v) { view = v; render(); }
@@ -184,7 +197,7 @@ function click(b) {
     case 'account': return legacy.signedIn() ? showAccount() : api.openSheet('hire');
     case 'quick': return $('btn-quick').click();
     case 'solo-online': return api.openSheet('jobs');
-    case 'couch': return api.openSheet('couch');
+    case 'couch': return api.startCouch ? api.startCouch() : api.openSheet('couch');
     case 'training': return api.openSheet('train');
     case 'full': case 'sab': case 'contracts': legacy.pick('tab', JOBKEY[k]); return later();
     case 'solo': case 'unranked': case 'ranked': legacy.pick('mode', k); return later();
@@ -222,8 +235,11 @@ export async function initStarsideMenu(options) {
   host = $('sm-menu'); if (!host) return;
   // a shadow root keeps the demo's class names (.sheet, .stamp, .record...) from colliding with the game's own styles
   const shadow = host.attachShadow({ mode: 'open' });
-  shadow.innerHTML = `<style>${menuCss}</style><div id="sm-menu"></div>`;
-  root = shadow.getElementById('sm-menu');
+  const style = document.createElement('style');
+  style.textContent = menuCss;
+  root = document.createElement('div');
+  root.id = 'sm-menu';
+  shadow.replaceChildren(style, root);
   [C, REF] = await Promise.all([fetch(ROOT + 'flow/controls.json').then(r => r.json()), fetch(ROOT + 'flow/refs.json').then(r => r.json())]);
   ready = true;
   root.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled && !b.closest('[inert]')) click(b); });

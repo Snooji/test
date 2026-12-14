@@ -379,7 +379,20 @@ function renderPanel() {
   if (!editing) { const d = document.createElement('div'); d.id = 'hint'; d.textContent = `Play the game normally in the frame. Switch size above, open any screen, then press Edit and click anything. You're editing the ${MODE_LABEL[mode]} layout.`; p.append(d); return; }
   if (!sel || !sel.isConnected) {
     const d = document.createElement('div'); d.id = 'hint';
-    d.innerHTML = 'Click an element to select it. A button picks the whole button (its text moves with it).<br><br>• Drag to move, handles to resize (Shift keeps proportions). Resizing never moves or resizes anything else<br>• Shift-click adds or removes elements: move, resize and restyle them all together<br>• Double-click or Alt-click picks the exact piece inside<br>• Arrow keys nudge (Shift = 10px)<br>• Pink line = centred, blue = edges line up; it snaps (hold Alt to turn snapping off)<br>• Ctrl+Z undoes';
+    const lines = [
+      'Click an element to select it. A button picks the whole button (its text moves with it).',
+      '',
+      '• Drag to move, handles to resize (Shift keeps proportions). Resizing never moves or resizes anything else',
+      '• Shift-click adds or removes elements: move, resize and restyle them all together',
+      '• Double-click or Alt-click picks the exact piece inside',
+      '• Arrow keys nudge (Shift = 10px)',
+      '• Pink line = centred, blue = edges line up; it snaps (hold Alt to turn snapping off)',
+      '• Ctrl+Z undoes',
+    ];
+    lines.forEach((line, i) => {
+      if (i) d.append(document.createElement('br'));
+      if (line) d.append(document.createTextNode(line));
+    });
     p.append(d); return;
   }
   const cs = doc.defaultView.getComputedStyle(sel);

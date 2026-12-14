@@ -8,7 +8,7 @@ function setup() {
   room.onMessage = () => {}; room.setSimulationInterval = () => {}; room.clients = [];
   const events = []; room.broadcast = (t, m) => { if (t === 'evt') events.push(m); };
   room.onCreate({ level: 'classic', dolly: true });
-  for (const id of ['A', 'B']) { room.clients.push({ sessionId: id, send: (t, m) => events.push({ to: id, ...m }) }); room.onJoin({ sessionId: id }, {}, { name: id === 'A' ? 'Ada' : 'Bo', email: id + '@x.io' }); }
+  for (const id of ['A', 'B', 'C']) { room.clients.push({ sessionId: id, send: (t, m) => events.push({ to: id, ...m }) }); room.onJoin({ sessionId: id }, {}, { name: id === 'A' ? 'Ada' : id === 'B' ? 'Bo' : 'Cy', email: id + '@x.io' }); }
   room.startRound();
   while (room.phase !== 'playing') room.tick(DT);
   return { room, a: room.players.get('A'), events, fd: room.items.get('flatdolly') };

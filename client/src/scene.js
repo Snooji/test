@@ -6,7 +6,7 @@ import { makeMover, makeItem, makeCat, sprite, labelTexture, mat } from './model
 import * as VX from './voxel.js';
 import { warmImportedMovers } from './imported-mover.js';
 import { truckDeparture } from './truck-departure.js';
-import { newPose, newState, targetPose, smoothPose, advancePhase, stepBob, armAngle, legAngle, legSplay, stepLength, taskCode, dropInY, SPEED, THROW_SECS, PLACE_SECS } from './anim.js';
+import { newPose, newState, targetPose, smoothPose, advancePhase, stepBob, armAngle, legAngle, legLift, legSplay, stepLength, taskCode, dropInY, SPEED, THROW_SECS, PLACE_SECS } from './anim.js';
 const RAIN_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lite') === '1'; // lite mode: no rain streaks
 import { TEAM_COLORS, status, teamMark, assistOn } from './a11y.js';
 
@@ -14,6 +14,23 @@ import { TEAM_COLORS, status, teamMark, assistOn } from './a11y.js';
 export { TEAM_COLORS };
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+const MENU_SCREEN_ANGLES = Object.freeze({
+  home: { target: [10, 1.2, 1], off: [-7, 9, 16], portraitTarget: [16, 1.2, 5], portraitOff: [-7, 9, 16] },
+  play: { target: [13.5, 1.4, 0], off: [-12, 8.5, 12], portraitTarget: [14.5, 1.4, 1], portraitOff: [-11, 9.5, 13.5] },
+  locker: { target: [14.5, 1.4, 2.5], off: [-3.5, 4.2, 10.5], portraitTarget: [14.5, 1.4, 2.8], portraitOff: [-3, 4.8, 12] },
+  social: { target: [15.5, 1.5, 1.5], off: [2.5, 6.5, 15.5], portraitTarget: [15.5, 1.5, 2], portraitOff: [3, 7.5, 17] },
+  rewards: { target: [17.5, 1.6, 0.5], off: [10.5, 6.2, 11.5], portraitTarget: [17.5, 1.6, 1], portraitOff: [11, 7.2, 13] },
+  settings: { target: [11.5, 1.3, -0.5], off: [-10, 11.5, -13.5], portraitTarget: [12.5, 1.3, -0.5], portraitOff: [-9, 12.5, -15] },
+  account: { target: [16.5, 1.5, -0.5], off: [8.5, 7.2, -12.5], portraitTarget: [16.5, 1.5, -0.5], portraitOff: [9.5, 8.2, -14] },
+});
+const MENU_SCREEN_ALIASES = Object.freeze({
+  modes: 'play', 'play-modes': 'play', contracts: 'play',
+  crew: 'locker', 'crew-record': 'locker',
+  friends: 'social',
+  trophy: 'rewards',
+  options: 'settings',
+  profile: 'account',
+});
 /** cells [x,y,z] a loaded item occupies relative to its grid anchor */
 const cellsOf = (it) => {
   if (it.g.cells) return it.g.cells;
@@ -56,6 +73,11 @@ export class GameScene {
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
     this.camTarget = new THREE.Vector3(11, 0, 0);
     this.camera.position.set(11, 22, 13);
+    this.cameraAngle = 'overhead'; // 'overhead' | 'ots' (over-the-shoulder)
+    this.paneCameraAngles = new Map();
+    this.otsState = { yaw: null };
+    this.lobbyAerial = false;
+    this.menuScreen = 'home';
     this.shakeT = 0;
 
     this.hemi = new THREE.HemisphereLight(0xfff6ec, 0x38342f, 1.4); this.scene.add(this.hemi); // soft neutral white (~4500-5000K): no pink/orange cast, not blue
@@ -87,6 +109,8 @@ export class GameScene {
     this.pings = [];
     this.parts = [];
     this.puffs = []; this.pal = 'off'; this.calm = false;
+    this.duelTags = new Map(); // duel key -> { sprite, texKey, fl }
+    this.chatBubbles = new Map(); // playerId -> { root, sprite, t, duration, baseW, baseH }
     { // soft round dust texture
       const c = document.createElement('canvas'); c.width = c.height = 64;
       const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
@@ -240,7 +264,10 @@ export class GameScene {
       let v = this.players.get(p.id);
       const partner = !!this.partners?.has(p.id); // sabotage: my fellow saboteur (only I see this)
       if (!v || v.char !== p.char || v.name !== p.name || v.suit !== p.suit || v.custom !== p.custom || (v.team || 0) !== (p.team || 0) || !!v.partner !== partner || v.pal !== this.pal) {
-        if (v) this.scene.remove(v.root);
+        if (v) {
+          this.disposePlayerExtras(p.id, v);
+          this.scene.remove(v.root);
+        }
         const root = makeMover(p.char, SUITS.find(x => x.id === p.suit)?.color ?? null, p.custom);
         const label = sprite(teamMark(p.team) + p.name, { fg: p.team ? TEAM_COLORS[p.team - 1] : '#fff', stroke: '#000', font: '700 40px "Barlow Semi Condensed", system-ui, sans-serif' }); // team games: names in team colours
         label.position.y = 2.5; root.add(label);
@@ -268,9 +295,10 @@ export class GameScene {
       }
       if (v.energy) v.energy.visible = showE;
       const faded = p.out || p.ghost; // knocked out, or (sabotage) a ghost mover who was wrongly voted out
-      v.root.traverse(o => { if (o.userData.isXray) { o.visible = !p.out; return; } if (o.userData.blob) return; /* the blob shadow stays soft */ if (o.material && o !== v.label) { o.material.transparent = faded; o.material.opacity = p.out ? 0.35 : p.ghost ? 0.45 : 1; } });
+      v.root.traverse(o => { if (o.userData.isXray) { o.visible = !p.out; return; } if (o.userData.blob || o.userData.keepMat) return; /* the blob shadow, revive ring, and chat bubbles keep their own material */ if (o.material && o !== v.label) { o.material.transparent = faded; o.material.opacity = p.out ? 0.35 : p.ghost ? 0.45 : 1; } });
+      this.updateReviveRing(v, p, snap.phase === 'playing' && !p.out);
     }
-    for (const [id, v] of this.players) if (!seen.has(id)) { this.scene.remove(v.root); this.players.delete(id); }
+    for (const [id, v] of this.players) if (!seen.has(id)) { this.disposePlayerExtras(id, v); this.scene.remove(v.root); this.players.delete(id); }
 
     // items
     const seenI = new Set();
@@ -385,6 +413,223 @@ export class GameScene {
   setPalette(key) {
     this.pal = key;
     for (const v of this.items.values()) { const w = v.obj?.userData?.warn; if (w) { v.obj.remove(w); v.obj.userData.warn = null; } }
+    for (const v of this.players.values()) if (v.reviveRing) v.reviveRing.userData.key = '';
+    for (const tag of this.duelTags.values()) tag.texKey = '';
+  }
+
+  /** Switch camera mode between 'overhead' (default) and 'ots' (over-the-shoulder). Pass playerId for a per-pane split-screen override. */
+  setCameraAngle(mode, playerId = null) {
+    const next = mode === 'ots' ? 'ots' : 'overhead';
+    if (playerId !== null && playerId !== undefined) {
+      this.paneCameraAngles.set(playerId, next);
+      if (this.panes) {
+        const pa = this.panes.find(p => p.id === playerId);
+        if (pa) pa.cameraAngle = next;
+      }
+      if (playerId === this.myId) this.cameraAngle = next;
+    } else {
+      this.cameraAngle = next;
+    }
+    return next;
+  }
+
+  /** Active camera angle ('overhead' | 'ots') for the given playerId or default view. */
+  getCameraAngle(playerId = null) {
+    if (playerId !== null && playerId !== undefined && this.paneCameraAngles.has(playerId)) {
+      return this.paneCameraAngles.get(playerId);
+    }
+    return this.cameraAngle || 'overhead';
+  }
+
+  /** Toggle aerial overview of the house and yard while lobby game-type settings are open. */
+  setLobbyAerialView(enabled) {
+    this.lobbyAerial = !!enabled;
+    if (this.lobbyAerial) this.camera.clearViewOffset();
+    return this.lobbyAerial;
+  }
+
+  /** Orbit the menu camera to a distinct hero angle of the moving truck for each menu screen. */
+  setMenuScreenAngle(screenName) {
+    const raw = String(screenName || 'home').toLowerCase().trim();
+    const resolved = MENU_SCREEN_ALIASES[raw] || (MENU_SCREEN_ANGLES[raw] ? raw : raw === 'lobby' ? 'lobby' : 'home');
+    this.menuScreen = resolved;
+    return resolved;
+  }
+
+  /** Attach a crisp overhead speech bubble sprite above a mover's head; auto-fades after durationMs. */
+  showChatBubble(playerId, text, durationMs = 3500) {
+    const clean = String(text ?? '').trim().slice(0, 72);
+    if (!clean) return;
+    const target = this.players.get(playerId) || this.lobbyCrew?.get(playerId);
+    if (!target?.root) return;
+    this.clearChatBubble(playerId);
+    const { tex, width, height } = chatBubbleTexture(clean);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    const baseH = height > 96 ? 1.06 : 0.78;
+    const baseW = Math.min(4.6, baseH * (width / height));
+    sp.scale.set(baseW, baseH, 1);
+    sp.position.y = 3.55;
+    sp.renderOrder = 15;
+    sp.userData.keepMat = true;
+    target.root.add(sp);
+    this.chatBubbles.set(playerId, {
+      root: target.root,
+      sprite: sp,
+      t: 0,
+      duration: Math.max(0.5, (Number(durationMs) || 3500) / 1000),
+      baseW,
+      baseH,
+    });
+  }
+
+  clearChatBubble(playerId) {
+    const existing = this.chatBubbles.get(playerId);
+    if (!existing) return;
+    existing.root?.remove(existing.sprite);
+    existing.sprite.material.map?.dispose();
+    existing.sprite.material.dispose();
+    this.chatBubbles.delete(playerId);
+  }
+
+  disposePlayerExtras(playerId, v) {
+    this.clearChatBubble(playerId);
+    if (v?.reviveRing) {
+      v.root.remove(v.reviveRing);
+      v.reviveRing.geometry?.dispose();
+      v.reviveRing.material?.map?.dispose();
+      v.reviveRing.material?.dispose();
+      v.reviveRing = null;
+    }
+  }
+
+  updateReviveRing(v, p, active) {
+    const show = !!p.downed && active;
+    if (!show) {
+      if (v.reviveRing) v.reviveRing.visible = false;
+      return;
+    }
+    if (!v.reviveRing) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 256;
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const matRing = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.1), matRing);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = 0.08;
+      mesh.renderOrder = 6;
+      mesh.userData = { keepMat: true, canvas, tex, key: '' };
+      v.root.add(mesh);
+      v.reviveRing = mesh;
+    }
+    const prog = Math.max(0, Math.min(1, Number(p.reviveProg) || 0));
+    const step = Math.round(prog * 60);
+    const key = `${step}|${this.pal}`;
+    if (v.reviveRing.userData.key !== key) {
+      v.reviveRing.userData.key = key;
+      drawReviveRing(v.reviveRing.userData.canvas, prog);
+      v.reviveRing.userData.tex.needsUpdate = true;
+    }
+    v.reviveRing.visible = true;
+  }
+
+  updateDuelTags(snap, t, myFl) {
+    const duels = snap?.phase === 'playing'
+      ? (Array.isArray(snap.duels) ? snap.duels : snap.duel ? [snap.duel] : [])
+      : [];
+    const activeKeys = new Set();
+    for (const d of duels) {
+      if (!d) continue;
+      const key = String(d.item ?? `${d.a}:${d.b}`);
+      activeKeys.add(key);
+      const va = d.a ? this.players.get(d.a) : null;
+      const vb = d.b ? this.players.get(d.b) : null;
+      const itemView = d.item ? this.items.get(d.item) : null;
+      let mx = 0, my = 0, mz = 0, fl = 0;
+      if (va && vb) {
+        mx = (va.root.position.x + vb.root.position.x) * 0.5;
+        my = (va.root.position.y + vb.root.position.y) * 0.5;
+        mz = (va.root.position.z + vb.root.position.z) * 0.5;
+        fl = va.data?.fl ?? vb.data?.fl ?? 0;
+      } else if (va || vb) {
+        const who = va || vb;
+        mx = who.root.position.x; my = who.root.position.y; mz = who.root.position.z;
+        fl = who.data?.fl ?? 0;
+      } else if (itemView) {
+        mx = itemView.obj.position.x; my = itemView.obj.position.y; mz = itemView.obj.position.z;
+        fl = itemView.data?.fl ?? 0;
+      } else continue;
+      let tag = this.duelTags.get(key);
+      const secs = d.t > 0 ? Math.ceil(d.t) : 0;
+      const texKey = `${secs}|${this.pal}`;
+      if (!tag) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: duelTagTexture(secs), transparent: true, depthTest: false, depthWrite: false }));
+        sp.scale.set(2.9, 0.78, 1);
+        sp.renderOrder = 14;
+        this.scene.add(sp);
+        tag = { sprite: sp, texKey, fl };
+        this.duelTags.set(key, tag);
+      } else if (tag.texKey !== texKey) {
+        tag.texKey = texKey;
+        tag.sprite.material.map?.dispose();
+        tag.sprite.material.map = duelTagTexture(secs);
+        tag.sprite.material.needsUpdate = true;
+      }
+      tag.fl = fl;
+      tag.sprite.position.set(mx, my + 3.25 + (this.calm ? 0 : Math.sin(t * 7) * 0.14), mz);
+      tag.sprite.visible = !this.lobbyMover && fl === myFl;
+    }
+    for (const [key, tag] of this.duelTags) {
+      if (!activeKeys.has(key)) {
+        this.scene.remove(tag.sprite);
+        tag.sprite.material.map?.dispose();
+        tag.sprite.material.dispose();
+        this.duelTags.delete(key);
+      }
+    }
+  }
+
+  updateChatBubbles(dt, t) {
+    for (const [playerId, b] of this.chatBubbles) {
+      b.t += dt;
+      if (b.t >= b.duration || !b.sprite.parent) {
+        this.clearChatBubble(playerId);
+        continue;
+      }
+      const enter = Math.min(1, b.t / 0.14);
+      const scale = 0.72 + 0.28 * (1 - (1 - enter) * (1 - enter));
+      const left = b.duration - b.t;
+      const fade = left < 0.45 ? Math.max(0, left / 0.45) : 1;
+      b.sprite.scale.set(b.baseW * scale, b.baseH * scale, 1);
+      b.sprite.material.opacity = fade;
+      b.sprite.position.y = 3.55 + (this.calm ? 0 : Math.sin(t * 3 + b.t) * 0.04);
+    }
+  }
+
+  /** Compute target and offset for a walking mover in either 'overhead' or 'ots' (over-the-shoulder) mode. */
+  computePlayerCamera(me, mode, yaw, zoom, otsState, dt, outTarget) {
+    if (mode === 'ots') {
+      const face = this.players.get(me.id)?.face ?? me.face ?? 0;
+      if (otsState.yaw === null || otsState.yaw === undefined) otsState.yaw = face;
+      else {
+        let df = face - otsState.yaw;
+        df = Math.atan2(Math.sin(df), Math.cos(df));
+        otsState.yaw += df * (1 - Math.exp(-6 * dt));
+      }
+      const heading = otsState.yaw + (yaw || 0);
+      const sinH = Math.sin(heading), cosH = Math.cos(heading);
+      const back = 5.5 * zoom, high = 3.8 * zoom, shoulder = 0.65, ahead = 3.0;
+      outTarget.set(me.x + sinH * ahead, (me.y || 0) + 1.45, me.z + cosH * ahead);
+      return [-sinH * (back + ahead) - cosH * shoulder, high - 1.45, -cosH * (back + ahead) + sinH * shoulder];
+    }
+    otsState.yaw = null;
+    outTarget.set(me.x, me.y || 0, me.z);
+    let ox = 0, oy = 13 * zoom, oz = 8 * zoom;
+    if (yaw) {
+      const c = Math.cos(yaw), sn = Math.sin(yaw);
+      [ox, oz] = [ox * c + oz * sn, -ox * sn + oz * c];
+    }
+    return [ox, oy, oz];
   }
   /** camera shake: `t` seconds at `amp` metres (a crunch is the default; small knocks use less) */
   shake(t = 0.4, amp = 0.5) { if (!this.noShake && t >= (this.shakeT || 0)) { this.shakeT = t; this.shakeAmp = amp; } }
@@ -651,6 +896,7 @@ export class GameScene {
   showFloor(myFl) {
     (this.storeys || []).forEach((g, k) => { if (k) g.visible = k <= myFl; });
     for (const pg of this.pings || []) pg.g.visible = (pg.fl || 0) === myFl;
+    for (const tag of this.duelTags?.values() || []) tag.sprite.visible = !this.lobbyMover && (tag.fl || 0) === myFl;
     if (this.cat) this.cat.visible = myFl === 0;
   }
   /** put every mover and thing on show for a mover on floor `myFl` (for the extra split-screen panes) */
@@ -661,12 +907,24 @@ export class GameScene {
   }
   /**
    * Split-screen for couch co-op: `ids` = the movers on this screen, in order (the first is this tab's main player).
+   * Entries may be player IDs or `{ id, cameraAngle }`; optional `options.cameraAngles` maps playerId -> 'overhead' | 'ots'.
    * 1 pane fills the screen, 2 sit side by side, 3 and 4 are a 2×2 grid. Pass [] to go back to one full view.
    */
-  setPanes(ids) {
+  setPanes(ids, options = null) {
     const old = new Map((this.panes || []).map(p => [p.id, p]));
-    this.panes = ids.length > 1 ? ids.map((id, i) => old.get(id) || {
-      id, yaw: 0, tyaw: 0, cam: i ? new THREE.PerspectiveCamera(42, 1, 0.1, 200) : this.camera, target: new THREE.Vector3(), look: null,
+    const angles = options?.cameraAngles || options || null;
+    const list = (ids || []).map(entry => (typeof entry === 'object' && entry !== null ? entry : { id: entry }));
+    this.panes = list.length > 1 ? list.map((entry, i) => {
+      const id = entry.id;
+      const prev = old.get(id);
+      const optAngle = entry.cameraAngle ?? (angles instanceof Map ? angles.get(id) : angles?.[id]);
+      const cameraAngle = optAngle ? (optAngle === 'ots' ? 'ots' : 'overhead') : (prev?.cameraAngle || null);
+      if (cameraAngle) this.paneCameraAngles.set(id, cameraAngle);
+      if (prev) { prev.cameraAngle = cameraAngle; return prev; }
+      return {
+        id, yaw: 0, tyaw: 0, cameraAngle, otsState: { yaw: null },
+        cam: i ? new THREE.PerspectiveCamera(42, 1, 0.1, 200) : this.camera, target: new THREE.Vector3(), look: null,
+      };
     }) : null;
     this.resize();
   }
@@ -678,15 +936,20 @@ export class GameScene {
   }
   /** the camera of an extra pane (the first pane uses the main camera and its own smoothing) */
   paneCamera(pa, me, dt) {
-    let tgt, off;
-    if (this.drive || !me) { tgt = this.camTarget; off = this.camOff; }
-    else if (me.loadMode) { tgt = [15.2, 1.5, 0]; off = [-6, 11, 9]; }
-    else { tgt = [me.x, me.y || 0, me.z]; off = [0, 13, 8]; }
-    pa.target.set(tgt.x ?? tgt[0], tgt.y ?? tgt[1], tgt.z ?? tgt[2]);
-    const zoom = me && !me.loadMode && !this.lobbyMover ? (this.camZoom || 1) : 1;
-    let [ox, oy, oz] = off.map(v => v * zoom);
-    const yaw = !me || this.drive ? 0 : me.loadMode ? pa.tyaw : pa.yaw;
-    if (yaw) { const c = Math.cos(yaw), sn = Math.sin(yaw); [ox, oz] = [ox * c + oz * sn, -ox * sn + oz * c]; }
+    let ox, oy, oz;
+    if (this.drive || !me) {
+      pa.target.copy(this.camTarget);
+      [ox, oy, oz] = this.camOff;
+    } else if (me.loadMode) {
+      pa.target.set(15.2, 1.5, 0);
+      [ox, oy, oz] = [-6, 11, 9];
+      if (pa.tyaw) { const c = Math.cos(pa.tyaw), sn = Math.sin(pa.tyaw); [ox, oz] = [ox * c + oz * sn, -ox * sn + oz * c]; }
+    } else {
+      const mode = pa.cameraAngle || this.getCameraAngle(pa.id);
+      const zoom = !this.lobbyMover ? (this.camZoom || 1) : 1;
+      pa.otsState ||= { yaw: null };
+      [ox, oy, oz] = this.computePlayerCamera(me, mode, pa.yaw || 0, zoom, pa.otsState, dt, pa.target);
+    }
     const k = 4, cam = pa.cam;
     if (!pa.look) { pa.look = pa.target.clone(); cam.position.set(pa.target.x + ox, pa.target.y + oy, pa.target.z + oz); }
     cam.position.x = damp(cam.position.x, pa.target.x + ox, k, dt);
@@ -765,7 +1028,8 @@ export class GameScene {
     const body = v.root.userData.body;
     let a = v.anim;
     if (!a) {
-      a = v.anim = { phase: 0, work: 0, speed: 0, idle: Math.random() * 6.28, cur: newPose(), tgt: newPose(), S: newState(), wasCarry: false, wasLoad: false, throwT: 0, throwKind: 0, arms: [], legL: body.userData.legL || null, legR: body.userData.legR || null };
+      const legL = body.userData.legL || null, legR = body.userData.legR || null;
+      a = v.anim = { phase: 0, work: 0, speed: 0, idle: Math.random() * 6.28, downed: 0, cur: newPose(), tgt: newPose(), S: newState(), wasCarry: false, wasLoad: false, throwT: 0, throwKind: 0, arms: [], legL, legR, legLY: legL ? legL.position.y : 0, legRY: legR ? legR.position.y : 0 };
       body.rotation.order = 'YXZ'; // heading first, then lean and roll in the mover's own frame
       body.traverse(o => { if (o.userData.arm !== undefined) a.arms.push(o); });
     }
@@ -781,8 +1045,10 @@ export class GameScene {
     if (S.carry === 2) { const f = v.face, dx = it.x - p.x, dz = it.z - p.z; S.side = (dx * Math.cos(f) - dz * Math.sin(f)) / 0.8; } // which side of me the shared load hangs on
     S.loadMode = !!p.loadMode; S.dolly = !!(p.dolly || p.flatDolly) && !p.carry;
     S.task = p.task ? taskCode(p.task.kind) : 0;
-    S.duel = false; if (snap?.duels) for (const d of snap.duels) if (d.a === p.id || d.b === p.id) { S.duel = true; break; }
-    S.injured = p.injured > 0; S.dash = !!p.dashing; S.energy = p.energy ?? 1;
+    S.duel = false;
+    const duelsList = Array.isArray(snap?.duels) ? snap.duels : snap?.duel ? [snap.duel] : null;
+    if (duelsList) for (const d of duelsList) if (d && (d.a === p.id || d.b === p.id)) { S.duel = true; break; }
+    S.injured = p.injured > 0 || !!p.downed; S.dash = !!p.dashing; S.energy = p.energy ?? 1;
     const carrying = !!p.carry;
     if (a.wasCarry && !carrying && !p.out) { a.throwKind = a.wasLoad ? 1 : 2; a.throwT = a.throwKind === 1 ? THROW_SECS : PLACE_SECS; } // let go: throw it in the truck / set it down
     else if (carrying && !a.wasCarry) v.squash = 0.25; // little squash when lifting
@@ -810,11 +1076,14 @@ export class GameScene {
         || result.winners === 'crew' && !result.sabotage.saboteurs.some(mover => mover.id === p.id)
         : result?.winnerId === p.id);
     if (won) y += Math.max(0, Math.sin(bt * 4.2)) * 0.18;
+    a.downed = damp(a.downed || 0, p.downed && !p.out ? 1 : 0, 10, dt);
+    if (a.downed > 0.001) y -= a.downed * 0.28;
     body.position.y = a.bob = y;
-    const pitch = (atResults && !won ? 0.13 : 0) + c.lean + (c.wob ? Math.sin(a.work) * c.wob * 1.3 : 0) + (snap?.zeroG && !p.out ? Math.sin(t * 1.3 + a.idle) * 0.15 : 0);
-    const roll = sinP * c.rollStep + c.limp * 0.07 * Math.sin(a.phase * 0.5 + 0.8) * Math.min(1, a.speed) + Math.sin(bt * 0.9) * 0.022 * breathe + (c.wob ? Math.sin(t * 7.5) * c.wob : 0);
+    const pitch = (atResults && !won ? 0.13 : 0) + c.lean + a.downed * 0.65 + (c.wob ? Math.sin(a.work) * c.wob * 1.3 : 0) + (snap?.zeroG && !p.out ? Math.sin(t * 1.3 + a.idle) * 0.15 : 0);
+    const roll = sinP * c.rollStep + a.downed * 0.42 + c.limp * 0.07 * Math.sin(a.phase * 0.5 + 0.8) * Math.min(1, a.speed) + Math.sin(bt * 0.9) * 0.022 * breathe + (c.wob ? Math.sin(t * 7.5) * c.wob : 0);
     body.rotation.set(pitch, v.face - (lite ? 0 : sinP * c.twist), roll);
-    let sy = 1 - c.crouch * 0.9 + Math.sin(bt * 2.3) * 0.012 * breathe, sx = 1 + c.crouch * 0.25;
+    let sy = (1 - c.crouch * 0.9 + Math.sin(bt * 2.3) * 0.012 * breathe) * (1 - a.downed * 0.22);
+    let sx = (1 + c.crouch * 0.25) * (1 + a.downed * 0.1);
     if (v.squash > 0) { v.squash = Math.max(0, v.squash - dt); const k = v.squash * 0.8; sx += k; sy -= k; }
     const cap = body.userData.cap || 1; body.scale.set(sx * cap, sy * cap, sx * cap);
     const arms = a.arms;
@@ -826,6 +1095,9 @@ export class GameScene {
     if (a.legL) { // procedural movers: legs alternate from the gait phase (roster models have no separate legs)
       a.legL.rotation.x = legAngle(c, -1, a.phase); a.legL.rotation.z = legSplay(c, -1);
       a.legR.rotation.x = legAngle(c, 1, a.phase); a.legR.rotation.z = legSplay(c, 1);
+      const liftOn = !this.calm && a.downed < 0.5;
+      a.legL.position.y = a.legLY + (liftOn ? legLift(c, -1, a.phase) : 0);
+      a.legR.position.y = a.legRY + (liftOn ? legLift(c, 1, a.phase) : 0);
     }
     if (body.userData.applyImportedPose) { const x = a.ext || (a.ext = {}); x.pose = c; x.t = bt; x.dt = dt; x.speed = a.speed; x.phase = a.phase; x.won = won; x.out = !!p.out; x.lite = lite; x.S = S; body.userData.applyImportedPose(x); }
   }
@@ -1016,7 +1288,7 @@ export class GameScene {
     }
     const plates = new Set([...(this.lobbyCrew?.values() || [])].map(m => m.plate));
     this.scene.traverse(o => {
-      if (!o.isSprite || plates.has(o)) return;
+      if (!o.isSprite || plates.has(o) || o.userData.keepMat) return;
       if (quiet && o.visible) { o.userData.hushed = true; o.visible = false; }
       else if (!quiet && o.userData.hushed) { o.userData.hushed = false; o.visible = true; }
     });
@@ -1219,6 +1491,9 @@ export class GameScene {
     for (const v of this.players.values()) {
       const p = v.data; if (!p) continue;
       if (!v.xrDone || (this.fc & 63) === 0) { addXray(v.root.userData.body); if (v.root.userData.body.children.length) v.xrDone = true; } // models arrive late: give new meshes a see-through-walls silhouette
+      if (v.reviveRing?.visible) {
+        v.reviveRing.material.opacity = this.calm ? 0.9 : 0.78 + Math.sin(t * 5) * 0.18;
+      }
       if (p.task) {
         const it = snap.items.find(i => i.id === p.task.id);
         if (it) {
@@ -1269,6 +1544,8 @@ export class GameScene {
       return true;
     });
 
+    this.updateDuelTags(snap, t, myFl);
+    this.updateChatBubbles(dt, t);
     this.updateArrow(me, snap, t);
 
     // training objective marker
@@ -1338,22 +1615,47 @@ export class GameScene {
       this.camTarget.set(path.centerX, 1, path.laneZ); this.camOff = [-12, 13, 11];
     }
 
-    if (this.houseRoof) this.houseRoof.visible = !!this.drive || !me;
+    if (snap?.phase === 'playing' || snap?.phase === 'countdown') this.lobbyAerial = false;
+    const aerialOn = this.lobbyAerial && (snap?.phase === 'lobby' || this.demoMode);
+    const menuOrbit = this.demoMode && this.menuScreen && this.menuScreen !== 'home' && this.menuScreen !== 'locker' && this.menuScreen !== 'lobby';
+    if (this.houseRoof) this.houseRoof.visible = (!!this.drive || !me) && !aerialOn;
     // camera
+    let camYawHandled = false;
     if (this.drive) { /* following the truck (set above) */ }
-    else if (this.lobbyMover) this.frameLobbyMover(t);
+    else if (aerialOn) {
+      if (this.lobbyMover) this.floatLobbyCrew(t);
+      this.camera.clearViewOffset();
+      const sway = this.calm ? 0 : Math.sin(t * 0.25) * 1.5;
+      this.camTarget.set(-2, 0.5, 0);
+      this.camOff = [4 + sway, 28, 22];
+    } else if (menuOrbit) {
+      if (this.lobbyMover) this.floatLobbyCrew(t);
+      this.camera.clearViewOffset();
+      const preset = MENU_SCREEN_ANGLES[this.menuScreen] || MENU_SCREEN_ANGLES.home;
+      const portrait = this.camera.aspect < 1;
+      const tgt = (portrait && preset.portraitTarget) || preset.target;
+      this.camTarget.set(tgt[0], tgt[1], tgt[2]);
+      this.camOff = ((portrait && preset.portraitOff) || preset.off).slice();
+    } else if (this.lobbyMover) this.frameLobbyMover(t);
     else if (me) {
       if (me.loadMode) { this.camTarget.set(15.2, 1.5, 0); this.camOff = [-6, 11, 9]; }
-      else { this.camTarget.set(me.x, me.y || 0, me.z); this.camOff = [0, 13, 8]; } // close in: you see your room and the next, not the whole house
+      else {
+        const mode = this.getCameraAngle(this.myId);
+        const zoom = this.camZoom || 1;
+        this.camOff = this.computePlayerCamera(me, mode, this.camYaw || 0, zoom, this.otsState, dt, this.camTarget);
+        camYawHandled = true;
+      }
     } else if (this.demoMode) {
       // Frame the dispatch lane and the truck beside the menu.
+      const preset = MENU_SCREEN_ANGLES[this.menuScreen] || MENU_SCREEN_ANGLES.home;
       const portrait = this.camera.aspect < 1;
-      this.camTarget.set(portrait ? 16 : 10, 1.2, portrait ? 5 : 1);
-      this.camOff = [-7, 9, 16];
+      const tgt = (portrait && preset.portraitTarget) || preset.target;
+      this.camTarget.set(tgt[0], tgt[1], tgt[2]);
+      this.camOff = ((portrait && preset.portraitOff) || preset.off).slice();
     } else { this.camTarget.set(-2, 0, 0); this.camOff = [0, 34, 20]; }
-    const zoom = me && !me.loadMode && !this.lobbyMover ? (this.camZoom || 1) : 1; // settings: Close / Normal / Far (walking around only)
+    const zoom = !camYawHandled && me && !me.loadMode && !this.lobbyMover ? (this.camZoom || 1) : 1; // settings: Close / Normal / Far (walking around only)
     let [ox, oy, oz] = this.camOff.map(v => v * zoom);
-    const yaw = !me || this.drive || this.lobbyMover ? 0 : me.loadMode ? this.truckYaw || 0 : this.camYaw || 0; // turned by the player (walking around and in the truck)
+    const yaw = camYawHandled || !me || this.drive || this.lobbyMover || aerialOn ? 0 : me.loadMode ? this.truckYaw || 0 : this.camYaw || 0; // turned by the player (walking around and in the truck)
     if (yaw) {
       const c = Math.cos(yaw), sn = Math.sin(yaw);
       [ox, oz] = [ox * c + oz * sn, -ox * sn + oz * c];
@@ -1418,6 +1720,142 @@ function progressTexture(p, kind) {
   g.fillStyle = '#fff'; g.font = '700 22px "Barlow Semi Condensed", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(kind === 'wrap' ? 'PAD-WRAPPING…' : 'DISASSEMBLING…', 128, 21);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+const hexCss = (n) => '#' + n.toString(16).padStart(6, '0');
+
+/** Crisp in-world banner shown above two duelling movers so spectators and other players see the tap battle. */
+function duelTagTexture(secs) {
+  const w = 360, h = 96, K = 2;
+  const c = document.createElement('canvas');
+  c.width = w * K; c.height = h * K;
+  const g = c.getContext('2d');
+  g.scale(K, K);
+  const st = status();
+  g.fillStyle = hexCss(0x171310);
+  g.globalAlpha = 0.92;
+  g.beginPath(); g.roundRect(6, 8, w - 12, h - 16, 12); g.fill();
+  g.globalAlpha = 1;
+  g.lineWidth = 5;
+  g.strokeStyle = st.bad;
+  g.stroke();
+  const label = secs > 0 ? `TAP BATTLE! ${secs}s` : 'TAP BATTLE!';
+  g.font = '800 38px "Barlow Semi Condensed", system-ui, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = hexCss(0x171310);
+  g.strokeText(label, w / 2, h / 2 + 1);
+  g.fillStyle = st.warn;
+  g.fillText(label, w / 2, h / 2 + 1);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** Crisp 1-or-2-line speech bubble canvas texture for 3D overhead proximity chat. */
+function chatBubbleTexture(text) {
+  const font = '700 28px "Barlow Semi Condensed", system-ui, sans-serif';
+  const maxLineW = 360, padX = 22, padY = 14, lineH = 34, tailH = 14, K = 2;
+  const probe = document.createElement('canvas').getContext('2d');
+  probe.font = font;
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines = [];
+  let cur = '';
+  let truncated = false;
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    const candidate = cur ? `${cur} ${word}` : word;
+    if (probe.measureText(candidate).width <= maxLineW) {
+      cur = candidate;
+    } else if (lines.length === 0) {
+      if (cur) { lines.push(cur); cur = word; }
+      else { lines.push(word.slice(0, 26) + (word.length > 26 ? '…' : '')); cur = ''; }
+    } else {
+      truncated = true;
+      break;
+    }
+  }
+  if (cur && lines.length < 2) {
+    let tail = cur + (truncated ? '…' : '');
+    while (tail.length > 3 && probe.measureText(tail).width > maxLineW) tail = tail.slice(0, -2) + '…';
+    lines.push(tail);
+  }
+  if (!lines.length) lines.push(text.slice(0, 28));
+  const textW = Math.max(88, ...lines.map(l => probe.measureText(l).width));
+  const boxW = Math.min(maxLineW + padX * 2, Math.ceil(textW + padX * 2));
+  const boxH = lines.length * lineH + padY * 2;
+  const width = boxW + 12, height = boxH + tailH + 10;
+  const c = document.createElement('canvas');
+  c.width = width * K; c.height = height * K;
+  const g = c.getContext('2d');
+  g.scale(K, K);
+  const x0 = 6, y0 = 4, r = 12, cx = width / 2;
+  g.fillStyle = hexCss(0xf8f5ee);
+  g.strokeStyle = hexCss(0x171310);
+  g.lineWidth = 4;
+  g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(x0 + r, y0);
+  g.lineTo(x0 + boxW - r, y0);
+  g.quadraticCurveTo(x0 + boxW, y0, x0 + boxW, y0 + r);
+  g.lineTo(x0 + boxW, y0 + boxH - r);
+  g.quadraticCurveTo(x0 + boxW, y0 + boxH, x0 + boxW - r, y0 + boxH);
+  g.lineTo(cx + 10, y0 + boxH);
+  g.lineTo(cx, y0 + boxH + tailH);
+  g.lineTo(cx - 10, y0 + boxH);
+  g.lineTo(x0 + r, y0 + boxH);
+  g.quadraticCurveTo(x0, y0 + boxH, x0, y0 + boxH - r);
+  g.lineTo(x0, y0 + r);
+  g.quadraticCurveTo(x0, y0, x0 + r, y0);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.font = font;
+  g.fillStyle = hexCss(0x171310);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const startY = y0 + padY + lineH / 2;
+  lines.forEach((line, idx) => g.fillText(line, cx, startY + idx * lineH));
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return { tex, width, height };
+}
+
+/** Ground revive progress ring drawn into a reusable canvas (prog 0..1). */
+function drawReviveRing(canvas, prog) {
+  const g = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height, cx = w / 2, cy = h / 2;
+  g.clearRect(0, 0, w, h);
+  const st = status();
+  const radius = w * 0.39, trackW = w * 0.105;
+  // Dark high-contrast backing ring so the revive ring reads on both light and dark floors
+  g.beginPath();
+  g.arc(cx, cy, radius, 0, Math.PI * 2);
+  g.strokeStyle = hexCss(0x171310);
+  g.globalAlpha = 0.72;
+  g.lineWidth = trackW + 8;
+  g.stroke();
+  // Base alert ring (bad/warn colour so downed movers stand out immediately)
+  g.beginPath();
+  g.arc(cx, cy, radius, 0, Math.PI * 2);
+  g.strokeStyle = prog > 0.01 ? st.warn : st.bad;
+  g.globalAlpha = 0.55;
+  g.lineWidth = trackW;
+  g.stroke();
+  // Foreground revive progress arc (fills clockwise from 12 o'clock)
+  if (prog > 0.005) {
+    const start = -Math.PI / 2;
+    const end = start + Math.PI * 2 * Math.min(1, prog);
+    g.beginPath();
+    g.arc(cx, cy, radius, start, end);
+    g.strokeStyle = st.good;
+    g.globalAlpha = 1;
+    g.lineWidth = trackW;
+    g.lineCap = 'butt';
+    g.stroke();
+  }
+  g.globalAlpha = 1;
 }
 
 /** the little signs that something has been tampered with: a sagging box, a dangling tape strip, frayed pads */

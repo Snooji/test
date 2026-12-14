@@ -1,7 +1,7 @@
 /* JMI V3 candidate — loaded AFTER style.css and dock-ui.css, opt-in html.jmi-v3 only.
    Existing JS, state, scene, pointer event and layout contracts remain authoritative.
    Source-specific styling; do not replace existing DOM or import gallery JS. */
-html.jmi-v3{--jmi-ink:#101b28;--jmi-panel:#23364c;--jmi-paper:#f4eadb;--jmi-cream:#f5f0e3;--jmi-cream-hi:#fbf3e6;--jmi-dark:#171310;--jmi-night:#081321;--jmi-charcoal:#252826;--jmi-muted:#5d5e58;--jmi-slate:#35465b;--jmi-disabled:#414953;--jmi-board:#c69a60;--jmi-action:#ff8a30;--jmi-orange-deep:#bd4807;--jmi-hover:#ffcb69;--jmi-gold:#e8bd45;--jmi-focus:#72e9d5;--jmi-teal:#2ec4b6;--jmi-teal-dark:#087e88;--jmi-switch-off:#5d5e58;--jmi-switch-on:#2ec4b6;--jmi-danger:#e5534b;--jmi-warn-soft:#ffb0a9;--jmi-white:#ffffff;--jmi-black:#000000;--jmi-shadow-ink:#101b2870;--jmi-shadow-text:#101b2890;--jmi-subtle-border:#596d81;--f-display:'Bungee',sans-serif;--f-ui:'Barlow Semi Condensed',sans-serif;--f-mono:'IBM Plex Mono',monospace;--dock:#101b28;--dock-deep:#101b28;--dock-panel:#23364c;--dock-control:#23364c;--dock-ink:#f4eadb;--dock-action:#ff8a30;--dock-light:#72e9d5;--dock-muted:#c7d1db;--dock-line:#101b28;--gm-bg:#23364c;--gm-ink:#f4eadb;--gm-accent:#ff8a30;--gm-gold:#72e9d5;--gm-dim:#c7d1db;--gm-line:#101b28}
+html.jmi-v3{--jmi-ink:#101b28;--jmi-panel:#23364c;--jmi-paper:#f4eadb;--jmi-cream:#f5f0e3;--jmi-cream-hi:#fbf3e6;--jmi-dark:#171310;--jmi-night:#081321;--jmi-charcoal:#252826;--jmi-muted:#5d5e58;--jmi-slate:#35465b;--jmi-disabled:#414953;--jmi-board:#c69a60;--jmi-action:#ff8a30;--jmi-orange-deep:#bd4807;--jmi-hover:#ffcb69;--jmi-gold:#e8bd45;--jmi-focus:#72e9d5;--jmi-teal:#2ec4b6;--jmi-teal-dark:#087e88;--jmi-switch-off:#5d5e58;--jmi-switch-on:#2ec4b6;--jmi-danger:#e5534b;--jmi-warn-soft:#ffb0a9;--jmi-white:#ffffff;--jmi-black:#000000;--jmi-shadow-ink:#101b2870;--jmi-shadow-text:#101b2890;--jmi-subtle-border:#596d81;--jmi-sm-paper:#ffeed7;--jmi-sm-card:#fff6e8;--jmi-sm-tile:#fef0d9;--jmi-sm-input:#fffdf7;--jmi-sm-rim:#fff9f0;--jmi-sm-inset:#fff7eb;--jmi-sm-shadow:#c59c75;--jmi-sm-tile-shadow:#b79677;--jmi-sm-border:#bca487;--jmi-sm-rule:#cfbca4;--jmi-sm-orange:#ff850b;--jmi-sm-on-orange:#fff9f1;--jmi-sm-sub:#4a3e30;--jmi-sm-mint:#39e9d5;--jmi-sm-mint-ring:#87f7e7;--f-display:'Bungee',sans-serif;--f-ui:'Barlow Semi Condensed',sans-serif;--f-mono:'IBM Plex Mono',monospace;--dock:#101b28;--dock-deep:#101b28;--dock-panel:#23364c;--dock-control:#23364c;--dock-ink:#f4eadb;--dock-action:#ff8a30;--dock-light:#72e9d5;--dock-muted:#c7d1db;--dock-line:#101b28;--gm-bg:#23364c;--gm-ink:#f4eadb;--gm-accent:#ff8a30;--gm-gold:#72e9d5;--gm-dim:#c7d1db;--gm-line:#101b28}
 /* Reference roles use only bundled font weights. */
 html.jmi-v3 {
   --jmi-type-h1:400 48px/56px var(--f-display);
@@ -113,7 +113,7 @@ html.jmi-v3 :is(#sheet,#game-menu,#results) input[type=range]{accent-color:var(-
 html.jmi-v3 :is(#sheet,#game-menu) input:is([type=checkbox],[type=radio]){accent-color:var(--jmi-action);width:24px;height:24px}
 html.jmi-v3 :is(#sheet,#game-menu) :is(label.check,.gm-list li){min-height:44px}
 html.jmi-v3 :is(#sheet,#results) :is(.rankbar,.mv-bar){background:var(--jmi-panel);border:2px solid var(--jmi-ink);border-radius:5px;overflow:hidden}
-html.jmi-v3 :is(#sheet,#results) :is(.rankbar,.mv-bar)>i{background:repeating-linear-gradient(132deg,var(--jmi-action) 0 14px,var(--jmi-hover) 14px 24px)}
+html.jmi-v3 :is(#sheet,#results) :is(.rankbar,.mv-bar)>i{background:var(--jmi-action)}
 /* HUD — intentionally style-only. Preserve existing canvas, touch area, position and z-index. */
 html.jmi-v3 #hud .pill{background:var(--jmi-panel);color:var(--jmi-paper);border:2px solid var(--jmi-ink);border-radius:6px;box-shadow:none}
 html.jmi-v3 #hud :is(#hud-timer,#hud-score,#hud-truck,#sab-lost,#sab-safety),html.jmi-v3 :is(#duel-t,#meeting-timer,#dispatch-count,#countdown,#replay-time){font-family:var(--f-mono);font-variant-numeric:tabular-nums}
@@ -1275,7 +1275,7 @@ html.jmi-v3 #locker-chars .locker-showcase{
   grid-template-columns:44px minmax(0,1fr) 44px;
   align-items:center;
   border-radius:12px 12px 0 0;
-  background:radial-gradient(ellipse at 50% 75%,#30536a,#142432 62%,#101b28);
+  background:var(--jmi-panel);
 }
 html.jmi-v3 #locker-chars .locker-figure{
   display:grid;
@@ -2161,12 +2161,12 @@ html.jmi-v3 body:has(#lobby:not(.hidden) #lobby-options:not([hidden])) #chat .qu
   #locker-screen .locker-tabs{grid-column:2;grid-row:1;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 0 10px;background:none;align-self:end}
   #locker-screen .locker-tabs button{min-height:54px;min-width:0;padding:6px 8px;font-size:15px;flex-direction:row;gap:6px}
   #locker-screen [data-ui-section]{grid-column:2;grid-row:2;z-index:2;display:block;--lk-panel:none;align-self:start;
-    background:linear-gradient(140deg,#fff4e4,#ffe7c9);border:3px solid var(--lk-edge);border-radius:20px;padding:13px 17px 18px;max-height:100%;overflow:auto;
-    box-shadow:inset 0 2px #fff9f0,inset 0 -4px #c59c75,0 4px #081421}
+    background:var(--jmi-sm-paper);border:3px solid var(--lk-edge);border-radius:20px;padding:13px 17px 18px;max-height:100%;overflow:auto;
+    box-shadow:inset 0 2px var(--jmi-sm-rim),inset 0 -4px var(--jmi-sm-shadow),0 4px var(--jmi-night)}
   #locker-screen [data-ui-section][hidden]{display:none}
   #locker-screen [data-ui-section] :is(.locker-info,.locker-inventory,.locker-actions,.locker-reserves){background:none;border:0;padding:0;margin:0 0 10px;min-height:0}
   #locker-screen #locker-chars .mv-pick{display:flex;flex-direction:column;gap:0}
-  #locker-screen #locker-chars .mv-pick > .locker-identity{order:2;margin:2px 0 10px;padding:8px 10px;border:2px solid #bca487;border-radius:12px;background-color:#fff6e8;grid-template-columns:3.2rem minmax(0,1fr) 28px}
+  #locker-screen #locker-chars .mv-pick > .locker-identity{order:2;margin:2px 0 10px;padding:8px 10px;border:2px solid var(--jmi-sm-border);border-radius:12px;background-color:var(--jmi-sm-card);grid-template-columns:3.2rem minmax(0,1fr) 28px}
   #locker-screen #locker-chars .mv-pick > .locker-inventory{order:1}
   #locker-screen #locker-chars .mv-pick > .locker-actions{order:3;display:flex;gap:8px}
   #locker-screen #locker-chars .mv-pick > .locker-actions > *{flex:1 1 0}
@@ -2176,11 +2176,11 @@ html.jmi-v3 body:has(#lobby:not(.hidden) #lobby-options:not([hidden])) #chat .qu
   #locker-screen #locker-chars .mv-grid,#locker-screen #locker-suits{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
   /* demo choice cards: portrait and name together in one card */
   html #locker-screen #locker-chars .locker-core .mv-tile,html #locker-screen #locker-suits .lk-suit,html #locker-screen #locker-chars .locker-core .mv-tile[aria-pressed],html #locker-screen #locker-suits .lk-suit[aria-pressed]{
-    border-image-source:none!important;border-image-width:0!important;background:linear-gradient(#fffdfa,#fde9cf)!important;border:2.5px solid #101b28!important;border-radius:14px;box-shadow:0 3px #b79677,inset 0 0 0 3px #fff7eb!important;
+    border-image-source:none!important;border-image-width:0!important;background:var(--jmi-sm-tile)!important;border:2.5px solid var(--jmi-ink)!important;border-radius:14px;box-shadow:0 3px var(--jmi-sm-tile-shadow),inset 0 0 0 3px var(--jmi-sm-inset)!important;
     min-height:106px;padding:6px;gap:4px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  html #locker-screen #locker-chars .locker-core .mv-tile[aria-pressed=true],html #locker-screen #locker-suits .lk-suit[aria-pressed=true]{box-shadow:0 0 0 3px #39e9d5,inset 0 0 0 3px #87f7e7!important;background:#fff!important}
+  html #locker-screen #locker-chars .locker-core .mv-tile[aria-pressed=true],html #locker-screen #locker-suits .lk-suit[aria-pressed=true]{box-shadow:0 0 0 3px var(--jmi-sm-mint),inset 0 0 0 3px var(--jmi-sm-mint-ring)!important;background:var(--jmi-white)!important}
   #locker-screen #locker-chars .locker-core .mv-tile > :is(svg,img,canvas){width:100%;height:auto;max-height:76px;aspect-ratio:auto;object-fit:contain;border:0;padding:0}
-  #locker-screen #locker-chars .locker-core .mv-tile b,#locker-screen #locker-suits .lk-suit b{font-size:15px;text-transform:uppercase;color:#101b28}
+  #locker-screen #locker-chars .locker-core .mv-tile b,#locker-screen #locker-suits .lk-suit b{font-size:15px;text-transform:uppercase;color:var(--jmi-ink)}
 }
 
 /* Quick Play: on phones the artwork is the .qp-word child, so it follows the button when the button is resized (layout editor) */

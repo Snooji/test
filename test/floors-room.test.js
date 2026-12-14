@@ -54,7 +54,7 @@ test('a mover carrying a box walks up the stairs and back down: no jumps, the bo
 
 test('a team lift goes up the stairs together: piece and both carriers change floor in the same tick', () => {
   const { room, join } = makeRoom({ seed: 99, floors: 2 });
-  const a = join('A', 'Ada'), b = join('B', 'Bo');
+  const a = join('A', 'Ada'), b = join('B', 'Bo'); join('C', 'Cy');
   room.startRound(); room.phase = 'playing';
   const L = room.level, st = L.stairs[0];
   const couch = [...room.items.values()].find(i => i.type === 'couch');
@@ -77,7 +77,7 @@ test('a team lift goes up the stairs together: piece and both carriers change fl
 
 test('the two-wheel dolly bumps up the stairs with its boxes; the furniture dolly stops at the foot', () => {
   const { room, join } = makeRoom({ seed: 4242, floors: 2, dolly: true });
-  const a = join('A', 'Ada'), b = join('B', 'Bo');
+  const a = join('A', 'Ada'), b = join('B', 'Bo'); join('C', 'Cy');
   room.startRound(); room.phase = 'playing';
   const L = room.level, st = L.stairs[0];
   const foot = (p, back) => { p.x = (st.x0 + st.x1) / 2; p.z = st.dir > 0 ? st.zl - back : st.zh + back; p.face = st.dir > 0 ? 0 : Math.PI; };

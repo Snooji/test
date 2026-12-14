@@ -1,7 +1,8 @@
 // Friends and invites. Players find each other by a short friend code (or from the same crew); both sides have to agree;
 // nobody's email is ever shown. A friend in your crew can be invited: the invite waits ten minutes for them.
 import crypto from 'node:crypto';
-import { isContractKey, streakFrom } from '../shared/logic.js';
+import fs from 'node:fs';
+import { isContractKey, streakFrom, REPORT_REASONS } from '../shared/logic.js';
 import { verifyToken, verifyAccount, cleanEmail, friendSecret, tokenFor, accountToken } from './signups.js';
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -147,3 +148,31 @@ async function findByCode(store, code) {
   for (const s of await store.listSignups()) if (friendCode(s.email) === code) return { email: s.email, name: s.name };
   return null;
 }
+
+// ---- moderation reports: structured log (no PII — no emails or IPs), in-memory + optional JSONL file ----
+const MAX_MOD_LOG = 1000;
+const moderationLog = [];
+
+/** Record a structured player moderation report (no PII). Returns the recorded entry. */
+export function recordModerationReport({ reporterId, reporterName, targetId, targetName, reason, roomId = '', now = Date.now() }, { filePath = null } = {}) {
+  const cleanReason = REPORT_REASONS.includes(reason) ? reason : 'other';
+  const entry = {
+    id: `rep_${now}_${crypto.randomBytes(4).toString('hex')}`,
+    reporterId: String(reporterId || '').slice(0, 64),
+    reporterName: String(reporterName || '').slice(0, 32),
+    targetId: String(targetId || '').slice(0, 64),
+    targetName: String(targetName || '').slice(0, 32),
+    reason: cleanReason,
+    roomId: String(roomId || '').slice(0, 64),
+    timestamp: new Date(now).toISOString(),
+  };
+  moderationLog.push(entry);
+  if (moderationLog.length > MAX_MOD_LOG) moderationLog.splice(0, moderationLog.length - MAX_MOD_LOG);
+  if (filePath) {
+    try { fs.appendFileSync(filePath, JSON.stringify(entry) + '\n', { mode: 0o600 }); } catch { /* ignore */ }
+  }
+  return entry;
+}
+
+export function getModerationLog() { return moderationLog.slice(); }
+export function clearModerationLog() { moderationLog.length = 0; }

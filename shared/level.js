@@ -123,19 +123,23 @@ function finish(level) {
   return level;
 }
 
-export function classicLevel() {
+const SOLO_SUB = { couch: 'armchair', bed: 'dresser', table: 'coffeetable', desk: 'bookshelf', piano: 'tv', aquarium: 'guitar' };
+
+export function classicLevel(opts = {}) {
+  const soloOnly = !!(opts.soloOnly || opts.noTeamCarry);
+  const items = ITEM_SPAWNS.map(([t, x, z]) => [soloOnly && ITEM_TYPES[t]?.teamCarry ? (SOLO_SUB[t] || 'dresser') : t, x, z]);
   return finish({
-    seed: 0, name: 'Lunar Cul-de-Sac', classic: true,
+    seed: 0, name: 'Lunar Cul-de-Sac', classic: true, ...(soloOnly ? { soloOnly: true } : {}),
     house: { x0: -22, x1: 0, z0: -12, z1: 12 }, yardDistance: 9.4,
     rooms: ROOMS.map(r => ({ ...r })), props: PROPS.map(p => ({ ...p })),
     walls: [...HOUSE_WALLS, ...TRUCK_WALLS], houseWalls: HOUSE_WALLS.map(w => ({ ...w })),
-    items: ITEM_SPAWNS.map(i => [...i]), cat: CAT_WAYPOINTS.map(c => [...c]),
+    items, cat: CAT_WAYPOINTS.map(c => [...c]),
     frontDoor: { x: 0, z: -4 },
   });
 }
 
 export function generateLevel(seed, opts = {}) {
-  const exact = !!opts.exact, mansion = !!opts.mansion;
+  const exact = !!opts.exact, mansion = !!opts.mansion, soloOnly = !!(opts.soloOnly || opts.noTeamCarry);
   const nFloors = Math.max(1, Math.min(4, Math.round(opts.floors || 1))), multi = nFloors > 1;
   const rng = mulberry32(seed);
   const R = (a, b) => a + rng() * (b - a);
@@ -252,7 +256,7 @@ export function generateLevel(seed, opts = {}) {
   });
 
   const level = finish({
-    seed, exact, mansion, name: `${mansion ? `${pick(PREFIX)} Moon Mansion` : `${pick(PREFIX)} ${pick(SUFFIX)}`} · ${theme.name}`, theme: { id: theme.id, name: theme.name, decor: theme.decor },
+    seed, exact, mansion, ...(soloOnly ? { soloOnly: true } : {}), name: `${mansion ? `${pick(PREFIX)} Moon Mansion` : `${pick(PREFIX)} ${pick(SUFFIX)}`} · ${theme.name}`, theme: { id: theme.id, name: theme.name, decor: theme.decor },
     house: { x0, x1, z0, z1 }, yardDistance: +(9.4 - x1).toFixed(1),
     rooms, walls: [...houseWalls, ...TRUCK_WALLS], houseWalls, props: [], items: [], cat: [],
     frontDoor: { x: x1, z: fd }, floors: nFloors, stairs,
@@ -267,7 +271,7 @@ export function generateLevel(seed, opts = {}) {
   const byRole = (k) => rooms.map((_, i) => i).filter(i => role[i] === k);
   let entries = [];
   if (exact) {
-    const built = buildExactLoad(rng);
+    const built = buildExactLoad(rng, { soloOnly });
     // remember the known-good packing: AI movers use it as their plan
     const g = createGrid();
     level.solution = built.solution.map(sl => {
@@ -275,7 +279,7 @@ export function generateLevel(seed, opts = {}) {
       const rec = g.items.get(sl.id);
       return { type: sl.type, gx: sl.gx, gz: sl.gz, rot: sl.rot, y: r.y, cells: rec.cells.map(([x, y, z]) => [sl.gx + x, r.y + y, sl.gz + z]) };
     });
-    const pref = { bed: ['bedroom'], dresser: ['bedroom'], couch: ['living'], coffeetable: ['living'], table: ['dining', 'kitchen'], lamp: ['dining', 'living'], desk: ['office', 'bedroom'] };
+    const pref = { bed: ['bedroom'], dresser: ['bedroom'], couch: ['living'], coffeetable: ['living'], table: ['dining', 'kitchen'], lamp: ['dining', 'living'], desk: ['office', 'bedroom'], tv: ['living', 'den'], armchair: ['living', 'den'], bookshelf: ['office', 'bedroom', 'den'] };
     const used = {};
     entries = built.pieces.sort((a, b) => cellsOf(b) - cellsOf(a)).map(t => {
       const opts = (pref[t] || []).flatMap(byRole);
@@ -284,11 +288,11 @@ export function generateLevel(seed, opts = {}) {
     });
   } else {
     const L = byRole('living')[0], D = byRole('dining')[0], K = byRole('kitchen')[0];
-    entries.push(['couch', L], ['lamp', L], ['coffeetable', L]);
+    entries.push([soloOnly ? 'armchair' : 'couch', L], ['lamp', L], ['coffeetable', L]);
     const eat = D !== undefined ? D : K !== undefined ? K : L;
-    entries.push(['table', eat], ['lamp', eat]);
-    for (const b of byRole('bedroom')) entries.push(['bed', b], ['dresser', b]);
-    for (const o of byRole('office').slice(0, multi ? 1 : Infinity)) entries.push(['desk', o]); // one desk per house when there are bedrooms on every floor
+    entries.push([soloOnly ? 'coffeetable' : 'table', eat], ['lamp', eat]);
+    for (const b of byRole('bedroom')) entries.push([soloOnly ? 'bookshelf' : 'bed', b], ['dresser', b]);
+    for (const o of byRole('office').slice(0, multi ? 1 : Infinity)) entries.push([soloOnly ? 'bookshelf' : 'desk', o]); // one desk per house when there are bedrooms on every floor
     // the extras that make it someone's home: an armchair and the TV in the living room (or family room), bookshelves in offices/dens
     const lounge = [L, ...byRole('den')].filter(i => i !== undefined && area(rooms[i]) >= 60); // roomy enough to still have space for a box
     if (lounge.length && rng() < 0.75) entries.push(['armchair', lounge[Math.floor(rng() * lounge.length)]]);
@@ -308,6 +312,7 @@ export function generateLevel(seed, opts = {}) {
     let nExtra = 0, cellsNow = entries.reduce((a, [t]) => a + cellsOf(t), 0);
     for (const [type, chance, where] of EXTRAS) {
       const roll = xr();
+      if (soloOnly && ITEM_TYPES[type]?.teamCarry) continue;
       if (nExtra >= 3 || roll >= chance || !where.length || cellsNow + cellsOf(type) > 38) continue;
       entries.push([type, where[Math.floor(xr() * where.length)], 'extra']); nExtra++; cellsNow += cellsOf(type);
     }
@@ -342,6 +347,8 @@ export function generateLevel(seed, opts = {}) {
     if (!boxes.some(([t]) => t === 'fragile')) boxes[boxes.length > 1 ? 1 : 0][0] = 'fragile';
     entries.push(...boxes); // (nothing starts out on the lawn: everything is inside the house)
   }
+
+  if (soloOnly) entries = entries.filter(([t]) => !ITEM_TYPES[t]?.teamCarry);
 
   // ---- place everything: clear of walls, doors and each other, furniture in its own room ----
   const doorPts = [...opens.map(o => (o.vertical ? { x: o.at, z: o.c } : { x: o.c, z: o.at })), ...doors.flatMap(d => { const p = d.vertical ? { x: d.at, z: d.c } : { x: d.c, z: d.at }; // wide openings: keep their whole width clear
@@ -511,8 +518,8 @@ export function freeSpot(level, taken, rng = Math.random, floor = null) {
 /** Rebuild the server's house from the small description sent in every snapshot. */
 export function levelFromSnapshot(lv) {
   if (lv.tutorial) return tutorialLevel();
-  if (lv.classic) return classicLevel();
-  const l = generateLevel(lv.seed, { exact: !!lv.exact, mansion: !!lv.mansion, floors: lv.floors || 1 });
+  if (lv.classic) return classicLevel({ soloOnly: !!lv.soloOnly });
+  const l = generateLevel(lv.seed, { exact: !!lv.exact, mansion: !!lv.mansion, floors: lv.floors || 1, soloOnly: !!lv.soloOnly });
   if (lv.daily) l.daily = lv.daily;
   return l;
 }

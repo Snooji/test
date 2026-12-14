@@ -75,11 +75,11 @@ test('AI mover fetches the two-wheel dolly for a bunch of boxes, stacks them and
 
 test('AI mover uses the furniture dolly to move a heavy piece on its own (no waiting for a buddy)', () => {
   const { room, join } = makeRoom({ dolly: true });
-  join('A'); // a person in the room, so the table is a two-mover lift
+  join('A'); join('B'); // 3-mover crew so two-mover furniture (table) spawns
   room.addBot();
   play(room);
-  const [bot] = room.bots.values(), p = bot.p, A = room.players.get('A');
-  A.x = 9; A.z = 8; // standing out of the way, outside
+  const [bot] = room.bots.values(), p = bot.p, A = room.players.get('A'), B = room.players.get('B');
+  A.x = 9; A.z = 8; B.x = 9; B.z = 9; // standing out of the way, outside
   bot.rng = mulberryFor(5); bot.startT = 0; bot.waitT = 0;
   bot.cfg = { ...bot.cfg, dolly: 1, breather: 0, help: 0, steal: 0 };
   Object.assign(room.items.get('dolly'), { state: 'gone', x: 40, z: 40 });

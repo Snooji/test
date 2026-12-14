@@ -203,7 +203,7 @@ test('AI answers a 🆘: the nearest free bot heads for the other end and says s
 
 test('AI picks up the piece it walked to, not the couch right behind it', () => {
   const { room } = makeRoom({ level: 'classic' });
-  room.addBot(); room.addBot();
+  room.addBot(); room.addBot(); room.addBot();
   room.startRound();
   while (room.phase !== 'playing') room.tick(DT);
   const [b] = room.bots.values();

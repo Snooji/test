@@ -52,8 +52,79 @@ export const RULES = {
   MEETING_SECONDS: 25,
   WRAP_SECONDS: 2.5,
   DISASSEMBLE_SECONDS: 3,
+  REVIVE_SECONDS: 60,
+  REVIVE_RADIUS: 2.2,
   MODES: { '3min': 180, '5min': 300, 'load': 900 },
 };
+
+/** Can `rescuer` revive downed teammate `target`? Pure rule check shared by server & client. */
+export function canRevive(rescuer, target, radius = RULES.REVIVE_RADIUS) {
+  if (!rescuer || !target || rescuer.id === target.id) return false;
+  if (!target.downed || rescuer.downed || rescuer.out || rescuer.spectator) return false;
+  if (!rescuer.team || rescuer.team !== target.team) return false;
+  return Math.hypot(rescuer.x - target.x, rescuer.z - target.z) <= radius;
+}
+
+/** Quick-chat allowlist: players may only send preset phrases (no free-typed text). */
+export const PROXIMITY_CHAT_RADIUS = 12;
+export const REPORT_REASONS = ['griefing', 'harassment', 'cheating', 'inappropriate_name', 'other'];
+export const QUICK_CHAT_PRESETS = [
+  // Gameplay / Teamwork
+  { id: 'help',       text: 'Need a hand!',           category: 'play' },
+  { id: 'omw',        text: 'On my way!',             category: 'play' },
+  { id: 'heavy',      text: 'Heavy piece here!',      category: 'play' },
+  { id: 'fragile',    text: 'Watch out — fragile!',   category: 'play' },
+  { id: 'wrap',       text: 'Wrap this first!',       category: 'play' },
+  { id: 'revive',     text: 'Revive me!',             category: 'play' },
+  { id: 'coming_rev', text: 'Hold on, reviving you!', category: 'play' },
+  { id: 'thanks',     text: 'Thanks!',                category: 'play' },
+  { id: 'nice',       text: 'Nice load!',             category: 'play' },
+  { id: 'oops',       text: 'Oops!',                  category: 'play' },
+  // Lobby / Results
+  { id: 'ready',      text: 'Ready!',                 category: 'lobby' },
+  { id: 'lets_go',    text: "Let's go! 🚚",           category: 'lobby' },
+  { id: 'wait',       text: 'Wait for me',            category: 'lobby' },
+  { id: 'gg',         text: 'GG 🎉',                  category: 'lobby' },
+  // Meeting
+  { id: 'not_me',     text: 'Not me!',                category: 'meeting' },
+  { id: 'saw_truck',  text: 'I saw it at the truck',  category: 'meeting' },
+  { id: 'skip',       text: 'Skip, no proof',         category: 'meeting' },
+];
+const QUICK_BY_ID = new Map(QUICK_CHAT_PRESETS.map(p => [p.id, p]));
+const QUICK_BY_TEXT = new Map(QUICK_CHAT_PRESETS.map(p => [p.text, p]));
+
+/**
+ * Validate & resolve a quick-chat input against the preset allowlist.
+ * Accepts `{ presetId, text, targetId }` or a preset ID / exact preset phrase string.
+ * Returns `{ id, text }` or `null` when rejected.
+ */
+export function resolveQuickChat(input, players = []) {
+  const obj = input && typeof input === 'object' ? input : null;
+  const presetId = typeof obj?.presetId === 'string' ? obj.presetId.trim() : null;
+  const rawText = typeof input === 'string' ? input.trim() : typeof obj?.text === 'string' ? obj.text.trim() : '';
+  if (presetId === 'accuse') {
+    const target = players.find(p => p && p.id === String(obj?.targetId || ''));
+    return target ? { id: 'accuse', text: `It was ${target.name}!` } : null;
+  }
+  if (presetId && QUICK_BY_ID.has(presetId)) {
+    const p = QUICK_BY_ID.get(presetId);
+    return { id: p.id, text: p.text };
+  }
+  if (rawText) {
+    if (QUICK_BY_ID.has(rawText)) {
+      const p = QUICK_BY_ID.get(rawText);
+      return { id: p.id, text: p.text };
+    }
+    if (QUICK_BY_TEXT.has(rawText)) {
+      const p = QUICK_BY_TEXT.get(rawText);
+      return { id: p.id, text: p.text };
+    }
+    // Meeting accusation button sends "It was <PlayerName>!" for a player currently in the room
+    const m = /^It was (.+)!$/.exec(rawText);
+    if (m && players.some(p => p && p.name === m[1])) return { id: 'accuse', text: rawText };
+  }
+  return null;
+}
 
 const orientCache = new Map();
 
@@ -260,14 +331,17 @@ export function mulberryFor(seed) {
  * Returns { pieces: type[], solution: [{id, type, gx, gz, rot}] } — the solution is a drop order
  * that leaves no gaps and crushes nothing, so the puzzle is always solvable.
  */
-export function buildExactLoad(rng) {
+export function buildExactLoad(rng, opts = {}) {
+  const soloOnly = !!opts.soloOnly;
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   for (let attempt = 0; attempt < 80; attempt++) {
     const grid = createGrid();
     const solution = [];
     let n = 0;
-    const big = shuffle(['bed', 'couch', 'lamp', ...(rng() < 0.7 ? ['desk'] : []), ...(rng() < 0.6 ? ['table'] : []), ...(rng() < 0.5 ? ['lamp'] : [])]);
-    const required = new Set(['bed', 'couch', 'lamp']);
+    const big = soloOnly
+      ? shuffle(['lamp', 'dresser', 'coffeetable', ...(rng() < 0.7 ? ['tv'] : []), ...(rng() < 0.6 ? ['bookshelf'] : []), ...(rng() < 0.5 ? ['armchair'] : []), ...(rng() < 0.5 ? ['lamp'] : [])])
+      : shuffle(['bed', 'couch', 'lamp', ...(rng() < 0.7 ? ['desk'] : []), ...(rng() < 0.6 ? ['table'] : []), ...(rng() < 0.5 ? ['lamp'] : [])]);
+    const required = soloOnly ? new Set(['lamp', 'dresser', 'coffeetable']) : new Set(['bed', 'couch', 'lamp']);
     const flatFit = (cells, x, z) => {
       const y = shapeDrop(grid, cells, x, z);
       if (y < 0) return -1;

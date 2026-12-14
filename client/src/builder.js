@@ -110,7 +110,7 @@ class Preview {
 // ---------- the editor ----------
 let root = null, prev = null, lastFocus = null, tab = 'hat', region = 'suit';
 const css = `
-#cb { position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100dvh; z-index: 60; display: flex; box-sizing: border-box; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); background: rgba(10,8,6,.78); }
+#cb { --cb-stage: #2b243c; position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100dvh; z-index: 60; display: flex; box-sizing: border-box; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); background: rgba(10,8,6,.78); }
 #cb .cb-box { width: min(1060px, 100%); margin: auto; min-height: 0; max-height: 100%; display: flex; flex-direction: column; background: var(--surface, #211b16); color: var(--ink, #f4ead8); border: 2px solid rgba(214,196,170,.4); border-radius: 16px; overflow: hidden; height: min(620px, 100%); }
 #cb header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line, rgba(244,234,216,.14)); }
 #cb .cb-hbtns { display: flex; gap: 8px; }
@@ -120,7 +120,7 @@ const css = `
 #cb button.primary { background: var(--accent, #ff8a3d); color: var(--on-accent, #1f1a16); border-color: transparent; }
 #cb .cb-body { display: grid; grid-template-columns: 300px 1fr; gap: 14px; padding: 12px 14px 14px; overflow: hidden; min-height: 0; flex: 1; }
 #cb .cb-left { display: grid; gap: 8px; align-content: start; }
-#cb .cb-stage { position: relative; touch-action: none; cursor: grab; width: 260px; height: 260px; margin: 0 auto; border-radius: 14px; background: radial-gradient(circle at 50% 35%, #4a4066, #1d1a2b); overflow: hidden; }
+#cb .cb-stage { position: relative; touch-action: none; cursor: grab; width: 260px; height: 260px; margin: 0 auto; border-radius: 14px; background: var(--cb-stage); overflow: hidden; }
 #cb .cb-stage canvas { width: 260px; height: 260px; display: block; touch-action: none; cursor: grab; }
 #cb .cb-turn { display: flex; gap: 8px; justify-content: center; align-items: center; }
 #cb .cb-turn button { min-width: 56px; }
@@ -190,8 +190,26 @@ function slotsHtml() {
     return `<div class="cb-slot ${sel === i ? 'on' : ''}"><b>${esc(tt('cb.slot_n', 'Slot {n}', { n: i + 1 }))}<small>${l ? esc(l.name) : esc(tt('cb.empty', 'Empty'))}</small></b><div class="acts"><button data-k="save.${i}" data-act="save" data-i="${i}">${esc(tt('cb.save', 'Save'))}</button><button data-k="load.${i}" data-act="load" data-i="${i}" ${l ? '' : 'disabled'}>${esc(tt('cb.load', 'Load'))}</button><button data-k="del.${i}" data-act="del" data-i="${i}" ${l ? '' : 'disabled'} aria-label="${esc(tt('cb.delete', 'Delete'))}">🗑</button></div></div>`;
   }).join('');
 }
-function fallbackHtml() {
-  return `<div class="cb-fallback"><b>${esc(cur.name)}</b>${SLOTS.map(s => `<span>${esc(tt('cb.slot.' + s, s))}: ${esc(partName(s, PARTS[s].find(p => p.id === cur[s]) || PARTS[s][0]))}</span>`).join('')}<span>${REGIONS.map(r => `<i style="background:${hex(cur.colors[r])}"></i>`).join('')}</span></div>`;
+function fallbackNode() {
+  const wrap = document.createElement('div');
+  wrap.className = 'cb-fallback';
+  const b = document.createElement('b');
+  b.textContent = cur.name;
+  wrap.append(b);
+  for (const s of SLOTS) {
+    const span = document.createElement('span');
+    const p = PARTS[s].find(x => x.id === cur[s]) || PARTS[s][0];
+    span.textContent = `${tt('cb.slot.' + s, s)}: ${partName(s, p)}`;
+    wrap.append(span);
+  }
+  const sw = document.createElement('span');
+  for (const r of REGIONS) {
+    const i = document.createElement('i');
+    i.style.background = hex(cur.colors[r]);
+    sw.append(i);
+  }
+  wrap.append(sw);
+  return wrap;
 }
 
 const TABS = ['hat', 'face', 'back', 'body', 'colours', 'saves'];
@@ -201,13 +219,13 @@ function renderRight(focusKey) {
   root.querySelector('.cb-right').innerHTML = `<div class="cb-tabs" role="tablist">${TABS.map(k => `<button role="tab" data-tab="${k}" data-k="tab.${k}" aria-selected="${tab === k}">${esc(tabLabel(k))}</button>`).join('')}</div><div class="cb-panel" role="tabpanel">${panel}</div>`;
   const pg = partsProgress(deps.getProfile());
   root.querySelector('.cb-prog').textContent = tt('cb.progress', '{have} of {all} parts unlocked', pg);
-  if (!prev?.ok) root.querySelector('.cb-stage').innerHTML = fallbackHtml();
+  if (!prev?.ok) root.querySelector('.cb-stage').replaceChildren(fallbackNode());
   if (focusKey) root.querySelector(`[data-k="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
 }
 const renderLeft = renderRight;
 function changed(opts = {}) {
   cur = clean(cur); persist(); prev?.set(cur);
-  if (!prev?.ok) root.querySelector('.cb-stage').innerHTML = fallbackHtml();
+  if (!prev?.ok) root.querySelector('.cb-stage').replaceChildren(fallbackNode());
   deps.onChange(encodeLoadout(cur));
   if (opts.right !== false) renderRight(opts.focus);
 }
@@ -258,7 +276,7 @@ export function openBuilder() {
   renderRight();
   root.addEventListener('click', (e) => { if (e.target === root) return closeBuilder(); onClick(e); }); // tapping the dim area outside also goes back
   root.addEventListener('input', (e) => { if (!e.target.matches('.cb-name input')) return; cur.name = clean({ ...cur, name: e.target.value }).name; if (!e.target.value.trim()) cur.name = 'My mover'; persist(); });
-  root.addEventListener('input', (e) => { const i = e.target; if (i.type === 'color' && i.dataset.region) { cur.colors[i.dataset.region] = parseInt(i.value.slice(1), 16); cur = clean(cur); persist(); prev?.set(cur); deps.onChange(encodeLoadout(cur)); root.querySelectorAll(`.cb-sw[data-region="${i.dataset.region}"]`).forEach(s => s.setAttribute('aria-pressed', String(Number(s.dataset.color) === cur.colors[i.dataset.region]))); if (!prev?.ok) root.querySelector('.cb-stage').innerHTML = fallbackHtml(); } });
+  root.addEventListener('input', (e) => { const i = e.target; if (i.type === 'color' && i.dataset.region) { cur.colors[i.dataset.region] = parseInt(i.value.slice(1), 16); cur = clean(cur); persist(); prev?.set(cur); deps.onChange(encodeLoadout(cur)); root.querySelectorAll(`.cb-sw[data-region="${i.dataset.region}"]`).forEach(s => s.setAttribute('aria-pressed', String(Number(s.dataset.color) === cur.colors[i.dataset.region]))); if (!prev?.ok) root.querySelector('.cb-stage').replaceChildren(fallbackNode()); } });
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.stopPropagation(); closeBuilder(); }
     else if (e.target === canvas && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { prev?.turn(e.key === 'ArrowLeft' ? -0.3 : 0.3); e.preventDefault(); }

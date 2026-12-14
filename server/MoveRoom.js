@@ -1,8 +1,9 @@
+import path from 'node:path';
 import { Room, ServerError } from '@colyseus/core';
 import { SabotageGame, PADS_GONE } from './sabotage/game.js';
 import { SAB } from '../shared/sabotage.js';
 import { debugHooksOn, limiter, isProd } from './security.js';
-import { createGrid, placeItem, tallyVotes, ITEM_TYPES, RULES, GRID, footprint, orientations, ORIENT_LABEL, canFitAny, isRemovable, removeFromGrid, topItemAt, SUITS, suitUnlocked, dailySeed, driveOffCheck, placementQuality, gridGaps, bestSpot } from '../shared/logic.js';
+import { createGrid, placeItem, tallyVotes, ITEM_TYPES, RULES, GRID, footprint, orientations, ORIENT_LABEL, canFitAny, isRemovable, removeFromGrid, topItemAt, SUITS, suitUnlocked, dailySeed, driveOffCheck, placementQuality, gridGaps, bestSpot, canRevive, PROXIMITY_CHAT_RADIUS, resolveQuickChat } from '../shared/logic.js';
 import { Bot, BOT_NAMES, DIFFICULTY } from './bot.js';
 import { PLAYER_SPAWNS, inRamp, TRUCK } from '../shared/world.js';
 import { generateLevel, classicLevel, newSeed, freeSpot, tutorialLevel, houseCode, seedFromCode } from '../shared/level.js';
@@ -10,7 +11,7 @@ import { createNav } from './nav.js';
 import { verifyToken, cleanName, cleanEmail, guestsAllowed, verifyGuest } from './signups.js';
 import { needsTwo, isContractKey, isWeekKey, rankedKey, rankedKind, TWISTS, TWIST_LABEL, RAIN, handTruckPiece, flatLoadDims, flatTurns } from '../shared/logic.js';
 import { xpForRound } from '../shared/ranks.js';
-import { requestFriend, getSocial, pushInvite } from './social.js';
+import { requestFriend, getSocial, pushInvite, recordModerationReport } from './social.js';
 import { rewardsAfterRound } from './rewards.js';
 import { testLog, isTestMode } from './testlog.js';
 
@@ -357,7 +358,9 @@ export class MoveRoom extends Room {
       p.cursor.gz = clamp(Number(m?.gz) | 0, 0, GRID.D - d);
     });
     this.onMessage('vote', (c, m) => this.castVote(this.players.get(c.sessionId), m?.target));
-    this.onMessage('chat', (c, m) => this.say(this.players.get(c.sessionId), m?.text));
+    this.onMessage('chat', (c, m) => this.say(this.players.get(c.sessionId), m));
+    this.onMessage('block_player', (c, m) => this.blockPlayer(c, m));
+    this.onMessage('report_player', (c, m) => this.reportPlayer(c, m));
     const hostInLobby = (c) => !this.ranked && c.sessionId === this.hostId && (this.phase === 'lobby' || this.phase === 'results');
     this.onMessage('difficulty', (c, m) => {
       if (!hostInLobby(c) || !DIFFICULTY[m?.level]) return;
@@ -369,16 +372,20 @@ export class MoveRoom extends Room {
     this.onMessage('crew', (c, m) => {
       const n = Math.round(Number(m?.size));
       if (!hostInLobby(c) || !(n >= 2 && n <= MAX_CREW)) return;
+      const wasSolo = this.isOneVOne();
       this.crewSize = n;
       if (this.teamN === 3 && n < 6) this.teamN = 2;
       this.fitCrew();
+      if (this.isOneVOne() !== wasSolo && !this.tutorialMode) { this.newLevel(false); this.resetWorld(); }
     });
     // teams: the crew chief picks off / 2 / 3 (3 needs a crew of 6); everyone shares the one truck
     this.onMessage('teams', (c, m) => {
       const n = Number(m?.n) | 0;
       if (!hostInLobby(c) || this.game === 'sabotage' || ![0, 2, 3].includes(n)) return;
       if (n === 3 && this.crewSize < 6) return this.tell(this.players.get(c.sessionId), 'Three teams need a crew of 6.');
+      const wasSolo = this.isOneVOne();
       this.teamN = n; this.balanceTeams(true);
+      if (this.isOneVOne() !== wasSolo && !this.tutorialMode) { this.newLevel(false); this.resetWorld(); }
     });
     // switch sides in the lobby, as long as the teams stay even (one apart at most)
     this.onMessage('team', (c, m) => {
@@ -419,7 +426,7 @@ export class MoveRoom extends Room {
     const movers = [...this.players.values()].filter(p => !p.spectator).length;
     const p = {
       id: client.sessionId, name: auth.name, email: auth.email, key: auth.key || auth.email || client.sessionId, char: want, ...(auth.local ? { local: true } : {}),
-      x: 0, z: 0, face: 0, score: 0, strikes: 0, out: false,
+      x: 0, z: 0, face: 0, score: 0, strikes: 0, out: false, downed: false, reviveProg: 0, reviverId: null, blockedIds: new Set(),
       spectator: movers >= this.crewSize || this.inRound(),
       carry: null, loadMode: false, cursor: { gx: 1, gz: 0, rot: 0 }, cursorCd: 0,
       dashT: 0, dashCd: 0, loaded: 0, task: null,
@@ -453,7 +460,7 @@ export class MoveRoom extends Room {
 
   newPlayer(id, name, char, extra = {}) {
     return {
-      id, name, char, x: 0, z: 0, face: 0, score: 0, strikes: 0, out: false, spectator: false,
+      id, name, char, x: 0, z: 0, face: 0, score: 0, strikes: 0, out: false, downed: false, reviveProg: 0, reviverId: null, blockedIds: new Set(), spectator: false,
       carry: null, loadMode: false, cursor: { gx: 1, gz: 0, rot: 0 }, cursorCd: 0,
       dashT: 0, dashCd: 0, loaded: 0, breaks: 0, task: null,
       in: { mx: 0, mz: 0, hold: false, tapN: 0, dashN: 0, rotN: 0, flipN: 0 },
@@ -617,11 +624,20 @@ export class MoveRoom extends Room {
   }
 
   // ---------- world ----------
+  /** 1v1 match: crewSize === 2, or 2 active non-team solo movers (no two-person items spawn). */
+  isOneVOne() {
+    if (this.tutorialMode || this.game === 'sabotage') return false;
+    if (this.crewSize === 2) return true;
+    const movers = this.movers();
+    return movers.length === 2 && !this.teamN;
+  }
+
   /** fresh = a new random house; false = same seed with the current options (floors, twist, mode changed) */
   newLevel(fresh = true) {
+    const soloOnly = this.isOneVOne();
     this.level = this.tutorialMode ? tutorialLevel()
-      : this.classic ? classicLevel()
-      : generateLevel(this.seedOverride ?? (!fresh && this.level?.seed !== undefined && !this.level.classic && !this.level.tutorial ? this.level.seed : newSeed()), { exact: this.isExact(), mansion: this.twist === 'mansion', floors: this.floors });
+      : this.classic ? classicLevel({ soloOnly })
+      : generateLevel(this.seedOverride ?? (!fresh && this.level?.seed !== undefined && !this.level.classic && !this.level.tutorial ? this.level.seed : newSeed()), { exact: this.isExact(), mansion: this.twist === 'mansion', floors: this.floors, soloOnly });
     if (this.daily) this.level.daily = this.daily; else this.seedOverride = null;
     this.level.twist = this.twist;
     this.nav = createNav(this.level);
@@ -645,14 +661,17 @@ export class MoveRoom extends Room {
     this.meeting = null;
     if (this.dollyOn && !this.tutorialMode) {
       const spot = freeSpot(this.level, this.level.items.map(([, x, z]) => ({ x, z })));
-      this.items.set('dolly', { id: 'dolly', type: 'dolly', x: spot.x, z: spot.z, state: 'floor', stack: [], uses: 0, strainT: 0, strain: 0, pusher: null, carriers: [], earned: {}, task: null, helpers: [], g: null });
+      this.items.set('dolly', { id: 'dolly', type: 'dolly', x: spot.x, z: spot.z, homeX: spot.x, homeZ: spot.z, state: 'floor', loaded: false, inTruck: false, stack: [], uses: 0, strainT: 0, strain: 0, pusher: null, carriers: [], earned: {}, task: null, helpers: [], g: null });
       const spot2 = freeSpot(this.level, [...this.level.items.map(([, x, z]) => ({ x, z })), spot], Math.random, 0); // the furniture dolly lives downstairs
-      this.items.set('flatdolly', { id: 'flatdolly', type: 'flatdolly', x: spot2.x, z: spot2.z, state: 'floor', piece: null, stack: [], wobble: 0, pusher: null, respawnAt: 0, carriers: [], earned: {}, task: null, helpers: [], g: null });
+      this.items.set('flatdolly', { id: 'flatdolly', type: 'flatdolly', x: spot2.x, z: spot2.z, homeX: spot2.x, homeZ: spot2.z, state: 'floor', loaded: false, inTruck: false, piece: null, stack: [], wobble: 0, pusher: null, respawnAt: 0, carriers: [], earned: {}, task: null, helpers: [], g: null });
     }
-    this.level.items.forEach(([type, x, z], i) => {
+    const soloOnly = this.isOneVOne();
+    const soloSub = { couch: 'armchair', bed: 'dresser', table: 'coffeetable', desk: 'bookshelf', piano: 'tv', aquarium: 'guitar' };
+    this.level.items.forEach(([rawType, x, z], i) => {
+      const type = soloOnly && ITEM_TYPES[rawType]?.teamCarry ? (soloSub[rawType] || 'dresser') : rawType;
       const t = ITEM_TYPES[type];
       this.items.set('i' + i, {
-        id: 'i' + i, type, x, z, state: 'floor', wrapped: false,
+        id: 'i' + i, type, x, z, homeX: x, homeZ: z, state: 'floor', loaded: false, inTruck: false, wrapped: false,
         assembled: !!t.needsDisassemble, carriers: [], earned: {}, task: null, helpers: [], g: null,
       });
     });
@@ -677,10 +696,11 @@ export class MoveRoom extends Room {
     if (isTestMode()) { this.solo = true; this.fitCrew(); }
     this.testT = 0;
     this.balanceTeams();
+    if (!this.tutorialMode && !!this.level?.soloOnly !== this.isOneVOne()) this.newLevel(false);
     this.resetWorld();
     let i = 0;
     for (const p of this.players.values()) {
-      Object.assign(p, { score: 0, strikes: 0, out: false, carry: null, loadMode: false, loaded: 0, breaks: 0, task: null, dashCd: 0, dashT: 0, energy: 1, injuredT: 0, injuries: 0 });
+      Object.assign(p, { score: 0, strikes: 0, out: false, downed: false, reviveProg: 0, reviverId: null, carry: null, loadMode: false, loaded: 0, breaks: 0, task: null, dashCd: 0, dashT: 0, energy: 1, injuredT: 0, injuries: 0 });
       p.spectator = i >= this.crewSize;
       this.placeAtSpawn(p, i++);
     }
@@ -717,7 +737,7 @@ export class MoveRoom extends Room {
     return this.game === 'sabotage' || this.breaks.some(b => !b.resolved && !b.discussed);
   }
 
-  isActive(p) { return p && !p.out && !p.spectator; }
+  isActive(p) { return p && !p.out && !p.downed && !p.spectator; }
   activePlayers() { return [...this.players.values()].filter(p => this.isActive(p)); }
   event(e) { this.broadcast('evt', e); }
   /** a private toast. Private toasts are tips the client shows once a round, unless `again` (an answer to something
@@ -743,6 +763,7 @@ export class MoveRoom extends Room {
       this.updateTeamCarries(dt);
       this.applyStairs();
       this.updateEnergy(dt);
+      this.updateRevives(dt);
       this.updateTasks(dt);
       this.updateDollies(dt);
       this.updateFlatDolly();
@@ -872,7 +893,7 @@ export class MoveRoom extends Room {
 
   /** Soft push so movers never stand inside each other (names stay readable). */
   separate() {
-    const ps = [...this.players.values()].filter(p => !p.out && !p.spectator && !p.loadMode && !(p.carry && this.items.get(p.carry)?.carriers.length > 1));
+    const ps = [...this.players.values()].filter(p => !p.out && !p.downed && !p.spectator && !p.loadMode && !(p.carry && this.items.get(p.carry)?.carriers.length > 1));
     const MIN = 0.85;
     for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
       const a = ps[i], b = ps[j];
@@ -909,6 +930,7 @@ export class MoveRoom extends Room {
   updatePlayer(p, dt) {
     p.dashCd = Math.max(0, p.dashCd - dt);
     p.dashT = Math.max(0, p.dashT - dt);
+    if (p.downed) return; // downed teammate stays in place until revived
     if (!this.isActive(p)) { this.freeMove(p, dt, 1.2); return; } // ghosts float around
 
     const item = p.carry ? this.items.get(p.carry) : null;
@@ -1633,14 +1655,59 @@ export class MoveRoom extends Room {
         const what = ENERGY.injuries[Math.floor(Math.random() * ENERGY.injuries.length)];
         p.injuries = (p.injuries || 0) + 1;
         this.event({ kind: 'emote', id: p.id, e: '🤕' });
-        if (p.injuries >= ENERGY.maxInjuries) { // too many hurt backs: off the truck for the rest of the job
-          p.out = true; p.injuredT = 0;
+        if (p.injuries >= ENERGY.maxInjuries) { // too many hurt backs: downed in team mode, else off the truck
+          p.injuredT = 0;
           this.releaseCarry(p);
-          this.event({ kind: 'toast', text: `🚑 ${p.name} is OFF THE TRUCK! ${p.injuries} injuries this job: that's the end of their shift.` });
+          if (this.teamN >= 2 && p.team > 0) {
+            p.downed = true; p.reviveProg = 0; p.reviverId = null; p.loadMode = false; p.unloading = false; p.task = null;
+            this.event({ kind: 'downed', id: p.id, name: p.name, team: p.team, x: +p.x.toFixed(2), z: +p.z.toFixed(2) });
+            this.event({ kind: 'toast', text: `🩹 ${p.name} is DOWN! A teammate can hold still beside them for ${RULES.REVIVE_SECONDS}s to revive.` });
+          } else {
+            p.out = true;
+            this.event({ kind: 'toast', text: `🚑 ${p.name} is OFF THE TRUCK! ${p.injuries} injuries this job: that's the end of their shift.` });
+          }
         } else {
-          this.event({ kind: 'toast', text: `🤕 ${p.name} ${what}! Slowed down for ${ENERGY.injurySecs} s. Pace yourselves.${p.injuries === ENERGY.maxInjuries - 1 ? ` ${p.injuries} injuries: one more and ${p.name} is off the truck!` : ` (${p.injuries} of ${ENERGY.maxInjuries})`}` });
+          this.event({ kind: 'toast', text: `🤕 ${p.name} ${what}! Slowed down for ${ENERGY.injurySecs} s. Pace yourselves.${p.injuries === ENERGY.maxInjuries - 1 ? ` ${p.injuries} injuries: one more and ${p.name} is ${this.teamN >= 2 && p.team > 0 ? 'down' : 'off the truck'}!` : ` (${p.injuries} of ${ENERGY.maxInjuries})`}` });
         }
         if (!this.demo && !p.bot) MoveRoom.store?.event('injury').catch(() => {});
+      }
+    }
+  }
+
+  /** Team mode revive: a live teammate holding still within REVIVE_RADIUS increments reviveProg (0 -> 1 over 60 s). Moving resets it. */
+  updateRevives(dt) {
+    const isStill = (r) => {
+      if (r.loadMode || r.duel || r.dashT > 0) return false;
+      const moved = Math.hypot(r.x - (r.px ?? r.x), r.z - (r.pz ?? r.z)) / Math.max(dt, 1e-3);
+      const inputMag = Math.hypot(r.in?.mx || 0, r.in?.mz || 0);
+      return moved < 0.8 && inputMag < 0.15;
+    };
+    for (const p of this.players.values()) {
+      if (!p.downed) continue;
+      let rescuer = p.reviverId ? this.players.get(p.reviverId) : null;
+      if (rescuer) {
+        if (!canRevive(rescuer, p, RULES.REVIVE_RADIUS) || !isStill(rescuer)) {
+          p.reviveProg = 0;
+          p.reviverId = null;
+          continue; // rescuer moved away or moved significantly: reset progress
+        }
+      } else {
+        rescuer = [...this.players.values()].find(r => canRevive(r, p, RULES.REVIVE_RADIUS) && isStill(r)) || null;
+        if (!rescuer) { p.reviveProg = 0; continue; }
+        p.reviverId = rescuer.id;
+      }
+      p.reviveProg = Math.min(1, (p.reviveProg || 0) + dt / RULES.REVIVE_SECONDS);
+      if (p.reviveProg >= 1) {
+        p.downed = false;
+        p.out = false;
+        p.reviveProg = 0;
+        p.reviverId = null;
+        p.injuries = 0;
+        p.injuredT = 0;
+        p.energy = 1;
+        this.event({ kind: 'revived', id: p.id, name: p.name, by: rescuer.id, byName: rescuer.name, team: p.team });
+        this.event({ kind: 'emote', id: p.id, e: '💚' });
+        this.event({ kind: 'toast', text: `💚 ${rescuer.name} revived ${p.name}! Back in action.` });
       }
     }
   }
@@ -1843,14 +1910,41 @@ export class MoveRoom extends Room {
     const item = this.items.get(id);
     removeFromGrid(this.grid, id);
     this.gridVersion++;
-    item.prevOwners = Object.keys(item.earned || {}); item.pulledAt = this.elapsed || 0;
-    for (const [pid, amt] of Object.entries(item.earned || {})) { const o = this.players.get(pid); if (o) { o.score -= amt; o.loaded = Math.max(0, o.loaded - 1); } }
-    item.earned = {}; item.g = null; item.state = 'carried'; item.carriers = [p.id]; item.x = p.x; item.z = p.z;
-    item.pulled = true; item.outsideT = 0; if (item.value === undefined) item.value = 1;
-    p.carry = id; p.unloading = false; p.cursor.rot = 0; p.unloads = (p.unloads || 0) + 1;
+    const deducted = [];
+    for (const [pid, amt] of Object.entries(item.earned || {})) {
+      const o = this.players.get(pid);
+      if (o) {
+        o.score -= amt;
+        o.loaded = Math.max(0, o.loaded - 1);
+        deducted.push({ id: pid, amt });
+      }
+    }
+    const t = ITEM_TYPES[item.type];
+    const taken = [...this.items.values()].filter(i => i !== item && i.state === 'floor').map(i => ({ x: i.x, z: i.z }));
+    let spot = null;
+    if (Number.isFinite(item.homeX) && Number.isFinite(item.homeZ)
+      && !this.level.hitsWall(item.homeX, item.homeZ, 0.45)
+      && !taken.some(q => Math.hypot(q.x - item.homeX, q.z - item.homeZ) < 0.6)) {
+      spot = { x: item.homeX, z: item.homeZ };
+    } else {
+      const homeFloor = Number.isFinite(item.homeZ) ? this.level.floorOf(item.homeZ) : null;
+      spot = freeSpot(this.level, taken, Math.random, homeFloor);
+    }
+    Object.assign(item, {
+      state: 'floor', x: spot.x, z: spot.z, loaded: false, inTruck: false,
+      wrapped: false, assembled: !!t.needsDisassemble, carriers: [], earned: {}, g: null, task: null,
+      pulled: false, outsideT: 0, value: 1, prevOwners: null, falls: 0, flatId: null, dollyId: null,
+    });
+    p.carry = null; p.cursor.rot = 0; p.unloads = (p.unloads || 0) + 1;
+    if (this.grid.items.size === 0) { p.loadMode = false; p.unloading = false; p.rampLock = true; p.slotTo = null; }
+    const roomName = this.level.roomAt(item.x, item.z);
+    this.event({
+      kind: 'unload', itemId: item.id, itemType: item.type, by: p.id, byName: p.name,
+      x: +item.x.toFixed(2), z: +item.z.toFixed(2), room: roomName, deducted,
+    });
     this.event({ kind: 'emote', id: p.id, e: '↩️' });
     if (isTestMode() && !this.demo) testLog({ kind: 'unload', by: p.name, item: item.type });
-    this.tell(p, `Pulled out the ${ITEM_TYPES[item.type].label.toLowerCase()}: its points come off until it's back in. Left outside too long, it loses value and rots.`);
+    this.tell(p, `Unloaded the ${t.label.toLowerCase()} back to the ${roomName} — loader's points deducted.`);
   }
 
   respawn(item) {
@@ -1858,7 +1952,7 @@ export class MoveRoom extends Room {
     const t = ITEM_TYPES[item.type];
     const taken = [...this.items.values()].filter(i => i.state === 'floor').map(i => ({ x: i.x, z: i.z }));
     const spot = freeSpot(this.level, taken);
-    Object.assign(item, { state: 'floor', x: spot.x, z: spot.z, wrapped: false, assembled: !!t.needsDisassemble, carriers: [], earned: {}, g: null, task: null, value: 1, pulled: false, outsideT: 0, prevOwners: null, falls: 0, flatId: null, dollyId: null }); // a fresh one: no falls yet
+    Object.assign(item, { state: 'floor', x: spot.x, z: spot.z, loaded: false, inTruck: false, wrapped: false, assembled: !!t.needsDisassemble, carriers: [], earned: {}, g: null, task: null, value: 1, pulled: false, outsideT: 0, prevOwners: null, falls: 0, flatId: null, dollyId: null }); // a fresh one: no falls yet
     this.event({ kind: 'toast', text: `📦 A replacement ${t.label.toLowerCase()} turned up in the ${this.level.roomAt(spot.x, spot.z)}.` });
   }
 
@@ -1886,6 +1980,8 @@ export class MoveRoom extends Room {
     }
     this.gridVersion++;
     item.state = 'loaded';
+    item.loaded = true;
+    item.inTruck = true;
     const rec = this.grid.items.get(item.id);
     item.g = { x: rec.x, y: rec.y, z: rec.z, w: rec.w, d: rec.d, h: rec.h, ...(ITEM_TYPES[item.type].cells ? { cells: rec.cells } : {}) };
     let pts = Math.round(t.pts * (item.value ?? 1));
@@ -1908,7 +2004,7 @@ export class MoveRoom extends Room {
     for (const bid of res.broken) {
       const b = this.items.get(bid);
       if (!b) continue;
-      b.state = 'broken'; b.g = null;
+      b.state = 'broken'; b.loaded = false; b.inTruck = false; b.g = null;
       for (const [id, amt] of Object.entries(b.earned || {})) { const o = this.players.get(id); if (o) o.score -= amt; }
       this.recordBreak(b, loaderIds, 'got crushed');
       this.respawn(b);
@@ -1965,12 +2061,72 @@ export class MoveRoom extends Room {
   }
 
   say(p, raw) {
-    const text = String(raw || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 120); // shown as plain text everywhere, so <b> stays <b>; control/direction characters go
-    if (!p || !text) return;
+    if (!p) return false;
     const now = Date.now();
-    if (!p.bot && now - (p.lastChat || 0) < 600) return;
+    if (!p.bot && now - (p.lastChat || 0) < 600) return false;
+    let text = '', presetId = null;
+    if (p.bot) {
+      const s = typeof raw === 'object' ? raw?.text : raw;
+      text = String(s || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 120);
+      if (!text) return false;
+    } else {
+      const resolved = resolveQuickChat(raw, [...this.players.values()].map(o => ({ id: o.id, name: o.name })));
+      if (!resolved) return false; // reject arbitrary free-typed strings
+      text = resolved.text;
+      presetId = resolved.id;
+    }
     p.lastChat = now;
-    this.broadcast('chat', { from: p.name, char: p.char, text, meeting: !!this.meeting, bot: !!p.bot });
+    const floor = this.level?.floorOf ? this.level.floorOf(p.z) : 0;
+    const msg = {
+      fromId: p.id, from: p.name, char: p.char, text, ...(presetId ? { presetId } : {}),
+      x: +p.x.toFixed(2), z: +p.z.toFixed(2), floor,
+      proximity: !this.meeting, meeting: !!this.meeting, bot: !!p.bot,
+    };
+    for (const c of this.clients || []) {
+      const r = this.players.get(c.sessionId);
+      if (!r) continue;
+      if (r.id !== p.id && r.blockedIds?.has(p.id)) continue;
+      if (r.id !== p.id && !this.meeting) {
+        const rFloor = this.level?.floorOf ? this.level.floorOf(r.z) : 0;
+        if (rFloor !== floor || Math.hypot(r.x - p.x, r.z - p.z) > PROXIMITY_CHAT_RADIUS) continue;
+      }
+      c.send?.('chat', msg);
+    }
+    return true;
+  }
+
+  /** Block (or unblock) another player for this session: hides all future chat/bubbles from them for the blocker. */
+  blockPlayer(c, m) {
+    const me = this.players.get(c?.sessionId);
+    const targetId = String(m?.targetId || '');
+    if (!me || !targetId || targetId === me.id || !this.players.has(targetId)) return false;
+    me.blockedIds ||= new Set();
+    if (m?.unblock) me.blockedIds.delete(targetId);
+    else me.blockedIds.add(targetId);
+    c.send?.('evt', { kind: 'block_ack', targetId, blocked: me.blockedIds.has(targetId), blockedIds: [...me.blockedIds] });
+    return true;
+  }
+
+  /** Log a structured moderation report (no PII) and acknowledge back to the reporter. */
+  reportPlayer(c, m) {
+    const me = this.players.get(c?.sessionId);
+    const targetId = String(m?.targetId || '');
+    const target = targetId ? this.players.get(targetId) : null;
+    if (!me || !target || target.id === me.id) return false;
+    const now = Date.now();
+    if (now - (me.lastReportAt || 0) < 3000) return false;
+    me.lastReportAt = now;
+    const filePath = MoveRoom.moderationLogPath !== undefined
+      ? MoveRoom.moderationLogPath
+      : (MoveRoom.store ? path.join(process.env.DATA_DIR || 'data', 'moderation.jsonl') : null);
+    const entry = recordModerationReport({
+      reporterId: me.id, reporterName: me.name,
+      targetId: target.id, targetName: target.name,
+      reason: String(m?.reason || 'other'), roomId: this.roomId || '', now,
+    }, { filePath });
+    c.send?.('evt', { kind: 'report_ack', ok: true, reportId: entry.id, targetId: target.id, reason: entry.reason });
+    this.tell(me, 'Report received. Thank you for helping keep Starside friendly.', true);
+    return true;
   }
 
   updateMeeting(dt) {
@@ -2234,7 +2390,7 @@ export class MoveRoom extends Room {
     const players = [...this.players.values()].map(p => ({
       id: p.id, name: p.name, char: p.char, x: +p.x.toFixed(2), z: +p.z.toFixed(2), face: +p.face.toFixed(2),
       carry: p.carry, loadMode: p.loadMode, cursor: p.loadMode ? p.cursor : null, score: p.score, loaded: p.loaded || 0, strikes: p.strikes,
-      out: p.out, spectator: p.spectator, task: p.task, team: p.team || 0, ...(p.ghost ? { ghost: true } : {}), unloading: !!p.unloading, dolly: p.dolly || null, flatDolly: p.flatDolly || null, dashCd: +p.dashCd.toFixed(1), dashing: p.dashT > 0, energy: +(p.energy ?? 1).toFixed(2), injured: +(p.injuredT || 0).toFixed(1),
+      out: p.out, downed: !!p.downed, reviveProg: +(p.reviveProg || 0).toFixed(3), ...(p.reviverId ? { reviverId: p.reviverId } : {}), spectator: p.spectator, task: p.task, team: p.team || 0, ...(p.ghost ? { ghost: true } : {}), unloading: !!p.unloading, dolly: p.dolly || null, flatDolly: p.flatDolly || null, dashCd: +p.dashCd.toFixed(1), dashing: p.dashT > 0, energy: +(p.energy ?? 1).toFixed(2), injured: +(p.injuredT || 0).toFixed(1),
       room: this.level.roomAt(p.x, p.z), setup: p.setup || null, bot: !!p.bot, away: !!p.away, suit: p.suit || 'classic', ...(p.char === 'custom' && p.custom ? { custom: p.custom } : {}), ready: !!p.ready, ...(p.local ? { local: true } : {}),
     }));
     const items = [...this.items.values()].filter(i => i.state !== 'broken').map(i => ({
@@ -2253,7 +2409,7 @@ export class MoveRoom extends Room {
       quick: this.quick, autoStart: this.quick && this.autoStartAt > 0 ? Math.ceil(this.autoStartAt) : 0, twist: this.twist, zeroG: this.zeroG,
       daily: this.daily, ranked: this.ranked, tutorial: this.tutorial && this.tutorial.step >= 0 ? { step: this.tutorial.step, total: this.tutorial.total, text: this.tutorial.text, target: this.tutorial.target, completed: !!this.tutorial.completed } : null,
       floors: this.floors,
-      level: { seed: this.level.seed, code: this.level.classic || this.level.tutorial ? null : houseCode(this.level.seed), classic: !!this.level.classic, exact: !!this.level.exact, mansion: !!this.level.mansion, floors: this.level.floors || 1, theme: this.level.theme?.name || null, tutorial: !!this.level.tutorial, daily: this.level.daily || null, name: this.level.name, rooms: this.level.rooms.length, yard: this.level.yardDistance }, difficulty: this.difficulty, solo: this.solo, crewSize: this.crewSize, teamN: this.teamN, teams: this.teamScores(),
+      level: { seed: this.level.seed, code: this.level.classic || this.level.tutorial ? null : houseCode(this.level.seed), classic: !!this.level.classic, exact: !!this.level.exact, mansion: !!this.level.mansion, floors: this.level.floors || 1, ...(this.level.soloOnly ? { soloOnly: true } : {}), theme: this.level.theme?.name || null, tutorial: !!this.level.tutorial, daily: this.level.daily || null, name: this.level.name, rooms: this.level.rooms.length, yard: this.level.yardDistance }, difficulty: this.difficulty, solo: this.solo, crewSize: this.crewSize, teamN: this.teamN, teams: this.teamScores(),
       loadedCount: [...this.items.values()].filter(i => i.state === 'loaded').length, totalItems: this.items.size,
       players, items, cat: { x: +this.cat.x.toFixed(2), z: +this.cat.z.toFixed(2), face: this.cat.face || 0, ...(this.twist === 'pup' ? { dog: true, dash: !!this.pup?.dash } : {}) },
       openBreaks: this.breaks.filter(b => !b.resolved).length,

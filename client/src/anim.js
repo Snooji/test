@@ -53,12 +53,12 @@ export function targetPose(T, S) {
   // plain walking / standing: forward lean grows with speed, arms counter-swing, a step-synced bob and waddle
   T.lean = 0.03 + 0.10 * g;
   T.armSwing = 0.8 * g; T.armZL = -0.05; T.armZR = 0.05;
-  T.bobAmp = 0.10 * g * k; T.rollStep = 0.05 * g * k; T.twist = 0.12 * g * k;
+  T.bobAmp = 0.14 * g * k; T.rollStep = 0.05 * g * k; T.twist = 0.12 * g * k;
   T.breath = 1;
-  T.legSwing = 0.62 * g; T.legSpread = 0.04; T.legPlant = 0.08 * (1 - Math.min(g, 1)); // stride angle grows with speed; a small staggered stance when idle
+  T.legSwing = 0.95 * g; T.legSpread = 0.04; T.legPlant = 0.08 * (1 - Math.min(g, 1)); // stride angle grows with speed; a small staggered stance when idle
   if (S.zeroG) { T.legSwing = 0; T.legPlant = 0; T.legSpread = 0.12; }
   if (S.zeroG) { T.armZL = -0.55; T.armZR = 0.55; T.armSwing = 0; T.lean = 0; T.bobAmp = 0; T.rollStep = 0; T.twist = 0; return T; }
-  if (S.dash) { T.legSwing = 0.9 * g; T.lean = 0.5; T.armSwing = 1.15; T.bobAmp = 0.15 * k; T.rollStep = 0.03; T.twist = 0.18 * k; T.armL = T.armR = 0.15; }
+  if (S.dash) { T.legSwing = 1.28 * g; T.lean = 0.5; T.armSwing = 1.15; T.bobAmp = 0.21 * k; T.rollStep = 0.03; T.twist = 0.18 * k; T.armL = T.armR = 0.15; }
   if (S.injured) { // hunched and limping, one hand to the ribs
     T.lean = 0.24; T.crouch = 0.07; T.armSwing *= 0.35; T.limp = 1; T.legSwing *= 0.6; T.rollStep = 0.09 * g * k; T.armL = -0.75; T.armZL = -0.1; T.bobAmp *= 0.7;
   }
@@ -124,8 +124,16 @@ export function armAngle(pose, side, phase, workPhase) {
 /** leg rotation about the hip (x axis, negative = forward like the arms). Legs swing opposite to each other and to the same-side arm;
  *  a limp shortens the left stride and drags that foot back; legPlant is the static staggered stance used when idle. side: -1 left, +1 right. */
 export function legAngle(pose, side, phase) {
-  const sw = (side < 0 ? -1 : 1) * Math.sin(phase) * pose.legSwing;
+  const stride = Math.sin(phase) - 0.12 * Math.sin(phase * 3); // lingers subtly near peak extension so strides read clearly
+  const sw = (side < 0 ? -1 : 1) * stride * pose.legSwing;
   return side < 0 ? sw * (1 - 0.65 * pose.limp) + 0.12 * pose.limp - pose.legPlant : sw + pose.legPlant;
+}
+/** subtle vertical stride lift as a foot swings forward (reads clearly from overhead and over-the-shoulder cameras) */
+export function legLift(pose, side, phase) {
+  const forward = (side < 0 ? 1 : -1) * Math.sin(phase);
+  if (forward <= 0 || pose.legSwing <= 0) return 0;
+  const dampLimp = side < 0 ? 1 - 0.6 * pose.limp : 1;
+  return forward * Math.min(0.14, pose.legSwing * 0.1) * dampLimp;
 }
 /** leg rotation about the front-back axis: the stance width (feet apart, outwards) */
 export const legSplay = (pose, side) => (side < 0 ? -pose.legSpread : pose.legSpread);

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { MoveRoom } from '../server/MoveRoom.js';
 import { needsTwo } from '../shared/logic.js';
 
-function room(opts) { const r = new MoveRoom(); r.onMessage = () => {}; r.setSimulationInterval = () => {}; r.clients = []; r.broadcast = () => {}; r.onCreate(opts); for (const [id, n] of [['A', 'Ada'], ['B', 'Bo']]) r.onJoin({ sessionId: id }, {}, { email: `${id}@x.io`, name: n }); return r; }
+function room(opts) { const r = new MoveRoom(); r.onMessage = () => {}; r.setSimulationInterval = () => {}; r.clients = []; r.broadcast = () => {}; r.onCreate(opts); for (const [id, n] of [['A', 'Ada'], ['B', 'Bo'], ['C', 'Cy']]) r.onJoin({ sessionId: id }, {}, { email: `${id}@x.io`, name: n }); return r; }
 
 test('needsTwo: couches and beds need two movers, except in Zero-G', () => {
   assert.equal(needsTwo('couch', false), true); assert.equal(needsTwo('bed', false), true);

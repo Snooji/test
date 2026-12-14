@@ -72,6 +72,7 @@
   </div>
   <div id="couch-hud" class="hidden" aria-hidden="true"></div>
   <div id="hud" class="hidden">
+    <button type="button" id="btn-cam-angle" aria-pressed="false" aria-label="Toggle over-the-shoulder camera" title="Toggle camera view (V)"><span id="cam-angle-label">Cam: Overhead</span> <kbd>V</kbd></button>
     <div id="hud-carry" class="hidden" aria-live="polite"><img alt="" width="56" height="56"><span><small id="hud-carry-verb">Carrying</small><b id="hud-carry-name"></b></span></div>
     <div class="topbar">
       <div class="pill" id="hud-timer">3:00</div>
@@ -288,6 +289,7 @@
             <li><span data-i18n="lang">Language</span><select class="gm-select" data-lang-select aria-label="Language" data-i18n-attr="aria-label:lang"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option></select></li>
             <li><span data-i18n="graphics">Graphics</span><div class="gm-seg" data-set="gfx" role="group" aria-label="Graphics quality" data-i18n-attr="aria-label:graphics_quality"><button data-v="auto" data-i18n="auto">Auto</button><button data-v="high" data-i18n="sharp">Sharp</button><button data-v="low" data-i18n="fast">Fast</button></div></li>
             <li><span data-i18n="camera">Camera</span><div class="gm-seg" data-set="cam" role="group" aria-label="Camera distance" data-i18n-attr="aria-label:camera_distance"><button data-v="close" data-i18n="close">Close</button><button data-v="normal" data-i18n="normal">Normal</button><button data-v="far" data-i18n="far">Far</button></div></li>
+            <li><span>Camera view</span><div class="gm-seg" data-set="camAngle" role="group" aria-label="Camera view"><button data-v="overhead">Overhead</button><button data-v="ots">Shoulder</button></div></li>
             <li><span data-i18n-html="reduced_motion_no_screen_shake">Reduced motion <small class="gm-sub">No screen shake, bounce or big particle bursts; calmer menus</small></span><div class="gm-seg" data-set="motion" role="group" aria-label="Reduced motion" data-i18n-attr="aria-label:reduced_motion"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
         <li><span data-i18n="high_contrast">High contrast</span><div class="gm-seg" data-set="contrast" role="group" aria-label="High contrast" data-i18n-attr="aria-label:high_contrast"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
         <li><span data-i18n="sticky_hold">Tap instead of hold</span><div class="gm-seg" data-set="stickyhold" role="group" aria-label="Tap instead of hold" data-i18n-attr="aria-label:sticky_hold"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
@@ -396,6 +398,7 @@
         <li><span data-i18n="effects_volume">Effects volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="sfx" aria-label="Sound effects volume"  data-i18n-attr="aria-label:sound_effects_volume"/></li>
                     <li><span data-i18n="music_volume">Music volume</span><input class="vol" type="range" min="0" max="100" step="5" data-vol="music" aria-label="Music volume"  data-i18n-attr="aria-label:music_volume"/></li>
         <li><span data-i18n="camera">Camera</span><div class="gm-seg" data-set="cam" role="group" aria-label="Camera distance" data-i18n-attr="aria-label:camera_distance"><button data-v="close" data-i18n="close">Close</button><button data-v="normal" data-i18n="normal">Normal</button><button data-v="far" data-i18n="far">Far</button></div></li>
+        <li><span>Camera view</span><div class="gm-seg" data-set="camAngle" role="group" aria-label="Camera view"><button data-v="overhead">Overhead</button><button data-v="ots">Shoulder</button></div></li>
         <li><span data-i18n-html="graphics_auto_adjusts_to_keep">Graphics <small class="gm-sub">Auto adjusts to keep it smooth</small></span><div class="gm-seg" data-set="gfx" role="group" aria-label="Graphics quality" data-i18n-attr="aria-label:graphics_quality"><button data-v="auto" data-i18n="auto">Auto</button><button data-v="high" data-i18n="sharp">Sharp</button><button data-v="low" data-i18n="fast">Fast</button></div></li>
         <li><span data-i18n="guidance_arrow">Guidance arrow</span><div class="gm-seg" data-set="arrow" role="group" aria-label="Guidance arrow" data-i18n-attr="aria-label:guidance_arrow"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
         <li><span data-i18n="screen_shake">Screen shake</span><div class="gm-seg" data-set="shake" role="group" aria-label="Screen shake" data-i18n-attr="aria-label:screen_shake"><button data-v="on" data-i18n="on">On</button><button data-v="off" data-i18n="off">Off</button></div></li>
@@ -405,6 +408,10 @@
         <li><span data-i18n="colour_assist">Colour assist</span><select class="gm-select" data-pref="cb" aria-label="Colour assist" data-i18n-attr="aria-label:colour_assist"><option value="off" data-i18n="off">Off</option><option value="rg" data-i18n="deuteranopia_protanopia">Deuteranopia / Protanopia</option><option value="tri" data-i18n="tritanopia">Tritanopia</option></select></li>
         <li><span data-i18n="text_size">Text size</span><div class="gm-seg" data-set="text" role="group" aria-label="Text size" data-i18n-attr="aria-label:text_size"><button data-v="normal" data-i18n="normal">Normal</button><button data-v="large" data-i18n="large">Large</button><button data-v="xl" data-i18n="extra_large">Extra large</button></div></li>
       </ul>
+      <section class="gm-safety hidden" id="gm-safety" aria-labelledby="gm-safety-title">
+        <h4 class="gm-h4" id="gm-safety-title">Crew Safety (Report / Block)</h4>
+        <div id="gm-safety-list"></div>
+      </section>
       </div>
       <div class="gm-pane hidden" data-pane="how">
       <ul class="gm-howto">
@@ -522,6 +529,7 @@
       </div>
       <div id="lb-panel-crew" class="lb-panel" role="region" aria-labelledby="lb-tab-crew" hidden>
       <section class="lb-sec"><div class="lobby-players" id="lobby-players"></div></section>
+      <section class="lb-sec hidden" id="lobby-safety" aria-labelledby="lobby-safety-title"><h2 id="lobby-safety-title">Crew Safety (Report / Block)</h2><div id="lobby-safety-list"></div></section>
       <section class="lb-sec hidden" id="kicked-sec"><h2 data-i18n-html="removed_from_this_crew_they">Removed from this crew <small>they can't rejoin with this code</small></h2><ul class="kicked-list" id="kicked-list"></ul><button class="ghost small" id="btn-kick-clear" data-i18n="clear_the_kicked_list">Clear the kicked list</button></section>
       <section class="lb-sec hidden" id="invite-sec"><h2 data-i18n="invite_a_friend">Invite a friend</h2><div class="invite-list" id="invite-list"></div></section>
       </div>
@@ -554,12 +562,10 @@
     </div>
   </section>
 
-  <!-- Chat (lobby + meeting) -->
-  <button id="chat-toggle" class="hidden" aria-label="Show chat" data-i18n="chat" data-i18n-attr="aria-label:show_chat">Chat</button>
+  <!-- Quick chat presets (lobby + playing + meeting; bubbles in 3D, no free typing or log) -->
+  <button id="chat-toggle" class="hidden" aria-label="Show quick chat" data-i18n="chat" data-i18n-attr="aria-label:show_chat">Chat</button>
   <div id="chat" class="hidden">
-    <div class="quickchat" id="quickchat"></div>
-    <div id="chat-log"></div>
-    <form id="chat-form"><input id="chat-input" maxlength="120" placeholder="Say something… (Enter)" autocomplete="off"  data-i18n-attr="placeholder:say_something_enter"/></form>
+    <div class="quickchat" id="quickchat" role="group" aria-label="Quick chat"></div>
   </div>
 
   <div id="verdict" class="hidden"></div>

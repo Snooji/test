@@ -148,7 +148,7 @@ test('round ends on timeout with winner among non-eliminated', () => {
 test('releasing a team carry next to a wall never leaves a carrier stuck inside it', async () => {
   const { hitsWall } = await import('../shared/world.js');
   const { room, join, send } = makeRoom();
-  const a = join('A', 'Ada'), b = join('B', 'Bo');
+  const a = join('A', 'Ada'), b = join('B', 'Bo'); join('C', 'Cy');
   send('A', 'start');
   const couch = [...room.items.values()].find(i => i.type === 'couch');
   couch.state = 'carried'; couch.carriers = ['A', 'B']; a.carry = b.carry = couch.id;
@@ -250,7 +250,7 @@ test('AI movers can find and load items in randomly generated houses', () => {
 
 test('tapping to join a two-mover lift does not immediately drop it', () => {
   const { room, join, send } = makeRoom();
-  const a = join('A', 'Ada'), b = join('B', 'Bo');
+  const a = join('A', 'Ada'), b = join('B', 'Bo'); join('C', 'Cy');
   send('A', 'start');
   const couch = [...room.items.values()].find(i => i.type === 'couch');
   couch.wrapped = true;
@@ -293,7 +293,7 @@ test('solo rounds do not auto-end when bots are the only others', async () => {
 
 test('help ping: only when holding one end of a two-mover lift alone, with a cooldown', () => {
   const { room, join, send, events } = makeRoom();
-  const a = join('A', 'Ada'); join('B', 'Bo');
+  const a = join('A', 'Ada'); join('B', 'Bo'); join('C', 'Cy');
   send('A', 'start');
   send('A', 'help');
   assert.equal(events.filter(e => e.kind === 'help').length, 0, 'not holding anything');
@@ -321,7 +321,7 @@ test('aim sets the drop column directly in load mode and is clamped to fit', () 
 
 test('nobody can join a two-mover lift that is already being placed in the truck', () => {
   const { room, join, send } = makeRoom();
-  const a = join('A', 'Ada'), b = join('B', 'Bo');
+  const a = join('A', 'Ada'), b = join('B', 'Bo'); join('C', 'Cy');
   send('A', 'start');
   const couch = [...room.items.values()].find(i => i.type === 'couch');
   couch.state = 'carried'; couch.carriers = ['A']; a.carry = couch.id; a.loadMode = true;
@@ -405,24 +405,32 @@ test('Full load mode: done with one or two gaps buried under the load, but not w
   assert.equal(r.room.phase, 'playing', 'three gaps is not a full load');
 });
 
-test('Full load mode: hold ACTION on the ramp to unload; pulling an item takes back its points', () => {
-  const { room, join, send } = makeRoom({});
+test('Full load mode: hold ACTION on the ramp to unload; pulling an item returns it to the house and takes back its points', () => {
+  const { room, join, send, events } = makeRoom({});
   const a = join('A', 'Ada');
   send('A', 'mode', { mode: 'load' });
   send('A', 'start');
   const box = [...room.items.values()].find(i => i.type === 'standard');
+  const homeX = box.homeX, homeZ = box.homeZ;
   load(room, a, box.id, 2, 2);
   assert.equal(a.score, 10);
+  assert.equal(a.loaded, 1);
   a.x = 11.2; a.z = 0; a.in.hold = true;
   for (let i = 0; i < 20; i++) room.tick(0.05);
   assert.ok(a.loadMode && a.unloading, 'holding on the ramp enters unload mode');
   a.in.hold = false;
   send('A', 'aim', { gx: 2, gz: 2 });
   a.pending.tapN = 1; room.tick(0.05);
-  assert.equal(a.carry, box.id, 'pulled the box');
-  assert.equal(box.state, 'carried');
+  assert.equal(a.carry, null, 'unloaded box returns straight to house instead of hands');
+  assert.equal(box.state, 'floor');
+  assert.equal(box.loaded, false);
+  assert.equal(box.inTruck, false);
+  assert.equal(box.x, homeX);
+  assert.equal(box.z, homeZ);
   assert.equal(a.score, 0, 'points come back off');
+  assert.equal(a.loaded, 0, 'loaded count comes back off');
   assert.equal(room.grid.cells[2][2][0], null);
+  assert.ok(events.some(e => e.kind === 'unload' && e.itemId === box.id), 'emits unload event with itemId');
 });
 
 test('unloading is only allowed in Full load (no point-stealing in competitive rounds)', () => {
@@ -604,7 +612,7 @@ test('suit colors: locked until earned', () => {
 
 test('drive-off: a badly loaded truck loses points for what slid and what it smashed', () => {
   const { room, join, send } = makeRoom();
-  const a = join('A', 'Ada'), b = join('B', 'Bo');
+  const a = join('A', 'Ada'), b = join('B', 'Bo'); join('C', 'Cy');
   send('A', 'start');
   load(room, b, firstOf(room, 'fragile'), 1, 0);                 // Bo's fragile box in the gap
   load(room, b, firstOf(room, 'standard'), 0, 0);
@@ -783,11 +791,12 @@ test('dolly: hard AI movers use the dollies when they save trips, and nothing ge
 });
 
 // ---- round 5 ----
-test('any mode: you can pull a placed piece back out; points come back off, so no farming', () => {
+test('any mode: you can pull a placed piece back out; it returns to the house and points come back off', () => {
   const { room, join, send } = makeRoom();
   const a = join('A', 'Ada'); join('B', 'Bo');
   send('A', 'start');
   const box = room.items.get(firstOf(room, 'standard'));
+  const homeX = box.homeX, homeZ = box.homeZ;
   load(room, a, box.id, 2, 2);
   assert.equal(a.score, 10);
   a.x = 11.2; a.z = 0; a.in.hold = true;
@@ -796,35 +805,31 @@ test('any mode: you can pull a placed piece back out; points come back off, so n
   a.in.hold = false;
   send('A', 'aim', { gx: 2, gz: 2 });
   a.pending.tapN = 1; room.tick(0.05);
-  assert.equal(a.carry, box.id);
+  assert.equal(a.carry, null);
+  assert.equal(box.state, 'floor');
+  assert.equal(box.x, homeX);
+  assert.equal(box.z, homeZ);
   assert.equal(a.score, 0, 'points come back off');
-  a.cursor = { gx: 0, gz: 0, rot: 0 }; a.pending.tapN = 1; room.tick(0.05);
+  load(room, a, box.id, 0, 0);
   assert.equal(box.state, 'loaded');
   assert.equal(a.score, 10, 'reloading gives them back once: shuffling can never farm points');
 });
 
-test('a piece pulled out and left outside the truck loses value, then rots and respawns', () => {
+test('a piece marked pulled outside the truck loses value, then rots and respawns', () => {
   const { room, join, send } = makeRoom();
   const a = join('A', 'Ada'); join('B', 'Bo');
   send('A', 'start');
   const box = room.items.get(firstOf(room, 'heavy'));
-  load(room, a, box.id, 1, 1);
-  a.loadMode = true; a.unloading = true; a.cursor = { gx: 1, gz: 1, rot: 0 };
-  a.pending.tapN = 1; room.tick(0.05);
-  assert.equal(a.carry, box.id);
-  a.pending.dashN = 1; room.tick(0.05);          // back out holding it
-  a.pending.tapN = 1; room.tick(0.05);           // set it down outside
+  box.pulled = true; box.outsideT = 0; box.value = 1;
   assert.equal(box.state, 'floor');
   assert.ok(box.pulled, 'marked as pulled out');
   for (let i = 0; i < 20 * 10; i++) room.tick(0.05);
   assert.ok(box.value < 1 && box.value > 0, `losing value: ${box.value}`);
   load(room, a, box.id, 0, 0);
   assert.ok(a.score > 0 && a.score < 20, `reloaded at reduced value: ${a.score}`);
-  // pull again and let it rot completely
-  a.loadMode = true; a.unloading = true; a.cursor = { gx: 0, gz: 0, rot: 0 };
-  a.pending.tapN = 1; room.tick(0.05);
-  a.pending.dashN = 1; room.tick(0.05); a.pending.tapN = 1; room.tick(0.05);
-  for (let i = 0; i < 20 * 60 && !box.rotted; i++) room.tick(0.05);
+  // let it rot completely on the floor
+  box.state = 'floor'; box.pulled = true; box.outsideT = 0; box.value = 1;
+  for (let i = 0; i < 20 * 60 && !box.rottedOnce; i++) room.tick(0.05);
   assert.ok(box.rottedOnce, 'it rotted');
   assert.equal(box.state, 'floor');
   assert.equal(box.value, 1, 'a fresh one respawned at full value');
@@ -856,33 +861,26 @@ test('lobby ready-up: the crew chief cannot start until everyone else is ready',
   assert.notEqual(room.phase, 'lobby');
 });
 
-test('claim window: a piece pulled out and put straight back still pays its original placer', () => {
-  const { room, join, send } = makeRoom();
+test('unloading a rival piece deducts their points and returns it to the house so anyone can haul it back', () => {
+  const { room, join, send, events } = makeRoom();
   const a = join('A', 'Ada'), b = join('B', 'Bo'); join('C', 'Cy');
   send('A', 'start');
   const box = room.items.get(firstOf(room, 'standard'));
   load(room, a, box.id, 2, 2);
   assert.equal(a.score, 10);
+  assert.equal(a.loaded, 1);
   b.loadMode = true; b.unloading = true; b.cursor = { gx: 2, gz: 2, rot: 0 };
-  b.pending.tapN = 1; room.tick(0.05);                // Bo pulls Ada's box
-  assert.equal(b.carry, box.id);
-  assert.equal(a.score, 0, 'Ada loses the points while it is out');
-  b.cursor = { gx: 0, gz: 0, rot: 0 }; b.pending.tapN = 1; room.tick(0.05); // straight back in
-  assert.equal(a.score, 10, 'instant re-add: points go back to Ada');
-  assert.equal(b.score, 0);
-});
-
-test('claim window: after the piece has been out a while, whoever loads it claims it', () => {
-  const { room, join, send } = makeRoom();
-  const a = join('A', 'Ada'), b = join('B', 'Bo'); join('C', 'Cy');
-  send('A', 'start');
-  const box = room.items.get(firstOf(room, 'standard'));
-  load(room, a, box.id, 2, 2);
-  b.loadMode = true; b.unloading = true; b.cursor = { gx: 2, gz: 2, rot: 0 };
-  b.pending.tapN = 1; room.tick(0.05);
-  for (let i = 0; i < 20 * 9; i++) room.tick(0.05);    // out of the truck for 9 s
-  b.cursor = { gx: 0, gz: 0, rot: 0 }; b.pending.tapN = 1; room.tick(0.05);
-  assert.equal(b.score, 10, 'Bo claims it');
+  b.pending.tapN = 1; room.tick(0.05);                // Bo unloads Ada's box back to the house
+  assert.equal(b.carry, null);
+  assert.equal(box.state, 'floor');
+  assert.equal(box.loaded, false);
+  assert.equal(box.inTruck, false);
+  assert.deepEqual(box.earned, {});
+  assert.equal(a.score, 0, 'Ada loses the points when unloaded');
+  assert.equal(a.loaded, 0, 'Ada loaded count is decremented');
+  assert.ok(events.some(e => e.kind === 'unload' && e.itemId === box.id && e.by === 'B'));
+  load(room, b, box.id, 0, 0);                        // Bo hauls it back from the house
+  assert.equal(b.score, 10, 'Bo earns points for hauling it back');
   assert.equal(a.score, 0);
 });
 
@@ -904,7 +902,7 @@ test('drive-off tally: each player is scored on what they placed, how well, and 
 
 test('load report adds up: placed pieces (even ones that broke) + adjustments + damage = final', () => {
   const { room, join, send } = makeRoom();
-  const a = join('A', 'Ada'), b = join('B', 'Bo');
+  const a = join('A', 'Ada'), b = join('B', 'Bo'); join('C', 'Cy');
   send('A', 'start');
   load(room, b, firstOf(room, 'fragile'), 1, 0);
   load(room, b, firstOf(room, 'standard'), 0, 0);
@@ -920,7 +918,7 @@ test('load report adds up: placed pieces (even ones that broke) + adjustments + 
 test('in the truck, Rotate turns a piece on the same side and Flip tips it onto another side', async () => {
   const { orientations, footprint } = await import('../shared/logic.js');
   const { room, join } = makeRoom({ level: 'classic' });
-  const a = join('A', 'Ada'); join('B', 'Bo');
+  const a = join('A', 'Ada'); join('B', 'Bo'); join('C', 'Cy');
   room.startRound(); room.phase = 'playing';
   const couch = [...room.items.values()].find(i => i.type === 'couch');
   couch.state = 'carried'; couch.carriers = [a.id]; a.carry = couch.id; a.loadMode = true; a.cursor = { gx: 0, gz: 0, rot: 0 }; a.cursorCd = 0;
