@@ -80,3 +80,7 @@ The earlier game history (rounds 1-3, solo AI, houses, sabotage etc.) is in `PRO
 - The kit's flat placeholder movers and truck are not used: the real 3D movers, truck and background stay, framed in the left column.
 - Time and AI level now show in Simple setup (the kit's Time / Level rows); Mode only in Advanced. Chat moved into its own tab. The drawer always shows one pane, so Confirm setup keeps it open.
 - The saved layout-editor nudges for the old lobby are neutralised in this layout only (`client/src/lobby-demo.css`, every rule under `body.sm-lobby`).
+
+## Role balance trial (no gameplay change)
+- `shared/roles.js` holds three trial roles for Full Load: Wrapper, Hauler, Loader. The hooks in `server/MoveRoom.js` and `server/bot.js` do nothing unless a mover has a role, so the game plays exactly as before.
+- `tools/rolesim.mjs` plays headless Full Load rounds with a Wrapper, Hauler, Loader and a no-role bot, and sweeps the share of saved points paid to the Wrapper.

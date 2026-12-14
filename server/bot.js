@@ -699,13 +699,15 @@ export class Bot {
       } else if (this.difficulty === 'easy') score += this.rng() * 20;
       else score += this.rng() * 6;
       if (t.teamCarry && !alone) score -= 6;
+      if (p.role === 'hauler' && (t.heavy || t.teamCarry)) score += 8; // a Hauler heads for the big pieces
+      if (p.role === 'wrapper' && t.needsWrap) score += 8; // a Wrapper heads for the pad-wrap jobs
       if (this.plan() && !p.saboteur && !this.openSlot(it.type)) continue; // Full load: only fetch what can go in now
       if (p.saboteur && it.assembled) score += 25;
       if (score > bestScore) { bestScore = score; best = it; }
     }
     if (best) {
       const t = ITEM_TYPES[best.type];
-      this.wantsWrap = t.needsWrap && !BOX_TYPES.includes(best.type) && this.rng() < cfg.wrap; // can't see a box needs care from outside
+      this.wantsWrap = t.needsWrap && !BOX_TYPES.includes(best.type) && this.rng() < (p.role === 'wrapper' ? 1 : cfg.wrap); // can't see a box needs care from outside
     }
     return best;
   }

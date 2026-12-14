@@ -1,3 +1,4 @@
+import { ROLE_TUNE } from '../shared/roles.js';
 import { Room, ServerError } from '@colyseus/core';
 import { SabotageGame, PADS_GONE } from './sabotage/game.js';
 import { SAB } from '../shared/sabotage.js';
@@ -1621,7 +1622,7 @@ export class MoveRoom extends Room {
       const load = p.loadMode ? null : this.loadOf(p);
       if (load && speed > 0.15) {
         const ratio = speed / (SPEED * load[1]);
-        p.energy -= ENERGY.drain[load[0]] * (this.twist === 'rain' ? RAIN.drainMult : 1) * ratio * ratio * dt;
+        p.energy -= ENERGY.drain[load[0]] * (this.twist === 'rain' ? RAIN.drainMult : 1) * (p.role === 'hauler' && ['heavy', 'team', 'soloLift'].includes(load[0]) ? ROLE_TUNE.haulDrain : 1) * ratio * ratio * dt;
       } else if (!p.duel) { // no catching your breath mid tap battle
         p.energy += (speed > 0.15 ? ENERGY.regenWalk : ENERGY.regenStill) * dt;
       }
@@ -1751,13 +1752,13 @@ export class MoveRoom extends Room {
         p.task = { id: it.id, kind };
         continue;
       }
-      const secs = (kind === 'wrap' ? RULES.WRAP_SECONDS * (it.snag ? 2 : 1) : RULES.DISASSEMBLE_SECONDS + (it.jam || 0)) * (p.injuredT > 0 ? 1.6 : 1);
+      const secs = (kind === 'wrap' ? RULES.WRAP_SECONDS * (it.snag ? 2 : 1) : RULES.DISASSEMBLE_SECONDS + (it.jam || 0)) * (p.injuredT > 0 ? 1.6 : 1) / (p.role === 'wrapper' ? ROLE_TUNE.wrapSpeed : 1);
       it.task.progress += dt / secs;
       it.helpers.push(p.id);
       if (!it.task.contributors.includes(p.id)) it.task.contributors.push(p.id);
       p.task = { id: it.id, kind };
       if (it.task.progress >= 1) {
-        if (kind === 'wrap') it.wrapped = true; else it.assembled = false;
+        if (kind === 'wrap') { it.wrapped = true; it.wrapBy = [...it.task.contributors]; } else it.assembled = false;
         for (const id of it.task.contributors) { const h = this.players.get(id); if (h) { h.score += RULES.HELPER_BONUS; h.wraps = (h.wraps || 0) + 1; } }
         this.event({ kind: 'toast', text: `${kind === 'wrap' ? '🧣 Pad-wrapped' : '🔧 Disassembled'} the ${t.label.toLowerCase()}! +${RULES.HELPER_BONUS} each` });
         it.task = null;
@@ -1898,6 +1899,10 @@ export class MoveRoom extends Room {
     item.prevOwners = null;
     const share = Math.round(pts / payTo.length);
     item.earned = {};
+    if (ROLE_TUNE.wrapShare > 0 && t.needsWrap && item.wrapped && item.wrapBy?.length) { // a Wrapper is paid part of the half the scuff would have cost
+      const saved = Math.round(t.pts * (item.value ?? 1)) / 2, cut = Math.round(saved * ROLE_TUNE.wrapShare / item.wrapBy.length);
+      for (const id of item.wrapBy) { const w = this.players.get(id); if (w && cut) { w.score += cut; w.wrapPay = (w.wrapPay || 0) + cut; } }
+    }
     for (const id of payTo) {
       const o = this.players.get(id);
       if (!o) continue;
@@ -2123,7 +2128,7 @@ export class MoveRoom extends Room {
       const { q } = placementQuality(this.grid, it.id);
       for (const pid of payees) {
         const o = this.players.get(pid); if (!o) continue;
-        const share = it.earned[pid], fin = Math.round(share * q), r = row(pid);
+        const share = it.earned[pid], fin = Math.round(share * (o.role === 'loader' ? 1 - (1 - q) * ROLE_TUNE.loaderPenalty : q)), r = row(pid);
         r.pieces++; r.base += full; r.condition += share - full; r.placement += fin - share;
         o.score += fin - share; it.earned[pid] = fin;
       }
