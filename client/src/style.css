@@ -2039,3 +2039,10 @@ body.couch:has(#results:not(.hidden)) #couch-hud { display: none; }
   border-radius: 4px;
   background: transparent;
 }
+
+/* split screen: each player's tap battle sits in the middle of their own pane */
+.cp-duel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; width: min(88%, 320px); box-sizing: border-box; padding: 10px 12px; text-align: center; background: var(--card); color: var(--cream); border: 1px solid var(--gold); border-radius: 8px; }
+.cp-duel .dl-bar { position: relative; display: flex; justify-content: space-between; gap: 8px; margin: 8px 0; padding: 4px 8px; border-radius: 4px; background: var(--surface2); overflow: hidden; white-space: nowrap; }
+.cp-duel .dl-bar span { position: relative; z-index: 1; overflow: hidden; text-overflow: ellipsis; }
+.cp-duel .dl-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+.cp-duel strong { font-size: 1.6rem; color: var(--gold); }

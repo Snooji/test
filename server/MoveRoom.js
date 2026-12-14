@@ -3,7 +3,7 @@ import { Room, ServerError } from '@colyseus/core';
 import { SabotageGame, PADS_GONE } from './sabotage/game.js';
 import { SAB } from '../shared/sabotage.js';
 import { debugHooksOn, limiter, isProd } from './security.js';
-import { createGrid, placeItem, tallyVotes, ITEM_TYPES, RULES, GRID, footprint, orientations, ORIENT_LABEL, canFitAny, isRemovable, removeFromGrid, topItemAt, SUITS, suitUnlocked, dailySeed, driveOffCheck, placementQuality, gridGaps, bestSpot, canRevive, PROXIMITY_CHAT_RADIUS, resolveQuickChat } from '../shared/logic.js';
+import { createGrid, placeItem, cloneGrid, tallyVotes, ITEM_TYPES, RULES, GRID, footprint, orientations, ORIENT_LABEL, canFitAny, isRemovable, removeFromGrid, topItemAt, SUITS, suitUnlocked, dailySeed, driveOffCheck, placementQuality, gridGaps, bestSpot, canRevive, PROXIMITY_CHAT_RADIUS, resolveQuickChat } from '../shared/logic.js';
 import { Bot, BOT_NAMES, DIFFICULTY } from './bot.js';
 import { PLAYER_SPAWNS, inRamp, TRUCK } from '../shared/world.js';
 import { generateLevel, classicLevel, newSeed, freeSpot, tutorialLevel, houseCode, seedFromCode } from '../shared/level.js';
@@ -1012,14 +1012,14 @@ export class MoveRoom extends Room {
       if (p.unloadT > 0.6) {
         p.unloadT = 0; p.loadMode = true; p.unloading = true; p.cursor = { gx: 1, gz: 1, rot: 0 }; p.cursorCd = 0.35;
         this.takeRampSlot(p);
-        this.tell(p, 'Unloading: aim at a stack, ACTION pulls the top piece, BACK to leave');
+        this.tell(p, 'Repacking: aim at a stack, ACTION picks up the top piece to move it (BACK with it takes it off), BACK to leave');
       }
       return;
     } else p.unloadT = 0;
 
     // carrying into the ramp → load mode (leader only for team carries)
     if (item && item.carriers[0] === p.id && inRamp(item.x, item.z) && !p.rampLock && !ITEM_TYPES[item.type].tool) { // (a flat box isn't cargo)
-      p.loadMode = true;
+      p.loadMode = true; p.unloading = false;
       p.cursor = bestSpot(this.aimGrid(), item.type); // start on a spot that follows the packing rules (new movers follow the outline)
       this.takeRampSlot(p);
       p.cursorCd = 0.35; // grace so held movement doesn't jerk the cursor on entry
@@ -1062,6 +1062,7 @@ export class MoveRoom extends Room {
       this.tell(p, 'Dolly! Tap next to boxes to stack up to 3. Push it to the truck to unload them.');
       return;
     }
+    if (this.workedOn(target, p)) return this.tell(p, `Someone is ${target.task?.kind === 'wrap' ? 'wrapping' : 'taking apart'} that: wait until they’re done.`);
     if (target.assembled) return this.tell(p, `Hold ACTION to disassemble the ${t.label.toLowerCase()} first`);
     if (this.needsTwo(target.type)) {
       if (target.state === 'carried') {
@@ -1080,6 +1081,9 @@ export class MoveRoom extends Room {
     target.state = 'carried'; target.carriers = [p.id]; p.carry = target.id;
     this.event({ kind: 'emote', id: p.id, e: t.fragile ? '🥚' : t.heavy ? '😤' : '📦' });
   }
+
+  /** is another mover wrapping or taking this apart right now? Then nobody takes it. */
+  workedOn(it, p) { return !!it.task && !!it.helpers?.some(id => id !== p.id); }
 
   nearestItem(p) {
     let best = null, bd = REACH;
@@ -1289,7 +1293,7 @@ export class MoveRoom extends Room {
       // the nearest thing it can take: a box (up to four, 2x2) or, while it's empty, one piece of furniture
       let best = null, bd = REACH + 0.6;
       for (const it of this.items.values()) {
-        if (it.state !== 'floor') continue;
+        if (it.state !== 'floor' || this.workedOn(it, p)) continue;
         const t = ITEM_TYPES[it.type], box = BOX_TYPES.includes(it.type);
         if (!box && (!t.furniture || t.tool || d.stack.length)) continue;
         const dd = dist(p, it) - (box ? 0 : Math.max(t.w, t.d) * 0.35);
@@ -1321,7 +1325,7 @@ export class MoveRoom extends Room {
   /** something on the floor within reach of you (or the dolly's nose) that passes `pred(type, item)` */
   loadableNear(p, d, pred) {
     for (const it of this.items.values()) {
-      if (it.state !== 'floor' || it === d) continue;
+      if (it.state !== 'floor' || it === d || this.workedOn(it, p)) continue;
       const t = ITEM_TYPES[it.type];
       if (!pred(t, it)) continue;
       const box = BOX_TYPES.includes(it.type);
@@ -1428,7 +1432,7 @@ export class MoveRoom extends Room {
     // an empty hand truck takes one upright piece (a dresser, a bookshelf, an armchair) if that's what you went for
     let pc = null, pd = REACH + 0.2;
     for (const it of this.items.values()) {
-      if (it.state !== 'floor' || !handTruckPiece(it.type)) continue;
+      if (it.state !== 'floor' || !handTruckPiece(it.type) || this.workedOn(it, p)) continue;
       const dd = Math.min(dist(p, it), dist(d, it)) - 0.35; if (dd < pd) { pd = dd; pc = it; }
     }
     if (pc && (!box || pd < bd)) {
@@ -1462,6 +1466,7 @@ export class MoveRoom extends Room {
   /** Carrying a box (or a piece of furniture) next to a parked dolly that has room: it goes on the dolly. */
   putOnDolly(p, item) {
     const t = ITEM_TYPES[item.type], isBox = BOX_TYPES.includes(item.type);
+    if (this.workedOn(item, p)) return false;
     if (!isBox && !(t.furniture && !(t.needsDisassemble && item.assembled))) return false;
     const near = ['dolly', 'flatdolly'].map(id => this.items.get(id)).filter(dl => dl && dl.state === 'floor' && dist(p, dl) <= REACH + 0.2)
       .sort((a, b) => dist(p, a) - dist(p, b));
@@ -1586,6 +1591,8 @@ export class MoveRoom extends Room {
   }
 
   releaseCarry(p) {
+    const held = p.carry && this.items.get(p.carry);
+    if (held?.moving) return this.restoreMoving(held);
     if (p.dolly && !p.carry) { this.dropDolly(p); p.loadMode = false; return; }
     if (p.flatDolly && !p.carry) { this.dropFlat(p); p.loadMode = false; return; }
     if (p.flatFeeding && p.carry) this.flatBack(p, this.items.get(p.carry)); // e.g. disconnected while placing: back on the dolly
@@ -1850,7 +1857,7 @@ export class MoveRoom extends Room {
       }
       c.gx = clamp(c.gx, 0, GRID.W - 1); c.gz = clamp(c.gz, 0, GRID.D - 1);
       if (p.pending.dashN) { p.loadMode = false; p.unloading = false; p.rampLock = true; p.slotTo = null; return; }
-      if (p.pending.tapN) this.pullFromTruck(p);
+      if (p.pending.tapN) { if (p.bot) this.pullFromTruck(p); else this.liftInTruck(p); }
       return;
     }
     if (p.cursorCd <= 0 && (Math.abs(mx) > 0.5 || Math.abs(mz) > 0.5)) {
@@ -1884,6 +1891,7 @@ export class MoveRoom extends Room {
       this.finishDollyTrip(p);
       return;
     }
+    if (p.pending.dashN && item.moving) { this.takeOffTruck(p, item); return; } // BACK with a piece you lifted in the truck: it comes off
     if (p.pending.dashN) { // BACK out of the truck: step off the ramp so it doesn't re-trigger
       p.loadMode = false; p.rampLock = true; p.slotTo = null;
       return;
@@ -1903,13 +1911,72 @@ export class MoveRoom extends Room {
     p.slotTo = SLOTS[i];
   }
 
-  pullFromTruck(p) {
+  /** the top piece of the column the mover is aiming at, if it can come out */
+  pickInTruck(p) {
     const id = topItemAt(this.grid, p.cursor.gx, p.cursor.gz);
-    if (!id) return this.tell(p, 'That column is empty.');
-    if (!isRemovable(this.grid, id)) return this.tell(p, 'Something is resting on it. Pull the top piece first.');
-    const item = this.items.get(id);
-    removeFromGrid(this.grid, id);
+    if (!id) { this.tell(p, 'That column is empty.'); return null; }
+    if (!isRemovable(this.grid, id)) { this.tell(p, 'Something is resting on it. Pull the top piece first.'); return null; }
+    return this.items.get(id);
+  }
+
+  /** repacking: pick a piece up and put it somewhere else in the truck. Its points stay where they are until it's moved. */
+  liftInTruck(p) {
+    const item = this.pickInTruck(p);
+    if (!item) return;
+    const rec = this.grid.items.get(item.id);
+    item.moving = { x: rec.x, y: rec.y, z: rec.z, rot: rec.rot || 0, loaderIds: rec.loaderIds || [] };
+    removeFromGrid(this.grid, item.id);
     this.gridVersion++;
+    Object.assign(item, { state: 'carried', carriers: [p.id], loaded: false, inTruck: false, g: null });
+    p.carry = item.id;
+    p.cursor = { gx: item.moving.x, gz: item.moving.z, rot: item.moving.rot }; p.cursorCd = 0.35;
+    this.tell(p, `Moving the ${ITEM_TYPES[item.type].label.toLowerCase()}: aim and place it. BACK takes it off the truck.`);
+  }
+
+  /** the first time a mover moves someone's piece they take half of every share on it (once: moving it again changes nothing) */
+  moveShare(item, p) {
+    item.earned ||= {};
+    if (p.id in item.earned) return;
+    let got = 0;
+    for (const [id, amt] of Object.entries(item.earned)) {
+      const take = Math.floor(amt / 2);
+      item.earned[id] = amt - take; got += take;
+      const o = this.players.get(id); if (o) o.score -= take;
+    }
+    item.earned[p.id] = got; item.moved = true;
+    p.score += got; p.loaded = (p.loaded || 0) + 1;
+    this.event({ kind: 'emote', id: p.id, e: `+${got}` });
+  }
+
+  /** a moving piece whose mover let go (hurt, disconnected, round over): back where it was, else off the truck */
+  restoreMoving(item) {
+    const m = item.moving, p = this.players.get(item.carriers[0]);
+    const spec = { id: item.id, type: item.type, wrapped: item.wrapped, loaderIds: m.loaderIds };
+    const dry = placeItem(cloneGrid(this.grid), spec, m.x, m.z, m.rot);
+    if (p) { p.carry = null; p.loadMode = false; p.unloading = false; p.slotTo = null; p.rampLock = true; }
+    item.carriers = []; item.moving = null;
+    if (!dry.ok || dry.broken.length || dry.y !== m.y) return this.sendHome(item, p);
+    placeItem(this.grid, spec, m.x, m.z, m.rot);
+    this.gridVersion++;
+    const rec = this.grid.items.get(item.id);
+    Object.assign(item, { state: 'loaded', loaded: true, inTruck: true, g: { x: rec.x, y: rec.y, z: rec.z, w: rec.w, d: rec.d, h: rec.h, ...(ITEM_TYPES[item.type].cells ? { cells: rec.cells } : {}) } });
+  }
+
+  takeOffTruck(p, item) {
+    item.moving = null; p.carry = null;
+    this.sendHome(item, p);
+  }
+
+  pullFromTruck(p) {
+    const item = this.pickInTruck(p);
+    if (!item) return;
+    removeFromGrid(this.grid, item.id);
+    this.gridVersion++;
+    this.sendHome(item, p);
+  }
+
+  /** a piece that has left the truck goes back to the house and everyone holding points for it loses them */
+  sendHome(item, p) {
     const deducted = [];
     for (const [pid, amt] of Object.entries(item.earned || {})) {
       const o = this.players.get(pid);
@@ -1933,8 +2000,9 @@ export class MoveRoom extends Room {
     Object.assign(item, {
       state: 'floor', x: spot.x, z: spot.z, loaded: false, inTruck: false,
       wrapped: false, assembled: !!t.needsDisassemble, carriers: [], earned: {}, g: null, task: null,
-      pulled: false, outsideT: 0, value: 1, prevOwners: null, falls: 0, flatId: null, dollyId: null,
+      pulled: false, outsideT: 0, value: 1, prevOwners: null, falls: 0, flatId: null, dollyId: null, moving: null, moved: false,
     });
+    if (!p) return;
     p.carry = null; p.cursor.rot = 0; p.unloads = (p.unloads || 0) + 1;
     if (this.grid.items.size === 0) { p.loadMode = false; p.unloading = false; p.rampLock = true; p.slotTo = null; }
     const roomName = this.level.roomAt(item.x, item.z);
@@ -1963,7 +2031,8 @@ export class MoveRoom extends Room {
     const res = placeItem(this.grid, { id: item.id, type: item.type, wrapped: item.wrapped, loaderIds }, gx, gz, rot);
     if (!res.ok) return this.tell(p, res.reason === 'full' ? 'That stack is full — try another column!' : "Won't fit there!");
 
-    for (const id of loaderIds) { const o = this.players.get(id); if (o) { o.carry = null; o.loadMode = false; o.slotTo = null; } }
+    const moving = item.moving; item.moving = null;
+    for (const id of loaderIds) { const o = this.players.get(id); if (o) { o.carry = null; if (!moving) { o.loadMode = false; o.slotTo = null; } } } // repacking: stay at it
     item.carriers = [];
     if (p.flatFeeding) this.finishFlat(p);
     if (p.feeding) { // next box off the dolly, or the trip is done
@@ -1971,8 +2040,10 @@ export class MoveRoom extends Room {
       if (!this.feedFromDolly(p)) this.finishDollyTrip(p);
     }
     for (const id of loaderIds) { const o = this.players.get(id); if (o && !o.loadMode) o.rampLock = true; }
+    if (moving) p.cursor = { gx, gz, rot: 0 };
 
     if (res.selfBroken) {
+      if (moving) for (const [id, amt] of Object.entries(item.earned || {})) { const o = this.players.get(id); if (o) o.score -= amt; }
       item.state = 'broken';
       this.recordBreak(item, loaderIds, 'shattered (it was not pad-wrapped)');
       this.respawn(item);
@@ -1984,6 +2055,10 @@ export class MoveRoom extends Room {
     item.inTruck = true;
     const rec = this.grid.items.get(item.id);
     item.g = { x: rec.x, y: rec.y, z: rec.z, w: rec.w, d: rec.d, h: rec.h, ...(ITEM_TYPES[item.type].cells ? { cells: rec.cells } : {}) };
+    if (moving) {
+      if (rec.x !== moving.x || rec.y !== moving.y || rec.z !== moving.z || (rec.rot || 0) !== moving.rot) this.moveShare(item, p);
+      return this.crushed(res.broken, loaderIds);
+    }
     let pts = Math.round(t.pts * (item.value ?? 1));
     item.pulled = false;
     if (t.needsWrap && !item.wrapped) { pts = Math.round(pts / 2); this.event({ kind: 'toast', text: `😬 The ${t.label.toLowerCase()} got scuffed! Half points — pad-wrap next time.` }); }
@@ -2001,7 +2076,12 @@ export class MoveRoom extends Room {
       this.event({ kind: 'emote', id, e: `+${share}` });
     }
     if (isTestMode() && !this.demo) testLog({ kind: 'load', by: payTo.map(id => this.players.get(id)?.name || id).join('+'), item: item.type, pts: share });
-    for (const bid of res.broken) {
+    this.crushed(res.broken, loaderIds);
+  }
+
+  /** pieces the one just placed flattened */
+  crushed(ids, loaderIds) {
+    for (const bid of ids) {
       const b = this.items.get(bid);
       if (!b) continue;
       b.state = 'broken'; b.loaded = false; b.inTruck = false; b.g = null;
@@ -2247,6 +2327,7 @@ export class MoveRoom extends Room {
   /** Competitive rounds end with the truck driving off; a sloppy load costs whoever placed the wobbly pieces. */
   endRound(reason, forcedWinnerId = null, winners = null) {
     if (this.phase === 'driveoff' || this.phase === 'results') return;
+    for (const it of this.items.values()) if (it.moving) this.restoreMoving(it);
     const drive = (this.game === 'classic' && !this.tutorialMode && !forcedWinnerId && this.grid.items.size > 0) || !!this.sab?.driving; // sabotage: the truck leaves when the house is empty
     if (!drive) return this.finishRound(reason, forcedWinnerId, winners);
     for (const p of this.players.values()) { if (p.carry) this.releaseCarry(p); p.loadMode = false; p.task = null; }
@@ -2273,14 +2354,14 @@ export class MoveRoom extends Room {
       if (!payees.length) continue;
       const full = Math.round(ITEM_TYPES[it.type].pts / payees.length);
       if (it.damaged) { // still counts as placed; the damage line takes it away
-        for (const pid of payees) { const r = row(pid); r.pieces++; r.base += full; r.condition += it.earned[pid] - full; }
+        for (const pid of payees) { const r = row(pid); r.pieces++; const b = it.moved ? it.earned[pid] : full; r.base += b; r.condition += it.earned[pid] - b; }
         continue;
       }
       const { q } = placementQuality(this.grid, it.id);
       for (const pid of payees) {
         const o = this.players.get(pid); if (!o) continue;
         const share = it.earned[pid], fin = Math.round(share * q), r = row(pid);
-        r.pieces++; r.base += full; r.condition += share - full; r.placement += fin - share;
+        r.pieces++; const b = it.moved ? share : full; r.base += b; r.condition += share - b; r.placement += fin - share;
         o.score += fin - share; it.earned[pid] = fin;
       }
     }
@@ -2390,7 +2471,7 @@ export class MoveRoom extends Room {
     const players = [...this.players.values()].map(p => ({
       id: p.id, name: p.name, char: p.char, x: +p.x.toFixed(2), z: +p.z.toFixed(2), face: +p.face.toFixed(2),
       carry: p.carry, loadMode: p.loadMode, cursor: p.loadMode ? p.cursor : null, score: p.score, loaded: p.loaded || 0, strikes: p.strikes,
-      out: p.out, downed: !!p.downed, reviveProg: +(p.reviveProg || 0).toFixed(3), ...(p.reviverId ? { reviverId: p.reviverId } : {}), spectator: p.spectator, task: p.task, team: p.team || 0, ...(p.ghost ? { ghost: true } : {}), unloading: !!p.unloading, dolly: p.dolly || null, flatDolly: p.flatDolly || null, dashCd: +p.dashCd.toFixed(1), dashing: p.dashT > 0, energy: +(p.energy ?? 1).toFixed(2), injured: +(p.injuredT || 0).toFixed(1),
+      out: p.out, downed: !!p.downed, reviveProg: +(p.reviveProg || 0).toFixed(3), ...(p.reviverId ? { reviverId: p.reviverId } : {}), spectator: p.spectator, task: p.task, team: p.team || 0, ...(p.ghost ? { ghost: true } : {}), unloading: !!p.unloading && !p.carry, dolly: p.dolly || null, flatDolly: p.flatDolly || null, dashCd: +p.dashCd.toFixed(1), dashing: p.dashT > 0, energy: +(p.energy ?? 1).toFixed(2), injured: +(p.injuredT || 0).toFixed(1),
       room: this.level.roomAt(p.x, p.z), setup: p.setup || null, bot: !!p.bot, away: !!p.away, suit: p.suit || 'classic', ...(p.char === 'custom' && p.custom ? { custom: p.custom } : {}), ready: !!p.ready, ...(p.local ? { local: true } : {}),
     }));
     const items = [...this.items.values()].filter(i => i.state !== 'broken').map(i => ({

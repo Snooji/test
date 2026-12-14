@@ -10,7 +10,7 @@ export const SAB = {
   PILE_FULL_S: 3, PILE_HALF_S: 20,        // a pile keeps that for 3 s, then fades to half of it by 20 s
   SAB_COOLDOWN: 12,                       // seconds between one saboteur's sabotages
   WEAK_BATCH: 5, WEAK_BURST_ON_LIFT: 0.5, WEAK_BURST_PER_S: 0.02,
-  LIGHTS_OUT_S: 40, PADS_OUT_S: 30, INSPECT_COOLDOWN: 20,
+  LIGHTS_OUT_S: 40, PADS_OUT_S: 30,
   // Meetings (who may call one, and how often):
   //  - after any meeting nobody can call another for MEETING_COOLDOWN s (proof ignores this);
   //  - proof (you saw a sabotage) calls one any time; seeing a breakage nobody has reported yet calls one after the cooldown;

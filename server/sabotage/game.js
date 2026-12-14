@@ -356,7 +356,6 @@ export class SabotageGame {
   holdEvt(p, secs) { this.room.clients.find(c => c.sessionId === p.id)?.send('evt', { kind: 'hold', secs }); }
   /** the Inspector's role button: hold still 2 s next to a box, pile, dolly or piece of furniture */
   startInspect(p) {
-    if ((this.cooldown.get(p.id) || 0) > 0) return this.hint(p, `🔎 ${Math.ceil(this.cooldown.get(p.id))} s until you can inspect again.`);
     let best = null, bd = 1.5;
     for (const it of this.room.items.values()) {
       if (!['standard', 'heavy', 'fragile', 'pile', 'dolly', 'flatdolly'].includes(it.type) && !ITEM_TYPES[it.type].furniture) continue;
@@ -372,7 +371,7 @@ export class SabotageGame {
       if (gone) { this.sabHolds.delete(id); if (p) this.holdEvt(p, 0); continue; }
       if ((job.t += dt) < HOLD[job.action] - 1e-6) continue;
       this.sabHolds.delete(id); this.holdEvt(p, 0);
-      if (job.action === 'inspect') { inspect(this, p, this.room.items.get(job.id)); this.cooldown.set(id, SAB.INSPECT_COOLDOWN); continue; }
+      if (job.action === 'inspect') { inspect(this, p, this.room.items.get(job.id)); continue; }
       if (blocked(this, p, job)) continue;
       applySabotage(this, p, job);
       this.cooldown.set(id, SAB.SAB_COOLDOWN);

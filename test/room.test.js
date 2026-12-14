@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rankedKey } from '../shared/logic.js';
 import { MoveRoom } from '../server/MoveRoom.js';
+import { ITEM_TYPES } from '../shared/logic.js';
 
 function makeRoom(opts = { level: 'classic' }) {
   const room = new MoveRoom();
@@ -420,7 +421,8 @@ test('Full load mode: hold ACTION on the ramp to unload; pulling an item returns
   assert.ok(a.loadMode && a.unloading, 'holding on the ramp enters unload mode');
   a.in.hold = false;
   send('A', 'aim', { gx: 2, gz: 2 });
-  a.pending.tapN = 1; room.tick(0.05);
+  a.pending.tapN = 1; room.tick(0.05); // lift it
+  a.pending.dashN = 1; room.tick(0.05); // BACK: off the truck
   assert.equal(a.carry, null, 'unloaded box returns straight to house instead of hands');
   assert.equal(box.state, 'floor');
   assert.equal(box.loaded, false);
@@ -804,7 +806,8 @@ test('any mode: you can pull a placed piece back out; it returns to the house an
   assert.ok(a.unloading, 'unloading works in a 3-minute round too');
   a.in.hold = false;
   send('A', 'aim', { gx: 2, gz: 2 });
-  a.pending.tapN = 1; room.tick(0.05);
+  a.pending.tapN = 1; room.tick(0.05); // lift it
+  a.pending.dashN = 1; room.tick(0.05); // BACK: off the truck
   assert.equal(a.carry, null);
   assert.equal(box.state, 'floor');
   assert.equal(box.x, homeX);
@@ -870,7 +873,8 @@ test('unloading a rival piece deducts their points and returns it to the house s
   assert.equal(a.score, 10);
   assert.equal(a.loaded, 1);
   b.loadMode = true; b.unloading = true; b.cursor = { gx: 2, gz: 2, rot: 0 };
-  b.pending.tapN = 1; room.tick(0.05);                // Bo unloads Ada's box back to the house
+  b.pending.tapN = 1; room.tick(0.05); // lift it
+  b.pending.dashN = 1; room.tick(0.05); // BACK: off the truck
   assert.equal(b.carry, null);
   assert.equal(box.state, 'floor');
   assert.equal(box.loaded, false);
@@ -1067,4 +1071,51 @@ test('ranked contracts fix the house, rules and AI despite room options or host 
   assert.equal(room.quick, false);
   assert.equal(room.maxClients, 1);
   assert.equal(room.ranked, 'tournament');
+});
+
+test('repacking: moving a piece halves each share once, and never for the same mover twice', () => {
+  const { room, join, send } = makeRoom();
+  const a = join('A', 'Ada'), b = join('B', 'Bo'), c = join('C', 'Cy');
+  send('A', 'start');
+  const box = room.items.get(firstOf(room, 'standard'));
+  load(room, a, box.id, 0, 0);
+  const move = (p, gx) => {
+    p.loadMode = true; p.unloading = true; p.cursor = { gx: box.g.x, gz: box.g.z, rot: 0 };
+    p.pending.tapN = 1; room.tick(0.05);
+    assert.equal(p.carry, box.id, 'lifted, not ejected');
+    p.cursor = { gx, gz: 0, rot: 0 }; p.pending.tapN = 1; room.tick(0.05);
+    assert.equal(box.state, 'loaded');
+    assert.ok(p.loadMode && p.unloading, 'stays in repack mode');
+  };
+  move(b, 1); assert.deepEqual([a.score, b.score], [5, 5]);
+  move(b, 2); move(a, 1); assert.deepEqual([a.score, b.score], [5, 5]);
+  move(c, 2); assert.deepEqual([a.score, b.score, c.score], [3, 3, 4]);
+  c.cursor = { gx: 2, gz: 0, rot: 0 }; c.pending.tapN = 1; room.tick(0.05);
+  c.pending.dashN = 1; room.tick(0.05);
+  assert.deepEqual([a.score, b.score, c.score], [0, 0, 0], 'off the truck: all points go');
+});
+
+test('repacking: a mover who lets go mid-move leaves the piece where it was', () => {
+  const { room, join, send } = makeRoom();
+  const a = join('A', 'Ada'), b = join('B', 'Bo'); join('C', 'Cy');
+  send('A', 'start');
+  const box = room.items.get(firstOf(room, 'standard'));
+  load(room, a, box.id, 0, 0);
+  b.loadMode = true; b.unloading = true; b.cursor = { gx: 0, gz: 0, rot: 0 };
+  b.pending.tapN = 1; room.tick(0.05);
+  room.releaseCarry(b);
+  assert.equal(box.state, 'loaded');
+  assert.deepEqual([a.score, b.score], [10, 0]);
+});
+
+test('nobody can take a piece another mover is wrapping', () => {
+  const { room, join, send } = makeRoom();
+  const a = join('A', 'Ada'), b = join('B', 'Bo'); join('C', 'Cy');
+  send('A', 'start');
+  const it = [...room.items.values()].find(i => i.state === 'floor' && ITEM_TYPES[i.type].needsWrap && !i.assembled);
+  a.x = b.x = it.x; a.z = b.z = it.z; a.in.hold = true; room.tick(0.05); room.tick(0.05);
+  assert.ok(it.task, 'wrapping');
+  room.onTap(b, null);
+  assert.notEqual(b.carry, it.id);
+  assert.equal(it.state, 'floor');
 });

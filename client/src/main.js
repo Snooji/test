@@ -999,7 +999,7 @@ function renderDuel(s) {
   const d = (s.duels || []).find(x => x.a === myId || x.b === myId);
   myDuel = d ? d.item : null;
   input.mash = myDuel ? duelTap : null; // controller A mashes too
-  show('duel', !!d);
+  show('duel', !!d && !(couchRun && couchSplit())); // split screen: each player's battle is on their own pane (couchTick)
   document.body.classList.toggle('duelling', !!d); // one tap target only: the bottom buttons hide during a battle
   $('joyzone').style.pointerEvents = d ? 'none' : ''; // nobody walks in a tap battle; don't let the stick eat taps
   if (!d) return;
@@ -1440,7 +1440,7 @@ function couchHudBuild() {
   const n = 1 + couchRun.slots.filter(s => s.id).length;
   el.className = `couch-${paneLayout(n)}${n === 3 ? ' couch-three' : ''}`;
   el.innerHTML = Array.from({ length: n }, (_, i) =>
-    `<div class="cp cp${i}"><span class="cp-stats"></span><span class="cp-tag"><i class="cp-dot"></i><b>P${i + 1}</b><em></em></span><span class="cp-bar"><i></i></span><span class="cp-msg"></span><div class="cp-help">${couchHelpHtml(i)}</div></div>`).join('');
+    `<div class="cp cp${i}"><span class="cp-stats"></span><span class="cp-tag"><i class="cp-dot"></i><b>P${i + 1}</b><em></em></span><span class="cp-bar"><i></i></span><span class="cp-msg"></span><div class="cp-duel hidden"><b></b><div class="dl-bar"><span></span><i></i><span></span></div><strong>TAP A!</strong></div><div class="cp-help">${couchHelpHtml(i)}</div></div>`).join('');
   show('couch-hud', couchSplit()); document.body.classList.add('couch');
   if (snap?.phase === 'meeting') renderCouchMeeting(snap);
 }
@@ -1548,7 +1548,17 @@ function couchTick(dt, now) {
   document.querySelectorAll('#couch-hud .cp:not(.cp-empty)').forEach((el, i) => {
     const p = snap.players.find(x => x.id === ids[i]); if (!p) return;
     const it = p.carry && snap.items.find(x => x.id === p.carry);
-    const msg = duelOf(p.id) ? '⚔ TAP A!' : p.out ? '🚑 Off the truck' : p.downed ? `Downed (${Math.round((p.reviveProg || 0) * 100)}%)` : p.loadMode ? '🚚 Loading the truck' : it ? `📦 ${ITEM_TYPES[it.type]?.label || 'Carrying'}` : p.dolly ? '🛒 On a dolly' : '';
+    const d = (snap.duels || []).find(x => x.a === p.id || x.b === p.id), dl = el.querySelector('.cp-duel');
+    dl.classList.toggle('hidden', !d);
+    if (d) {
+      const mine = d.a === p.id ? d.ca : d.cb, theirs = d.a === p.id ? d.cb : d.ca;
+      const them = snap.players.find(x => x.id === (d.a === p.id ? d.b : d.a));
+      const [na, nb] = dl.querySelectorAll('span');
+      dl.querySelector('b').textContent = `${t('tap_battle', 'Tap battle ·')} ${Math.ceil(d.t)} s`;
+      na.textContent = `You ${Math.round(mine)}`; nb.textContent = `${Math.round(theirs)} ${them?.name || '?'}`;
+      dl.querySelector('i').style.width = `${Math.round(100 * (mine + 1) / (mine + theirs + 2))}%`;
+    }
+    const msg = p.task?.kind === 'pack' ? `📦 Packing ${Math.round((p.task.p || 0) * 100)}%` : p.out ? '🚑 Off the truck' : p.downed ? `Downed (${Math.round((p.reviveProg || 0) * 100)}%)` : p.loadMode ? '🚚 Loading the truck' : it ? `📦 ${ITEM_TYPES[it.type]?.label || 'Carrying'}` : p.dolly ? '🛒 On a dolly' : '';
     const st = el.querySelector('.cp-stats'), stTxt = snap.game === 'sabotage' ? `${p.score} pts` : `${p.score} pts · Strikes ${p.strikes}/2`;
     if (st && st.textContent !== stTxt) st.textContent = stTxt;
     const nm = el.querySelector('em'), bar = el.querySelector('.cp-bar i'), mg = el.querySelector('.cp-msg');

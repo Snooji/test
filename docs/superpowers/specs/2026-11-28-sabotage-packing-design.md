@@ -137,7 +137,7 @@ the old "over-tighten bolts" still exists for desks and tables (the hold-to-disa
   - The meeting screen shows the proof card to everyone. Voting still decides (a witness can lie by omission, and AI
     witnesses don't fabricate).
 - **Inspect** (Inspector role): hold ACTION 2 s on a box, pile, dolly or furniture piece: reveals whether it's tampered, and
-  the **last two movers who handled it**. 20 s cooldown.
+  the **last two movers who handled it**. No cooldown.
 - Every pair job (packing together, repairs) adds to a shared **work log** visible in meetings: "Kai + Nova packed in the
   kitchen at 2:10". Alibis come from this.
 

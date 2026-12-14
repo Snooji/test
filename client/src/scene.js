@@ -344,12 +344,14 @@ export class GameScene {
         }
         v.val.visible = true;
       } else if (v.val) v.val.visible = false;
-      if (it.task) {
-        const pct = Math.round(it.task.p * 10);
+      // packing lives on the mover (the pile has no task of its own)
+      const task = it.task || snap.players.filter(q => q.task?.kind === 'pack' && q.task.id === it.id).map(q => q.task)[0];
+      if (task) {
+        const pct = `${task.kind}${Math.round(task.p * 10)}`;
         if (pct !== v.barP) {
           v.barP = pct;
           v.bar.material.map?.dispose();
-          v.bar.material.map = progressTexture(it.task.p, it.task.kind);
+          v.bar.material.map = progressTexture(task.p, task.kind);
           v.bar.material.needsUpdate = true;
         }
         v.bar.visible = true;
@@ -1718,7 +1720,7 @@ function progressTexture(p, kind) {
   g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect(0, 0, 256, 40, 20); g.fill();
   g.fillStyle = kind === 'wrap' ? '#6f95ff' : '#ffd166'; g.beginPath(); g.roundRect(4, 4, Math.max(32, 248 * Math.min(1, p)), 32, 16); g.fill();
   g.fillStyle = '#fff'; g.font = '700 22px "Barlow Semi Condensed", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(kind === 'wrap' ? 'PAD-WRAPPING…' : 'DISASSEMBLING…', 128, 21);
+  g.fillText(kind === 'wrap' ? 'PAD-WRAPPING…' : kind === 'pack' ? 'PACKING…' : 'DISASSEMBLING…', 128, 21);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 

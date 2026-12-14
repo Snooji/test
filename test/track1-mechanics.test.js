@@ -133,7 +133,8 @@ test('unload: pullFromTruck returns item directly to house home spot, deducts po
 
   // B enters unload mode and pulls Ada's heavy box
   b.loadMode = true; b.unloading = true; b.cursor = { gx: 1, gz: 1, rot: 0 };
-  b.pending.tapN = 1; room.tick(DT);
+  b.pending.tapN = 1; room.tick(DT); // lift it
+  b.pending.dashN = 1; room.tick(DT); // BACK: off the truck
 
   assert.equal(b.carry, null, 'unloader does not hold item on ramp');
   assert.equal(box.state, 'floor', 'item is back on the house floor');
