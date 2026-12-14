@@ -129,6 +129,19 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]):not([t
 
 const MENU_KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 
+// the home menu lives in a shadow root: look inside those too
+function deepQuery(selector, root = document) {
+  const out = [...root.querySelectorAll(selector)];
+  for (const el of root.querySelectorAll('*')) if (el.shadowRoot) out.push(...deepQuery(selector, el.shadowRoot));
+  return out;
+}
+function deepActive() { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a; }
+function deepFromPoint(x, y) {
+  let top = document.elementFromPoint(x, y);
+  while (top?.shadowRoot) { const inner = top.shadowRoot.elementFromPoint(x, y); if (!inner || inner === top) break; top = inner; }
+  return top;
+}
+
 const centre = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
 /** the best neighbour of rect `from` in direction dir ('up'|'down'|'left'|'right'): nearest along the direction, penalising sideways drift */
@@ -159,9 +172,10 @@ export class PadNav {
   key(event) {
     const dir = MENU_KEYS[event.code];
     if (!dir || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || !this.active()) return;
-    if (event.target?.closest?.('input:not([type=range]):not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]')) return; // typing
+    const from = event.composedPath?.()[0] || event.target;
+    if (from?.closest?.('input:not([type=range]):not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]')) return; // typing
     const moved = this.move(dir);
-    if (moved || event.target?.matches?.('button, a, [tabindex], input')) event.preventDefault(); // else let the arrows scroll the page
+    if (moved || from?.matches?.('button, a, [tabindex], input')) event.preventDefault(); // else let the arrows scroll the page
   }
   start() { if (this.raf) return; const step = (t) => { this.tick(t); this.raf = requestAnimationFrame(step); }; this.raf = requestAnimationFrame(step); }
   stop() { cancelAnimationFrame(this.raf); this.raf = null; }
@@ -172,18 +186,18 @@ export class PadNav {
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || cs.display === 'none' || cs.pointerEvents === 'none') return null;
     const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
-    const top = document.elementFromPoint(x, y);
+    const top = deepFromPoint(x, y);
     if (!top || !(top === el || el.contains(top) || top.contains(el))) return null; // something else is on top of it (a dialog over the menu)
     return r;
   }
   candidates() {
     const out = new Map();
-    for (const el of document.querySelectorAll(FOCUSABLE)) { const r = this.visible(el); if (r) out.set(el, r); }
+    for (const el of deepQuery(FOCUSABLE)) { if (el.closest('[inert]')) continue; const r = this.visible(el); if (r) out.set(el, r); }
     return out;
   }
   move(dir) {
     const c = this.candidates(); if (!c.size) return false;
-    const cur = document.activeElement;
+    const cur = deepActive();
     let target;
     if (!cur || !c.has(cur)) {
       const pref = [...c.keys()].find(e => e.matches('[autofocus], .gm-primary, #btn-quick, .quick, .primary')) || [...c.keys()].sort((a, b) => c.get(a).top - c.get(b).top || c.get(a).left - c.get(b).left)[0];
@@ -191,6 +205,7 @@ export class PadNav {
     } else {
       // a "carousel" element (the Locker mover) uses left / right itself; up and down still walk the menu
       if ((dir === 'left' || dir === 'right') && cur.dispatchEvent(new CustomEvent('navstep', { detail: dir === 'right' ? 1 : -1, cancelable: true })) === false) return true;
+      if (cur.matches('select') && (dir === 'left' || dir === 'right')) { this.cycle(cur, dir === 'right' ? 1 : -1); return true; }
       if (cur.matches('input[type=range]') && (dir === 'left' || dir === 'right')) { this.step(cur, dir === 'right' ? 1 : -1); return true; }
       target = pickNeighbour(c.get(cur), c, dir);
       if (!target) { this.scroll(cur, dir); return false; }
@@ -204,6 +219,12 @@ export class PadNav {
     range.value = String(Math.max(min, Math.min(max, +range.value + d * st)));
     range.dispatchEvent(new Event('input', { bubbles: true })); range.dispatchEvent(new Event('change', { bubbles: true }));
   }
+  /** a controller can't open the browser's dropdown, so step through the choices in place */
+  cycle(select, d) {
+    const n = select.options.length; if (!n) return;
+    select.selectedIndex = (select.selectedIndex + d + n) % n;
+    select.dispatchEvent(new Event('input', { bubbles: true })); select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
   scroll(el, dir) {
     if (dir !== 'up' && dir !== 'down') return;
     const reduced = matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || document.documentElement.classList.contains('calm');
@@ -214,10 +235,10 @@ export class PadNav {
     scrollBy({ top: dir === 'down' ? 180 : -180, behavior });
   }
   press() {
-    const el = document.activeElement;
+    const el = deepActive();
     document.documentElement.classList.add('padnav');
     if (!el || el === document.body) { this.move('down'); return; }
-    if (el.matches('select')) { try { el.showPicker?.(); } catch {} return; }
+    if (el.matches('select')) { this.cycle(el, 1); return; }
     if (el.matches('input[type=text], input[type=email], input[type=search], input:not([type]), textarea')) return; // typing: the on-screen / system keyboard
     if (el.matches('input[type=checkbox], input[type=radio]')) { el.click(); return; }
     el.click();
@@ -248,7 +269,7 @@ export class PadNav {
     if (edge(5)) this.tab(1);
   }
   tab(d) { // LB / RB: step through a tab strip (settings tabs) if one is on screen
-    const tabs = [...document.querySelectorAll('[role=tab], .gm-tabs button')].filter(b => this.visible(b));
+    const tabs = deepQuery('[role=tab], .gm-tabs button').filter(b => this.visible(b));
     if (tabs.length < 2) return;
     const i = Math.max(0, tabs.findIndex(b => b.getAttribute('aria-selected') === 'true' || b.classList.contains('on')));
     tabs[(i + d + tabs.length) % tabs.length].click();

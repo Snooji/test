@@ -2846,7 +2846,7 @@ addEventListener('gamepaddisconnected', () => { padBoxKey = ''; });
 
 // controller in the menus: d-pad / stick moves a highlight, A selects, B goes back (only when the controller isn't driving a mover)
 const padNav = new PadNav({
-  active: () => !padCap.id && !(snap?.phase === 'playing' && !$('hud').classList.contains('hidden') && !menuOpen) && !(couchRun && snap?.phase === 'playing'),
+  active: () => !padCap.id && !(snap?.phase === 'playing' && !$('hud').classList.contains('hidden') && !menuOpen) && !(couchRun && ((snap?.phase === 'playing' && !menuOpen) || snap?.phase === 'meeting')), // split screen: the pause menu is Player 1's; a meeting has its own per-pane lists
   padFor: () => { const g = input.padIndex != null ? navigator.getGamepads?.()[input.padIndex] : activePad(); return g && g.connected ? g : null; },
   back: () => { if (closeLobbyOptions()) return true; for (const id of ['gm-resume', 'dispatch-cancel']) { const b = $(id); if (b && b.offsetParent !== null && !b.closest('.hidden')) { b.click(); return true; } } return false; },
 });
@@ -3387,4 +3387,4 @@ requestAnimationFrame(loop);
 route();
 
 // expose for automated smoke checks
-window.__sm = { feelStats, get couch() { return couch; }, get couchRun() { return couchRun; }, get social() { return social; }, get snap() { return snap; }, get myId() { return myId; }, get room() { return room; }, inRamp, send: (t, m) => room?.send(t, m), scene };
+window.__sm = { feelStats, get couch() { return couch; }, get couchRun() { return couchRun; }, get social() { return social; }, get snap() { return snap; }, get myId() { return myId; }, get room() { return room; }, inRamp, send: (t, m) => room?.send(t, m), scene, get padNav() { return padNav; } };
