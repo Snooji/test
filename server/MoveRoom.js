@@ -1042,6 +1042,7 @@ export class MoveRoom extends Room {
       return;
     }
     if (target.assembled) return this.tell(p, `Hold ACTION to disassemble the ${t.label.toLowerCase()} first`);
+    if (ROLE_TUNE.autoWrap && p.role === 'wrapper' && t.needsWrap && !target.wrapped) { target.wrapped = true; target.wrapBy = [p.id]; p.score += RULES.HELPER_BONUS; p.wraps = (p.wraps || 0) + 1; } // Wrapper: auto wrap
     if (this.needsTwo(target.type)) {
       if (target.state === 'carried') {
         if (target.carriers.length >= 2) return this.startDuel(p, target);

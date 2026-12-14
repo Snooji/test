@@ -1,11 +1,11 @@
-// Role balance sim: node tools/rolesim.mjs [rounds] [difficulty] [floors] [share:bonus,...]
+// Role balance sim: node tools/rolesim.mjs [rounds] [difficulty] [floors] [share:bonus:auto,...]
 // Four bots play Full Load rounds: a Wrapper, a Hauler, a Loader and one with no role (the control). Each scenario is
 // "wrapShare:wrapBonus": the share of saved points paid to the Wrapper, and the flat points paid to each pad-wrap helper (5 in the game).
 import { ITEM_TYPES, RULES } from '../shared/logic.js'; globalThis.__IT = ITEM_TYPES;
 import { MoveRoom } from '../server/MoveRoom.js';
 import { ROLE_TUNE } from '../shared/roles.js';
 const N = Number(process.argv[2]) || 40, DIFF = process.argv[3] || 'normal', FL = Number(process.argv[4]) || 1;
-const SCEN = (process.argv[5] || '0:5,0.1:5,0.1:7').split(',').map(x => x.split(':').map(Number));
+const SCEN = (process.argv[5] || '0:5:0').split(',').map(x => x.split(':').map(Number));
 const SEATS = ['wrapper', 'hauler', 'loader', null];
 const KEYS = ['wrapper', 'hauler', 'loader', 'none'];
 const zero = () => ({ score: [], wraps: [], heavy: [], light: [], scuffed: [], wrappable: [], penalty: [] });
@@ -36,8 +36,8 @@ function play(seed, order) {
 const mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 const se = (a) => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1)) / Math.sqrt(a.length || 1); };
 console.log(`Full Load, ${N} rounds per scenario, ${DIFF} bots, ${FL} floor(s). Seats rotate each round.`);
-for (const [share, bonus] of SCEN) {
-  ROLE_TUNE.wrapShare = share; RULES.HELPER_BONUS = bonus;
+for (const [share, bonus, auto] of SCEN) {
+  ROLE_TUNE.wrapShare = share; RULES.HELPER_BONUS = bonus; ROLE_TUNE.autoWrap = !!auto;
   const acc = Object.fromEntries(KEYS.map(k => [k, zero()])); let tt = 0, fin = 0; const totals = [];
   for (let r = 0; r < N; r++) {
     const order = SEATS.map((_, i) => SEATS[(i + r) % 4]);
@@ -46,7 +46,7 @@ for (const [share, bonus] of SCEN) {
     for (const k of KEYS) { const o = out[k]; acc[k].score.push(o.score); acc[k].wraps.push(o.wraps); acc[k].heavy.push(o.heavy); acc[k].light.push(o.light); acc[k].scuffed.push(o.scuffed); acc[k].wrappable.push(o.wrappable); tot += o.score; }
     totals.push(tot); tt += t; fin += done ? 1 : 0;
   }
-  console.log(`\n== wrapShare ${share}, wrap bonus +${bonus} ==  crew total ${mean(totals).toFixed(0)} ±${se(totals).toFixed(0)}, round ${(tt / N).toFixed(0)} s, finished early ${fin}/${N}`);
+  console.log(`\n== wrapShare ${share}, wrap bonus +${bonus}, auto wrap ${auto ? 'ON' : 'off'} ==  crew total ${mean(totals).toFixed(0)} ±${se(totals).toFixed(0)}, round ${(tt / N).toFixed(0)} s, finished early ${fin}/${N}`);
   console.log('role     | score ±se    | wraps | heavy/team pieces | light pieces | scuffed furniture');
   for (const k of KEYS) {
     const a = acc[k], w = a.wrappable.reduce((x, y) => x + y, 0), sc = a.scuffed.reduce((x, y) => x + y, 0);

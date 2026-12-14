@@ -1,5 +1,6 @@
 // AI movers. A Bot drives a normal player record by writing its inputs each tick,
 // so it obeys exactly the same movement, carry and loading rules as a human.
+import { ROLE_TUNE } from '../shared/roles.js';
 import { ITEM_TYPES, GRID, footprint, cloneGrid, placeItem, shapeCells, shapeDrop, isRemovable, topItemAt, canFitAny } from '../shared/logic.js';
 import { sabThink, sabVote } from './sabotage/bot.js';
 import { canSee } from './sabotage/evidence.js';
@@ -707,7 +708,7 @@ export class Bot {
     }
     if (best) {
       const t = ITEM_TYPES[best.type];
-      this.wantsWrap = t.needsWrap && !BOX_TYPES.includes(best.type) && this.rng() < (p.role === 'wrapper' ? 1 : cfg.wrap); // can't see a box needs care from outside
+      this.wantsWrap = t.needsWrap && !BOX_TYPES.includes(best.type) && this.rng() < (p.role === 'wrapper' ? (ROLE_TUNE.autoWrap ? 0 : 1) : cfg.wrap); // can't see a box needs care from outside
     }
     return best;
   }
