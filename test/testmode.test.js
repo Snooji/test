@@ -1,4 +1,5 @@
 // Test-build mode (JMI_TEST=1): offline auth, Player 1-4 names, 5-minute cap across modes, and testlog writing.
+import { once } from 'node:events';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -92,7 +93,7 @@ test('JMI_TEST=1 exposes test:true on /api/config and testLog writes JSONL', asy
     const store = new FileStore(dir);
     const app = express();
     signupRoutes(app, express, store);
-    srv = app.listen(0);
+    srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening');
     const cfg = await (await fetch(`http://127.0.0.1:${srv.address().port}/api/config`)).json();
     assert.equal(cfg.test, true);
 

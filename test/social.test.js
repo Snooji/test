@@ -1,5 +1,6 @@
 // Friends: add by a short friend code or from the same lobby (no emails are ever shown), both sides must agree,
 // and a friend in your crew can be invited, which shows up for them as an invite to join.
+import { once } from 'node:events';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
@@ -41,7 +42,8 @@ async function serve() {
   process.env.EMAIL_MX_CHECK = 'off';
   const st = store(), app = express(); app.set('trust proxy', true);
   signupRoutes(app, express, st); socialRoutes(app, express, st);
-  const srv = app.listen(0), base = `http://127.0.0.1:${srv.address().port}`;
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening');
+  const base = `http://127.0.0.1:${srv.address().port}`;
   const call = (p, who, body) => fetch(base + p, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-sm-email': who.email, 'x-sm-token': tokenFor(who.email), 'x-sm-account': accountToken(who.email) }, body: body && JSON.stringify(body) });
   for (const u of [A, B, C]) await st.upsertSignup({ name: u.name, email: u.email, marketing: false });
   return { st, call, close: () => srv.close() };

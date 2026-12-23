@@ -207,8 +207,8 @@ h3 { margin: 16px 0 8px; font-size: max(14px, 14px); color: var(--mute); text-tr
 @media (pointer: coarse) {
   #minimap { width: 150px; height: 88px; left: auto; right: 10px; top: auto; bottom: auto; top: 108px; }
   #scoreboard { top: 200px; }
-  #chat.collapsed { display: none !important; }
 }
+#chat.collapsed { display: none !important; } /* Enter or the Chat button opens it; open, it covers the minimap */
 @media (pointer: fine) { #dpad, #chat-toggle { display: none !important; } }
 
 .toast.help { border-color: var(--c-danger); background: rgba(90,20,40,.9); font-weight: 700; }
@@ -1637,6 +1637,8 @@ input.vol { width: 130px; accent-color: var(--tape); }
 #coach { top: calc(52px + max(10px, var(--sat))); }
 #drive { bottom: max(60px, calc(var(--sab) + 50px)); }
 #hud-music, .topbar { padding-left: max(8px, var(--sal)); padding-right: max(8px, var(--sar)); }
+@media (max-width: 600px) { .topbar { padding-right: calc(80px + var(--sar, 0px)); } } /* the Menu button */
+@media (max-width: 600px) and (orientation: portrait) { #minimap { top: calc(var(--sat, 0px) + 82px); } } /* below the second row of the top bar */
 
 /* friends: waiting-request badge on the menu, and the one-time link code */
 .nv-badge { margin-left: auto; margin-right: 8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--danger, #d9381e); color: var(--c-gray-100); font: 700 14px/22px var(--cond, sans-serif); text-align: center; align-self: center; }
@@ -2070,6 +2072,7 @@ body.couch:has(#results:not(.hidden)) #couch-hud { display: none; }
   border-radius: 4px;
   background: transparent;
 }
+@media (pointer: coarse) { #hud > #btn-cam-angle { display: none; } } /* it covers the timer on a phone, which has no V key: Menu > Camera view does the same */
 
 /* split screen: each player's tap battle sits in the middle of their own pane */
 .cp-duel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; width: min(88%, 320px); box-sizing: border-box; padding: 10px 12px; text-align: center; background: var(--card); color: var(--cream); border: 1px solid var(--gold); border-radius: 8px; }

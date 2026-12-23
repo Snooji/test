@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,7 +26,8 @@ test('GET /health is never cached and survives the room query failing', async ()
   const app = express();
   let fail = false;
   healthRoute(app, () => (fail ? Promise.reject(new Error('down')) : [{ clients: 4 }]));
-  const srv = app.listen(0), base = `http://127.0.0.1:${srv.address().port}`;
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening');
+  const base = `http://127.0.0.1:${srv.address().port}`;
   try {
     const r = await fetch(base + '/health');
     assert.equal(r.status, 200); assert.equal(r.headers.get('cache-control'), 'no-store');
@@ -54,7 +56,8 @@ test('/admin/errors: admins only, grouped, filterable, and everything escaped', 
   const store = new FileStore(fs.mkdtempSync(path.join(os.tmpdir(), 'sm-ops-')));
   const app = express(); app.set('trust proxy', true);
   signupRoutes(app, express, store); errorRoutes(app, store);
-  const srv = app.listen(0), base = `http://127.0.0.1:${srv.address().port}`;
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening');
+  const base = `http://127.0.0.1:${srv.address().port}`;
   try {
     await store.logError({ where: 'client', message: '<img src=x onerror=alert(1)>', stack: 'at <b>evil</b>', ua: 'UA "quoted"' });
     await store.logError({ where: 'client', message: '<img src=x onerror=alert(1)>', stack: 'at <b>evil</b>', ua: 'UA "quoted"' });

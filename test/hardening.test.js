@@ -18,7 +18,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 async function serve(routes) {
   const app = catchAsync(express()); routes(app);
   app.use((_err, _req, res, _next) => res.status(500).send('Something went wrong.'));
-  const srv = app.listen(0); await new Promise(r => srv.once('listening', r));
+  const srv = app.listen(0, '127.0.0.1'); await new Promise(r => srv.once('listening', r));
   return { base: `http://127.0.0.1:${srv.address().port}`, close: () => srv.close() };
 }
 function contractRoom(opts) {
@@ -90,4 +90,13 @@ test('player reports survive a restart and show on the admin page, escaped', asy
     const html = await (await fetch(s.base + '/admin', { headers: { cookie: login.headers.get('set-cookie').split(';')[0] } })).text();
     assert.match(html, /Player reports/); assert.match(html, /&lt;b&gt;Rude/); assert.doesNotMatch(html, /<b>Rude/);
   } finally { s.close(); if (key === undefined) delete process.env.ADMIN_KEY; else process.env.ADMIN_KEY = key; }
+});
+
+test('an empty input message is ignored instead of throwing', async () => {
+  const { MoveRoom } = await import('../server/MoveRoom.js');
+  const on = {}, room = new MoveRoom();
+  room.onMessage = (type, fn) => { on[type] = fn; };
+  room.setSimulationInterval = room.broadcast = () => {}; room.setMetadata = room.setPrivate = async () => {}; room.clients = [];
+  room.onCreate({}); room.onJoin({ sessionId: 'a', send() {} }, {}, { name: 'a', email: 'a@example.com' });
+  assert.doesNotThrow(() => on.input({ sessionId: 'a' }, null));
 });

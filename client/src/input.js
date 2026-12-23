@@ -54,9 +54,12 @@ export class Input {
       if (this.capture) { e.preventDefault(); e.stopImmediatePropagation(); this.capture(e.code); return; }
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       const a = this.actionFor(e.code), mash = e.code === 'Space';
-      if (e.repeat) { if (a === 'action' || mash) e.preventDefault(); return; }
+      if (e.repeat) { if (a === 'action' || a === 'chat' || mash) e.preventDefault(); return; }
       this.onLog?.('key', e.code, 1);
-      if (a === 'chat') { this.onChatKey?.(); return; }
+      if (a === 'chat') { // on a button, Enter presses that button; elsewhere it opens the chat, and must not also press the preset that gets the focus
+        if (!e.target.closest?.('button, a, select, summary')) { e.preventDefault(); this.onChatKey?.(); }
+        return;
+      }
       if (!this.enabled) return;
       this.keys.add(e.code);
       if (a === 'action' || mash) { e.preventDefault(); this.actionDown(); }

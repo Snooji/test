@@ -12,6 +12,7 @@ function setup() {
   for (const id of ['A', 'B']) { room.clients.push({ sessionId: id, send: () => {} }); room.onJoin({ sessionId: id }, {}, { name: id, email: id + '@x.io' }); }
   room.startRound();
   while (room.phase !== 'playing') room.tick(DT);
+  for (const i of room.items.values()) if (i.type !== 'dolly' && i.type !== 'flatdolly') { i.x = -100; i.z = -100; } // furniture starts in random spots: none may be nearer than the box under test
   return { room, a: room.players.get('A'), b: room.players.get('B'), d: room.items.get('dolly'), fd: room.items.get('flatdolly') };
 }
 const tap = (room, p) => { p.pending.tapN = 1; room.tick(DT); };

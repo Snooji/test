@@ -1,5 +1,6 @@
 // AI movers. A Bot drives a normal player record by writing its inputs each tick,
 // so it obeys exactly the same movement, carry and loading rules as a human.
+import { ROLE_TUNE } from '../shared/roles.js';
 import { ITEM_TYPES, GRID, footprint, cloneGrid, placeItem, shapeCells, shapeDrop, isRemovable, topItemAt, canFitAny } from '../shared/logic.js';
 import { sabThink, sabVote } from './sabotage/bot.js';
 import { canSee } from './sabotage/evidence.js';
@@ -71,7 +72,8 @@ export function choosePlacement(grid, item, difficulty, rng = Math.random, evil 
   }
   const cfg = DIFFICULTY[difficulty] || DIFFICULTY.normal;
   const safeAll = opts.filter(o => o.score > -500);
-  if (rng() < cfg.sloppy) { const from = difficulty === 'easy' || !safeAll.length ? opts : safeAll; return from[Math.floor(rng() * from.length)]; } // careful movers are sloppy, not destructive
+  if (!safeAll.length && difficulty !== 'easy') return null; // every spot left would crush something: back out, like when the truck is full
+  if (rng() < cfg.sloppy) { const from = difficulty === 'easy' ? opts : safeAll; return from[Math.floor(rng() * from.length)]; } // careful movers are sloppy, not destructive
   opts.sort((a, b) => b.score - a.score);
   // decent, not perfect: pick among the few best spots that don't crush anything (a person eyeballing the stack)
   const safe = opts.filter(o => o.score > -500), pool = (safe.length ? safe : opts).slice(0, { easy: 8, normal: 5, hard: 3 }[difficulty] || 5);
@@ -699,13 +701,15 @@ export class Bot {
       } else if (this.difficulty === 'easy') score += this.rng() * 20;
       else score += this.rng() * 6;
       if (t.teamCarry && !alone) score -= 6;
+      if (p.role === 'hauler' && (t.heavy || t.teamCarry)) score += 8; // a Hauler heads for the big pieces
+      if (p.role === 'wrapper' && t.needsWrap) score += 8; // a Wrapper heads for the pad-wrap jobs
       if (this.plan() && !p.saboteur && !this.openSlot(it.type)) continue; // Full load: only fetch what can go in now
       if (p.saboteur && it.assembled) score += 25;
       if (score > bestScore) { bestScore = score; best = it; }
     }
     if (best) {
       const t = ITEM_TYPES[best.type];
-      this.wantsWrap = t.needsWrap && !BOX_TYPES.includes(best.type) && this.rng() < cfg.wrap; // can't see a box needs care from outside
+      this.wantsWrap = t.needsWrap && !BOX_TYPES.includes(best.type) && this.rng() < (p.role === 'wrapper' ? (ROLE_TUNE.autoWrap ? 0 : 1) : cfg.wrap); // can't see a box needs care from outside
     }
     return best;
   }

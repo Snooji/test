@@ -1,4 +1,5 @@
 // Real-world rewards (employee benefits), the optional moving-plans form, lead classes, and the Ops/Wix outbox.
+import { once } from 'node:events';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
@@ -15,7 +16,8 @@ async function serve() {
   const outbox = new Outbox(store, { adapters: [] });
   const app = express(); app.set('trust proxy', true);
   signupRoutes(app, express, store); rewardRoutes(app, express, store, outbox);
-  const srv = app.listen(0), base = `http://127.0.0.1:${srv.address().port}`;
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening');
+  const base = `http://127.0.0.1:${srv.address().port}`;
   const call = (p, { method = 'GET', body, email = 'ada@x.io', acct = true } = {}) => fetch(base + p, { method, headers: { 'content-type': 'application/json', 'x-sm-email': email, 'x-sm-token': tokenFor(email), ...(acct ? { 'x-sm-account': accountToken(email) } : {}) }, body: body && JSON.stringify(body) });
   return { store, outbox, base, call, close: () => srv.close() };
 }

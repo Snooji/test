@@ -1,0 +1,171 @@
+/* Crew lobby in the Lobby kit layout (Starside-Lobby.zip). The menu layer draws the header and summary box; the game's own pane
+   (#lobby-options) is dressed as the kit's cream drawer, and its buttons wear the kit's .lc look. The mover, truck and background
+   stay the game's real 3D scene. Every rule is scoped to html body.sm-lobby:not(#_) so nothing else changes. */
+html body.sm-lobby{--lb-pad:max(24px,calc((100vw - 1310px)/2 + 24px));--lb-w:min(46vw,592px);--lb-top:92px;--lb-ptop:84px;--lb-gap:16px;--lb-tab-h:52px;--lb-bot:18px;--lb-stage-top:200px;--lb-stage-bot:112px;--lb-ink:#101b28;--lb-line:#d4b99a}
+html body.sm-lobby:not(#_) #lobby .lb-head{position:static!important;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;min-height:0!important;height:0!important}
+html body.sm-lobby:not(#_) #lobby .lb-head :is(.lb-title,.share){display:none!important}
+html body.sm-lobby:not(#_) #lobby :is(.crew-overview,.tip,#lobby-pad-help){display:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-stage #lobby-edit{display:none!important}
+html body.sm-lobby:not(#_) #lobby{bottom:0!important} /* the fade runs to the bottom edge: no hard line above the buttons */
+
+/* ---- the drawer ---- */
+html body.sm-lobby:not(#_) #lobby #lobby-options{position:fixed!important;z-index:30;top:var(--lb-top)!important;right:var(--lb-pad)!important;bottom:var(--lb-bot)!important;left:auto!important;width:var(--lb-w)!important;max-width:none!important;max-height:none!important;margin:0!important;padding:var(--lb-ptop) 16px 16px!important;transform:none!important;display:block;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;background:linear-gradient(140deg,#fff4e4,#ffe7c9)!important;color:var(--lb-ink)!important;border:3px solid var(--lb-ink)!important;border-radius:20px!important;box-shadow:inset 0 2px #fff9f0,inset 0 -4px #c59c75,0 4px #081421!important;font:600 17px/1.25 "Barlow Semi Condensed",sans-serif}
+html body.sm-lobby:not(#_) #lobby #lobby-options::-webkit-scrollbar{display:none}
+html body.sm-lobby:not(#_) #lobby #lobby-options::before{display:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options[hidden]{display:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options-close{display:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options .lb-panel{display:flex;flex-direction:column;gap:10px;min-height:calc(100% - 4px)}
+html body.sm-lobby:not(#_) #lobby #lobby-options .lb-panel[hidden]{display:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options :is(.crew-setup-title,.lb-sec>h2,.lb-sec>h2 small,#lb-mover,#lb-you){display:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options :is(.lb-sec,#lb-panel-job>div[data-ui-section]){display:flex;flex-direction:column;gap:10px;padding:0!important;margin:0!important;border:0!important;background:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options [data-ui-section][hidden]{display:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options :is(.lb-sec.hidden,.lrow.hidden){display:none!important}
+html body.sm-lobby:not(#_) #lobby.lobby-simple #lobby-options .adv-only{display:none!important}
+html body.sm-lobby:not(#_) #lobby.lobby-simple #bot-controls{display:flex!important}
+
+/* rows: label left, buttons right, a hairline between them */
+html body.sm-lobby:not(#_) #lobby #lobby-options :is(.lrow,.lobby-pref,.house-row,.code-row){display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;min-height:0!important;margin:0!important;padding:11px 0 0!important;border:0!important;border-top:1px solid var(--lb-line)!important;border-radius:0!important;background:none!important;color:var(--lb-ink)!important;box-shadow:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options :is(.lrow,.lobby-pref)>:is(.lb-label,span:first-child){flex:0 0 21%;min-width:80px;font:700 17px/1.1 "Barlow Semi Condensed",sans-serif!important;text-transform:uppercase;color:var(--lb-ink)!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options .lb-label small{display:block;margin-top:2px;font:600 12px/1.1 "Barlow Semi Condensed",sans-serif;text-transform:none;color:#6c5a49}
+html body.sm-lobby:not(#_) #lobby #lobby-options :is(.modes,.diff,.gm-seg,.suits,.invite-list,.botrow){flex:1;display:flex!important;flex-wrap:wrap;gap:7px;min-width:0;border:0!important;border-radius:0!important;background:none!important;overflow:visible!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options :is(.modes,.diff,.gm-seg){flex-wrap:nowrap}
+html body.sm-lobby:not(#_) #lobby #lobby-options :is(.stepper,.stepped+.stepper){display:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options .stepped{display:flex!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options :is(.fine,.lb-note,.setup-note,.setup-rules-copy){margin:0;font:600 15px/1.3 "Barlow Semi Condensed",sans-serif;color:#4b3d31!important;text-shadow:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options :is(h2,h3){color:var(--lb-ink)!important;text-shadow:none!important}
+
+/* every control in the drawer: the kit's choice button */
+html body.sm-lobby:not(#_) #lobby #lobby-options button:not(#confirm-setup):not(.crew-ui-tabs button):not(.suit),
+html body.sm-lobby:not(#_) #lobby #lobby-options input:not([type=checkbox]){appearance:none;-webkit-appearance:none;flex:1 1 0;min-width:0;min-height:42px;padding:5px 8px 7px!important;margin:0!important;border:2px solid var(--lb-ink)!important;border-image:none!important;border-radius:9px!important;background:linear-gradient(#fff7ec,#fadfbf)!important;box-shadow:inset 0 2px #ffffff77,inset 0 -3px #210e0629,0 2px #0c1521!important;color:var(--lb-ink)!important;font:700 17px/1.05 "Barlow Semi Condensed",sans-serif!important;text-transform:uppercase;letter-spacing:0;text-shadow:none!important;filter:none!important;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:normal;cursor:pointer}
+html body.sm-lobby:not(#_) #lobby #lobby-options input:not([type=checkbox]){text-transform:none;font-weight:600;box-shadow:inset 0 2px 3px #c9ad8c88!important;background:#fffaf2!important;justify-content:flex-start;cursor:text}
+html body.sm-lobby:not(#_) #lobby #lobby-options :is(button.on,button[aria-pressed=true]):not(#confirm-setup):not(.crew-ui-tabs button){background:linear-gradient(#ffa41a,#ff7300)!important;color:#fff!important;text-shadow:0 1px 2px #833501!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options button:disabled:not(.on):not(#confirm-setup){filter:grayscale(1)!important;opacity:.53}
+html body.sm-lobby:not(#_) #lobby #lobby-options button:enabled:hover:not(#confirm-setup):not(.crew-ui-tabs button){outline:2px solid #31dbc6}
+html body.sm-lobby:not(#_) #lobby #lobby-options button:active:not(#confirm-setup){transform:translateY(2px)}
+html body.sm-lobby:not(#_) #lobby #lobby-options button::before,html body.sm-lobby:not(#_) #lobby #lobby-options button::after{display:none!important}
+
+/* Setup / House / Rules sub-tabs */
+html body.sm-lobby:not(#_) #lobby #lobby-options .crew-ui-tabs{display:flex!important;gap:7px;margin:0 0 4px!important;padding:0!important;border:0!important;background:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options .crew-ui-tabs button{flex:1;display:flex;align-items:center;justify-content:center;min-height:42px;padding:5px 8px 7px!important;margin:0!important;border:2px solid var(--lb-ink)!important;border-image:none!important;border-radius:9px!important;background:linear-gradient(#fff7ec,#fadfbf)!important;box-shadow:inset 0 2px #ffffff77,inset 0 -3px #210e0629,0 2px #0c1521!important;color:var(--lb-ink)!important;font:700 17px/1.05 "Barlow Semi Condensed",sans-serif!important;text-transform:uppercase;text-shadow:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options .crew-ui-tabs button[aria-pressed=true]{background:linear-gradient(#ffa41a,#ff7300)!important;color:#fff!important;text-shadow:0 1px 2px #833501!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options .crew-ui-tabs button :is(svg,img){display:none!important}
+
+/* Confirm setup: the kit's orange bar pinned to the foot of the drawer */
+html body.sm-lobby:not(#_) #lobby #confirm-setup{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;justify-content:center;width:100%;min-height:49px;margin:auto 0 0!important;padding:6px 12px 8px!important;border:2px solid var(--lb-ink)!important;border-image:none!important;border-radius:9px!important;background:linear-gradient(#ffa41a,#ff7300)!important;box-shadow:inset 0 2px #ffffff77,inset 0 -3px #210e0629,0 2px #0c1521!important;color:#fff!important;font:700 21px/1 "Barlow Semi Condensed",sans-serif!important;text-transform:uppercase;text-shadow:0 1px 2px #833501!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options #confirm-setup::before{display:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options #confirm-setup::after{content:""!important;display:block!important;position:absolute;inset:auto -4px -20px;height:17px;background:#ffeace!important} /* rows scrolling past must not show under the bar */
+html body.sm-lobby:not(#_) #lobby #lb-panel-job{position:relative}
+
+/* crew list rows */
+html body.sm-lobby:not(#_) #lobby #lobby-options .crew-list{display:flex!important;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
+html body.sm-lobby:not(#_) #lobby #lobby-options .crew-list li{display:flex;align-items:center;gap:12px;padding:8px 0!important;border:0!important;border-top:1px solid var(--lb-line)!important;border-radius:0!important;background:none!important;color:var(--lb-ink)!important;font:700 18px/1.1 "Barlow Semi Condensed",sans-serif}
+html body.sm-lobby:not(#_) #lobby #lobby-options .crew-list li:first-child{border-top:0!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options .crew-list li>b{flex:1;min-width:0}
+html body.sm-lobby:not(#_) #lobby #lobby-options .crew-list .cl-pic{width:46px;height:46px;flex:none}
+html body.sm-lobby:not(#_) #lobby #lobby-options .crew-list .cl-st{margin-left:auto;font:600 15px/1 "Barlow Semi Condensed",sans-serif;color:#5b4b3e!important;background:none!important;border:0!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options #lobby-players>h2{display:block!important;margin:0 0 6px;font:400 28px/1 Bungee,sans-serif;text-transform:uppercase}
+html body.sm-lobby:not(#_) #lobby #lobby-options #lobby-players>h2 small{display:inline!important;font:400 28px/1 Bungee,sans-serif;color:var(--lb-ink)}
+
+/* the four tabs on top of the drawer */
+html body.sm-lobby:not(#_) #lobby .lb-tabs{position:fixed!important;z-index:31;top:calc(var(--lb-top) + var(--lb-gap))!important;right:calc(var(--lb-pad) + 16px)!important;width:calc(var(--lb-w) - 32px)!important;left:auto!important;display:grid!important;grid-template-columns:1fr 1fr 1.2fr .8fr;gap:7px;margin:0!important;padding:0!important;border:0!important;background:none!important}
+html body.sm-lobby:not(#_) #lobby .lb-tabs button{display:flex!important;align-items:center;justify-content:center;min-height:52px;min-width:0;margin:0!important;padding:5px 6px 7px!important;border:2px solid #09131f!important;border-image:none!important;border-radius:9px!important;background:linear-gradient(#25394d,#0a1726)!important;box-shadow:inset 0 2px #ffffff22,0 2px #0c1521!important;color:#fff3e4!important;font:700 clamp(14px,1.4vw,19px)/1.05 "Barlow Semi Condensed",sans-serif!important;text-transform:uppercase;text-shadow:none!important;filter:none!important;white-space:nowrap}
+html body.sm-lobby:not(#_) #lobby .lb-tabs button[aria-expanded=true]{background:linear-gradient(#ffa41a,#ff7300)!important;color:#fff!important;text-shadow:0 1px 2px #833501!important}
+html body.sm-lobby:not(#_) #lobby .lb-tabs button::before,html body.sm-lobby:not(#_) #lobby .lb-tabs button::after{display:none!important}
+html body.sm-lobby:not(#_) #lobby .lb-tabs button[hidden],html body.sm-lobby:not(#_) #lobby .lb-tabs button.hidden{display:none!important}
+
+/* launch buttons, bottom left under the movers */
+html body.sm-lobby:not(#_) #lobby .lb-foot{position:fixed!important;z-index:30;left:var(--lb-pad)!important;bottom:var(--lb-foot-bot,var(--lb-bot))!important;right:auto!important;width:calc(100vw - var(--lb-pad)*2 - var(--lb-w) - 26px)!important;max-width:560px;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important}
+html body.sm-lobby:not(#_) #lobby .lobby-launch{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;padding:0!important}
+html body.sm-lobby:not(#_) #lobby .lobby-launch :is(#quick-note,#lobby-wait){flex:0 0 100%;margin:0;text-align:center;font:600 15px/1.2 "Barlow Semi Condensed",sans-serif;color:#ffeed7;text-shadow:0 1px 3px #000a}
+html body.sm-lobby:not(#_) #lobby .lobby-launch #btn-start,html body.sm-lobby:not(#_) #lobby .lobby-launch #btn-ready-lobby{flex:1 1 55%;min-width:0}
+html body.sm-lobby:not(#_) #lobby .lobby-launch #btn-lobby-leave{flex:1 1 34%;display:flex;align-items:center;justify-content:center;min-height:54px;padding:5px 12px 7px!important;border:2px solid var(--lb-ink)!important;border-image:none!important;border-radius:9px!important;background:linear-gradient(#ff534a,#d72824)!important;box-shadow:inset 0 2px #ffffff55,inset 0 -3px #4a0b0829,0 2px #0c1521!important;color:#fff!important;font:700 22px/1 "Barlow Semi Condensed",sans-serif!important;text-transform:uppercase;text-decoration:none!important;text-shadow:0 1px 2px #6a0d0b!important}
+
+/* the mover picker under the movers */
+html body.sm-lobby:not(#_) #lobby #lobby-stage{z-index:20}
+
+/* chat lives in the Chat tab */
+html body.sm-lobby:not(#_):not(.lb-chat):not(#x):not(#y) #chat{display:none!important}
+html body.sm-lobby:not(#_).lb-chat:not(#x):not(#y) #chat{box-sizing:border-box;display:block!important;position:fixed!important;z-index:32;top:calc(var(--lb-top) + var(--lb-ptop))!important;right:calc(var(--lb-pad) + 16px)!important;bottom:34px!important;left:auto!important;width:calc(var(--lb-w) - 32px)!important;max-width:none!important}
+html body.sm-lobby:not(#_).lb-chat:not(#x):not(#y) #chat .quickchat{display:flex;gap:7px;flex-wrap:wrap}
+html body.sm-lobby:not(#_).lb-chat:not(#x):not(#y) #chat .quickchat button{flex:1 1 30%;min-height:42px;border:2px solid var(--lb-ink)!important;border-image:none!important;border-radius:9px!important;background:linear-gradient(#fff7ec,#fadfbf)!important;box-shadow:inset 0 2px #ffffff77,inset 0 -3px #210e0629,0 2px #0c1521!important;color:var(--lb-ink)!important;font:700 17px/1 "Barlow Semi Condensed",sans-serif!important;text-transform:uppercase}
+
+/* the saved layout-editor nudges were made for the old lobby; the kit layout positions these itself */
+html body.sm-lobby:not(#_) #lobby :is(#btn-copy,#btn-lobby-leave,#btn-start,#lb-tab-job,#lb-tab-crew,#lb-tab-mover,#lb-tab-chat,#lobby-wait,#share-link){translate:none!important;height:auto!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options{translate:none!important}
+html body.sm-lobby:not(#_) #lobby :is(#lb-tab-job,#lb-tab-crew,#lb-tab-mover,#lb-tab-chat,#btn-lobby-leave){width:auto!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options{width:var(--lb-w)!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options :is(.stepper,.stepper span){translate:none!important}
+
+/* the 3D mover stage fills the left column (the camera frames #lobby-stage), controls under the movers */
+html body.sm-lobby:not(#_) #lobby #lobby-stage{position:fixed!important;z-index:20;left:var(--lb-pad)!important;right:auto!important;top:var(--lb-stage-top)!important;bottom:var(--lb-stage-bot)!important;width:calc(100vw - var(--lb-pad)*2 - var(--lb-w) - 26px)!important;height:auto!important;margin:0!important;padding:0!important}
+html body.sm-lobby:not(#_) #lobby #lobby-spin{inset:0 0 56px!important;bottom:56px!important}
+html body.sm-lobby:not(#_) #lobby .lobby-stage-controls{position:absolute!important;left:0;right:0;bottom:0!important;margin:0!important;translate:none!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options{box-sizing:border-box!important}
+html body.sm-lobby:not(#_) #lobby .lobby-launch{position:static!important;translate:none!important;inset:auto!important;width:100%!important;height:auto!important;flex-direction:row!important}
+html body.sm-lobby:not(#_) #lobby :is(.lb-head,.lb-foot,.lb-tabs,.lobby-launch){visibility:visible!important}
+html body.sm-lobby:not(#_) #lobby .lb-tabs{bottom:auto!important;height:auto!important;align-items:stretch}
+html body.sm-lobby:not(#_) #lobby .lb-tabs{height:var(--lb-tab-h)!important;min-height:0!important;max-height:var(--lb-tab-h)!important;grid-template-rows:var(--lb-tab-h);align-items:stretch;inset-block-end:auto!important}
+html body.sm-lobby:not(#_) #lobby .lb-tabs button{height:var(--lb-tab-h)!important;min-height:var(--lb-tab-h)!important;max-height:var(--lb-tab-h)!important}
+html body.sm-lobby:not(#_) #lobby .lb-tabs button[aria-expanded=true]{-webkit-text-fill-color:#fff!important}
+html body.sm-lobby:not(#_) #lobby .lb-tabs button:not([aria-expanded=true]){-webkit-text-fill-color:#fff3e4!important}
+
+/* crew + mover panes: readable ink on the cream drawer */
+html body.sm-lobby:not(#_) #lobby #lobby-options :is(.crew-list b,.crew-list b small,#lobby-players h2 small,.lb-label small,.lobby-pref small,.lobby-pref span){color:var(--lb-ink)!important;-webkit-text-fill-color:var(--lb-ink)!important;text-shadow:none!important;opacity:1!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options .crew-list b small{font-weight:600;color:#6c5a49!important;-webkit-text-fill-color:#6c5a49!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options .lobby-pref small{display:block;font:600 12px/1.1 "Barlow Semi Condensed",sans-serif;text-transform:none;color:#6c5a49!important;-webkit-text-fill-color:#6c5a49!important}
+html body.sm-lobby:not(#_) #lobby #lobby-options .suits button.suit{flex:0 0 52px;min-height:52px;height:52px;padding:0!important;color:transparent!important;-webkit-text-fill-color:transparent!important;border:3px solid var(--lb-ink)!important;border-radius:11px!important;box-shadow:inset 0 2px #ffffff66,0 2px #0c1521}
+html body.sm-lobby:not(#_) #lobby #lobby-options .suits button.suit.on{outline:3px solid #ff7300;outline-offset:2px}
+
+/* Chat tab: messages, preset replies, then the text box, all on the cream drawer */
+html body.sm-lobby.lb-chat:not(#x):not(#y) #chat{display:flex!important;flex-direction:column;gap:10px;background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+html body.sm-lobby.lb-chat:not(#x):not(#y) #chat .quickchat{order:2;display:flex!important;flex-wrap:wrap;gap:7px;margin:0!important}
+html body.sm-lobby.lb-chat:not(#x):not(#y) #chat .quickchat button{flex:1 1 28%;min-height:42px!important;padding:5px 8px 7px!important;display:flex;align-items:center;justify-content:center}
+html body.sm-lobby.lb-chat:not(#x):not(#y):not(#z) #chat{height:calc(100dvh - var(--lb-top) - var(--lb-ptop) - var(--lb-bot) - 16px)!important;bottom:auto!important}
+html body.sm-lobby.lb-chat:not(#x):not(#y):not(#z) #chat .quickchat{display:flex!important}
+html body.sm-lobby.lb-chat:not(#x):not(#y):not(#z) #chat{display:flex!important;flex-direction:column;gap:10px}
+html body.sm-lobby.lb-chat:not(#x):not(#y):not(#z) #chat .quickchat{order:2!important;flex:none}
+
+/* phone landscape */
+@media (orientation:landscape) and (max-height:640px){
+ html body.sm-lobby{--lb-pad:max(10px,env(safe-area-inset-left));--lb-w:min(54vw,540px);--lb-top:58px;--lb-ptop:58px;--lb-gap:8px;--lb-tab-h:40px;--lb-bot:8px;--lb-stage-top:100px;--lb-stage-bot:64px}
+ html body.sm-lobby:not(#_) #lobby #lobby-options{padding-inline:10px!important;padding-bottom:10px!important;border-radius:14px!important}
+ html body.sm-lobby:not(#_) #lobby #lobby-options :is(.lrow,.lobby-pref){padding-top:6px!important;gap:5px}
+ html body.sm-lobby:not(#_) #lobby #lobby-options :is(.lrow,.lobby-pref)>:is(.lb-label,span:first-child){flex-basis:19%;min-width:60px;font-size:14px!important}
+ html body.sm-lobby:not(#_) #lobby #lobby-options button:not(#confirm-setup):not(.crew-ui-tabs button):not(.suit),html body.sm-lobby:not(#_) #lobby #lobby-options .crew-ui-tabs button{min-height:34px;font-size:14px!important;padding:3px 4px 5px!important}
+ html body.sm-lobby:not(#_) #lobby #confirm-setup{min-height:38px;font-size:17px!important}
+ html body.sm-lobby:not(#_) #lobby .lb-tabs button{font-size:13px!important}
+ html body.sm-lobby:not(#_) #lobby .lobby-launch #btn-lobby-leave{min-height:38px;font-size:17px!important}
+ html body.sm-lobby:not(#_) #lobby .lobby-launch :is(#quick-note,#lobby-wait){font-size:12px}
+ html body.sm-lobby:not(#_) #lobby .lobby-stage-controls button{min-height:36px}
+}
+/* phone portrait: movers up top, drawer under them, launch buttons along the bottom */
+@media (max-width:760px) and (orientation:portrait){
+ html body.sm-lobby{--lb-pad:8px;--lb-w:calc(100vw - 16px);--lb-top:41dvh;--lb-ptop:58px;--lb-gap:8px;--lb-tab-h:40px;--lb-bot:66px;--lb-foot-bot:8px;--lb-stage-top:62px;--lb-stage-bot:calc(59dvh + 6px)}
+ html body.sm-lobby:not(#_) #lobby #lobby-options{right:8px!important;padding-inline:10px!important;padding-bottom:10px!important;border-radius:16px!important}
+ html body.sm-lobby:not(#_) #lobby .lb-tabs{right:18px!important;width:calc(100vw - 36px)!important;grid-template-columns:1fr 1fr 1.35fr 1fr}
+ html body.sm-lobby:not(#_) #lobby .lb-tabs button{font-size:clamp(11px,3.3vw,15px)!important;padding-inline:2px!important}
+ html body.sm-lobby:not(#_) #lobby #lobby-options :is(.lrow,.lobby-pref){padding-top:7px!important;gap:5px}
+ html body.sm-lobby:not(#_) #lobby #lobby-options :is(.lrow,.lobby-pref)>:is(.lb-label,span:first-child){flex:0 0 100%;font-size:14px!important}
+ html body.sm-lobby:not(#_) #lobby #lobby-options button:not(#confirm-setup):not(.crew-ui-tabs button):not(.suit),html body.sm-lobby:not(#_) #lobby #lobby-options .crew-ui-tabs button{min-height:38px;font-size:15px!important}
+ html body.sm-lobby:not(#_) #lobby .lb-foot{left:8px!important;right:8px!important;width:auto!important;max-width:none}
+ html body.sm-lobby:not(#_) #lobby #lobby-stage{left:0!important;width:100vw!important}
+ html body.sm-lobby:not(#_) #lobby .lobby-launch :is(#quick-note,#lobby-wait){display:none!important}
+ html body.sm-lobby:not(#_) #lobby .lobby-launch #btn-lobby-leave{min-height:44px;font-size:18px!important}
+ html body.sm-lobby.lb-chat:not(#x):not(#y):not(#z) #chat{right:18px!important;width:calc(100vw - 36px)!important}
+}
+html body.sm-lobby:not(#_) #lobby #lobby-options{min-height:0!important;max-height:none!important}
+html body.sm-lobby:not(#_):not(#__) #lobby #lobby-options{height:calc(100dvh - var(--lb-top) - var(--lb-bot))!important;min-height:0!important;max-height:none!important;top:var(--lb-top)!important;bottom:auto!important}
+html body.sm-lobby:not(#_):not(#__) #lobby :is(.lb-head,.lb-tabs){z-index:31}
+html body.sm-lobby:not(#_):not(#__) #lobby #lobby-options{z-index:30!important}
+html body.sm-lobby:not(#_):not(#__) #lobby .lb-tabs{z-index:33!important}
+html body.sm-lobby:not(#_):not(#__) #lobby .lb-foot{z-index:34!important}
+html body.sm-lobby:not(#_):not(#__) #lobby #confirm-setup{bottom:0!important}
+@media (max-width:760px) and (orientation:portrait){
+ html body.sm-lobby:not(#_):not(#__) #lobby #lobby-options{left:8px!important;right:8px!important;width:auto!important;padding-bottom:0!important}
+ html body.sm-lobby:not(#_):not(#__) #lobby #confirm-setup{margin-bottom:10px!important;bottom:10px!important}
+ html body.sm-lobby:not(#_):not(#__) #lobby .lb-tabs{left:18px!important;right:18px!important;width:auto!important}
+}
+html body.sm-lobby:not(#_):not(#__) #chat-toggle{display:none!important}
+html body.sm-lobby:not(#_):not(#__) #lobby #lobby-options #confirm-setup{position:sticky!important}
+html body.sm-lobby:not(#_):not(#__) #lobby #lobby-options .lb-panel{overflow:visible!important;max-height:none!important;height:auto!important}
+html body.sm-lobby:not(#_):not(#__) #lobby #lobby-options #confirm-setup{box-shadow:inset 0 2px #ffffff77,inset 0 -3px #210e0629,0 2px #0c1521,0 -14px 0 6px #ffe9cc!important}

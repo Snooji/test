@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,7 +16,7 @@ async function serve() {
   const store = new FileStore(fs.mkdtempSync(path.join(os.tmpdir(), 'sm-r-')));
   const app = express(); app.set('trust proxy', true);
   signupRoutes(app, express, store);
-  const srv = app.listen(0);
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening');
   const base = `http://127.0.0.1:${srv.address().port}`;
   const post = (p, body) => fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.0.0.' + Math.floor(Math.random() * 250) }, body: JSON.stringify(body) });
   /** sign in to the admin pages; returns the session cookie */

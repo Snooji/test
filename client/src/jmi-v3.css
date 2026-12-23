@@ -118,6 +118,9 @@ html.jmi-v3 :is(#sheet,#results) :is(.rankbar,.mv-bar)>i{background:var(--jmi-ac
 html.jmi-v3 #hud .pill{background:var(--jmi-panel);color:var(--jmi-paper);border:2px solid var(--jmi-ink);border-radius:6px;box-shadow:none}
 html.jmi-v3 #hud :is(#hud-timer,#hud-score,#hud-truck,#sab-lost,#sab-safety),html.jmi-v3 :is(#duel-t,#meeting-timer,#dispatch-count,#countdown,#replay-time){font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 html.jmi-v3 #hud :is(#hud-timer,#hud-score,#hud-truck,#sab-lost,#sab-safety){font-weight:600}
+@media(orientation:landscape) and (max-height:480px){ /* phone on its side: the frames need this height or the text spills out */
+  html.jmi-v3 #hud .topbar > .pill{min-height:30px;box-sizing:border-box;align-content:center;line-height:1.1;padding:2px 9px}
+}
 @media(min-width:1100px) and (min-height:620px){
   html.jmi-v3 #hud :is(#hud-timer,#hud-score,#hud-truck){font:var(--jmi-type-mono)}
 }
@@ -255,6 +258,8 @@ html.jmi-v3 #meeting .vote-grid{gap:8px}
 }
 html.jmi-v3 #results .res-row :is(b,small){color:var(--jmi-paper)}
 html.jmi-v3 #results .res-actions .res-buttons{gap:8px;flex-wrap:wrap}
+@media(max-width:480px){html.jmi-v3 #results .res-actions .res-buttons .big{font-size:17px!important;padding-inline:8px 20px!important}} /* three across: the words must stay clear of the stripes */
+@media(orientation:landscape) and (max-height:480px){html.jmi-v3 #results .res-actions .res-buttons .big{font-size:14px!important;padding-inline:4px 16px!important}}
 html.jmi-v3 #chat-toggle,html.jmi-v3 #coach-skip,html.jmi-v3 #replay-play,html.jmi-v3 #results .res-links button,html.jmi-v3 #feedback #fb-skip,html.jmi-v3 #train-done #td-play{min-height:44px;min-width:44px}
 /* Fit labels without scaling the game canvas. Only scoped panel layout changes. */
 @media(max-width:480px){html.jmi-v3 #home .nv{min-height:56px;padding:9px 18px 9px 12px}html.jmi-v3 :is(#sheet,#game-menu,#lobby .lobby-card) :is(.gm-list li,.lobby-pref,.lrow){flex-wrap:wrap;gap:8px}html.jmi-v3 :is(#sheet,#game-menu,#lobby .lobby-card) :is(.gm-seg,.modes,.diff){max-width:100%}html.jmi-v3 #lobby .stepper{max-width:100%}}

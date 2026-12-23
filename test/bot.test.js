@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGrid, placeItem, cloneGrid } from '../shared/logic.js';
+import { GRID, createGrid, placeItem, cloneGrid } from '../shared/logic.js';
 import { choosePlacement } from '../server/bot.js';
 
 const mk = (id, type, extra = {}) => ({ id, type, wrapped: true, ...extra });
@@ -63,4 +63,13 @@ test('hard AI packs sensibly but not perfectly: over many boxes it does not alwa
     if (pick.gx !== best.gx || pick.gz !== best.gz) notBest++;
   }
   assert.ok(notBest >= 10, `hard AI took the very best spot ${60 - notBest}/60 times`);
+});
+
+test('careful movers back out when every spot left would crush something; only easy ones shove it in', () => {
+  const g = createGrid();
+  let n = 0;
+  for (let x = 0; x < GRID.W; x++) for (let z = 0; z < GRID.D; z++) placeItem(g, mk('f' + n++, 'fragile'), x, z, 0);
+  assert.equal(choosePlacement(g, mk('h', 'heavy'), 'hard', () => 0.5), null);
+  assert.equal(choosePlacement(g, mk('h', 'heavy'), 'normal', () => 0.5), null);
+  assert.ok(choosePlacement(g, mk('h', 'heavy'), 'easy', () => 0.5));
 });

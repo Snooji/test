@@ -1675,18 +1675,22 @@ $('dispatch-ai').onclick = () => { track('matchmaking_ai_fallback'); room?.send(
 $('dispatch-cancel').onclick = () => { track('matchmaking_cancelled'); show('dispatch', false); leaveToMenu(false); };
 
 const lobbyTabs = [...document.querySelectorAll('[data-lobby-tab]')];
+/** the bird's-eye camera belongs to Game > House; everywhere else in the lobby the stage shows your mover */
+const aerialForTab = () => scene.setLobbyAerialView(!!document.querySelector('#lb-panel-job:not([hidden]) [data-ui-tab="house"][aria-pressed="true"]'));
 function selectLobbyTab(tab = null) {
   $('lobby-options').hidden = !tab;
+  $('lobby').classList.toggle('lobby-chat-open', tab?.dataset.lobbyTab === 'chat');
+  document.body.classList.toggle('lb-chat', tab?.dataset.lobbyTab === 'chat');
   for (const button of lobbyTabs) {
     const selected = button === tab;
     button.setAttribute('aria-expanded', String(selected));
     $(button.getAttribute('aria-controls')).hidden = !selected;
   }
-  scene.setLobbyAerialView(tab?.dataset?.lobbyTab === 'job');
+  aerialForTab();
   if (tab?.dataset?.lobbyTab === 'crew') renderCrewSafety(snap);
 }
 lobbyTabs.forEach(tab => {
-  tab.onclick = () => selectLobbyTab(tab.getAttribute('aria-expanded') === 'true' ? null : tab);
+  tab.onclick = () => selectLobbyTab(tab); // the lobby drawer always shows one pane, like the Lobby kit
 });
 function closeLobbyOptions() {
   const open = lobbyTabs.find(tab => tab.getAttribute('aria-expanded') === 'true');
@@ -1704,6 +1708,7 @@ document.addEventListener('click', event => {
     const audioOverview = button.dataset.uiTab === 'audio' && section.dataset.uiSection === 'graphics';
     section.hidden = section.dataset.uiSection !== button.dataset.uiTab && !audioOverview;
   }
+  if (nav.closest('#lb-panel-job')) aerialForTab();
   if (nav.classList.contains('locker-tabs')) {
     lockerPane.scrollTop = 0;
     renderLocker();
@@ -1711,7 +1716,7 @@ document.addEventListener('click', event => {
   sfx('blip');
 });
 $('crew-overview-invite').onclick = () => $('btn-copy').click();
-$('confirm-setup').onclick = closeLobbyOptions;
+$('confirm-setup').onclick = () => { toast(t('lobby.confirmed', 'Setup confirmed')); sfx('blip'); };
 $('lobby-options-close').onclick = closeLobbyOptions;
 addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !event.defaultPrevented && closeLobbyOptions()) event.preventDefault();
@@ -1751,7 +1756,7 @@ function onPhase(phase, prev) {
   if (phase === 'lobby') {
     lobbyPicks.clear();
     lobbyPadButtons.clear();
-    selectLobbyTab();
+    selectLobbyTab($(snap?.hostId === myId ? 'lb-tab-job' : 'lb-tab-crew'));
     scene.setMenuScreenAngle('lobby');
     $('lobby-tip').textContent = couchRun ? 'Couch crew: press Start on paired controllers to join (up to 4). LB / RB picks your mover. Player 1 sets up and starts.' : TIPS[Math.floor(Math.random() * TIPS.length)];
   }
@@ -1828,7 +1833,7 @@ function renderLobby(s, me) {
   if ($('share-link').value !== link) $('share-link').value = link;
   const host = s.hostId === myId;
   show('lb-tab-job', host);
-  if (!host && $('lb-tab-job').getAttribute('aria-expanded') === 'true') selectLobbyTab();
+  if (!host && $('lb-tab-job').getAttribute('aria-expanded') === 'true') selectLobbyTab($('lb-tab-crew'));
   const lv = s.level;
   const key = JSON.stringify([s.players.map(p => [p.id, p.name, p.char, p.bot, p.suit, p.ready, p.setup, p.team]), s.hostId, s.mode, s.difficulty, s.level?.seed, s.game, s.twist, s.floors, s.crewSize, s.teamN, (s.kicked || []).map(k => k.id), social.friends.map(f => f.name), social.friends.length, scene.pal]);
   if ($('lobby').dataset.key === key) return;
@@ -3076,7 +3081,7 @@ function renderContextKeys(s, me) {
   const key = id => pad ? padName(input.padMap[id]) : keyName(input.binds[id]);
   const hints = me.loadMode
     ? [[key('action'), t('hint.place', 'Place')], [key('rotate'), t('rotate', 'Rotate')], [key('flip'), t('flip', 'Flip')], [key('dash'), t('hint.back', 'Back')]]
-    : [[pad ? 'Left stick' : 'WASD', t('hint.move', 'Move')], [key('action'), me.carry ? t('hint.drop', 'Set down') : t('hint.grab', 'Grab nearby item')]];
+    : [[pad ? 'Left stick' : 'WASD', t('hint.move', 'Move')], [key('action'), me.carry ? t('hint.drop', 'Set down') : t('hint.grab', 'Grab nearby item')], ...(pad ? [] : [[key('chat'), t('chat', 'Chat')]])];
   const html = hints.map(([button, label]) => `<span><kbd>${esc(button)}</kbd> ${esc(label)}</span>`).join('');
   if (bar.innerHTML !== html) bar.innerHTML = html;
 }

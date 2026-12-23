@@ -1,5 +1,6 @@
 // Web security: headers, rate limits, real client IPs, debug hooks off in production, the start-up config check, and the
 // game room's message-flood guard and join limit.
+import { once } from 'node:events';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
@@ -14,7 +15,7 @@ const withEnv = (vars, fn) => {
 async function serve(setup) {
   const app = express(); app.set('trust proxy', true); app.disable('x-powered-by');
   setup(app);
-  const srv = app.listen(0);
+  const srv = app.listen(0, '127.0.0.1'); await once(srv, 'listening');
   return { base: `http://127.0.0.1:${srv.address().port}`, close: () => srv.close() };
 }
 
