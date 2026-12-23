@@ -150,3 +150,21 @@ test('an AI mover gets no box onto a dolly carrying a piece either (it just sets
     dr.state = 'floor'; dl.stack = []; dl.piece = null; dr.x = -50; dr.z = -50; dl.x = -60; dl.z = -60; // out of the way of the next one
   }
 });
+
+for (const kind of ['dolly', 'flatdolly']) for (const load of kind === 'dolly' ? ['boxes'] : ['boxes', 'piece']) {
+  test(`leaving while emptying the ${kind} (${load}) at the truck sets it down, within reach of the others`, async () => {
+    const { room, a, d, fd } = setup(), dl = kind === 'dolly' ? d : fd, b = room.players.get('B');
+    dl.state = 'pushed'; dl.pusher = 'A'; a[kind === 'dolly' ? 'dolly' : 'flatDolly'] = dl.id;
+    const cargo = load === 'piece' ? [piece(room, 'dresser')] : floorBoxes(room).slice(0, 3);
+    for (const it of cargo) Object.assign(it, kind === 'dolly' ? { state: 'dolly', dollyId: dl.id } : { state: 'flat', flatId: dl.id });
+    if (load === 'piece') dl.piece = cargo[0].id; else dl.stack = cargo.map(i => i.id);
+    Object.assign(a, { x: 11.4, z: 0, face: Math.PI / 2 });
+    room.tick(DT);
+    assert.ok(a.carry && a.loadMode, 'placing the first one');
+    await room.onLeave({ sessionId: 'A' });
+    assert.equal(dl.state, 'floor'); assert.equal(dl.pusher, null);
+    for (const it of cargo) assert.ok(it.state === 'floor' || (dl.stack || []).includes(it.id) || dl.piece === it.id, 'nothing left in the leaver\'s hands');
+    Object.assign(b, { x: dl.x, z: dl.z });
+    assert.ok([dl.id, ...cargo.map(i => i.id)].includes(room.nearestItem(b)?.id), 'someone else can take over');
+  });
+}

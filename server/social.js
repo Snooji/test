@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { isContractKey, streakFrom, REPORT_REASONS } from '../shared/logic.js';
 import { verifyToken, verifyAccount, cleanEmail, friendSecret, tokenFor, accountToken } from './signups.js';
+import { clientIp, limiter } from './security.js';
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 /** a stable, short, public code for a player (derived from a secret + their email, so it can't be reversed to the email) */
@@ -23,8 +24,12 @@ export async function getSocial(store, email) {
 const raw = async (store, email) => (await store.getSocial(cleanEmail(email))) || empty();
 const has = (list, code) => list.some(e => e.code === code);
 
+// shortcut: friend changes run one at a time in this process (each reads two records, then writes both); more than one server needs a database transaction
+let turn = Promise.resolve();
+const inTurn = (fn) => (...args) => { const run = turn.then(() => fn(...args)); turn = run.catch(() => {}); return run; };
+
 /** from asks to be friends with to (or accepts a request to): 'sent' | 'friends' | 'already' | 'self' */
-export async function requestFriend(store, from, to) {
+export const requestFriend = inTurn(async (store, from, to) => {
   if (cleanEmail(from.email) === cleanEmail(to.email)) return 'self';
   const f = await raw(store, from.email), t = await raw(store, to.email), fe = entry(from), te = entry(to);
   if (has(f.friends, te.code)) return 'already';
@@ -40,15 +45,15 @@ export async function requestFriend(store, from, to) {
     await store.setSocial(cleanEmail(from.email), f); await store.setSocial(cleanEmail(to.email), t);
     return 'friends';
   }
-}
+});
 /** remove a friend (or cancel/decline a request) by their code, on both sides */
-export async function removeFriend(store, email, code) {
+export const removeFriend = inTurn(async (store, email, code) => {
   const me = await raw(store, email), other = [...me.friends, ...me.incoming, ...me.outgoing].find(e => e.code === code);
   const mc = friendCode(email);
   for (const l of ['friends', 'incoming', 'outgoing']) me[l] = me[l].filter(e => e.code !== code);
   await store.setSocial(cleanEmail(email), me);
   if (other) { const o = await raw(store, other.email); for (const l of ['friends', 'incoming', 'outgoing']) o[l] = o[l].filter(e => e.code !== mc); await store.setSocial(other.email, o); }
-}
+});
 
 // ---- invites: in memory (they only matter for ten minutes) ----
 const INVITE_TTL = 10 * 60_000;
@@ -72,7 +77,7 @@ export const dismissInvite = (email, room) => { const k = cleanEmail(email); inv
 
 // Device link: a signed-in device shows a short one-time code; typing it on another device (the iOS Home Screen app keeps its own
 // storage, separate from Safari) signs that one in too. Works with email on or off; the code lives five minutes and works once.
-const LINK_TTL = 5 * 60 * 1000, linkCodes = new Map(), linkTries = new Map();
+const LINK_TTL = 5 * 60 * 1000, linkCodes = new Map();
 export function makeLinkCode(email, name, { now = Date.now() } = {}) {
   for (const [k, v] of linkCodes) if (v.exp < now) linkCodes.delete(k);
   for (const [k, v] of linkCodes) if (v.email === cleanEmail(email)) linkCodes.delete(k); // one live code per player
@@ -88,14 +93,14 @@ export function redeemLinkCode(raw, { now = Date.now() } = {}) {
   linkCodes.delete(code);
   return { token: tokenFor(v.email), account: accountToken(v.email), name: v.name, email: v.email };
 }
-const linkLimited = (ip, now = Date.now()) => { const a = (linkTries.get(ip) || []).filter(t => now - t < 10 * 60 * 1000); a.push(now); linkTries.set(ip, a); if (linkTries.size > 5000) linkTries.clear(); return a.length > 12; };
+const linkTries = limiter(12, 10 * 60_000); // guesses per visitor
 
 export function socialRoutes(app, express, store) {
   const json = express.json({ limit: '2kb' });
   const who = async (req) => {
     const email = cleanEmail(req.get('x-sm-email')), token = String(req.get('x-sm-token') || ''), account = String(req.get('x-sm-account') || '');
     if (!verifyToken(email, token) || !verifyAccount(email, account)) return null;
-    const [row] = (await store.listSignups()).filter(r => r.email === email);
+    const row = await store.getSignup(email);
     return { email, name: row?.name || 'Mover' };
   };
   app.post('/api/link/create', json, async (req, res) => {
@@ -103,7 +108,7 @@ export function socialRoutes(app, express, store) {
     res.json(makeLinkCode(me.email, me.name));
   });
   app.post('/api/link/redeem', json, (req, res) => {
-    if (linkLimited(req.ip)) return res.status(429).json({ error: 'Too many tries. Wait a few minutes.' });
+    if (!linkTries.hit(clientIp(req))) return res.status(429).json({ error: 'Too many tries. Wait a few minutes.' });
     const j = redeemLinkCode(req.body?.code);
     if (!j) return res.status(400).json({ error: 'That link code is wrong or has expired. Get a new one on the device you are signed in on.' });
     res.json(j);
@@ -175,4 +180,10 @@ export function recordModerationReport({ reporterId, reporterName, targetId, tar
 }
 
 export function getModerationLog() { return moderationLog.slice(); }
+/** the newest reports for the admin page, newest first: from the file (survives restarts), else from memory */
+export function recentReports(filePath, limit = 50) {
+  let rows = moderationLog;
+  try { rows = fs.readFileSync(filePath, 'utf8').split('\n').flatMap(l => { try { return l ? [JSON.parse(l)] : []; } catch { return []; } }); } catch { /* no file yet */ }
+  return rows.slice(-limit).reverse();
+}
 export function clearModerationLog() { moderationLog.length = 0; }

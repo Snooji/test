@@ -61,7 +61,7 @@ export function rewardRoutes(app, express, store, outbox) {
     return verifyToken(email, token) && verifyAccount(email, account) ? email : null;
   };
   const snapshotFor = async (email) => {
-    const [signup] = (await store.listSignups()).filter(s => s.email === email);
+    const signup = await store.getSignup(email);
     const prof = await store.getProfile(email), rewards = await store.listRewards(email), lead = await store.getLead(email);
     const conversions = (await store.listConversions(500)).filter(c => c.email === email);
     return { signup: signup || {}, games: prof.games, claimed: rewards.filter(r => r.claimed_at).length, lead, conversions };

@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 base=Path(__file__).resolve().parent
-static=base/'flowmap'
+static=base.parents[1]/'client/public/flowmap'  # the copy the game ships
 nodes=json.loads((static/'map.json').read_text())
 file=base/'flow-feedback.json'
 allowed={f.name for f in static.iterdir() if f.suffix in ('.woff2','.svg','.txt')}|{'map.json','index.html','style.css','app.js'}

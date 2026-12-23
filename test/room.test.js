@@ -962,6 +962,27 @@ test('dropped mid-round (Colyseus onDrop): the mover is held for 2 min, released
   assert.ok(!room.players.has('B'));
 });
 
+test('dropped during the drive-off: the spot is held, so the round still counts for them, and a rematch does not wait on them', async () => {
+  const { room, join, send } = makeRoom();
+  const ada = join('A', 'Ada'); join('B', 'Bo');
+  send('A', 'start');
+  Object.assign(ada, { loaded: 3, score: 90 });
+  room.phase = 'driveoff'; room.pendingEnd = ['Truck loaded!', null, null]; room.driveT = 0.1;
+  let held = 0; room.allowReconnection = (c, secs) => { held = secs; return new Promise(() => {}); };
+  const saved = [];
+  MoveRoom.store = { event: async () => {}, recordGame: async (email) => { saved.push(email); } };
+  try {
+    room.onDrop({ sessionId: 'A' });
+    assert.equal(held, 120);
+    for (let i = 0; i < 5; i++) room.tick(0.05);
+  } finally { MoveRoom.store = null; }
+  assert.equal(room.phase, 'results');
+  assert.ok(room.results.players.some(p => p.id === 'A'), 'listed in the results');
+  assert.ok(saved.includes('Ada@x.io'), 'stats saved');
+  send('B', 'ready');
+  assert.equal(room.phase, 'countdown', 'Bo alone can start the rematch');
+});
+
 test('crew size: the crew chief picks 2-6 movers; solo fills with AI, extra humans watch, a full room turns joins away', () => {
   const { room, join, send } = makeRoom({});
   join('A', 'Ada');

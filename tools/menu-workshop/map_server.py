@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 base=Path(__file__).resolve().parent
-static=base/'map'
+static=base.parents[1]/'client/public/map'  # the copy the game ships
 nodes=json.loads((static/'map.json').read_text())
 file=base/'menu-feedback.json'
 allowed={f.name for f in static.iterdir() if f.suffix in ('.woff2','.svg','.txt')}|{'map.json','index.html','style.css','app.js'}

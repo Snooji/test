@@ -47,6 +47,15 @@ export function rateLimit(max, windowMs, message = 'Too many requests. Slow down
   };
 }
 
+/** Express 4 ignores a rejected async handler and the visitor waits forever: pass the error on to the error handler. Call before adding routes. */
+export function catchAsync(app) {
+  for (const method of ['get', 'post']) {
+    const add = app[method].bind(app);
+    app[method] = (route, ...fns) => add(route, ...fns.map(fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)));
+  }
+  return app;
+}
+
 /** Security headers for every response. The game loads only its own scripts; fonts come from Google Fonts. */
 export function securityHeaders(req, res, next) {
   const host = String(req.headers.host || '').replace(/[^\w.:-]/g, '');

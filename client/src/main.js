@@ -76,7 +76,7 @@ let reconnecting = false;
 // a reloaded tab (same id) from another tab that must not grab a crew this one is still playing in
 const LS = (() => { try { return localStorage; } catch { return null; } })();
 const tabId = (() => { try { let t = sessionStorage.getItem('sm_tab'); if (!t) { t = Math.random().toString(36).slice(2, 10); sessionStorage.setItem('sm_tab', t); } return t; } catch { return null; } })();
-const LIVE_PHASES = ['countdown', 'playing', 'meeting'];
+const LIVE_PHASES = ['countdown', 'playing', 'meeting', 'driveoff']; // while the server holds a dropped mover's spot
 let myRole = null; // sabotage: true = saboteur, false = crew; told privately by the server
 let myRoleName = null, myPartners = [], myJobs = [], meetingInfo = null, myHold = null, myMeet = null; // pack the house: my role, my partner(s), my job list, the last meeting's evidence
 let myProfile = { games: 0, wins: 0, loaded: 0, xp: 0 }, myStreak = { streak: 0, best: 0, today: false };
@@ -1834,7 +1834,7 @@ function renderLobby(s, me) {
   if ($('lobby').dataset.key === key) return;
   $('lobby').dataset.key = key;
   for (const b of $('modes').children) { b.classList.toggle('on', b.dataset.mode === s.mode); b.disabled = !host || !!s.ranked; }
-  for (const b of $('games').children) { b.classList.toggle('on', b.dataset.game === s.game); b.disabled = !host || !!s.ranked; }
+  for (const b of $('games').children) { b.classList.toggle('on', b.dataset.game === s.game); b.disabled = !host || !!s.daily; }
   const mine = { floors: s.level?.floors || 1, twist: s.twist };
   for (const b of $('twists').children) { b.classList.toggle('on', b.dataset.twist === mine.twist); b.disabled = !host || !!s.daily; }
   for (const b of $('teams').children) { const n = Number(b.dataset.teams); b.classList.toggle('on', n === (s.teamN || 0)); b.disabled = !host || !!s.ranked || s.game === 'sabotage' || (n === 3 && (s.crewSize || 4) < 6) || !!s.level?.tutorial; }
@@ -2666,7 +2666,7 @@ function renderResults(s, me) {
       <span class="rk-who"><b>${esc(p.name)}${p.id === myId ? ' <small>(you)</small>' : ''}${p.bot ? ' <small>AI</small>' : ''} ${teamChip(live.get(p.id)?.team)}</b>${what ? `<small>${what}</small>` : ''}</span>
       <span class="rk-pts"><b>${p.score}</b><small>points${r.xp?.[p.id] != null && p.id === myId ? ` · +${r.xp[p.id]} XP` : ''}</small></span></li>`;
   }).join('') + '</ol>';
-  const humans = s.players.filter(p => !p.bot);
+  const humans = s.players.filter(p => !p.bot && !p.away);
   const readyN = humans.filter(p => p.ready).length;
   const meReady = !!live.get(myId)?.ready;
   const rm = rematchText({ daily: s.level?.daily, ready: meReady, humans: humans.length, readyN });

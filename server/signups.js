@@ -119,7 +119,7 @@ const page = (title, body) => `<!doctype html><html lang="en"><head><meta charse
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #3a3170;padding:6px;text-align:left}.n{text-align:right;font-variant-numeric:tabular-nums}
 .btn{display:inline-block;background:#6b4dff;color:#fff;padding:10px 16px;border-radius:12px;text-decoration:none;font-weight:700}</style></head><body><div class="c">${body}</div></body></html>`;
 
-export function signupRoutes(app, express, store) {
+export function signupRoutes(app, express, store, moderationReports = () => []) {
   const json = express.json({ limit: '4kb' });
 
   app.post('/api/signup', json, async (req, res) => {
@@ -180,7 +180,7 @@ export function signupRoutes(app, express, store) {
   async function finishSignin(req, res, { name, email, marketing, verified, attrib = {} }) {
     {
       const { isNew } = await store.upsertSignup({ name, email, marketing, ...attrib });
-      if (signupHooks.onSignin) { const [row] = (await store.listSignups()).filter(r => r.email === email); if (row) signupHooks.onSignin({ email, name: row.name, newsletter: !!(row.marketing && !row.unsubscribed), consent_at: row.consent_at || null, consent_source: row.consent_source || null, registered_at: row.created_at, onboarding: row.variant || null, ref: row.ref || null, lead_class: row.marketing ? 'Newsletter subscriber' : 'Registered player' }); }
+      if (signupHooks.onSignin) { const row = await store.getSignup(email); if (row) signupHooks.onSignin({ email, name: row.name, newsletter: !!(row.marketing && !row.unsubscribed), consent_at: row.consent_at || null, consent_source: row.consent_source || null, registered_at: row.created_at, onboarding: row.variant || null, ref: row.ref || null, lead_class: row.marketing ? 'Newsletter subscriber' : 'Registered player' }); }
       if (verified) await store.confirm(email); // they read our email: that's the confirmation
       store.event(isNew ? 'signup' : 'signin').catch(() => {});
       if (isNew && marketing) store.event('optin').catch(() => {});
@@ -238,7 +238,7 @@ export function signupRoutes(app, express, store) {
     const { email, token, account } = creds(req);
     if (!verifyToken(email, token)) return res.status(401).json({ error: 'sign in first' });
     if (!verifyAccount(email, account)) return res.json({ marketing: null }); // whether someone gets our emails is theirs to know
-    const row = (await store.listSignups()).find(r => r.email === email);
+    const row = await store.getSignup(email);
     res.json({ marketing: !!(row?.marketing && !row?.unsubscribed) });
   });
 
@@ -353,6 +353,7 @@ export function signupRoutes(app, express, store) {
     }
     if (!adminSession(req)) return res.send(loginPage());
     const [signups, funnel, errors, conversions] = await Promise.all([store.listSignups(), store.funnel(30), store.recentErrors(20), store.listConversions(50)]);
+    const reports = moderationReports();
     const total = (name) => funnel.filter(f => f.name === name).reduce((a, f) => a + f.n, 0);
     const steps = [['Visits', 'visit'], ['Sign-ups', 'signup'], ['Email opt-ins', 'optin'], ['Game starts', 'round_start'], ['Completed rounds', 'round_end'], ['Book-a-move clicks', ['book_click_home', 'book_click_results', 'book_click_gate']], ['Quote requests', 'quote'], ['Confirmed bookings', 'booking']]
       .map(([label, names]) => ({ label, n: [].concat(names).reduce((a, nm) => a + total(nm), 0) }));
@@ -381,6 +382,8 @@ export function signupRoutes(app, express, store) {
       <p style="font-size:13px">Automate it: POST <code>/api/conversion</code> with header <code>x-conversion-key</code> and JSON <code>{"type":"booking","email":"…","value":950}</code>, or put <code>&lt;img src="/api/px?t=booking&amp;k=KEY&amp;e=EMAIL&amp;v=VALUE"&gt;</code> on the booking confirmation page.</p>
       <h2>Daily funnel</h2><div style="overflow-x:auto"><table><tr><th>Day</th>${cols.map(c => `<th class="n">${c.replace('_', ' ')}</th>`).join('')}</tr>
       ${days.map(d => `<tr><td>${d}</td>${cols.map(c => `<td class="n">${n(d, c)}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="9">No traffic yet</td></tr>'}</table></div>
+      <h2 id="reports">Player reports</h2><table><tr><th>When</th><th>Reported</th><th>Reason</th><th>By</th><th>Room</th></tr>
+      ${reports.map(r => `<tr><td>${esc(r.timestamp).slice(0, 16)}</td><td>${esc(r.targetName)}</td><td>${esc(r.reason)}</td><td>${esc(r.reporterName)}</td><td>${esc(r.roomId)}</td></tr>`).join('') || '<tr><td colspan="5">None yet</td></tr>'}</table>
       <h2>Recent errors <a href="/admin/errors" style="font-size:14px">grouped, with stack traces →</a></h2><table><tr><th>When</th><th>Where</th><th>Message</th></tr>
       ${errors.map(e => `<tr><td>${esc(e.at).slice(0, 19)}</td><td>${esc(e.where)}</td><td>${esc(e.message)}</td></tr>`).join('') || '<tr><td colspan="3">None 🎉</td></tr>'}</table>`));
   });

@@ -9,12 +9,12 @@ import { MoveRoom } from './MoveRoom.js';
 import { DemoRoom } from './DemoRoom.js';
 import { signupRoutes, mail, signupHooks } from './signups.js';
 import { rewardRoutes } from './rewards.js';
-import { socialRoutes } from './social.js';
+import { socialRoutes, recentReports } from './social.js';
 import { menuNoteRoutes } from './menu-notes.js';
 import { Outbox } from './integrations.js';
 import { openStore } from './store.js';
 import { healthRoute, errorRoutes } from './ops.js';
-import { securityHeaders, rateLimit, checkEnv, debugHooksOn } from './security.js';
+import { catchAsync, securityHeaders, rateLimit, checkEnv, debugHooksOn } from './security.js';
 import { testLog, isTestMode } from './testlog.js';
 
 const PORT = Number(process.env.PORT) || 2567;
@@ -29,7 +29,7 @@ signupHooks.onSignin = (row) => outbox.push('contact', row).catch(() => {});
 process.on('uncaughtException', (err) => { console.error(err); store.logError({ where: 'server', message: err.message, stack: err.stack, ua: '' }).catch(() => {}); });
 process.on('unhandledRejection', (err) => { console.error(err); store.logError({ where: 'server', message: String(err?.message || err), stack: err?.stack || '', ua: '' }).catch(() => {}); });
 
-const app = express();
+const app = catchAsync(express());
 app.set('trust proxy', true);
 app.disable('x-powered-by');                 // don't advertise the framework
 app.use(securityHeaders);
@@ -42,7 +42,7 @@ if (debugHooksOn() && process.env.FAKE_MAIL === '1') {
   mail.enabled = () => true; mail.send = async (m) => { outbox.push({ to: m.to, subject: m.subject }); return true; };
   app.get('/debug/outbox', (_req, res) => res.json(outbox));
 }
-signupRoutes(app, express, store);
+signupRoutes(app, express, store, () => recentReports(path.join(process.env.DATA_DIR || 'data', 'moderation.jsonl')));
 rewardRoutes(app, express, store, outbox);
 socialRoutes(app, express, store);
 errorRoutes(app, store);
@@ -119,8 +119,9 @@ app.use((err, req, res, _next) => {
 
 const httpServer = http.createServer(app);
 const gameServer = new Server({ greet: false, transport: new WebSocketTransport({ server: httpServer }) });
+gameServer.onShutdown(() => store.flush()); // a deploy stops the server: write what the last save hasn't yet
 gameServer.define('move', MoveRoom).filterBy(['quick']);
 gameServer.define('demo', DemoRoom);
 
-await gameServer.listen(PORT);
+await gameServer.listen(PORT, process.env.LISTEN_HOST); // unset: every interface (hosting needs that)
 console.log(`🚚 Starside Movers listening on http://localhost:${PORT}`);

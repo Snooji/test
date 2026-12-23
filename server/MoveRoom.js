@@ -10,7 +10,7 @@ import { PLAYER_SPAWNS, inRamp, TRUCK } from '../shared/world.js';
 import { generateLevel, classicLevel, newSeed, freeSpot, tutorialLevel, houseCode, seedFromCode } from '../shared/level.js';
 import { createNav } from './nav.js';
 import { verifyToken, cleanName, cleanEmail, guestsAllowed, verifyGuest } from './signups.js';
-import { needsTwo, isContractKey, isWeekKey, rankedKey, rankedKind, TWISTS, TWIST_LABEL, RAIN, handTruckPiece, flatLoadDims, flatTurns } from '../shared/logic.js';
+import { needsTwo, isContractKey, isOpenContract, isWeekKey, rankedKey, rankedKind, TWISTS, TWIST_LABEL, RAIN, handTruckPiece, flatLoadDims, flatTurns } from '../shared/logic.js';
 import { xpForRound } from '../shared/ranks.js';
 import { requestFriend, getSocial, pushInvite, recordModerationReport } from './social.js';
 import { rewardsAfterRound } from './rewards.js';
@@ -123,7 +123,10 @@ export class MoveRoom extends Room {
     this.ranked = rankedKind(this.daily);
     if (this.ranked && this.daily !== rankedKey(this.ranked)) throw new ServerError(400, 'This ranked contract has closed.');
     this.twist = TWISTS.includes(options.twist) ? options.twist : 'none';
-    if (this.daily) { this.seedOverride = dailySeed(this.daily); this.soloPending = true; this.solo = true; }
+    if (this.daily) { // one board for everyone, so everyone plays the same setup
+      this.seedOverride = dailySeed(this.daily); this.soloPending = true; this.solo = true;
+      this.difficulty = 'normal'; this.twist = 'none'; this.game = 'classic'; this.classic = this.tutorialMode = false; this.dollyOn = true;
+    }
     // floors (1–4): the crew chief picks in the lobby; the daily house picks 1 or 2 from its seed
     this.floors = this.daily ? (isWeekKey(this.daily) ? 2 : 1 + (this.seedOverride % 2)) : Math.max(1, Math.min(4, Math.round(Number(options.floors) || 1)));
     if (this.ranked) {
@@ -323,7 +326,7 @@ export class MoveRoom extends Room {
       p.ready = !p.ready;
       if (!p.local) for (const q of this.players.values()) if (q.local && q.key.startsWith(p.key + '#')) q.ready = p.ready; // their couch players follow
       if (this.phase === 'lobby') return; // in the lobby the crew chief starts once everyone is ready
-      const humans = [...this.players.values()].filter(o => !o.bot);
+      const humans = [...this.players.values()].filter(o => !o.bot && !o.away); // nobody waits on a held spot
       if (humans.length && humans.every(o => o.ready)) {
         this.newLevel(); // a fresh house (the daily house comes back as itself); AI movers and settings stay
         if (this.game === 'sabotage' && this.movers().length < 4) { // not enough movers for a rematch: back to the lobby to add some
@@ -365,7 +368,7 @@ export class MoveRoom extends Room {
     this.onMessage('report_player', (c, m) => this.reportPlayer(c, m));
     const hostInLobby = (c) => !this.ranked && c.sessionId === this.hostId && (this.phase === 'lobby' || this.phase === 'results');
     this.onMessage('difficulty', (c, m) => {
-      if (!hostInLobby(c) || !DIFFICULTY[m?.level]) return;
+      if (!hostInLobby(c) || this.daily || !DIFFICULTY[m?.level]) return;
       this.difficulty = m.level; this.botLevel = null;
       for (const b of this.bots.values()) b.setDifficulty(m.level);
     });
@@ -407,7 +410,7 @@ export class MoveRoom extends Room {
       p.team = t;
     });
     this.onMessage('game', (c, m) => {
-      if (!hostInLobby(c) || !['classic', 'sabotage'].includes(m?.game)) return;
+      if (!hostInLobby(c) || this.daily || !['classic', 'sabotage'].includes(m?.game)) return;
       if (m.game === 'sabotage' && [...this.players.values()].some(q => q.local)) return this.tell(this.players.get(c.sessionId), 'Sabotage needs a screen each (meetings and votes), so it isn\'t available with couch players.');
       const wasExact = this.isExact();
       this.game = m.game;
@@ -545,12 +548,12 @@ export class MoveRoom extends Room {
 
   /**
    * Dropped without saying goodbye (phones drop the socket when you switch apps or kill the tab; a page refresh does too):
-   * mid-round, hold their mover for HOLD_S while an AI mover keeps working in their place. Nobody is removed as idle
+   * mid-round (the drive-off included: results aren't saved yet), hold their mover for HOLD_S while an AI mover keeps working in their place. Nobody is removed as idle
    * meanwhile: only onLeave (the hold ran out, or they left on purpose) takes a mover out.
    */
   onDrop(client) {
     const p = this.players.get(client.sessionId);
-    if (!p || !this.inRound()) return; // not in a round: nothing to hold, onLeave tidies up
+    if (!p || !(this.inRound() || this.phase === 'driveoff')) return; // no results pending: nothing to hold, onLeave tidies up
     p.in.mx = 0; p.in.mz = 0; p.in.hold = false; p.away = true;
     this.releaseCarry(p); // never leave a crewmate holding the other end
     const secs = p.local ? MoveRoom.HOLD_LOCAL_S : MoveRoom.HOLD_S;
@@ -709,6 +712,7 @@ export class MoveRoom extends Room {
   startRound() {
     if (isTestMode()) { this.solo = true; this.fitCrew(); }
     this.testT = 0;
+    this.boardOpen = isOpenContract(this.daily); // decided at the start: a round that runs past midnight still counts
     // bots that joined before the slider was set still pick it up
     if (this.botLevel !== null) for (const b of this.bots.values()) b.setDifficulty(this.difficulty, levelCfg(this.botLevel));
     this.balanceTeams();
@@ -1609,11 +1613,16 @@ export class MoveRoom extends Room {
     }
   }
 
+  /** let go of everything: at the truck a mover can hold a box and the dolly it came off */
   releaseCarry(p) {
+    this.releaseItem(p);
+    if (p.dolly) this.dropDolly(p);
+    if (p.flatDolly) this.dropFlat(p);
+    p.feeding = false; p.feedFrom = null;
+  }
+  releaseItem(p) {
     const held = p.carry && this.items.get(p.carry);
     if (held?.moving) return this.restoreMoving(held);
-    if (p.dolly && !p.carry) { this.dropDolly(p); p.loadMode = false; return; }
-    if (p.flatDolly && !p.carry) { this.dropFlat(p); p.loadMode = false; return; }
     if (p.flatFeeding && p.carry) this.flatBack(p, this.items.get(p.carry)); // e.g. disconnected while placing: back on the dolly
     if (p.feeding && p.feedFrom === 'flat' && p.carry) { const d = this.flatOf(p), b = this.items.get(p.carry); if (d && b) { b.state = 'flat'; b.flatId = d.id; b.carriers = []; d.stack.push(b.id); p.carry = null; p.feeding = false; p.feedFrom = null; this.syncFlatPiece(d); } }
     const item = p.carry ? this.items.get(p.carry) : null;
@@ -2451,7 +2460,7 @@ export class MoveRoom extends Room {
       if (r.xp) r.xp[p.id] = xp; // shown on the results invoice
       saves.push(store.recordGame(p.email, { won, loaded: p.loaded, xp }).catch(() => {}));
       earners.push(p);
-      if (this.level?.daily) store.addScore({ day: this.level.daily, email: p.email, name: p.name, score: p.score, detail: `${this.level.name} · ${this.mode === 'load' ? 'Full load' : this.mode}` }).catch(() => {});
+      if (this.boardOpen) store.addScore({ day: this.level.daily, email: p.email, name: p.name, score: p.score, detail: `${this.level.name} · ${this.mode === 'load' ? 'Full load' : this.mode}` }).catch(() => {});
     }
     // a real-world employee benefit for qualifying movers (once the round is saved): told only to them
     if (store.getSetting) Promise.all(saves).then(() => rewardsAfterRound(store, earners)).then(list => {

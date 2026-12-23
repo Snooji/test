@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import net from 'node:net';
+import { once } from 'node:events';
+import { spawn } from 'node:child_process';
 import { newDb } from 'pg-mem';
 import { FileStore, PgStore } from '../server/store.js';
 
@@ -119,3 +122,26 @@ for (const [label, make] of [['file', fileStore], ['postgres', pgStore]]) {
     assert.equal(rows[0].player, false);
   });
 }
+
+test('file store: steady traffic (a save every 100 ms) still reaches the disk', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sm-store-')), s = new FileStore(dir);
+  for (let i = 0; i < 8; i++) { await s.event('visit'); await new Promise(r => setTimeout(r, 100)); }
+  assert.ok(fs.existsSync(path.join(dir, 'store.json')), 'saved while the traffic was still going');
+  await s.flush();
+});
+
+test('stopping the server (a deploy) writes the last sign-up first', { skip: process.platform === 'win32' }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sm-stop-'));
+  const probe = net.createServer().listen(0); await once(probe, 'listening');
+  const { port } = probe.address(); probe.close(); await once(probe, 'close');
+  const env = { ...process.env, PORT: String(port), DATA_DIR: dir, EMAIL_MX_CHECK: 'off' };
+  for (const k of ['DATABASE_URL', 'RESEND_API_KEY', 'NODE_ENV', 'JMI_TEST', 'NODE_TEST_CONTEXT']) delete env[k];
+  const srv = spawn(process.execPath, ['server/index.js'], { env, stdio: ['ignore', 'pipe', 'ignore'] });
+  try {
+    for await (const line of srv.stdout) if (String(line).includes('listening')) break;
+    const r = await fetch(`http://127.0.0.1:${port}/api/signup`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Ada', email: 'ada@x.io' }) });
+    assert.equal(r.status, 200);
+    const gone = once(srv, 'exit'); srv.kill('SIGTERM'); await gone;
+    assert.ok(new FileStore(dir).d.signups['ada@x.io'], 'the sign-up survived');
+  } finally { srv.kill('SIGKILL'); }
+});

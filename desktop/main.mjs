@@ -12,6 +12,7 @@ const freePort = () => new Promise((ok, no) => { const s = net.createServer(); s
 async function startServer() {
   const port = await freePort();
   process.env.PORT = String(port);
+  process.env.LISTEN_HOST = '127.0.0.1'; // not reachable from the local network
   process.env.DATA_DIR = path.join(app.getPath('userData'), 'data'); // saves, locker and names live here
   delete process.env.NODE_ENV;       // not "production": no HSTS / https-only rules on http://127.0.0.1
   delete process.env.DATABASE_URL;   // local JSON store only

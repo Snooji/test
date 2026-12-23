@@ -29,9 +29,8 @@ export class FileStore {
   }
   async init() {}
   save(now_ = false) {
-    clearTimeout(this.timer);
-    const write = () => { const tmp = this.file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(this.d), { mode: 0o600 }); fs.renameSync(tmp, this.file); }; // owner-only file: emails live here
-    if (now_) write(); else this.timer = setTimeout(write, 400);
+    const write = () => { this.timer = null; const tmp = this.file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(this.d), { mode: 0o600 }); fs.renameSync(tmp, this.file); }; // owner-only file: emails live here
+    if (now_) { clearTimeout(this.timer); write(); } else this.timer ??= setTimeout(write, 400); // never pushed back: under steady traffic it would not fire
   }
   async flush() { this.save(true); }
 
@@ -48,6 +47,7 @@ export class FileStore {
     this.save();
     return { isNew: !r };
   }
+  async getSignup(email) { return this.d.signups[email] || null; }
   async listSignups() { return Object.values(this.d.signups).sort((a, b) => a.created_at.localeCompare(b.created_at)); }
   async confirm(email) { const r = this.d.signups[email]; if (r) { r.confirmed = true; this.save(); } return !!r; }
   async unsubscribe(email) { const r = this.d.signups[email]; if (r) { r.unsubscribed = true; r.marketing = false; this.save(); } return !!r; }
@@ -152,6 +152,7 @@ export class PgStore {
       values ($1, $2, $3, null, false, $4, $4, $5, $6, $7, $8, $9)`, [email, name, !!marketing, now(), marketing ? now() : null, marketing ? source : null, variant, sid, ref]);
     return { isNew: true };
   }
+  async getSignup(email) { return (await this.q('select * from signups where email = $1', [email])).rows[0] || null; }
   async listSignups() { return (await this.q('select * from signups order by created_at')).rows; }
   async confirm(email) { return (await this.q('update signups set confirmed = true where email = $1', [email])).rowCount > 0; }
   async unsubscribe(email) { return (await this.q('update signups set unsubscribed = true, marketing = false where email = $1', [email])).rowCount > 0; }
@@ -235,7 +236,7 @@ export async function openStore() {
     let host = ''; try { host = new URL(process.env.DATABASE_URL).hostname; } catch {}
     const ssl = /^(localhost|127\.0\.0\.1|::1)$/.test(host) ? false
       : !host.includes('.') || process.env.DB_SSL_NO_VERIFY === '1' ? { rejectUnauthorized: false } : { rejectUnauthorized: true };
-    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl, max: 10, idleTimeoutMillis: 30_000 });
+    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl, max: 10, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 10_000 });
     const s = new PgStore(pool);
     await s.init();
     console.log('📦 store: Postgres');

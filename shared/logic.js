@@ -611,6 +611,8 @@ export function rankedKind(key) {
   return null;
 }
 export const isContractKey = (s) => isDayKey(s) || isWeekKey(s) || !!rankedKind(s);
+/** is this contract's board still open? (today, this week, this month's season, this week's tournament) */
+export const isOpenContract = (key, date = new Date()) => [date.toISOString().slice(0, 10), weekKey(date), rankedKey('season', date), rankedKey('tournament', date)].includes(key);
 /** consecutive days played ending today (or yesterday: today's contract may still be waiting) from a list of YYYY-MM-DD days */
 export function streakFrom(days, today = new Date().toISOString().slice(0, 10)) {
   const set = new Set((days || []).filter(isDayKey));

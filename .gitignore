@@ -5,3 +5,4 @@ data
 *.log
 release
 tools/model-pipeline/orig/
+/*.png

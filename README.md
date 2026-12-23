@@ -14,7 +14,7 @@ crewmate who did it in a crew meeting. Two strikes and you're off the truck.
 
 ## Playtest edition
 
-This branch runs as a standalone Colyseus game. Use its own host, data directory, and credentials for any deployment. The Render blueprint uses the service name `starside-movers-next`.
+This branch runs as a standalone Colyseus game. Use its own host, data directory, and credentials for any deployment. The Render blueprint uses the service name `starside-movers-game`.
 
 - The Job Board includes Seasonal Ranked and Weekly Tournament. These are solo score competitions with fixed houses and Hard AI. The monthly and weekly boards track each player’s best attempt.
 - Open **Locker → Suit shop** to spend the crew credits earned from completed jobs and wins. The shop sells cosmetic suit colors, and the mover builder includes additional accessories.
