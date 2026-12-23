@@ -1,6 +1,6 @@
 # UPDATE.md — handoff / how to continue
 
-Read this first after a context compression. Full history: `CHANGELOG.md`. Older game history: `PROGRESS.md`.
+Read this first after a context compression. Full history: `CHANGELOG.md`. Older game history: `docs/archive/PROGRESS.md`.
 
 ## Repo / branch rules
 - Work in `/home/user/test` (GitHub `Snooji/test`). Develop and push **only** to `claude/beautiful-ride-6glnlc`. No PR unless asked.

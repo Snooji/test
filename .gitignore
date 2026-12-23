@@ -6,3 +6,18 @@ data
 release
 tools/model-pipeline/orig/
 /*.png
+
+# local only: check logs and test pictures
+__pycache__/
+.toolkit/activity.jsonl
+.toolkit/design-report.md
+.toolkit/gaps-state.json
+.toolkit/gaps.json
+.toolkit/last-gate.json
+qa/all-ages/out/
+qa/design-scan/out/
+qa/mover-fix/
+qa/nova-arms/
+qa/rebuild-arms/out/
+qa/rebuild-arms/sheets/
+qa/rebuild-arms/shots/
