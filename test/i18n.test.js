@@ -4,20 +4,28 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import en from '../client/src/lang/en.js';
 import es from '../client/src/lang/es.js';
+import fr from '../client/src/lang/fr.js';
+import pt from '../client/src/lang/pt.js';
 import { t, tr, setLang, getLang, detectLang, LANGS } from '../client/src/i18n.js';
 
+const TRANSLATIONS = { es, fr, pt };
 const vars = (s) => [...String(s).matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',');
 const tags = (s) => [...String(s).matchAll(/<\/?([a-z]+)/g)].map(m => m[1]).join(',');
 
-test('es has every key en has, and vice versa', () => {
-  assert.deepEqual(Object.keys(es).sort(), Object.keys(en).sort());
-  for (const k of Object.keys(en)) assert.ok(typeof es[k] === 'string' && es[k].length, `es.${k} is empty`);
+test('es, fr, and pt have every key en has, and vice versa', () => {
+  const enKeys = Object.keys(en).sort();
+  for (const [code, dict] of Object.entries(TRANSLATIONS)) {
+    assert.deepEqual(Object.keys(dict).sort(), enKeys, `${code} keys do not match en`);
+    for (const k of enKeys) assert.ok(typeof dict[k] === 'string' && dict[k].length, `${code}.${k} is empty`);
+  }
 });
 
 test('placeholders and inline markup are preserved in every translation', () => {
-  for (const k of Object.keys(en)) {
-    assert.equal(vars(es[k]), vars(en[k]), `placeholders differ for ${k}`);
-    assert.equal(tags(es[k]), tags(en[k]), `markup differs for ${k}`);
+  for (const [code, dict] of Object.entries(TRANSLATIONS)) {
+    for (const k of Object.keys(en)) {
+      assert.equal(vars(dict[k]), vars(en[k]), `${code} placeholders differ for ${k}`);
+      assert.equal(tags(dict[k]), tags(en[k]), `${code} markup differs for ${k}`);
+    }
   }
 });
 
@@ -61,8 +69,10 @@ test('every English tutorial line the server sends has a translation', () => {
   const src = readFileSync(new URL('../server/MoveRoom.js', import.meta.url), 'utf8');
   const lines = [...src.matchAll(/\{ text: '([^']+)', target:/g)].map(m => m[1]);
   assert.equal(lines.length, 6);
-  setLang('es', { persist: false });
-  for (const l of lines) assert.notEqual(tr(l), l, `no Spanish for coach line: ${l}`);
+  for (const code of Object.keys(TRANSLATIONS)) {
+    setLang(code, { persist: false });
+    for (const l of lines) assert.notEqual(tr(l), l, `no ${code} translation for coach line: ${l}`);
+  }
   setLang('en', { persist: false });
 });
 
