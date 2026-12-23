@@ -55,7 +55,7 @@ def post(h):
         with lock:
             data=read()
             note=next((m for m in data['notes'] if m['id']==i),None)
-            now=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+            now=datetime.datetime.now(datetime.UTC).isoformat(timespec='seconds')
             if a=='add':
                 if not note:
                     note={'id':i,'node':k,'screen':nodes[k]['title'],'group':nodes[k]['group'],'text':txt,'resolved':False,'created':now,'updated':now,'revision':1}
