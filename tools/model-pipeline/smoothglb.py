@@ -1,8 +1,15 @@
-import json,struct,io,sys,os
+import io
+import json
+import os
+import struct
+import sys
+
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from geosmooth import smooth_geometry
-from PIL import Image,ImageFilter,ImageEnhance
 import numpy as np
+from geosmooth import smooth_geometry
+from PIL import Image, ImageEnhance, ImageFilter
+
+
 def _mblur(a,m,r):
     # blur only inside the mask so colours never bleed across UV islands
     from PIL import ImageFilter as F

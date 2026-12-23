@@ -1,6 +1,13 @@
+import datetime
+import json
+import mimetypes
+import os
+import re
+import tempfile
+import threading
 from pathlib import Path
-from urllib.parse import parse_qs,urlsplit
-import json,mimetypes,threading,re,os,datetime,tempfile
+from urllib.parse import parse_qs, urlsplit
+
 base=Path(__file__).resolve().parent
 static=base/'map'
 nodes=json.loads((static/'map.json').read_text())

@@ -1,6 +1,11 @@
 # Rebuild torn mover arms (or just pose a mover). Run through run.sh.
-import bpy, bmesh, math, os, sys
-from mathutils import Vector, Quaternion
+import math
+import os
+
+import bmesh
+import bpy
+from mathutils import Quaternion, Vector
+
 NAME=os.environ['MOVER']
 # shoulder, band, upper, forearm, cuff, glove, flank, hip. Movers not listed here are only posed, never changed.
 CFG={'nova':  'd8d2c8 e07a26 1f2a44 d8d2c8 e07a26 15161c 1f2a44 e07a26',

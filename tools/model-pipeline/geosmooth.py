@@ -1,6 +1,8 @@
 import os
-import json,struct,io,sys,numpy as np
+
+import numpy as np
 from scipy import sparse
+
 COMP={5120:np.int8,5121:np.uint8,5122:np.int16,5123:np.uint16,5125:np.uint32,5126:np.float32}
 NC={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}
 def smooth_geometry(j,views,iters=24,sig=0.1,lam=0.6,mu=-0.64,feat_deg=int(os.environ.get('FEAT',80))):

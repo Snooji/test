@@ -1,9 +1,12 @@
+import webbrowser
 from html import escape
-import map_server,flow_server,sys,webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import copyfileobj
 from urllib.parse import unquote, urlsplit
+
+import flow_server
+import map_server
 
 root = Path(__file__).resolve().parent/'downloads'
 items = {
