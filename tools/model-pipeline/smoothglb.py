@@ -29,7 +29,8 @@ def clean_emissive(im):
     mi=Image.fromarray((m*255).astype('uint8')).filter(F.MedianFilter(5));m=np.asarray(mi,dtype=np.float32)/255
     col=np.array([70,235,235],dtype=np.float32);return Image.fromarray((m[...,None]*col).astype('uint8'))
 def process(src,dst,size=2048):
-    d=open(src,'rb').read();n=struct.unpack('<I',d[12:16])[0];j=json.loads(d[20:20+n]);bo=20+n+8
+    with open(src,'rb') as fh:d=fh.read()
+    n=struct.unpack('<I',d[12:16])[0];j=json.loads(d[20:20+n]);bo=20+n+8
     bl=struct.unpack('<I',d[20+n:24+n])[0];bin_=d[bo:bo+bl]
     roles={}
     for m in j['materials']:
@@ -68,5 +69,5 @@ def process(src,dst,size=2048):
     js=json.dumps(j,separators=(',',':')).encode();
     while len(js)%4:js+=b' '
     tot=12+8+len(js)+8+len(out)
-    open(dst,'wb').write(struct.pack('<4sII',b'glTF',2,tot)+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(out),b'BIN\0')+out)
+    with open(dst,'wb') as fh:fh.write(struct.pack('<4sII',b'glTF',2,tot)+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(out),b'BIN\0')+out)
 for f in sys.argv[1:]: process('orig/%s.glb'%f,'../../client/public/models/movers/%s.glb'%f);print(f,'ok')

@@ -63,9 +63,6 @@ def smooth_geometry(j,views,iters=24,sig=0.1,lam=0.6,mu=-0.64,feat_deg=int(os.en
         for cidx in np.unique(lab[cls>=0]):
             fs=np.where((lab==cidx)&(cls>=0))[0];k=cls[fs[0]]//2;vs=np.unique(wt[fs].ravel());vals=wp[vs,k]
             if np.std(vals)<tol*0.8:good[cidx]=(k,float(np.median(vals)))
-        rows=[];
-        for corner in range(3):
-            fsel=np.array([i for i in range(nf) if False]) if False else None
         V=[];K=[];C=[];PL=[]
         gl=np.array(list(good.keys()));
         if len(gl)==0:continue
