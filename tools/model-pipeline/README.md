@@ -12,4 +12,5 @@ Run from this folder; keep the untouched artist files in `orig/<id>.glb` (not co
    - `ITERS` (Taubin) and `TOL` (plane snapping) are experiments that wrecked faces: leave them at 0
    - Do NOT run it on Sprig or Nyx (flat colour already; it changed Sprig's leaf shapes).
    - Nova (2026 rig): run with `CLEAN=1 BN=4 VIT=12` — no median/blur on colour (UV islands are tiny, blur bleeds colours across them), crisp emissive light panels, visor glass flattened to navy.
-3. Runtime tweaks live in `client/src/imported-mover.js` (`SMOOTH`, `MODEL_SCALE`, `CLIP_MOVERS`, joint tables).
+3. **Shrink**: `python3 jpegbase.py ../../client/public/models/movers/<id>.glb` turns a PNG base colour into a JPEG (Nova: 8.2 MB -> 5.0 MB).
+4. Runtime tweaks live in `client/src/imported-mover.js` (`SMOOTH`, `MODEL_SCALE`, `CLIP_MOVERS`, joint tables).
