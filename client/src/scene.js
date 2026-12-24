@@ -162,12 +162,14 @@ export class GameScene {
   /** auto quality: called every frame during play; steps resolution down when frames are slow, back up when there's headroom */
   adapt(dt) {
     if (this.quality !== 'auto' && this.quality !== undefined) return;
-    const a = this.adaptState ||= { t: 0, n: 0, sum: 0, good: 0 };
+    const a = this.adaptState ||= { t: 0, n: 0, sum: 0, good: 0, need: 2, raised: false };
     a.t += dt; a.n++; a.sum += dt;
     if (a.t < 2) return;
     const fps = a.n / a.sum, pr = this.renderer.getPixelRatio();
-    if (fps < 38 && pr > this.minPR) { this.setPR(pr - 0.25); a.good = 0; }
-    else if (fps > 52) { if (++a.good >= 2 && pr < this.maxPR) { this.setPR(pr + 0.25); a.good = 0; } }
+    if (fps < 48 && pr > this.minPR) {
+      if (a.raised) a.need = Math.min(a.need * 2, 32); // the last step up was too much: wait longer before the next, so it doesn't bounce
+      this.setPR(pr - 0.25); a.good = 0; a.raised = false;
+    } else if (fps > 56) { if (++a.good >= a.need && pr < this.maxPR) { this.setPR(pr + 0.25); a.good = 0; a.raised = true; } }
     else a.good = 0;
     a.t = 0; a.n = 0; a.sum = 0;
   }

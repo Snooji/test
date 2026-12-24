@@ -1152,3 +1152,78 @@ test('the name filter covers other languages and scripts, and leaves ordinary na
   for (const n of ['Mierda', 'm i e r d a', 'putain', 'Scheisse', 'cazzo', 'kurwa', 'orospu', 'anjing', 'сука', 'хуйло', 'كس امك', 'चूत', '傻逼', 'くそ', '씨발', 'ควย']) assert.equal(cleanName(n), '', n);
   for (const n of ['María', 'José', 'Zoë', 'Luka', 'Dimitri', 'さくら', 'はか', '민준', 'Анна', 'محمد', 'प्रिया', '小明', 'Chloé', 'Sam Hill', 'Kumar']) assert.equal(cleanName(n), n, n);
 });
+
+// Bugs the chaos crew (qa/chaos.mjs) found, each pinned by name.
+function dropRoom() {
+  const g = makeRoom();
+  g.room.allowReconnection = () => new Promise(() => {});
+  return g;
+}
+
+test('junk stick values (Infinity, NaN, words, objects) never break a mover\'s position', () => {
+  const { room, join, send } = makeRoom();
+  const a = join('A', 'Ada'); send('A', 'start');
+  for (const bad of [Infinity, -Infinity, NaN, 'left', 1e308, {}, null]) {
+    send('A', 'input', { mx: bad, mz: bad, tapN: 0 });
+    for (let i = 0; i < 5; i++) room.tick(0.05);
+    assert.ok(Number.isFinite(a.x) && Number.isFinite(a.z), `mx ${String(bad)} gave ${a.x}, ${a.z}`);
+  }
+});
+
+test('built-in object names are not a mode or a difficulty', () => {
+  const { room, join, send } = makeRoom({ level: 'classic', difficulty: 'constructor' });
+  assert.equal(room.difficulty, 'normal');
+  join('A', 'Ada');
+  const mode = room.mode;
+  for (const k of ['__proto__', 'constructor', 'toString']) {
+    send('A', 'mode', { mode: k }); assert.equal(room.mode, mode);
+    send('A', 'difficulty', { level: k }); assert.equal(room.difficulty, 'normal');
+  }
+});
+
+test('the crew chief drops out: someone present takes over, and the chief gets it back on return', () => {
+  const { room, join, send } = dropRoom();
+  join('A', 'Ada'); join('B', 'Bo'); send('A', 'start');
+  room.onDrop({ sessionId: 'A' });
+  assert.equal(room.hostId, 'B');
+  room.onReconnect({ sessionId: 'A' });
+  assert.equal(room.hostId, 'A');
+  room.onDrop({ sessionId: 'A' }); room.onDrop({ sessionId: 'B' });
+  room.onReconnect({ sessionId: 'B' });
+  assert.equal(room.hostId, 'B', 'both gone, only Bo is back');
+  room.players.get('A').away = true;
+  room.onReconnect({ sessionId: 'A' });
+  assert.equal(room.hostId, 'A');
+});
+
+test('a dropped mover does not hold up the next job, and one removed while away is let go', () => {
+  const { room, join, send, events } = dropRoom();
+  join('A', 'Ada'); const b = join('B', 'Bo'); room.noAutoReady = true;
+  b.away = true;
+  send('A', 'start');
+  assert.equal(room.phase, 'playing', JSON.stringify(events.at(-1)));
+  room.players.delete('B');
+  let code = 0; room.onReconnect({ sessionId: 'B', leave: (c) => { code = c; } });
+  assert.equal(code, 4003);
+});
+
+test('a grab pressed just before the connection drops does nothing', () => {
+  const { room, join, send } = dropRoom();
+  const a = join('A', 'Ada'); join('B', 'Bo'); send('A', 'start');
+  room.addStandIn = () => null; // Sabotage: nobody drives for them
+  const it = room.items.get(firstOf(room, 'standard'));
+  const press = (id, p) => { p.x = it.x; p.z = it.z; send(id, 'input', { mx: 0, mz: 0, tapN: 1 }); };
+  press('A', a); room.onDrop({ sessionId: 'A' }); room.tick(0.05);
+  assert.equal(a.carry, null);
+  const b = room.players.get('B'); a.x += 20; press('B', b); room.tick(0.05);
+  assert.equal(b.carry, it.id, 'the same press does grab when they are still here');
+});
+
+test('the round ends while pieces are in hand: nobody is left listed as holding one', () => {
+  const { room, join, send } = makeRoom();
+  const a = join('A', 'Ada'); join('B', 'Bo'); send('A', 'start');
+  const it = room.items.get(firstOf(room, 'standard'));
+  it.state = 'carried'; it.carriers = ['A']; a.carry = it.id;
+  room.finishRound('time');
+  assert.equal(a.carry, null); assert.deepEqual(it.carriers, []); assert.notEqual(it.state, 'carried');
+});

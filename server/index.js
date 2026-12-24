@@ -13,7 +13,7 @@ import { socialRoutes, recentReports } from './social.js';
 import { menuNoteRoutes } from './menu-notes.js';
 import { Outbox } from './integrations.js';
 import { openStore } from './store.js';
-import { healthRoute, errorRoutes } from './ops.js';
+import { healthRoute, errorRoutes, gzipModels } from './ops.js';
 import { catchAsync, securityHeaders, rateLimit, checkEnv, debugHooksOn } from './security.js';
 import { testLog, isTestMode } from './testlog.js';
 
@@ -93,6 +93,7 @@ if (fs.existsSync(dist)) {
   for (const m of ['flowmap', 'map']) app.get(`/${m}/`, (_req, res) => res.sendFile(path.join(dist, m, 'index.html')));
   app.get('/privacy.html', (_req, res) => res.redirect(301, '/privacy'));
   app.get('/terms.html', (_req, res) => res.redirect(301, '/terms'));
+  gzipModels(app, dist);
   app.use(express.static(dist, { maxAge: '1h', index: false, dotfiles: 'ignore', setHeaders: (res, p) => {
     if (p.endsWith('sw.js') || p.endsWith('.webmanifest')) res.setHeader('Cache-Control', 'no-cache');
     else if (/[\\/]assets[\\/].+-[\w-]{8}\.(js|css)$/.test(p)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); // fingerprinted: never changes
