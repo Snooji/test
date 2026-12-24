@@ -6,7 +6,7 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 import express from 'express';
 import { FileStore } from '../server/store.js';
 import { signupRoutes, tokenFor, accountToken } from '../server/signups.js';
-import { rewardRoutes, earnReward, classifyLead, DEFAULT_CAMPAIGN } from '../server/rewards.js';
+import { rewardRoutes, earnReward, rewardsAfterRound, classifyLead, DEFAULT_CAMPAIGN } from '../server/rewards.js';
 import { Outbox } from '../server/integrations.js';
 
 const KEY = 'test-admin-key-0123456789';
@@ -95,4 +95,68 @@ test('the outbox: nothing is sent until an adapter is configured; then each chan
   assert.equal(sent.length, 1); assert.equal(sent[0].type, 'lead'); assert.equal(sent[0].data.email, 'a@x.io');
   q = await st.listOutbox(); assert.ok(q[0].sent_at);
   await ob.flush(); assert.equal(sent.length, 1, 'sent once');
+});
+
+test('rewards need a proven sign-in: signed out, or with the play token alone, nothing is shown or claimed', async () => {
+  const s = await serve();
+  try {
+    const rw = await earnReward(s.store, 'ada@x.io');
+    for (const opt of [{ acct: false }, { email: '' }]) {
+      assert.deepEqual(await s.call('/api/rewards', opt).then(r => r.json()), { rewards: [], signedIn: false });
+      assert.equal((await s.call('/api/rewards/claim', { ...opt, method: 'POST', body: { id: rw.id } })).status, 401);
+      assert.equal((await s.call('/api/interest', { ...opt, method: 'POST', body: { timeframe: '30d' } })).status, 401);
+    }
+    assert.equal((await s.store.listRewards('ada@x.io'))[0].claimed_at, null);
+    assert.equal((await s.store.listLeads()).length, 0);
+    await s.store.updateReward(rw.id, { expires_at: new Date(Date.now() - 1000).toISOString() });
+    assert.equal((await s.call('/api/rewards/claim', { method: 'POST', body: { id: rw.id } })).status, 410, 'expired');
+    assert.equal((await s.store.listRewards('ada@x.io'))[0].claimed_at, null, 'an expired one is not marked claimed');
+  } finally { s.close(); }
+});
+
+test('moving plans keep a phone number only when they asked for a call or text', async () => {
+  const s = await serve();
+  try {
+    const save = async (b) => { assert.equal((await s.call('/api/interest', { method: 'POST', body: { timeframe: '30d', ...b } })).status, 200); return (await s.store.listLeads())[0]; };
+    assert.equal((await save({ contact: 'text', phone: '(407) 555-0100', date: '2027-02-01' })).phone, '4075550100');
+    const l = await save({ contact: 'email', phone: '407-555-0100', date: 'soon' });
+    assert.equal(l.phone, null, 'switching to email removes the number'); assert.equal(l.date, null);
+    assert.equal((await save({ contact: 'phone', phone: '12' })).phone, null);
+    assert.equal((await save({ contact: 'pigeon', phone: '4075550100' })).phone, null);
+  } finally { s.close(); }
+});
+
+test('admin campaign page: locked without a session from this site; numbers are kept in range; text is escaped', async () => {
+  const s = await serve();
+  const form = (p, body, headers = {}) => fetch(s.base + p, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: s.base, ...headers }, body: new URLSearchParams(body), redirect: 'manual' });
+  try {
+    const page = (cookie) => fetch(s.base + '/admin/rewards', { headers: cookie ? { cookie } : {}, redirect: 'manual' });
+    assert.equal((await page()).headers.get('location'), '/admin');
+    assert.equal((await form('/admin/campaign', { pct: 50 })).status, 404);
+    const cookie = (await form('/admin/login', { key: KEY })).headers.get('set-cookie').split(';')[0];
+    assert.equal((await form('/admin/campaign', { pct: 50 }, { cookie, origin: 'https://evil.example' })).status, 404, 'another site cannot post it');
+    assert.equal(await s.store.getSetting('campaign') || null, null, 'nothing changed so far');
+    const save = async (b) => { assert.equal((await form('/admin/campaign', b, { cookie })).status, 303); return s.store.getSetting('campaign'); };
+    let c = await save({ active: 'on', pct: 900, expiresDays: 99999, minRounds: 900, offer: '<script>alert(1)</script>' });
+    assert.deepEqual([c.active, c.pct, c.expiresDays, c.minRounds, c.id], [true, 50, 730, 50, DEFAULT_CAMPAIGN.id]);
+    const html = await (await page(cookie)).text();
+    assert.ok(html.includes('&lt;script&gt;') && !html.includes('<script>alert'));
+    c = await save({ pct: -5, expiresDays: -3, minRounds: -1, newId: 'on' });
+    assert.deepEqual([c.active, c.pct, c.expiresDays, c.minRounds], [false, 0, 1, 1]);
+    assert.match(c.id, /^c-/);
+  } finally { s.close(); }
+});
+
+test('after a round: only signed-in movers with enough jobs earn the reward, once', async () => {
+  const s = await serve();
+  try {
+    await s.store.setSetting('campaign', { ...DEFAULT_CAMPAIGN, minRounds: 2 });
+    const games = { 'ada@x.io': 2, 'bo@x.io': 1 };
+    s.store.getProfile = async (e) => ({ games: games[e] || 0 });
+    const crew = [{ id: 'A', email: 'ada@x.io' }, { id: 'B', email: 'bo@x.io' }, { id: 'guest' }];
+    assert.deepEqual((await rewardsAfterRound(s.store, crew)).map(r => r.id), ['A']);
+    assert.deepEqual(await rewardsAfterRound(s.store, crew), []);
+    games['bo@x.io'] = 2;
+    assert.deepEqual((await rewardsAfterRound(s.store, crew)).map(r => r.id), ['B']);
+  } finally { s.close(); }
 });

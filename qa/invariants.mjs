@@ -4,6 +4,7 @@
 import { MoveRoom } from '../server/MoveRoom.js';
 import { generateLevel } from '../shared/level.js';
 import { check, warn, finish } from './lib.mjs';
+import { brokenRules, screenCheck } from './rules.mjs';
 
 const SEEDS = Number(process.env.SEEDS) || 3;
 const setups = [
@@ -25,9 +26,9 @@ const rows = [];
 for (const s of setups) for (let k = 0; k < SEEDS; k++) {
   const seed = 9100 + k * 977;
   const room = new MoveRoom(); room.onMessage = () => {}; room.setSimulationInterval = () => {}; room.clients = [];
-  room.broadcast = () => {};
-  const problems = new Set();
-  let t = 0, maxScore = -Infinity, crash = null, maxLoaded = 0, loadedDrops = 0, lastLoaded = 0;
+  const problems = new Set(), screen = screenCheck(room);
+  room.broadcast = (type, msg) => { if (type === 'snap') for (const x of screen(msg)) problems.add(x); };
+  let t = 0, crash = null, maxLoaded = 0, loadedDrops = 0, lastLoaded = 0;
   try {
     room.onCreate({ seed, difficulty: 'hard', game: s.game, floors: s.floors || 1 });
     room.mode = s.mode; room.newLevel(); room.resetWorld();
@@ -36,19 +37,7 @@ for (const s of setups) for (let k = 0; k < SEEDS; k++) {
     const total = room.items.size;
     for (; t < s.secs && room.phase !== 'results'; t += 0.05) {
       room.tick(0.05);
-      for (const p of room.players.values()) {
-        if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) problems.add('mover position became NaN/infinite');
-        if (Math.abs(p.x) > 300 || Math.abs(p.z) > 300) problems.add('mover left the world');
-        if (!Number.isFinite(p.score)) problems.add('score became NaN');
-        if (p.energy != null && (p.energy < -0.001 || p.energy > 1.001)) problems.add(`energy out of 0..1 (${p.energy})`);
-        if (p.carry && !room.items.has(p.carry) && !(Array.isArray(p.carry))) problems.add('mover carrying an item that does not exist');
-        maxScore = Math.max(maxScore, p.score);
-      }
-      for (const it of room.items.values()) {
-        if (!Number.isFinite(it.x) || !Number.isFinite(it.z)) problems.add('item position became NaN');
-        if (it.carriers && it.carriers.length > 2) problems.add('more than 2 movers carrying one item');
-        if (it.carriers?.length) for (const id of it.carriers) if (!room.players.has(id)) problems.add('item carried by a mover who left');
-      }
+      for (const x of brokenRules(room)) problems.add(x);
       const loaded = [...room.items.values()].filter(i => i.state === 'loaded').length;
       if (loaded < lastLoaded) loadedDrops++;
       lastLoaded = loaded; maxLoaded = Math.max(maxLoaded, loaded);

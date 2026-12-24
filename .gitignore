@@ -21,3 +21,6 @@ qa/nova-arms/
 qa/rebuild-arms/out/
 qa/rebuild-arms/sheets/
 qa/rebuild-arms/shots/
+
+# shortcut to the toolkit folder on one computer
+.toolkit/project-toolkit

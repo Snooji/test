@@ -1,6 +1,9 @@
 // Operations: the /health endpoint uptime monitors poll, and the admin error dashboard (/admin/errors).
 // Nothing here prints a secret, an email or an environment value other than the deployed version.
 import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { promisify } from 'node:util';
 import { privatePage, adminSession, adminEnabled } from './security.js';
 
 const startedAt = Date.now();
@@ -84,5 +87,22 @@ export function errorRoutes(app, store) {
     const all = await store.recentErrors(1000);
     const list = where ? all.filter(e => e.where === where) : all;
     res.type('html').send(errorsPage(groupErrors(list), { total: list.length, where }));
+  });
+}
+
+const gzip = promisify(zlib.gzip);
+/** 3D models go out gzipped (the host only compresses text). Squeezed once per file, then kept in memory (~11 MB for them all). */
+export function gzipModels(app, dist) {
+  const done = new Map();
+  app.get(/^\/models\/(?:[\w-]+\/)+[\w-]+\.glb$/, async (req, res, next) => {
+    res.vary('Accept-Encoding');
+    if (req.headers.range || !req.acceptsEncodings('gzip')) return next();
+    const file = path.join(dist, req.path);
+    if (!done.has(file) && !fs.existsSync(file)) return next();
+    if (!done.has(file)) done.set(file, fs.promises.readFile(file).then(b => gzip(b)));
+    try {
+      const body = await done.get(file);
+      res.set({ 'Content-Encoding': 'gzip', 'Cache-Control': 'public, max-age=604800' }).type('model/gltf-binary').send(body);
+    } catch { done.delete(file); next(); } // the plain file still works
   });
 }
