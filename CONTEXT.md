@@ -10,3 +10,6 @@ See [_shared/plan.md](_shared/plan.md) for lasting project decisions.
 
 ## Needs
 `client/`, `server/`, `shared/`, `tools/`, `scripts/`, `docs/`, `test/`, `graphify-out/`, `package.json`
+
+## Status
+See [docs/STATUS.md](docs/STATUS.md) for what is done and left.

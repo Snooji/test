@@ -3,6 +3,12 @@
 Branch: `claude/beautiful-ride-6glnlc` (repo `Snooji/test`). Newest first. Hashes are commits on that branch; items marked *(this commit)* are in the commit that adds this file.
 The earlier game history (rounds 1-3, solo AI, houses, sabotage etc.) is in `PROGRESS.md`; this file covers the art / UI / models / tooling work since.
 
+## 12/24/2026, brando-second-edition
+- New toy-plastic menu look applied in the game; layouts and the 3D mover unchanged.
+- Merged `beautiful-second-edition`: compressed model downloads, smaller Nova, steadier auto quality, chaos tests, seven server fixes.
+- UI check: the two new-look style files are exempt from the gradient rule (and one from the emoji rule).
+- Added `docs/STATUS.md` (done and to do) and `docs/BRANCH-COMPARISON-2026-12-24.md`.
+
 ## Latest-latest (this commit)
 - **Layout editor — real fix for "other layers still change".** Root cause: `cleanSelector` stripped `>` from generated selectors, so an edit to `div.mv-pick > div.locker-actions` was exported as the *descendant* selector and hit every matching element inside. Child combinators are kept now. (Older exports, incl. `layout-overrides.css`, may contain such over-broad rules: re-export from the editor.)
 - **Pinning is now screen-wide**: on a resize every other element on the screen (siblings, contents, containers that don't clip) keeps its size and place; positions are compensated cumulatively (a child only gets the part of the shift its pinned ancestors didn't already apply), sizes to 0.01px. Test: resizing/hiding the Locker inventory changes 0 other elements.
