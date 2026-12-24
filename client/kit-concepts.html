@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UI kit concepts (mockups only)</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #000; }
+section {
+  --bg: #15204a; --ink: #fff; --head: 'Lilita One'; --body: Nunito; --case: none; --r: 14px;
+  --panel: #223066; --panel-ink: #fff; --line: 0 solid transparent; --shadow: none;
+  --btn: #2d3d80; --btn-ink: #fff; --main: #ff6a00; --main-ink: #fff; --sel: #fff; --sel-ink: #101c3a; --sel-ring: 0 0 0 4px #22e0ff; --accent: #ff6a00;
+  position: relative; width: 1600px; height: 900px; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--body);
+}
+h1 { position: absolute; left: 70px; top: 40px; font: 400 56px var(--head); text-transform: var(--case); }
+h1 small { font: 700 24px var(--body); opacity: .75; margin-left: 24px; text-transform: none; }
+.col { position: absolute; top: 140px; display: flex; flex-direction: column; gap: 18px; }
+.one { left: 70px; width: 440px; } .two { left: 560px; width: 500px; } .three { left: 1110px; width: 420px; }
+.b, .panel, .tab { border: var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+.b { height: 84px; display: flex; align-items: center; justify-content: center; font: 800 32px var(--body); text-transform: var(--case); background: var(--btn); color: var(--btn-ink); }
+.main { height: 128px; font: 400 52px var(--head); background: var(--main); color: var(--main-ink); }
+.sel { background: var(--sel); color: var(--sel-ink); box-shadow: var(--sel-ring); }
+.off { opacity: .4; }
+.label { font: 800 17px var(--body); text-transform: uppercase; letter-spacing: 3px; opacity: .6; }
+.tabs { display: flex; gap: 12px; } .tab { flex: 1; height: 68px; display: flex; align-items: center; justify-content: center; font: 800 26px var(--body); background: var(--btn); color: var(--btn-ink); text-transform: var(--case); }
+.tab.sel { background: var(--sel); color: var(--sel-ink); }
+.panel { background: var(--panel); color: var(--panel-ink); padding: 24px 28px; }
+.row { display: flex; align-items: center; justify-content: space-between; font: 800 27px var(--body); height: 62px; }
+.switch { width: 100px; height: 46px; border-radius: min(var(--r), 23px); background: var(--accent); position: relative; }
+.switch::after { content: ''; position: absolute; right: 5px; top: 5px; width: 36px; height: 36px; border-radius: inherit; background: #fff; }
+.track { width: 220px; height: 16px; border-radius: min(var(--r), 8px); background: #8886; position: relative; }
+.track::before { content: ''; position: absolute; inset: 0 40% 0 0; border-radius: inherit; background: var(--accent); }
+.track::after { content: ''; position: absolute; left: 60%; top: -10px; width: 36px; height: 36px; margin-left: -18px; border-radius: min(var(--r), 18px); background: #fff; box-shadow: 0 2px 8px #0006; }
+.card b { display: block; font: 400 38px var(--head); text-transform: var(--case); } .card span { font: 700 22px var(--body); opacity: .75; }
+.pic { height: 150px; margin-bottom: 18px; border-radius: calc(var(--r) / 2); background: linear-gradient(160deg, var(--accent), #0000 70%), #7775; }
+.dialog h3 { font: 400 34px var(--head); text-transform: var(--case); margin-bottom: 6px; } .dialog p { font: 700 22px var(--body); margin-bottom: 18px; }
+.pair { display: flex; gap: 14px; } .pair .b { flex: 1; height: 68px; font-size: 26px; }
+.toast { height: 76px; padding: 0 26px; display: flex; align-items: center; font: 800 25px var(--body); }
+
+/* 1 frosted glass */
+#k1 { --bg: radial-gradient(1200px 700px at 15% 0, #3b6ea8, #0000 70%), radial-gradient(900px 700px at 90% 100%, #a8552b, #0000 70%), #0d1428;
+  --panel: linear-gradient(160deg, #ffffff30, #ffffff0a 55%); --btn: linear-gradient(160deg, #ffffff33, #ffffff0d 60%); --main: linear-gradient(160deg, #ffb04a, #ff6a00 55%, #c93f00);
+  --shadow: inset 0 1px 0 #ffffff77, 0 18px 40px #0006; --sel: #f2f7ff; --sel-ring: 0 0 0 3px #7fe9ff, 0 0 40px #22e0ff99; }
+/* 2 bold console */
+#k2 { --bg: #0c0e14; --head: 'Barlow Semi Condensed'; --body: 'Barlow Semi Condensed'; --case: uppercase; --r: 0px;
+  --panel: #171a24; --btn: #222634; --main: #fff; --main-ink: #0c0e14; --sel: #ffd21f; --sel-ink: #0c0e14; --sel-ring: 12px 0 0 #fff; --accent: #ffd21f; }
+#k2 h1, #k2 .main, #k2 b, #k2 h3 { font-weight: 700; } #k2 .b, #k2 .tab { transform: skewX(-8deg); }
+/* 3 moving day */
+#k3 { --bg: #5a3d26; --head: Bungee; --body: 'Barlow Semi Condensed'; --case: uppercase; --r: 6px; --ink: #fff3da;
+  --panel: #f4efe2; --panel-ink: #2a1a0c; --btn: repeating-linear-gradient(90deg, #0000 0 7px, #7a4b1e18 7px 9px), #c99a5f; --btn-ink: #3a2210;
+  --main: #f4efe2; --main-ink: #3a2210; --shadow: 0 8px 0 #2f1d0f; --sel: #ffcf33; --sel-ring: 0 8px 0 #a57c0c; --accent: #e8471f; }
+#k3 .main { border-left: 28px solid #e8471f; } #k3 .dialog { position: relative; } #k3 .dialog::before { content: ''; position: absolute; left: 140px; top: -18px; width: 150px; height: 40px; background: #e8d79bcc; transform: rotate(-3deg); }
+/* 4 colour tiles */
+#k4 { --bg: #1b1d2b; --r: 22px; --panel: #2b2f45; --btn: #2f6bff; --main: #ff6a00; --sel: #16a870; --sel-ink: #fff; --sel-ring: 0 0 0 5px #1b1d2b, 0 0 0 11px #fff; --accent: #16a870; }
+#k4 .three .b:last-child, #k4 .tab:not(.sel) { background: #44506e; } #k4 .one .b:nth-of-type(3) { background: #8a4bdc; }
+/* 5 neon night */
+#k5 { --bg: radial-gradient(900px 600px at 50% 110%, #3a0f55, #07060f 70%); --head: Bungee; --body: 'IBM Plex Mono'; --r: 4px; --case: uppercase;
+  --panel: #0e0b1cdd; --btn: #0e0b1c; --btn-ink: #7df9ff; --line: 2px solid #7df9ff; --shadow: 0 0 18px #22e0ff55, inset 0 0 14px #22e0ff33;
+  --main: #1c0620; --main-ink: #ff7ad9; --sel: #7df9ff; --sel-ink: #07060f; --sel-ring: 0 0 34px #7df9ff; --accent: #ff2fb9; }
+#k5 .main { border-color: #ff2fb9; box-shadow: 0 0 30px #ff2fb9aa, inset 0 0 24px #ff2fb955; } #k5 .b, #k5 .tab, #k5 .row { font-size: 23px; }
+/* 6 blueprint */
+#k6 { --bg: repeating-linear-gradient(0deg, #0000 0 39px, #ffffff1c 39px 40px), repeating-linear-gradient(90deg, #0000 0 39px, #ffffff1c 39px 40px), #14509c;
+  --head: 'Barlow Semi Condensed'; --body: 'IBM Plex Mono'; --case: uppercase; --r: 0px; --panel: #14509cee; --btn: #14509c; --line: 2px solid #fff;
+  --main: #fff; --main-ink: #14509c; --sel: #ffd66b; --sel-ink: #0d2f5c; --sel-ring: 0 0 0 4px #14509c, 0 0 0 6px #ffd66b; --accent: #ffd66b; }
+#k6 .panel { outline: 2px dashed #ffffff88; outline-offset: 8px; } #k6 h1, #k6 .main { font-weight: 700; letter-spacing: 3px; } #k6 .b, #k6 .tab, #k6 .row { font-size: 23px; }
+/* 7 toy plastic */
+#k7 { --bg: linear-gradient(#7cc9ff, #3f8ee6); --r: 20px; --panel: linear-gradient(#fff, #e3ecf7); --panel-ink: #1d2a50;
+  --btn: linear-gradient(#6f8cff, #3450d8); --main: linear-gradient(#ffc233, #ff7a00); --shadow: inset 0 5px 0 #ffffff88, inset 0 -5px 0 #0003, 0 10px 0 #1e2f7a, 0 18px 24px #0004;
+  --sel: linear-gradient(#6be37a, #1fa84a); --sel-ink: #fff; --sel-ring: inset 0 5px 0 #ffffff88, 0 10px 0 #0f6a2c, 0 0 0 6px #fff; --accent: #1fa84a; }
+#k7 .b, #k7 .tab { text-shadow: 0 3px 0 #0005; }
+/* 8 comic ink */
+#k8 { --bg: radial-gradient(#0000001f 24%, #0000 26%) 0 0 / 18px 18px, #ffe14d; --ink: #111; --head: Bungee; --r: 3px; --panel: #fff; --panel-ink: #111;
+  --btn: #fff; --btn-ink: #111; --line: 5px solid #111; --shadow: 9px 9px 0 #111; --main: #ff4d4d; --sel: #35c5ff; --sel-ink: #111; --sel-ring: 14px 14px 0 #111; --accent: #ff4d4d; }
+#k8 .sel { transform: translate(-5px, -5px); }
+/* 9 loading dock */
+#k9 { --bg: linear-gradient(#2b2f33, #16181b); --head: 'Barlow Semi Condensed'; --body: 'Barlow Semi Condensed'; --case: uppercase; --r: 0px;
+  --panel: #33383d; --btn: #454b52; --main: #ff8a00; --main-ink: #16181b; --sel: #ffc400; --sel-ink: #16181b; --sel-ring: none; --accent: #ffc400; }
+#k9 h1, #k9 .main, #k9 b, #k9 h3 { font-weight: 700; letter-spacing: 2px; }
+#k9 .b, #k9 .tab, #k9 .panel { clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); }
+#k9 .sel { border-left: 16px solid #fff; } #k9::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: repeating-linear-gradient(135deg, #ffc400 0 26px, #16181b 26px 52px); }
+/* 10 quiet premium */
+#k10 { --bg: #ece7df; --ink: #1d1b18; --head: 'Barlow Semi Condensed'; --body: Nunito; --r: 8px; --panel: #fbf9f5; --panel-ink: #1d1b18;
+  --btn: #fbf9f5; --btn-ink: #1d1b18; --main: #1d1b18; --main-ink: #fbf9f5; --shadow: 0 1px 2px #0002, 0 10px 30px #0000000f; --sel: #fbf9f5; --sel-ink: #1d1b18; --sel-ring: 0 0 0 3px #d9541e, 0 14px 30px #0000001f; --accent: #d9541e; }
+#k10 h1, #k10 .main, #k10 b, #k10 h3 { font-weight: 600; } #k10 .b, #k10 .tab { font-weight: 600; }
+
+#k5 .main, #k6 .main { font-size: 40px; }
+/* 11 toy plastic x moving day */
+#k11 { --bg: linear-gradient(#8fd2ff 0 62%, #d9a86a 62%, #b9854a); --head: Bungee; --case: uppercase; --r: 18px; --ink: #3a2210;
+  --panel: linear-gradient(#fffaf0, #f1e6cf); --panel-ink: #3a2210; --btn: repeating-linear-gradient(90deg, #0000 0 9px, #7a4b1e14 9px 12px), linear-gradient(#e9bd82, #c48c4d); --btn-ink: #3a2210;
+  --main: linear-gradient(#ffb02e, #f0601a); --main-ink: #fff; --shadow: inset 0 5px 0 #ffffff88, inset 0 -5px 0 #0002, 0 10px 0 #7a4b1e, 0 18px 24px #0004;
+  --sel: linear-gradient(#ffe36b, #ffbf1f); --sel-ink: #3a2210; --sel-ring: inset 0 5px 0 #ffffffaa, 0 10px 0 #a67400, 0 0 0 6px #fff; --accent: #e8471f; }
+#k11 .main { text-shadow: 0 4px 0 #9c3608; position: relative; }
+#k11 .main::before, #k11 .dialog::before, #k11 .card::before { content: ''; position: absolute; left: 50%; top: -12px; width: 130px; height: 34px; margin-left: -65px; background: #f6e9b0d9; transform: rotate(-3deg); }
+#k11 .dialog, #k11 .card { position: relative; } #k11 .label { opacity: .85; }
+.sheet { display: grid; grid-template-columns: repeat(2, 800px); gap: 6px; }
+.sheet section { zoom: .5; }
+</style>
+</head>
+<body></body>
+<script>
+const kits = ['Frosted glass', 'Bold console', 'Moving day', 'Colour tiles', 'Neon night', 'Blueprint', 'Toy plastic', 'Comic ink', 'Loading dock', 'Quiet premium', 'Toy moving day'];
+const only = Number(new URLSearchParams(location.search).get('k'));
+const el = (tag, cls, text, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; n.append(...kids); return n; };
+const b = (text, cls = '') => el('div', `b ${cls}`, text);
+if (!only) document.body.className = 'sheet';
+kits.forEach((name, i) => {
+  if (only && only !== i + 1) return;
+  const s = el('section'); s.id = `k${i + 1}`;
+  const h = el('h1', '', `${i + 1}. ${name}`, el('small', '', 'kit concept'));
+  s.append(h,
+    el('div', 'col one', '', el('div', 'label', 'Buttons'), b('Quick play', 'main'), b('Play modes', 'sel'), b('Crew'), b('Locker'), b('Locked', 'off')),
+    el('div', 'col two', '', el('div', 'label', 'Tabs and settings'),
+      el('div', 'tabs', '', el('div', 'tab sel', 'Audio'), el('div', 'tab', 'Video'), el('div', 'tab', 'Controls')),
+      el('div', 'panel', '', '', el('div', 'row', '', el('span', '', 'Music'), el('span', 'track')), el('div', 'row', '', el('span', '', 'Screen shake'), el('span', 'switch')), el('div', 'row', '', el('span', '', 'Difficulty'), el('span', '', '‹  Normal  ›'))),
+      el('div', 'label', 'Dialog'),
+      el('div', 'panel dialog', '', el('h3', '', 'Leave the job?'), el('p', '', 'Your crew keeps moving without you.'), el('div', 'pair', '', b('Stay', 'sel'), b('Leave')))),
+    el('div', 'col three', '', el('div', 'label', 'Map card'),
+      el('div', 'panel card', '', el('div', 'pic'), el('b', '', 'Family House'), el('span', '', '4 movers · 6 min · 38 items')),
+      el('div', 'label', 'Message'), el('div', 'panel toast', 'Robin joined your crew'), b('Invite friends')));
+  document.body.append(s);
+});
+</script>
+</html>

@@ -1,0 +1,52 @@
+/* UI kit tokens (docs/ui-audit/REBUILD-PLAN.md, "Shared system"). Everything is prefixed ui- so it cannot collide with style.css.
+   Sizes are written for 1920x1080: --ui-px is one design px, min(vw/1920, vh/1080). Floors keep text at 12 CSS px or more and
+   targets at 48 px or more on small screens. */
+:root {
+  --ui-action: #ff8a3d;
+  --ui-action-hi: #ffb070;
+  --ui-select: #1d3264;
+  --ui-select-hi: #2c4a91;
+  --ui-select-text: #ffffff;
+  --ui-focus: #22e0ff;
+  --ui-panel: #f7f0dd;
+  --ui-panel-hi: #ffffff;
+  --ui-ink: #101c3a;
+  --ui-mute: #46506b;
+  --ui-danger: #b8261f;
+  --ui-backdrop: #16244a;
+  --ui-backdrop-stripe: #1a2a55;
+
+  --ui-px: min(0.0520833vw, 0.0925926vh);
+  --ui-t-120: max(40px, calc(var(--ui-px) * 120));
+  --ui-t-64: max(24px, calc(var(--ui-px) * 64));
+  --ui-t-44: max(18px, calc(var(--ui-px) * 44));
+  --ui-t-32: max(15px, calc(var(--ui-px) * 32));
+  --ui-t-26: max(13px, calc(var(--ui-px) * 26));
+  --ui-t-22: max(12px, calc(var(--ui-px) * 22));
+
+  --ui-s1: max(4px, calc(var(--ui-px) * 8));
+  --ui-s2: max(8px, calc(var(--ui-px) * 16));
+  --ui-s3: max(12px, calc(var(--ui-px) * 24));
+  --ui-s4: max(16px, calc(var(--ui-px) * 32));
+
+  --ui-radius: max(10px, calc(var(--ui-px) * 16));
+  --ui-border: max(2px, calc(var(--ui-px) * 4));
+  --ui-shadow: max(4px, calc(var(--ui-px) * 8));
+  --ui-press: max(3px, calc(var(--ui-px) * 6));
+  --ui-ring: max(3px, calc(var(--ui-px) * 4));
+
+  --ui-row: max(48px, calc(var(--ui-px) * 72));
+  --ui-pitch-gap: max(8px, calc(var(--ui-px) * 16));
+  --ui-primary-h: max(64px, calc(var(--ui-px) * 112));
+  --ui-primary-w: max(220px, calc(var(--ui-px) * 420));
+
+  --ui-safe-x: max(16px, calc(var(--ui-px) * 96), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --ui-safe-y: max(12px, calc(var(--ui-px) * 54), env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
+
+  --ui-font-display: 'Lilita One', 'Arial Black', Impact, sans-serif;
+  --ui-font: 'Nunito', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+
+  --ui-fast: 100ms;
+  --ui-press-time: 80ms;
+  --ui-screen-time: 250ms;
+}

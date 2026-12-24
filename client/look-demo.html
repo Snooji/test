@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- Dev only (not built): the real game with src/ui/theme-game.css laid over its menu. ?go=crew-record~locker (data-k names, or %23id / .class selectors) -->
+<html lang="en"><meta charset="utf-8"><title>New look on the real game (dev only)</title>
+<style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}</style>
+<iframe id="game" src="/index.html"></iframe>
+<script type="module">
+import css from './src/ui/theme-game.css?inline';
+import sheetCss from './src/ui/theme-game-sheets.css?inline';
+const frame = document.getElementById('game');
+const steps = (new URLSearchParams(location.search).get('go') || '').split(/[,~]/).filter(Boolean);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn) { for (let i = 0; i < 150; i++) { const v = fn(); if (v) return v; await wait(100); } return null; }
+async function dress() {
+  const doc = frame.contentDocument;
+  const shadow = await until(() => doc.getElementById('sm-menu')?.shadowRoot?.querySelector('#sm-menu button') && doc.getElementById('sm-menu').shadowRoot);
+  if (!shadow) return;
+  const style = doc.createElement('style');
+  const plain = new URLSearchParams(location.search).has('plain'); // ?plain = the game as it is today, to compare
+  style.textContent = plain ? '' : css;
+  shadow.append(style);
+  const page = doc.createElement('style'); // the Locker panel and Settings body live outside the menu's shadow root
+  page.textContent = plain ? '' : sheetCss;
+  doc.head.append(page);
+  for (const k of steps) {
+    // in-match states, the same hooks docs/ui-audit/scenarios.mjs uses: send:debug_end, show:%23scoreboard, sel:%23hud-menu
+    if (k.startsWith('send:')) { (await until(() => frame.contentWindow.__sm))?.send(k.slice(5), {}); await wait(600); continue; }
+    if (k.startsWith('show:')) { for (const e of doc.querySelectorAll(k.slice(5))) for (let n = e; n && n !== doc.body; n = n.parentElement) { n.classList.remove('hidden'); n.hidden = false; } continue; }
+    if (k.startsWith('phase:')) { for (let i = 0; i < 4; i++) if (await until(() => frame.contentWindow.__sm?.snap?.phase === k.slice(6))) break; await wait(1500); // up to 60 s: dispatch and countdown come first
+      continue; }
+    if (k.startsWith('wait:')) { await wait(+k.slice(5)); continue; }
+    if (k.startsWith('key:')) { for (const t of ['keydown', 'keyup']) frame.contentWindow.dispatchEvent(new KeyboardEvent(t, { key: k.slice(4), code: k.slice(4), bubbles: true })); await wait(600); continue; }
+    (await until(() => /^[#.]/.test(k) ? doc.querySelector(k) : shadow.querySelector(`[data-k="${k}"]`)))?.click(), await wait(600);
+  }
+}
+frame.addEventListener('load', dress);
+// window.jmiAudit(): the measurable rules from docs/ui-audit (targets >= 44px on phone, text >= 12px, nothing off screen or spilling out).
+window.jmiAudit = () => {
+  const doc = frame.contentDocument, win = doc.defaultView, small = win.innerHeight < 560, out = [];
+  const roots = [doc, doc.getElementById('sm-menu')?.shadowRoot].filter(Boolean);
+  for (const el of roots.flatMap((r) => [...r.querySelectorAll('button, a[href], input, select, h1, h2, h3, p, span, b, small, label')])) {
+    const b = el.getBoundingClientRect(), cs = win.getComputedStyle(el);
+    if (!b.width || !b.height || cs.visibility === 'hidden' || !el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    const text = (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+    const tap = /^(BUTTON|A|INPUT|SELECT)$/.test(el.tagName) && el.type !== 'checkbox';
+    const bad = [];
+    if (tap && small && Math.min(b.width, b.height) < 44) bad.push(`small ${Math.round(b.width)}x${Math.round(b.height)}`);
+    if ((el.innerText || '').trim() && parseFloat(cs.fontSize) < 12) bad.push(`text ${cs.fontSize}`);
+    let scrolls = false; // content a finger can scroll to is not a failure
+    for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(win.getComputedStyle(p).overflowY)) scrolls = true;
+    if (!scrolls && (b.right > win.innerWidth + 1 || b.bottom > win.innerHeight + 1 || b.x < -1 || b.y < -1)) bad.push('off screen');
+    if (text && el.clientWidth && (el.scrollWidth > el.clientWidth + 2)) bad.push('spills sideways');
+    if (bad.length) out.push(`${el.tagName.toLowerCase()} "${text}" ${bad.join(', ')}`);
+  }
+  return { count: out.length, out: [...new Set(out)].slice(0, 14) };
+};
+</script>
+</html>

@@ -1,0 +1,111 @@
+/* "Toy moving day" theme. Load after components.css; delete the <link> to go back to the plain kit.
+   Colour: cream = surfaces, cardboard = ordinary buttons, orange = go, yellow = where you are.
+   One corner, one press lip. Bungee for titles and the go button only. Tape once per screen. */
+:root {
+  --ui-ink: #3a2210;
+  --ui-mute: #6b4a2c;
+  --ui-panel: #fbf5e8;
+  --ui-panel-hi: #fffdf7;
+  --ui-action: #ee5d12;
+  --ui-action-hi: #ff7a1c;
+  --ui-select: #ffd23f;
+  --ui-select-hi: #ffdf70;
+  --ui-select-text: #3a2210;
+  --ui-danger: #b8261f;
+  --ui-focus: #ffffff;
+  --ui-card-lip: #b9a47f;
+  --ui-kraft-lip: #8a5a26;
+  --ui-kraft: repeating-linear-gradient(90deg, #0000 0 10px, #7a4b1e0f 10px 12px), #d3a06a;
+  --ui-radius: max(10px, calc(var(--ui-px) * 16));
+  --ui-lip: max(4px, calc(var(--ui-px) * 8));
+  --ui-bevel: inset 0 3px 0 #ffffff80;
+  --ui-font-title: 'Bungee', 'Arial Black', Impact, sans-serif;
+}
+
+/* backdrop: the game, blurred (dev demo only; in the game the live scene sits here) */
+.ui-frame { background: none; }
+.ui-frame::before { content: ''; position: fixed; inset: -24px; z-index: -1; filter: blur(8px) brightness(.8);
+  background: #3f6b3a url('/@fs/C:/Users/Stars/Documents/DSM%20Agentic%20Code/github/just-move-it/docs/ui-audit/shots/S60-hud-playing-desk.jpg') center / cover; }
+
+.ui-title { font-family: var(--ui-font-title); color: var(--ui-panel); text-shadow: 0 var(--ui-ring) 0 #5a3416, 0 12px 24px #0006; }
+.ui-kicker { color: var(--ui-panel); font-weight: 900; }
+.ui-heading, .ui-card-name { font-family: var(--ui-font-title); }
+
+/* surfaces: cream labels */
+.ui-btn, .ui-tab, .ui-card, .ui-row, .ui-listrow, .ui-panel, .ui-input, .ui-dialog, .ui-toast, .ui-banner, .ui-seg { border: 0; color: var(--ui-ink); }
+.ui-card, .ui-panel, .ui-dialog, .ui-toast, .ui-banner, .ui-listrow, .ui-row {
+  background: var(--ui-panel); box-shadow: var(--ui-bevel), 0 var(--ui-lip) 0 var(--ui-card-lip), 0 14px 24px #0004;
+}
+
+/* pressable things: cardboard with a toy lip */
+.ui-btn, .ui-tab, .ui-seg { background: var(--ui-kraft); box-shadow: var(--ui-bevel), 0 var(--ui-lip) 0 var(--ui-kraft-lip), 0 10px 18px #0004; }
+.ui-rows > .ui-btn { justify-content: flex-start; }
+.ui-btn-primary { background: linear-gradient(#ff8a1f, #ee5d12); color: #fff; font-family: var(--ui-font-title); text-shadow: 0 3px 0 #9c3608;
+  box-shadow: var(--ui-bevel), 0 var(--ui-lip) 0 #a63d0b, 0 14px 24px #0005; }
+.ui-btn-quiet { background: var(--ui-panel); color: var(--ui-ink); box-shadow: var(--ui-bevel), 0 var(--ui-lip) 0 var(--ui-card-lip); }
+.ui-btn-danger { background: linear-gradient(#d8432f, #b8261f); color: #fff; box-shadow: var(--ui-bevel), 0 var(--ui-lip) 0 #7c150f, 0 10px 18px #0004; }
+.ui-btn:not(:disabled):active, .ui-card:not(:disabled):active { transform: translateY(var(--ui-press)); box-shadow: var(--ui-bevel), 0 2px 0 var(--ui-kraft-lip); }
+
+/* where you are: yellow */
+.ui-tab[aria-selected="true"], .ui-seg[aria-checked="true"], .ui-card[aria-pressed="true"] {
+  background: var(--ui-select); color: var(--ui-ink); box-shadow: var(--ui-bevel), 0 var(--ui-lip) 0 #b27d00, 0 10px 18px #0004;
+}
+.ui-card[aria-pressed="true"] .ui-card-state { color: var(--ui-ink); }
+
+/* controls */
+.ui-track::before { background: #d9caa8; opacity: 1; }
+.ui-fill { background: var(--ui-action); }
+.ui-switch { border: 0; background: #d9caa8; border-radius: 999px; }
+[aria-checked="true"] > .ui-value > .ui-switch { background: var(--ui-action); color: #fff; }
+.ui-input { background: #fff; box-shadow: inset 0 4px 0 #0000001f, 0 0 0 2px var(--ui-card-lip); }
+.ui-input[aria-invalid="true"] { box-shadow: 0 0 0 var(--ui-border) var(--ui-danger); }
+.ui-avatar { background: var(--ui-select); color: var(--ui-ink); }
+.ui-prompts { background: #3a2210e6; }
+.ui-dialog-back { background: #2a190a99; }
+.ui-dialog, .ui-dialog-back .ui-dialog { overflow: visible; position: relative; }
+.ui-toast-danger { background: #b8261f; color: #fff; }
+
+/* focus: white ring, dark edge (readable on cream and on the game), a small lift */
+.ui-btn:focus-visible, .ui-tab:focus-visible, .ui-card:focus-visible, .ui-row:focus-visible,
+html.padnav .ui-btn:focus, html.padnav .ui-tab:focus, html.padnav .ui-card:focus, html.padnav .ui-row:focus {
+  outline: var(--ui-ring) solid #fff; outline-offset: 0; transform: scale(1.04); background: var(--ui-select); color: var(--ui-ink); text-shadow: none;
+  box-shadow: 0 0 0 calc(var(--ui-ring) * 2) var(--ui-ink), 0 14px 24px #0006;
+}
+.ui-btn-primary.ui-btn:focus-visible, html.padnav .ui-btn-primary.ui-btn:focus { background: linear-gradient(#ffa040, #ff7a1c); color: #fff; text-shadow: 0 3px 0 #9c3608; }
+.ui-btn-danger.ui-btn:focus-visible, html.padnav .ui-btn-danger.ui-btn:focus { background: #d8432f; color: #fff; }
+
+/* tape: one per screen (the frame's go button, else the go button in the page, and every dialog) */
+.ui-frame-primary .ui-btn, .ui-btn-primary, .ui-dialog { position: relative; }
+.ui-frame-primary .ui-btn::before,
+.ui-frame:not(:has(.ui-frame-primary .ui-btn)) .ui-frame-content .ui-btn-primary::before,
+.ui-dialog::before {
+  content: ''; position: absolute; left: 50%; top: calc(var(--ui-lip) * -2); width: max(80px, calc(var(--ui-px) * 136)); height: max(20px, calc(var(--ui-px) * 32));
+  transform: translateX(-50%) rotate(-3deg); background: #f4e3a1e6; pointer-events: none;
+}
+
+/* messages sit under the header, never over the tabs */
+.ui-stack { top: calc(var(--ui-safe-y) + var(--ui-row) + var(--ui-s4)); }
+
+/* size: boxes hug their text (text is about half the box height) */
+:root {
+  --ui-row: max(48px, calc(var(--ui-px) * 64));
+  --ui-t-32: max(16px, calc(var(--ui-px) * 34));
+  --ui-t-26: max(14px, calc(var(--ui-px) * 28));
+  --ui-primary-h: max(56px, calc(var(--ui-px) * 88));
+  --ui-primary-w: max(200px, calc(var(--ui-px) * 320));
+}
+.ui-btn { min-width: max(120px, calc(var(--ui-px) * 220)); }
+.ui-btn-primary { font-size: max(20px, calc(var(--ui-px) * 46)); }
+.ui-btn-small { min-width: var(--ui-row); min-height: 48px; padding: 0 var(--ui-s3); font-size: var(--ui-t-32); }
+.ui-dialog .ui-btn { min-width: max(120px, calc(var(--ui-px) * 200)); }
+.ui-rows > .ui-actions > .ui-btn { min-width: max(120px, calc(var(--ui-px) * 200)); }
+
+/* mode and play type cards: picture beside the words */
+.ui-card-wide { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; justify-items: start; column-gap: var(--ui-s3); row-gap: 0; min-height: 0; padding: var(--ui-s2) var(--ui-s3); text-align: left; }
+.ui-card-wide .ui-card-art { grid-row: span 2; width: max(56px, calc(var(--ui-px) * 120)); align-self: center; font-size: var(--ui-t-64); }
+.ui-card-wide .ui-card-art img { max-height: max(56px, calc(var(--ui-px) * 112)); }
+.ui-card-wide .ui-card-name { align-self: end; }
+.ui-card-wide .ui-card-state { align-self: start; font-size: var(--ui-t-22); line-height: 1.3; }
+
+/* the lip under a button is part of what the eye sees, so the label sits a little lower */
+.ui-btn, .ui-tab, .ui-seg { padding-top: var(--ui-lip); }

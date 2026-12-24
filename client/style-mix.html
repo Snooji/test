@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Toy moving day, balanced (mockups only)</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+/* Rhythm: 8px grid, 16px gaps, 32px padding. One corner (16px), one press lip (8px).
+   Colour: cream = surfaces (most), cardboard = ordinary buttons, orange = go, yellow = where you are.
+   Type: Bungee for titles and the go button only; Nunito for everything else. Tape: once per screen. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #000; font-family: Nunito; color: #3a2210; }
+section { position: relative; width: 1600px; height: 900px; overflow: hidden; }
+.bg { position: absolute; inset: -20px; width: 1640px; height: 940px; object-fit: cover; filter: blur(8px) saturate(1.1) brightness(.85); }
+.b, .label, .tab { position: relative; border-radius: 16px; box-shadow: inset 0 3px 0 #ffffff80, 0 8px 0 var(--lip), 0 14px 24px #0005; }
+.label { --lip: #b9a47f; background: #fbf5e8; }
+.b, .tab { --lip: #8a5a26; display: flex; align-items: center; gap: 16px; height: 72px; padding: 0 32px; font: 800 30px Nunito;
+  background: repeating-linear-gradient(90deg, #0000 0 10px, #7a4b1e0f 10px 12px), #d3a06a; }
+.go { --lip: #a63d0b; height: 112px; background: linear-gradient(#ff8a1f, #ee5d12); color: #fff; font: 400 48px Bungee; text-shadow: 0 3px 0 #9c3608; }
+.sel { --lip: #b27d00; background: #ffd23f; outline: 4px solid #fff; outline-offset: 0; }
+.tape::before { content: ''; position: absolute; left: 50%; top: -16px; width: 136px; height: 32px; margin-left: -68px; background: #f4e3a1e6; transform: rotate(-3deg); }
+img.i { width: 32px; height: 32px; }
+h1 { position: absolute; left: 96px; top: 72px; font: 400 72px Bungee; color: #fbf5e8; text-shadow: 0 6px 0 #5a3416, 0 12px 24px #0006; }
+h2 { font: 400 40px Bungee; }
+.menu { position: absolute; left: 96px; top: 224px; width: 480px; display: flex; flex-direction: column; gap: 24px; }
+.card { position: absolute; right: 96px; bottom: 96px; width: 480px; padding: 32px; }
+.card .pic { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; margin-bottom: 16px; }
+.card p { font: 700 24px Nunito; margin-top: 8px; color: #6b4a2c; }
+.sheet { position: absolute; left: 320px; top: 112px; width: 960px; padding: 48px 48px 40px; }
+.tabs { display: flex; gap: 16px; margin: 24px 0 32px; }
+.tab { flex: 1; justify-content: center; height: 64px; font-size: 26px; }
+.row { display: flex; justify-content: space-between; align-items: center; height: 72px; border-bottom: 2px dashed #3a221030; font: 800 28px Nunito; }
+.track { width: 320px; height: 16px; border-radius: 8px; background: linear-gradient(90deg, #ee5d12 62%, #e4d8bd 62%); position: relative; }
+.track::after { content: ''; position: absolute; left: 62%; top: -12px; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; background: #fff; box-shadow: 0 4px 0 #b9a47f, 0 4px 8px #0004; }
+.switch { width: 104px; height: 48px; border-radius: 24px; background: #ee5d12; position: relative; }
+.switch::after { content: ''; position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; border-radius: 50%; background: #fff; }
+.foot { display: flex; justify-content: space-between; margin-top: 40px; }
+.foot .b { width: 280px; justify-content: center; } .foot .go { height: 72px; font-size: 32px; }
+</style>
+</head>
+<body></body>
+<script>
+const only = new URLSearchParams(location.search).get('s');
+const shot = '/@fs/C:/Users/Stars/Documents/DSM%20Agentic%20Code/github/just-move-it/docs/ui-audit/shots/S60-hud-playing-desk.jpg';
+const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids); return n; };
+const img = (cls, src) => { const n = el('img', cls); n.src = src; n.alt = ''; return n; };
+const btn = (text, icon, cls = '') => el('div', `b ${cls}`, ...(icon ? [img('i', `/ui/icons/${icon}.svg`), text] : [text]));
+const row = (name, control) => el('div', 'row', el('span', '', name), control);
+
+const home = el('section', '', img('bg', shot), el('h1', '', 'JUST MOVE IT'),
+  el('div', 'menu', btn('QUICK PLAY', null, 'go tape'), btn('Play modes', 'gamepad-2', 'sel'), btn('Crew', 'users'), btn('Locker', 'id-card'), btn('Settings', 'settings')),
+  el('div', 'label card', img('pic', shot), el('h2', '', 'FAMILY HOUSE'), el('p', '', '4 movers · 6 minutes · 38 items')));
+const settings = el('section', '', img('bg', shot),
+  el('div', 'label sheet tape', el('h2', '', 'SETTINGS'),
+    el('div', 'tabs', el('div', 'tab sel', 'Audio'), el('div', 'tab', 'Video'), el('div', 'tab', 'Controls'), el('div', 'tab', 'Access')),
+    row('Music', el('span', 'track')), row('Sound effects', el('span', 'track')), row('Screen shake', el('span', 'switch')), row('Difficulty', el('span', '', '‹  Normal  ›')),
+    el('div', 'foot', btn('Back'), btn('SAVE', null, 'go'))));
+if (only !== 'settings') document.body.append(home);
+if (only !== 'home') document.body.append(settings);
+</script>
+</html>

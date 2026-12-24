@@ -1,0 +1,283 @@
+/* Toy moving day, look only: the Locker panel (#locker-screen) and the Settings sheet (#sheet). No size or position rules. */
+:is(#locker-screen,#sheet) { --ink3:#3a2210; --kraft: repeating-linear-gradient(90deg,#0000 0 10px,#7a4b1e0f 10px 12px), #d3a06a; }
+:is(#locker-screen,#sheet) :is(.crew-ui-tabs button, .locker-actions button, .locker-page button, .seg button, [role=group] button, button[aria-pressed], button.sm-control):not(.mv-tile):not(.locker-primary) {
+  background:var(--kraft)!important; color:var(--ink3)!important; border:0!important; border-radius:12px!important; text-shadow:none!important;
+  box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 #8a5a26, 0 8px 14px #0004!important; font-family:Nunito,sans-serif!important; font-weight:900!important; }
+:is(#locker-screen,#sheet) :is(button[aria-pressed=true], button[aria-selected=true]):not(.mv-tile) { background:#ffd23f!important; box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 #b27d00, 0 8px 14px #0004!important; }
+#locker-screen .locker-primary { background:linear-gradient(#ff8a1f,#ee5d12)!important; color:#fff!important; border:0!important; border-radius:12px!important;
+  font-family:Bungee,sans-serif!important; text-shadow:0 3px 0 #9c3608; box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 #a63d0b, 0 14px 24px #0005!important; }
+#locker-screen .mv-tile { background:#fffdf7!important; border:0!important; border-radius:12px!important; color:var(--ink3)!important; box-shadow:0 5px 0 #b9a47f, 0 8px 14px #0003!important; }
+#locker-screen .mv-tile[aria-pressed=true] { background:#ffd23f!important; box-shadow:0 5px 0 #b27d00, 0 8px 14px #0003!important; }
+#locker-screen .locker-identity { border:0!important; background:#fffdf7!important; box-shadow:0 4px 0 #b9a47f!important; }
+#locker-content > div:last-child > div, #locker-chars { border-color:transparent!important; }
+#locker-chars { background:#fbf5e8!important; color:var(--ink3); box-shadow:inset 0 3px 0 #fff9, 0 8px 0 #b9a47f, 0 14px 24px #0005!important; }
+#locker-screen :is(h2,h3), #sheet :is(h2,h3) { font-family:Bungee,sans-serif; color:var(--ink3); }
+/* sign-up form and the age question */
+#sheet .sheet-head { background:#f6e7c8!important; border:0!important; }
+#sheet .sheet-head h2 { color:var(--ink3)!important; letter-spacing:0!important; }
+#sheet-close { background:var(--kraft)!important; color:var(--ink3)!important; border:0!important; box-shadow:0 4px 0 #8a5a26!important; }
+#gate-submit { background:linear-gradient(#ff8a1f,#ee5d12)!important; color:#fff!important; border:0!important; border-radius:12px!important;
+  font-family:Bungee,sans-serif!important; text-shadow:0 3px 0 #9c3608; box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 #a63d0b!important; }
+#age-check { background:#fbf5e8!important; color:#3a2210!important; border:0!important; border-radius:18px!important; box-shadow:0 8px 0 #b9a47f, 0 24px 48px #0008!important; }
+#age-check h2 { font-family:Bungee,sans-serif; color:#3a2210; }
+#age-check p { color:#3a2210; }
+#age-check button { background:repeating-linear-gradient(90deg,#0000 0 10px,#7a4b1e0f 10px 12px), #d3a06a!important; color:#3a2210!important; border:0!important; border-radius:12px!important;
+  font-family:Nunito,sans-serif!important; font-weight:900!important; box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 #8a5a26!important; }
+#age-check button:first-child { background:linear-gradient(#ff8a1f,#ee5d12)!important; color:#fff!important; box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 #a63d0b!important; }
+/* Settings > Controls buttons */
+#sheet .gm-btn { background:repeating-linear-gradient(90deg,#0000 0 10px,#7a4b1e0f 10px 12px), #d3a06a!important; color:#3a2210!important; border:0!important; border-radius:12px!important;
+  font-family:Nunito,sans-serif!important; font-weight:900!important; text-shadow:none!important; box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 #8a5a26!important; }
+#sheet .gm-btn.gm-primary { background:linear-gradient(#ff8a1f,#ee5d12)!important; color:#fff!important; box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 #a63d0b!important; }
+#sheet .gm-btn::after { display:none!important; }
+/* outrank the game's image-frame rule for the controller buttons */
+html.jmi-v3 #sheet :is(#settings-keys, [data-padbox]) :is(.gm-btn, .gm-change) { border-image:none!important; background:repeating-linear-gradient(90deg,#0000 0 10px,#7a4b1e0f 10px 12px), #d3a06a!important; color:#3a2210!important; border-radius:12px!important; box-shadow:inset 0 3px 0 #ffffff60, 0 4px 0 #8a5a24!important; }
+
+/* Locker on a phone held sideways: the game stacks it (mover tiny, list cut off). Give it the desktop shape: big mover left, choices right. */
+@media (orientation:landscape) and (max-height:559px) and (min-width:640px) {
+  html.jmi-v3 #locker-screen { display:block; position:relative; padding-top:0; }
+  html.jmi-v3 #locker-screen .locker-header { position:absolute; top:0; left:0; z-index:3; width:46%; background:none; border:0; }
+  html.jmi-v3 #locker-screen .locker-header::after { content:none; }
+  html.jmi-v3 #locker-screen #locker-content { position:absolute; inset:0; overflow:visible; display:grid; pointer-events:none;
+    grid-template-columns:minmax(0,1fr) 54%; grid-template-rows:auto minmax(0,1fr); gap:4px 8px; padding:62px max(8px,var(--sar)) 6px max(8px,var(--sal)); }
+  html.jmi-v3 #locker-screen #locker-content > * { pointer-events:auto; }
+  html.jmi-v3 #locker-screen .locker-showcase { position:fixed; inset:0; z-index:0; }
+  html.jmi-v3 #locker-screen .locker-showcase #locker-figure { position:absolute; inset:62px 55% 2px 0; }
+  html.jmi-v3 #locker-screen [data-locker-step="-1"] { left:8px!important; right:auto!important; }
+  html.jmi-v3 #locker-screen [data-locker-step="1"] { left:auto!important; right:calc(55% + 4px)!important; }
+  html.jmi-v3 #locker-screen .locker-tabs { grid-column:2; grid-row:1; z-index:2; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; padding:0; background:none; }
+  html.jmi-v3 #locker-screen .locker-tabs button { min-height:40px; min-width:0; padding:3px 4px; font-size:13px; flex-direction:row; }
+  html.jmi-v3 #locker-screen [data-ui-section] { grid-column:2; grid-row:2; z-index:2; overflow:auto; max-height:100%; align-self:start; --lk-panel:none;
+    background:var(--jmi-sm-paper); border:3px solid var(--lk-edge); border-radius:14px; padding:8px 10px; }
+  html.jmi-v3 #locker-screen [data-ui-section][hidden] { display:none; }
+  html.jmi-v3 #locker-screen #locker-suits { grid-template-columns:repeat(6,minmax(0,1fr))!important; }
+  html.jmi-v3 #locker-screen [data-ui-section] .locker-primary { position:sticky; bottom:0; z-index:2; }
+  html.jmi-v3 #locker-screen [data-ui-section] { grid-template-columns:minmax(0,1fr); }
+  html.jmi-v3 #locker-screen [data-ui-section] :is(#locker-chars,.mv-pick) { width:100%; }
+  html.jmi-v3 #locker-screen #locker-chars .mv-grid { grid-template-columns:repeat(6,minmax(0,1fr))!important; }
+  html.jmi-v3 #locker-screen #locker-chars .locker-core .mv-tile { min-height:58px!important; overflow:hidden; }
+  html.jmi-v3 #locker-screen [data-ui-section] :is(.locker-info,.locker-inventory,.locker-actions,.locker-reserves) { background:none; border:0; padding:0; margin:0 0 6px; min-height:0; }
+  html.jmi-v3 #locker-screen #locker-chars .mv-pick { display:flex; flex-direction:column; }
+  html.jmi-v3 #locker-screen #locker-chars .mv-pick > .locker-inventory { order:1; }
+  html.jmi-v3 #locker-screen #locker-chars .mv-pick > .locker-identity { order:2; margin:0 0 6px; }
+  html.jmi-v3 #locker-screen #locker-chars .mv-pick > .locker-actions { order:3; display:flex; gap:6px; }
+  html.jmi-v3 #locker-screen #locker-chars .mv-pick > .locker-actions > * { flex:1 1 0; }
+  html.jmi-v3 #locker-screen #locker-chars .mv-pick > .locker-primary { order:4; margin:0; width:100%; min-height:40px; }
+  html.jmi-v3 #locker-screen #locker-chars .mv-grid, html.jmi-v3 #locker-screen #locker-suits { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+  /* short screen: everything for one mover, Equip included, without scrolling */
+  html.jmi-v3 #locker-screen #locker-chars .locker-identity p { display:none; }
+  html.jmi-v3 #locker-screen #locker-chars .mv-pick > .locker-identity { padding:4px 8px; }
+  html.jmi-v3 #locker-screen #locker-chars .locker-core .mv-tile { min-height:54px; padding:3px; }
+  html.jmi-v3 #locker-screen #locker-chars .locker-actions > * { min-height:34px; }
+  html.jmi-v3 #locker-screen [data-ui-section] .locker-page { margin-bottom:4px; }
+}
+
+/* character select: real portrait cards, not text buttons with a sticker in them */
+html :is(#locker-screen,#sheet) .mv-tile:not(.mv-ctile) { display:flex!important; flex-direction:column; align-items:stretch; justify-content:flex-end; gap:0;
+  padding:0!important; height:auto; min-height:128px; overflow:hidden; border:3px solid #fffdf7!important; border-radius:12px!important;
+  background:radial-gradient(90% 60% at 50% 32%,#6f97d6 0%,#2f4a7a 55%,#182844 100%)!important; box-shadow:0 5px 0 #b9a47f,0 8px 14px #0003!important; }
+html :is(#locker-screen,#sheet) .mv-tile:not(.mv-ctile) > svg { flex:1 1 0; width:100%!important; height:100%!important; min-height:0; max-height:none!important;
+  transform:scale(1.22); transform-origin:50% 8%; }
+html :is(#locker-screen,#sheet) .mv-tile:not(.mv-ctile) > b { position:relative; z-index:1; display:block; width:100%; margin:0; padding:4px 2px;
+  background:#fffdf7; color:var(--ink3,#3a2415); font-size:13px; line-height:16px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html :is(#locker-screen,#sheet) .mv-tile:not(.mv-ctile)[aria-pressed=true] { border-color:#ffd23f!important;
+  background:radial-gradient(90% 60% at 50% 32%,#ffe9a8 0%,#f0a93a 55%,#b4661a 100%)!important; box-shadow:0 5px 0 #b27d00,0 0 0 3px #ffd23f80,0 8px 14px #0003!important; }
+html :is(#locker-screen,#sheet) .mv-tile:not(.mv-ctile)[aria-pressed=true] > b { background:#ffd23f; }
+html :is(#locker-screen,#sheet) .mv-tile:is(.locked,.taken) > svg { filter:grayscale(1) brightness(.55); }
+@media (orientation:landscape) and (max-height:559px) and (min-width:640px) {
+  html.jmi-v3 #locker-screen #locker-chars .locker-core .mv-tile:not(.mv-ctile) { min-height:112px!important; height:112px; }
+  html.jmi-v3 #locker-screen #locker-chars .locker-identity-thumb { display:none; }
+  /* Rename, Manage and Equip share one row so the cards can be tall */
+  html.jmi-v3 #locker-screen #locker-chars .mv-pick { flex-direction:row; flex-wrap:wrap; column-gap:6px; }
+  html.jmi-v3 #locker-screen #locker-chars .mv-pick > * { flex:1 0 100%; }
+  html.jmi-v3 #locker-screen #locker-chars .mv-pick > .locker-actions { flex:2 1 0; margin:0; }
+  html.jmi-v3 #locker-screen #locker-chars .mv-pick > .locker-primary { flex:1 1 0; width:auto; min-height:44px; }
+  html.jmi-v3 #locker-screen #locker-chars .locker-actions > * { min-height:44px; }
+}
+/* the game squeezes the rows into a fixed box; let the cards set the height */
+html #locker-screen #locker-chars .mv-pick :is(.locker-inventory,.mv-grid) { height:auto!important; max-height:none!important; flex-shrink:0; width:100%; min-width:0; }
+html #locker-screen #locker-chars .mv-grid { grid-template-rows:none!important; grid-auto-rows:max-content!important; }
+html #locker-screen #locker-chars .mv-grid .mv-tile:not(.mv-ctile) { height:118px; min-height:118px!important; }
+@media (orientation:landscape) and (max-height:559px) and (min-width:640px) {
+  html.jmi-v3 #locker-screen #locker-chars .mv-grid .mv-tile:not(.mv-ctile) { height:112px; min-height:112px!important; }
+  html.jmi-v3 #locker-screen #locker-chars .locker-identity { grid-template-columns:minmax(0,1fr) auto!important; }
+}
+/* beats the game's tile.png picture, which painted a white box over the backdrop */
+html #locker-screen #locker-chars .mv-grid .mv-tile:not(.mv-ctile) { background:radial-gradient(90% 60% at 50% 32%,#7ba3e0 0%,#35528a 55%,#1b2c4c 100%)!important; border:3px solid #fffdf7!important; }
+html #locker-screen #locker-chars .mv-grid .mv-tile:not(.mv-ctile)[aria-pressed=true] { background:radial-gradient(90% 60% at 50% 32%,#fff0bd 0%,#f4b13f 55%,#b9671b 100%)!important; border-color:#ffd23f!important; }
+html :is(#locker-screen,#sheet) .mv-tile:not(.mv-ctile) > svg { transform:scale(1.4); transform-origin:50% 6%; }
+html #locker-screen #locker-chars .locker-identity-thumb { width:52px; height:52px; border-radius:10px; overflow:hidden; border:3px solid #ffd23f;
+  background:radial-gradient(90% 60% at 50% 32%,#7ba3e0 0%,#35528a 55%,#1b2c4c 100%); }
+html #locker-screen #locker-chars .locker-identity-thumb svg { width:100%; height:100%; transform:scale(1.4); transform-origin:50% 6%; }
+html #locker-screen #locker-chars .locker-edit-icon { min-width:44px; min-height:44px; }
+@media (orientation:landscape) and (max-height:559px) and (min-width:640px) {
+  html.jmi-v3 #locker-screen #locker-chars .mv-grid .mv-tile:not(.mv-ctile) { height:100px; min-height:100px!important; }
+  html.jmi-v3 #locker-screen #locker-chars .locker-identity { min-height:44px; padding-block:0; margin-bottom:4px; }
+}
+
+/* suits: same card as the movers, with the suit's own colour shown as a shirt */
+html #locker-screen #locker-suits .lk-suit { display:flex!important; flex-direction:column; align-items:stretch; justify-content:flex-end; gap:0!important; padding:0!important; overflow:hidden;
+  height:128px; min-height:128px!important; border:3px solid #fffdf7!important; border-radius:12px!important; box-shadow:0 5px 0 #b9a47f,0 8px 14px #0003!important;
+  background:radial-gradient(90% 60% at 50% 30%,#7ba3e0 0%,#35528a 55%,#1b2c4c 100%)!important; }
+html #locker-screen #locker-suits .lk-suit > .locker-swatch { flex:1 1 0; min-height:0; width:auto!important; height:auto!important; align-self:center; aspect-ratio:1.1; margin:6px 0 4px;
+  border:0!important; border-radius:0!important; transform:none!important; box-shadow:none!important; background:var(--sc)!important;
+  clip-path:polygon(30% 0,42% 10%,58% 10%,70% 0,100% 18%,88% 42%,76% 36%,76% 100%,24% 100%,24% 36%,12% 42%,0 18%); }
+html #locker-screen #locker-suits .lk-suit > :is(b,small) { display:block; width:100%; margin:0; padding:0 2px; background:#fffdf7; color:var(--ink3,#3a2415)!important;
+  text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:1!important; }
+html #locker-screen #locker-suits .lk-suit > b { font-size:13px; line-height:16px; padding-top:3px; }
+html #locker-screen #locker-suits .lk-suit > small { font-size:12px; line-height:14px; padding-bottom:3px; }
+html #locker-screen #locker-suits .lk-suit[aria-pressed=true] { border-color:#ffd23f!important; box-shadow:0 5px 0 #b27d00,0 0 0 3px #ffd23f80!important;
+  background:radial-gradient(90% 60% at 50% 30%,#fff0bd 0%,#f4b13f 55%,#b9671b 100%)!important; }
+html #locker-screen #locker-suits .lk-suit[aria-pressed=true] > :is(b,small) { background:#ffd23f; }
+html #locker-screen #locker-suits .lk-suit.locked > .locker-swatch { filter:brightness(.8) saturate(.8); }
+@media (orientation:landscape) and (max-height:559px) and (min-width:640px) {
+  html.jmi-v3 #locker-screen #locker-suits .lk-suit { height:92px; min-height:92px!important; }
+}
+html.jmi-v3 body #locker-screen #locker-suits#locker-suits .lk-suit { background:radial-gradient(90% 60% at 50% 30%,#7ba3e0 0%,#35528a 55%,#1b2c4c 100%)!important; border:3px solid #fffdf7!important; }
+html.jmi-v3 body #locker-screen #locker-suits#locker-suits .lk-suit[aria-pressed=true] { background:radial-gradient(90% 60% at 50% 30%,#fff0bd 0%,#f4b13f 55%,#b9671b 100%)!important; border-color:#ffd23f!important; }
+@media (orientation:landscape) and (max-height:559px) and (min-width:640px) {
+  /* the chosen card already says which suit is on, so the strip above it can go */
+  html.jmi-v3 #locker-screen [data-ui-section]:has(#locker-suits) .locker-identity { display:none; }
+}
+@media (orientation:landscape) and (max-height:559px) and (min-width:640px) {
+  /* suits panel: drop the repeated name strip; Details, Remove and Equip share one row */
+  html.jmi-v3 #locker-screen .locker-suit-info { display:none!important; }
+  html.jmi-v3 #locker-screen div:has(> [data-ui-section] > #locker-suits), html.jmi-v3 #locker-screen div:not([hidden]):has(> .locker-inventory > #locker-suits) {
+    display:flex!important; flex-direction:row!important; flex-wrap:wrap; align-content:flex-start; gap:6px; }
+  html.jmi-v3 #locker-screen div:not([hidden]):has(> .locker-inventory > #locker-suits) > .locker-inventory { flex:1 0 100%; }
+  html.jmi-v3 #locker-screen div:not([hidden]):has(> .locker-inventory > #locker-suits) > .locker-actions { flex:2 1 0; min-width:0; margin:0!important; }
+  html.jmi-v3 #locker-screen div:not([hidden]):has(> .locker-inventory > #locker-suits) > .locker-primary { flex:1 1 0; min-width:0; margin:0!important; position:static!important; }
+  html.jmi-v3 #locker-screen #locker-suits .lk-suit > small { font-size:12px; letter-spacing:-.02em; padding-inline:0; }
+}
+/* 40px section tabs on Record and Settings */
+@media (max-height:559px) and (orientation:landscape) {
+  html.jmi-v3 body :is(#record-screen,#settings-screen,#sheet) :is([role=tablist] > button,[role=tab]) { min-height:44px!important; }
+}
+/* colour swatches must show their colour, not the wood button skin */
+html.jmi-v3 body #locker-screen#locker-screen button[data-color-value][data-color-value] { background:var(--swatch)!important; background-image:linear-gradient(180deg,#ffffff40,#0000 45%)!important; background-color:var(--swatch)!important; border:3px solid #fffdf7!important; border-radius:10px!important; box-shadow:0 3px 0 #0004!important; min-height:44px!important; }
+html.jmi-v3 body #locker-screen#locker-screen button[data-color-value][data-color-value][aria-pressed=true] { border-color:#3a2415!important; box-shadow:0 0 0 3px #ffd23f!important; }
+@media (orientation:landscape) and (max-height:559px) and (min-width:640px) {
+  /* gear panel: six slots in one row, list under it, actions on one row */
+  html.jmi-v3 #locker-screen div:not([hidden]):has(> #locker-gear) > .locker-info { display:none!important; }
+  html.jmi-v3 #locker-screen div:not([hidden]):has(> #locker-gear) { display:flex!important; flex-direction:row!important; flex-wrap:wrap; align-content:flex-start; gap:6px; }
+  html.jmi-v3 #locker-screen div:not([hidden]):has(> #locker-gear) > #locker-gear { flex:1 0 100%; min-width:0; }
+  html.jmi-v3 #locker-screen div:not([hidden]):has(> #locker-gear) > .locker-actions { flex:2 1 0; min-width:0; margin:0!important; }
+  html.jmi-v3 #locker-screen div:not([hidden]):has(> #locker-gear) > .locker-primary { flex:1 1 0; min-width:0; margin:0!important; position:static!important; }
+  html.jmi-v3 #locker-screen #locker-gear h3 { display:none; }
+  html.jmi-v3 #locker-screen #locker-gear .locker-gear-slots { grid-template-columns:repeat(6,minmax(0,1fr))!important; gap:4px; margin-bottom:6px; }
+  html.jmi-v3 #locker-screen #locker-gear .locker-gear-slots > button { min-height:48px!important; min-width:0; padding-inline:0!important; font-size:12px!important; letter-spacing:-.02em; }
+}
+@media (orientation:landscape) and (max-height:559px) and (min-width:640px) {
+  html.jmi-v3 #locker-screen #locker-gear .locker-gear-slots > button { letter-spacing:-.04em; text-transform:none!important; }
+  html.jmi-v3 #locker-screen div:not([hidden]):has(> #locker-gear) > .locker-primary { white-space:nowrap; font-size:14px!important; padding-inline:6px!important; }
+}
+
+/* ---- In match: in-game menu, results, HUD (outranks the game's image-frame rules) ---- */
+html.jmi-v3:not(#_) :is(#game-menu,#results) :is(.gm-btn, .gm-tabs button, .gm-seg button, button.big, .gm-change, .gm-quit) {
+  border-image:none!important; border:0!important; border-radius:12px!important; min-height:44px!important; text-shadow:none!important;
+  background:repeating-linear-gradient(90deg,#0000 0 10px,#7a4b1e0f 10px 12px), #d3a06a!important; color:#3a2210!important;
+  font-family:Nunito,sans-serif!important; font-weight:900!important; box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 #8a5a26!important; }
+html.jmi-v3:not(#_) :is(#game-menu,#results) :is(.gm-btn, .gm-tabs button, .gm-seg button, button.big, .gm-change, .gm-quit)::after { display:none!important; }
+html.jmi-v3:not(#_) #game-menu :is(.gm-tabs button, .gm-seg button):is(.on, [aria-pressed=true], [aria-selected=true]) { background:#ffd23f!important; box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 #b27d00!important; }
+html.jmi-v3:not(#_):not(#_) :is(#gm-resume, #btn-ready, #btn-again, #btn-res-clockin) { background:linear-gradient(#ff8a1f,#ee5d12)!important; color:#fff!important;
+  font-family:Bungee,sans-serif!important; text-shadow:0 2px 0 #9c3608!important; box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 #a63d0b!important; }
+html.jmi-v3:not(#_) #game-menu :is(#gm-quit, .gm-quit) { background:linear-gradient(#d63c2c,#bb2a1e)!important; color:#fff!important; box-shadow:inset 0 3px 0 #ffffff60, 0 5px 0 #7d150d!important; }
+/* results on a phone held sideways: actions become one pinned row under both columns */
+@media (orientation:landscape) and (max-height:559px) {
+  html.jmi-v3:not(#_) #results .results-card > .res-actions { grid-column:1 / -1!important; position:sticky; bottom:-10px; display:flex!important; align-items:center; gap:12px; padding:8px 0 10px; }
+  html.jmi-v3:not(#_) #results .res-actions .res-buttons { flex:1; flex-wrap:nowrap; }
+  html.jmi-v3:not(#_) #results .res-actions .res-buttons .big { flex:1; font-size:15px!important; padding:4px 8px!important; margin:0!important; white-space:nowrap; }
+  html.jmi-v3:not(#_) #results .res-actions .res-links { flex:none; margin:0; display:flex; gap:10px; }
+  html.jmi-v3:not(#_) #results .res-actions #res-wait { display:none; }
+}
+/* HUD: cream toy tiles */
+html.jmi-v3:not(#_) #hud :is(#hud-timer, #hud-score, #hud-strikes, #hud-truck, #hud-crew, #hud-menu) { border-image:none!important; border:0!important; border-radius:10px!important;
+  background:#fbf5e8!important; color:#3a2210!important; text-shadow:none!important; box-shadow:inset 0 2px 0 #fff, 0 4px 0 #b9a47f, 0 6px 12px #0005!important; }
+html.jmi-v3:not(#_) #hud :is(#hud-timer, #hud-score, #hud-strikes, #hud-truck) { font-family:Bungee,sans-serif!important; }
+html.jmi-v3:not(#_) #hud #hud-menu { min-height:44px; font-family:Nunito,sans-serif!important; font-weight:900!important; }
+html.jmi-v3:not(#_) #hud #hud-menu :is(span, i) { color:#3a2210; }
+html.jmi-v3:not(#_) #hud #hud-menu .burger i { background:#3a2210!important; }
+html.jmi-v3:not(#_) #hud #scoreboard > * { background:#fbf5e8!important; color:#3a2210!important; border-radius:10px!important; box-shadow:0 3px 0 #b9a47f!important; }
+html.jmi-v3:not(#_) #hud #scoreboard > * :is(b, span, small) { color:#3a2210!important; }
+html.jmi-v3:not(#_) #toasts > * { border-image:none!important; border:0!important; border-radius:12px!important; background:#fbf5e8!important; color:#3a2210!important; box-shadow:0 5px 0 #b9a47f, 0 10px 20px #0006!important; }
+/* roomier in-game menu on a desktop; one-line button words */
+@media (min-width:1000px) and (min-height:600px) {
+  html.jmi-v3:not(#_) #game-menu .gm-sheet { width:480px!important; max-width:480px!important; }
+  html.jmi-v3:not(#_) #game-menu .gm-pane, html.jmi-v3:not(#_) #game-menu .gm-pane :is(li, label, span) { font-size:16px; }
+}
+html.jmi-v3:not(#_) #game-menu .gm-tabs button { font-size:14px!important; padding:6px 4px!important; white-space:nowrap; }
+html.jmi-v3:not(#_) #results .res-actions .res-buttons .big { font-size:18px!important; padding:6px 8px!important; white-space:nowrap; }
+html.jmi-v3:not(#_) #results .res-actions .res-buttons #btn-tocrew { flex:1.3; }
+@media (orientation:landscape) and (max-height:559px) { html.jmi-v3:not(#_) #results .res-actions .res-buttons .big { font-size:15px!important; } }
+/* results, phone sideways: invoice line across the top, short pinned action row */
+@media (orientation:landscape) and (max-height:559px) {
+  html.jmi-v3:not(#_):not(#_) #results .results-card > #res-invoice { grid-column:1 / -1!important; margin:0; }
+  html.jmi-v3:not(#_):not(#_) #results .results-card > .res-actions { margin:6px 0 0!important; padding:8px 0 10px!important; min-height:0!important; }
+  html.jmi-v3:not(#_):not(#_) #results .res-actions :is(.res-buttons, .res-links) { margin:0!important; padding:0!important; }
+  html.jmi-v3:not(#_):not(#_) #results .res-actions .res-links { display:flex!important; flex-direction:row!important; flex-wrap:nowrap!important; gap:14px; }
+  html.jmi-v3:not(#_):not(#_) #results .res-actions .res-links button { white-space:nowrap; }
+}
+@media (orientation:landscape) and (max-height:559px) { html.jmi-v3:not(#_):not(#_) #results .results-card > :is(#res-sab, #res-awards):empty { display:none!important; } }
+/* scoreboard chips, coach tip, countdown; bigger HUD on a desktop */
+html.jmi-v3:not(#_) #scoreboard .sb { background:#fbf5e8!important; color:#3a2210!important; border-radius:10px; box-shadow:0 3px 0 #b9a47f, 0 6px 10px #0004; font-weight:800; }
+html.jmi-v3:not(#_) #coach { background:#fbf5e8!important; color:#3a2210!important; border:0!important; border-radius:16px!important; box-shadow:0 6px 0 #b9a47f, 0 14px 28px #0006!important; }
+html.jmi-v3:not(#_) #coach :is(.coach-head, #coach-step, #coach-text, #coach-skip) { color:#3a2210!important; }
+html.jmi-v3:not(#_) #countdown { font-family:Bungee,sans-serif!important; color:#ffd23f!important; text-shadow:0 8px 0 #8a5a26, 0 14px 30px #0008!important; }
+@media (min-width:1000px) and (min-height:600px) {
+  html.jmi-v3:not(#_) #hud :is(#hud-timer, #hud-score, #hud-strikes, #hud-truck) { font-size:18px!important; padding:9px 16px!important; }
+}
+/* camera button, minimap frame, prompt and key hints in the same toy plastic */
+html.jmi-v3:not(#_):not(#_) #hud #btn-cam-angle { background:#fbf5e8!important; color:#3a2210!important; border:0!important; border-image:none!important; border-radius:12px!important; box-shadow:0 4px 0 #b9a47f, 0 8px 14px #0004!important; font-family:Bungee,sans-serif; }
+html.jmi-v3:not(#_) #hud #btn-cam-angle * { color:#3a2210!important; }
+html.jmi-v3:not(#_) #hud #minimap { border:4px solid #fbf5e8!important; border-radius:14px!important; box-shadow:0 4px 0 #b9a47f, 0 8px 14px #0004; }
+html.jmi-v3:not(#_) #hud :is(#prompt, #keyhelp) { background:#fbf5e8!important; color:#3a2210!important; border:0!important; border-radius:12px!important; box-shadow:0 4px 0 #b9a47f, 0 8px 14px #0004; }
+html.jmi-v3:not(#_) #hud :is(#prompt, #keyhelp) *:not(kbd) { color:#3a2210!important; }
+@media (orientation:landscape) and (max-height:559px) {
+  html.jmi-v3:not(#_):not(#_) #game-menu .gm-tabs button { white-space:normal!important; line-height:1.1!important; padding:4px 3px!important; font-size:13px!important; letter-spacing:0!important; }
+  html.jmi-v3:not(#_):not(#_) #game-menu .gm-head :is(h2, h3, b) { font-size:19px!important; }
+}
+/* one primary on results: Rematch. Clock in is the yellow second */
+html.jmi-v3:not(#_):not(#_):not(#_) #results #btn-res-clockin { background:#ffd23f!important; color:#3a2210!important; text-shadow:none!important; box-shadow:0 4px 0 #b98d0c, 0 8px 14px #0003!important; }
+@media (orientation:landscape) and (max-height:559px) {
+  html.jmi-v3:not(#_):not(#_):not(#_) #game-menu:has(#gm-confirm:not(.hidden)) :is(#gm-quit, .gm-tabs) { display:none!important; }
+  html.jmi-v3:not(#_):not(#_) #game-menu #gm-confirm p { font-size:13px; margin:0 0 6px; }
+  html.jmi-v3:not(#_):not(#_):not(#_) #game-menu .gm-pane[data-pane=keys] .gm-btn { min-height:44px!important; height:44px!important; padding:0 12px!important; font-size:13px!important; }
+}
+/* alerts stay red */
+html.jmi-v3:not(#_):not(#_) #toasts .toast:is(.crunch, .help) { background:#d63a2f!important; color:#fff8ee!important; box-shadow:0 4px 0 #8c1f18, 0 8px 14px #0004!important; }
+
+/* ---- In-game menu, lighter: one raised button, everything else flat ---- */
+html.jmi-v3:not(#_):not(#_) #game-menu .gm-head { background:none!important; border:0!important; border-bottom:2px solid #e4d3b4!important; padding:2px 2px 8px!important; margin:0 0 10px!important; box-shadow:none!important; }
+html.jmi-v3:not(#_):not(#_) #game-menu .gm-head .form-no { display:none!important; }
+html.jmi-v3:not(#_):not(#_):not(#_) #game-menu .gm-head h2 { color:#3a2210!important; font-size:22px!important; text-shadow:none!important; margin:0!important; white-space:nowrap; }
+html.jmi-v3:not(#_):not(#_) #game-menu .gm-head p:not(.form-no) { color:#7a5b3c!important; font-size:13px; margin:2px 0 0; }
+/* tabs and choices: a flat track with one filled pick */
+html.jmi-v3:not(#_):not(#_) #game-menu :is(.gm-tabs, .gm-seg:not(:has(> [data-v=off]))) { display:flex!important; flex-wrap:nowrap!important; gap:2px!important; padding:3px!important; background:#eadcc0!important; border-radius:12px!important; }
+html.jmi-v3:not(#_):not(#_):not(#_) #game-menu :is(.gm-tabs, .gm-seg:not(:has(> [data-v=off]))) > button { background:none!important; box-shadow:none!important; border-radius:9px!important; min-height:36px!important; height:36px!important; padding:0 12px!important; margin:0!important; font-size:13px!important; font-weight:800!important; text-transform:none!important; letter-spacing:0!important; white-space:nowrap!important; transform:none!important; }
+html.jmi-v3:not(#_):not(#_) #game-menu .gm-tabs { margin:8px 0 10px!important; }
+html.jmi-v3:not(#_):not(#_) #game-menu .gm-tabs > button { flex:1 1 auto!important; }
+html.jmi-v3:not(#_):not(#_):not(#_):not(#_) #game-menu :is(.gm-tabs, .gm-seg:not(:has(> [data-v=off]))) > button:is(.on, [aria-pressed=true], [aria-selected=true]) { background:#ffd23f!important; box-shadow:0 2px 0 #b27d00!important; }
+/* quieter secondary actions */
+html.jmi-v3:not(#_):not(#_):not(#_) #game-menu :is([data-padbox] .gm-btn, .gm-change, #gm-keys-reset) { background:#fffaf0!important; box-shadow:inset 0 0 0 2px #c9ad7f!important; min-height:36px!important; height:36px!important; font-size:13px!important; font-weight:800!important; padding:0 14px!important; text-transform:none!important; letter-spacing:0!important; }
+html.jmi-v3:not(#_):not(#_) #game-menu [data-padbox] :is(.gm-btn) { width:auto!important; }
+html.jmi-v3:not(#_):not(#_):not(#_) #game-menu #gm-quit { background:none!important; color:#b02a1e!important; box-shadow:inset 0 0 0 2px #d63c2c88!important; text-shadow:none!important; font-size:14px!important; }
+html.jmi-v3:not(#_):not(#_):not(#_) #game-menu #gm-resume { min-height:46px!important; font-size:16px!important; }
+/* calm list rows */
+html.jmi-v3:not(#_):not(#_) #game-menu .gm-list li { min-height:48px; padding:5px 2px!important; border-bottom:1px solid #eadcc0!important; }
+html.jmi-v3:not(#_):not(#_) #game-menu .gm-list li, html.jmi-v3:not(#_):not(#_) #game-menu .gm-list li > span { font-size:15px!important; color:#3a2210; }
+html.jmi-v3:not(#_):not(#_) #game-menu .gm-select { width:auto!important; min-width:150px; min-height:36px!important; height:36px!important; border:2px solid #c9ad7f!important; border-radius:10px!important; background:#fffaf0!important; }
+@media (min-width:1000px) and (min-height:600px) {
+  html.jmi-v3:not(#_):not(#_) #game-menu .gm-seg:has(> [data-v=off]) { zoom:.75; }
+}
+@media (orientation:landscape) and (max-height:559px) {
+  html.jmi-v3:not(#_):not(#_):not(#_) #game-menu .gm-head h2 { font-size:17px!important; white-space:normal; }
+  html.jmi-v3:not(#_):not(#_):not(#_) #game-menu :is(.gm-tabs, .gm-seg:not(:has(> [data-v=off]))) > button { min-height:44px!important; height:44px!important; padding:0 7px!important; font-size:12px!important; }
+  html.jmi-v3:not(#_):not(#_):not(#_) #game-menu :is([data-padbox] .gm-btn, .gm-change, #gm-keys-reset) { min-height:44px!important; height:44px!important; }
+  html.jmi-v3:not(#_):not(#_) #game-menu .gm-select { min-height:44px!important; height:44px!important; min-width:0; }
+}
+/* controller notice: one slim row */
+html.jmi-v3:not(#_):not(#_) #game-menu [data-padbox] { display:flex!important; align-items:center; gap:10px; padding:0 2px 8px!important; margin:0!important; border:0!important; border-bottom:1px solid #eadcc0!important; background:none!important; }
+html.jmi-v3:not(#_):not(#_) #game-menu [data-padbox] .pad-state { flex:1; margin:0!important; padding:0!important; border:0!important; background:none!important; }
+html.jmi-v3:not(#_):not(#_) #game-menu [data-padbox] .pad-state b { display:block; font-size:14px; }
+html.jmi-v3:not(#_):not(#_) #game-menu [data-padbox] .pad-state span { display:none; }
+html.jmi-v3:not(#_):not(#_):not(#_) #game-menu #gm-confirm .gm-btn { min-height:44px!important; height:44px!important; font-size:13px!important; padding:0 8px!important; white-space:nowrap; text-transform:none!important; box-shadow:inset 0 0 0 2px #c9ad7f!important; background:#fffaf0!important; }
+html.jmi-v3:not(#_):not(#_):not(#_):not(#_) #game-menu #gm-confirm #gm-quit-yes { background:#c4301f!important; color:#fff!important; box-shadow:none!important; }

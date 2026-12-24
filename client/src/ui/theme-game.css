@@ -1,0 +1,63 @@
+/* Toy moving day, look only, for the game's own menu (#sm-menu). No size or position rules:
+   each picture button keeps its box, the picture is hidden and the label is drawn over it. */
+#sm-menu { --ui-ink:#3a2210; --cream:#fbf5e8; --cream-lip:#b9a47f; --kraft-lip:#8a5a26;
+  --kraft: repeating-linear-gradient(90deg,#0000 0 10px,#7a4b1e0f 10px 12px), #d3a06a; }
+#sm-menu button.art { container-type:inline-size; line-height:1; }
+#sm-menu button.art > img:first-child { visibility:hidden; }
+#sm-menu button.art::before { content:attr(aria-label); position:absolute; inset:2px 2px 7px; display:flex; align-items:center; justify-content:center;
+  text-align:center; padding:0 6px; border-radius:12px; color:var(--ui-ink); font:900 clamp(11px,11cqw,30px)/1.05 Nunito,sans-serif;
+  background:var(--kraft); box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 var(--kraft-lip), 0 10px 18px #0004; }
+#sm-menu button.art.wide::before { font-size:clamp(13px,7cqw,34px); }
+#sm-menu button.art.small::before { font-size:clamp(11px,13cqw,22px); }
+#sm-menu button.art:is([data-k=quick],[data-k=start],[data-k=launch],[data-k=equip],[data-k=equipped],[data-k=suit],[data-k=apply],[data-k=wear],[data-k=contract],[data-k=resume],[data-k=claim],[data-k=lobby],[data-k=start-training])::before {
+  background:linear-gradient(#ff8a1f,#ee5d12); color:#fff; font-family:Bungee,sans-serif; text-shadow:0 3px 0 #9c3608; box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 #a63d0b, 0 14px 24px #0005; }
+#sm-menu button.art[data-k=quit]::before { background:linear-gradient(#d8432f,#b8261f); color:#fff; }
+#sm-menu button.art[aria-pressed=true]::before { background:#ffd23f; color:var(--ui-ink); box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 #b27d00, 0 10px 18px #0004; }
+#sm-menu button.art.icon::before { font-size:58cqw; padding:0; }
+#sm-menu button.art[data-k=back]::before { content:'‹'; }
+#sm-menu button.art[data-k=close]::before { content:'✕'; }
+#sm-menu button.art[data-k=settings]::before { content:'⚙'; }
+#sm-menu button.art[data-k=prev]::before { content:'‹'; }
+#sm-menu button.art[data-k=next]::before { content:'›'; }
+#sm-menu button.art:disabled::before { filter:grayscale(.8) opacity(.6); }
+#sm-menu button.art:focus-visible { outline:0; }
+#sm-menu button.art:is(:hover,:focus-visible):not(:disabled)::before { outline:4px solid #fff; }
+
+/* surfaces */
+#sm-menu .paper { background:var(--cream); border:0; box-shadow:inset 0 3px 0 #fff9, 0 8px 0 var(--cream-lip), 0 14px 24px #0005; color:var(--ui-ink); }
+#sm-menu .sheethead { background:#f3e6cc; }
+#sm-menu .dark, #sm-menu .profile { background:var(--cream); color:var(--ui-ink); border:0; box-shadow:0 5px 0 var(--cream-lip), 0 10px 18px #0004; }
+#sm-menu .profile small { color:#6b4a2c; }
+#sm-menu .stripes { background:#f4e3a1; transform:rotate(-3deg); }
+#sm-menu h1, #sm-menu h2 { color:var(--ui-ink); }
+#sm-menu .tiles button { background:#fffdf7; border:0; box-shadow:0 5px 0 var(--cream-lip), 0 8px 14px #0003; color:var(--ui-ink); }
+#sm-menu .tiles button:is([aria-pressed=true],.on,.sel) { background:#ffd23f; box-shadow:0 5px 0 #b27d00, 0 8px 14px #0003; }
+/* Social sign-in: the art keeps the button tall, so draw a plate that suits its label */
+#sm-menu .info + .line button.art[data-k=account]::before { inset:calc(50% - 34px) 2px auto; height:64px; font-size:24px; background:linear-gradient(#ff8a1f,#ee5d12); color:#fff; box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 #a63d0b, 0 10px 18px #0004; }
+/* phone height: keep "Employee Record" on one line, both tabs the same size */
+@media (max-height:500px) { #sm-menu .deephead button.art::before { font-size:clamp(11px,8.5cqw,30px); white-space:nowrap; } }
+/* Phone landscape: every control gets a 44px tap area (docs/ui-audit/REFERENCES.md, touch targets). */
+@media (max-height:559px) and (orientation:landscape) {
+  #sm-menu button:is(.home-key,.act,[data-k=quick],[data-k=back]) { min-height:44px !important; }
+  #sm-menu button[data-k=back] { min-width:44px !important; }
+  #sm-menu .scroll > button:is([data-k=start],[data-k=launch]) { position:sticky !important; bottom:0; z-index:3; flex:none; }
+  /* Play modes fits one phone screen: mode picture left, choices right, start across the bottom. */
+  #sm-menu .sheet:has(.scroll > img + .group ~ button[data-k=start]) { width:min(780px,94vw) !important; max-width:94vw !important; max-height:96vh !important; }
+  #sm-menu .scroll:has(> img + .group ~ button[data-k=start]) { display:grid !important; grid-template-columns:minmax(0,2fr) minmax(0,3fr); align-content:start; grid-auto-rows:max-content; gap:8px !important; }
+  #sm-menu .scroll:has(> img + .group ~ button[data-k=start]) > * { grid-column:1 / -1; margin:0 !important; min-width:0; }
+  #sm-menu .scroll > img:has(+ .group ~ button[data-k=start]) { grid-column:1; grid-row:2 / span 2; width:100%; height:100%; max-height:110px; object-fit:contain; align-self:center; }
+  #sm-menu .scroll > img + .group:has(~ button[data-k=start]), #sm-menu .scroll > img ~ .level:has(~ button[data-k=start]) { grid-column:2; }
+  #sm-menu .scroll:has(> button[data-k=start]) .group button { min-height:44px !important; height:44px !important; max-height:44px !important; aspect-ratio:auto !important; margin:0 !important; }
+  #sm-menu .scroll:has(> button[data-k=start]) .group button::before { font-size:15px !important; }
+  #sm-menu .scroll:has(> button[data-k=start]) .group { min-height:48px !important; height:auto !important; padding-block:0 0 4px !important; }
+  #sm-menu .sheet:has(button[data-k=start]) .modebar button.nav { height:44px !important; min-height:44px !important; max-height:44px !important; aspect-ratio:auto !important; }
+  #sm-menu .sheet:has(button[data-k=start]) .modebar button.nav::before { font-size:17px !important; }
+  #sm-menu .scroll > button[data-k=start] { height:48px !important; min-height:48px !important; max-height:48px !important; }
+}
+/* section tabs on Settings were 40px tall on phones */
+@media (max-height:559px) and (orientation:landscape) {
+  #sm-menu .modebar button.nav, .modebar button.nav { height:44px!important; min-height:44px!important; max-height:44px!important; aspect-ratio:auto!important; }
+}
+@media (max-height:559px) and (orientation:landscape) {
+  #sm-menu .deephead button.art, .deephead button.art { height:44px!important; min-height:44px!important; max-height:none!important; aspect-ratio:auto!important; }
+}

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu style options (mockups only)</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #000; font-family: Nunito, sans-serif; }
+  section { position: relative; width: 1600px; height: 900px; overflow: hidden; color: #fff; }
+  .bg { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; }
+  .tag { position: absolute; right: 36px; top: 28px; z-index: 5; font: 900 26px Nunito; background: #000c; padding: 10px 18px; border-radius: 8px; }
+  .i { display: inline-block; width: 1em; height: 1em; background: currentColor; flex: none;
+       -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+  .play { --m: url(/ui/icons/play.svg) } .modes { --m: url(/ui/icons/gamepad-2.svg) } .crew { --m: url(/ui/icons/users.svg) }
+  .locker { --m: url(/ui/icons/id-card.svg) } .set { --m: url(/ui/icons/settings.svg) }
+  .layer { position: absolute; inset: 0; }
+
+  /* A: frosted glass with studio lighting */
+  #a .bg { filter: blur(10px) saturate(1.1) brightness(.62); }
+  #a h1 { position: absolute; left: 110px; top: 86px; font: 400 92px 'Lilita One'; letter-spacing: 1px; }
+  #a .menu { position: absolute; left: 110px; top: 240px; width: 540px; display: grid; gap: 14px; }
+  #a .btn { position: relative; display: flex; align-items: center; gap: 22px; height: 80px; padding: 0 30px; font: 800 32px Nunito;
+    border-radius: 14px; overflow: hidden; backdrop-filter: blur(22px) saturate(1.4);
+    background: linear-gradient(160deg, #ffffff2e, #ffffff0a 45%, #0b122444);
+    box-shadow: inset 0 1px 0 #ffffff66, inset 0 -1px 0 #ffffff14, 0 18px 40px #0007; }
+  #a .main { height: 130px; font: 400 56px 'Lilita One'; background: linear-gradient(160deg, #ffb04a, #ff6a00 55%, #c93f00); box-shadow: inset 0 2px 0 #ffffff88, 0 22px 55px #ff6a0066; }
+  #a .sel { background: linear-gradient(160deg, #ffffffee, #dfeaffdd); color: #101c3a; box-shadow: inset 0 1px 0 #fff, 0 0 0 3px #7fe9ff, 0 0 46px #22e0ff88; transform: translateX(16px); }
+  #a .btn::after { content: ''; position: absolute; top: 0; bottom: 0; width: 140px; left: -200px; transform: skewX(-20deg); background: linear-gradient(90deg, #0000, #ffffff55, #0000); animation: sheen 5s infinite; }
+  @keyframes sheen { 0%, 70% { left: -200px } 100% { left: 700px } }
+  #a .card { position: absolute; right: 90px; bottom: 100px; width: 520px; padding: 36px; border-radius: 18px; backdrop-filter: blur(22px);
+    background: linear-gradient(160deg, #ffffff2a, #ffffff08 50%, #0b122466); box-shadow: inset 0 1px 0 #ffffff55, 0 24px 60px #0008; }
+  #a .card b { display: block; font: 400 42px 'Lilita One'; margin-bottom: 8px; } #a .card span { font: 700 24px Nunito; opacity: .8; }
+
+  /* B: bold type, no boxes */
+  #b .bg { filter: brightness(.8) saturate(1.2) blur(3px); }
+  #b .shade { background: linear-gradient(100deg, #070b18f2 0 26%, #070b18b0 42%, #0000 66%); }
+  #b h1 { position: absolute; left: 100px; top: 70px; font: 400 54px Bungee; color: #ff8a1e; }
+  #b .menu { position: absolute; left: 100px; top: 210px; display: grid; gap: 8px; }
+  #b .btn { display: flex; align-items: center; gap: 24px; font: 700 66px/1.25 'Barlow Semi Condensed'; text-transform: uppercase; color: #ffffffc0; padding: 0 34px; }
+  #b .btn .i { display: none; }
+  #b .main { font-size: 118px; color: #fff; margin-bottom: 14px; }
+  #b .sel { color: #101010; background: #ffd21f; transform: skewX(-9deg) translateX(14px); min-width: 620px; box-shadow: 14px 0 0 #fff; }
+  #b .sel .i { display: inline-block; font-size: 52px; }
+  #b .card { position: absolute; right: 90px; bottom: 80px; text-align: right; text-shadow: 0 3px 14px #000; }
+  #b .card b { display: block; font: 700 58px 'Barlow Semi Condensed'; text-transform: uppercase; } #b .card span { font: 600 28px 'Barlow Semi Condensed'; color: #ffd21f; }
+
+  /* C: moving day, shipping labels and crates */
+  #c .bg { filter: brightness(.72) blur(5px) sepia(.25); }
+  #c h1 { position: absolute; left: 110px; top: 70px; font: 400 62px Bungee; color: #fff3da; text-shadow: 0 6px 0 #3a2210; }
+  #c .menu { position: absolute; left: 110px; top: 210px; width: 580px; display: grid; gap: 16px; }
+  #c .btn { position: relative; display: flex; align-items: center; gap: 22px; height: 86px; padding: 0 30px; border-radius: 6px;
+    font: 700 40px 'Barlow Semi Condensed'; text-transform: uppercase; letter-spacing: 2px; color: #3a2210;
+    background: repeating-linear-gradient(90deg, #0000 0 7px, #7a4b1e12 7px 9px), #c99a5f; box-shadow: inset 0 3px 0 #e8c38e, 0 9px 0 #7a5028, 0 18px 26px #0006; }
+  #c .main { height: 150px; font: 400 58px Bungee; background: #f4efe2; border-left: 26px solid #e8471f; box-shadow: 0 9px 0 #8f8774, 0 20px 30px #0007; }
+  #c .main small { position: absolute; right: 22px; bottom: 12px; font: 500 18px 'IBM Plex Mono'; letter-spacing: 0; }
+  #c .main::before { content: ''; position: absolute; left: 44%; top: -16px; width: 150px; height: 40px; background: #e8d79bcc; transform: rotate(-3deg); }
+  #c .sel { background: #ffcf33; transform: rotate(-1.2deg) translateX(22px); box-shadow: inset 0 3px 0 #ffe58a, 0 9px 0 #a57c0c, 0 18px 26px #0006; }
+  #c .card { position: absolute; right: 100px; bottom: 90px; width: 470px; padding: 32px 36px; background: #f4efe2; color: #2a1a0c; transform: rotate(1.5deg); box-shadow: 0 20px 40px #0008; }
+  #c .card b { display: block; font: 400 34px Bungee; border-bottom: 4px dashed #2a1a0c66; padding-bottom: 12px; margin-bottom: 12px; } #c .card span { font: 500 22px 'IBM Plex Mono'; }
+
+  /* D: big flat colour tiles */
+  #d .bg { filter: brightness(.45) blur(16px) saturate(1.3); }
+  #d h1 { position: absolute; left: 100px; top: 64px; font: 400 76px 'Lilita One'; }
+  #d .menu { position: absolute; left: 100px; top: 200px; width: 1400px; height: 610px; display: grid; grid-template-columns: 2.2fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 22px; }
+  #d .btn { display: flex; flex-direction: column; justify-content: flex-end; gap: 18px; padding: 34px; border-radius: 22px; font: 400 46px 'Lilita One'; }
+  #d .btn .i { font-size: 96px; margin-bottom: auto; }
+  #d .main { grid-row: span 2; font-size: 100px; background: #ff6a00; } #d .main .i { font-size: 190px; }
+  #d .btn:nth-child(2) { background: #2f6bff; } #d .btn:nth-child(3) { background: #16a870; }
+  #d .btn:nth-child(4) { background: #8a4bdc; } #d .btn:nth-child(5) { background: #44506e; }
+  #d .sel { outline: 8px solid #fff; outline-offset: 6px; transform: scale(1.04); box-shadow: 0 26px 50px #0009; }
+  #d .card { display: none; }
+</style>
+</head>
+<body></body>
+<script>
+  const names = { a: 'A · Frosted glass', b: 'B · Bold type', c: 'C · Moving day', d: 'D · Colour tiles' };
+  const items = [['play', 'Quick play', 'main'], ['modes', 'Play modes', 'sel'], ['crew', 'Crew', ''], ['locker', 'Locker', ''], ['set', 'Settings', '']];
+  const only = new URLSearchParams(location.search).get('o');
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+  for (const [id, name] of Object.entries(names)) {
+    if (only && only !== id) continue;
+    const s = el('section'); s.id = id;
+    const bg = el('img', 'bg'); bg.src = '/@fs/C:/Users/Stars/Documents/DSM%20Agentic%20Code/github/just-move-it/docs/ui-audit/shots/S60-hud-playing-desk.jpg'; bg.alt = '';
+    const menu = el('div', 'menu');
+    for (const [icon, label, cls] of items) {
+      const b = el('div', `btn ${cls}`);
+      b.append(el('span', `i ${icon}`), el('span', '', label));
+      if (id === 'c' && cls === 'main') b.append(el('small', '', 'PRIORITY · HANDLE WITH CARE'));
+      menu.append(b);
+    }
+    const card = el('div', 'card'); card.append(el('b', '', 'Family House'), el('span', '', '4 movers · 6 minutes · 38 items'));
+    s.append(bg, el('div', 'layer shade'), el('h1', '', 'JUST MOVE IT'), menu, card, el('div', 'tag', name));
+    document.body.append(s);
+  }
+</script>
+</html>
