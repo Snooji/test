@@ -1,4 +1,6 @@
 import menuCss from './starside-menu.css?inline';
+import themeCss from './ui/theme-game.css?inline'; // toy moving-day look for the menu (shadow root)
+import sheetCss from './ui/theme-game-sheets.css?inline'; // the same look for the sheets, HUD and overlays
 // The Starside menu (UI kit v3 demo, Kit/flow): main menu, Play Modes, Social, Account, Rewards and Crew & Record built from the
 // demo's markup and art. It owns no game logic: every button drives the existing handlers (through the legacy panes, which stay
 // mounted underneath) and every value shown is read back from the game, so saves, queues, friends and rewards keep working.
@@ -252,7 +254,10 @@ export async function initStarsideMenu(options) {
   // a shadow root keeps the demo's class names (.sheet, .stamp, .record...) from colliding with the game's own styles
   const shadow = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
-  style.textContent = menuCss;
+  style.textContent = menuCss + themeCss;
+  const look = document.createElement('style'); // outside the shadow root; added last so it wins over the page sheets
+  look.textContent = sheetCss;
+  document.head.append(look);
   root = document.createElement('div');
   root.id = 'sm-menu';
   shadow.replaceChildren(style, root);
