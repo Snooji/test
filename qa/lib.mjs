@@ -58,9 +58,25 @@ export async function startServer({ ramMB = 0, slowCpu = false, env = {} } = {})
   };
 }
 
-/** CPU % (100 = one full core) and resident memory (MB) of a process and its children, from ps. */
+// Windows has no ps. One background PowerShell loop keeps the latest reading, so sampling never blocks the test.
+const winReadings = new Map();
+function winStats(pid) {
+  const script = `while($p=Get-Process -Id ${Number(pid)} -ErrorAction SilentlyContinue){[Console]::WriteLine("$([long]($p.CPU*1000)) $($p.WorkingSet64) $([long]((Get-Date)-$p.StartTime).TotalMilliseconds)");Start-Sleep -Milliseconds 500}`;
+  const parse = (line) => { const [cpuMs, bytes, aliveMs] = line.trim().split(' ').map(Number); return { cpu: 100 * cpuMs / aliveMs, rssMB: bytes / 1048576 }; };
+  if (!winReadings.has(pid)) {
+    // the first reading is taken now; the loop takes over from there
+    winReadings.set(pid, parse(execFileSync('powershell', ['-NoProfile', '-Command', script.replace('while(', 'if(')], { encoding: 'utf8' })));
+    const loop = spawn('powershell', ['-NoProfile', '-Command', script], { stdio: ['ignore', 'pipe', 'ignore'] });
+    loop.stdout.on('data', d => { const line = String(d).trim().split('\n').pop(); winReadings.set(pid, parse(line)); });
+    loop.unref(); loop.stdout.unref();
+  }
+  return winReadings.get(pid);
+}
+
+/** CPU % (100 = one full core) and resident memory (MB) of a process and its children, from ps (Windows: the process itself). */
 export function procStats(pid) {
   try {
+    if (process.platform === 'win32') return winStats(pid);
     const out = execFileSync('ps', ['-A', '-o', 'pid=,ppid=,%cpu=,rss='], { encoding: 'utf8' });
     const rows = out.trim().split('\n').map(l => l.trim().split(/\s+/).map(Number));
     const ids = new Set([pid]); let grew = true;
