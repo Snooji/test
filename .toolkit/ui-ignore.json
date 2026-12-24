@@ -1,0 +1,7 @@
+{
+  "_why": "The approved toy-plastic look is built from gradients. Only the new-look style files are exempt, only for these two rules.",
+  "rules": {
+    "GRADIENT": ["client/src/ui/theme-game.css", "client/src/ui/theme-game-sheets.css"],
+    "EMOJI": ["client/src/ui/theme-game.css"]
+  }
+}
