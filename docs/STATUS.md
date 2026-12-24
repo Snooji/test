@@ -4,10 +4,9 @@ Read this first. Update it in the same commit as your change. Details: `CHANGELO
 Last updated 12/24/2026.
 
 ## Branches
-- **Work on `claude/sharp-ptolemy-333xsj`.** It is what the live site runs and holds everything from the other branches.
-- **A push to it deploys to play.starsidemovers.com.** Run the gate and play a round first.
-- `brando-second-edition` matches it. The other branches are older: nothing in them is missing from it.
-- History: `docs/BRANCH-COMPARISON-2026-12-24.md` (written before the merge).
+- `main`: the live site (play.starsidemovers.com). Do not work on it directly; a push there reaches players.
+- `testing`: where everyone works. Run it locally (`npm ci`, `npm run build`, `npm start`), then merge into `main` once a round plays well.
+- Old branches were removed on 12/24/2026. Each is kept as a tag named `archive/<old name>`. To bring one back: `git switch -c <new name> archive/<old name>`.
 
 ## Done (12/24)
 - New toy-plastic menu look applied in the game.
@@ -17,7 +16,7 @@ Last updated 12/24/2026.
 - Merged game is live (12/24). A full guest round was played locally first.
 
 ## To do
-- [ ] Retire the old branches (nothing left to merge).
+- [ ] Partners: switch local copies to `testing` (`git fetch --prune`, then `git switch testing`).
 - [ ] Live site: offline-cache script (`client/public/sw.js`) failed to register in the Claude desktop browser; check in Chrome or Safari.
 - [ ] Menu flow (`tools/menu-workshop/flow/Menu-flow.md`): check each in the running game. Code exists but is not verified for friend request filtering, account link code, reward claim states and the pause menu.
 - [ ] Menu flow: couch ready flow, full-screen Crew and Record cards (not checked).

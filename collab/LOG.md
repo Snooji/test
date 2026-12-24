@@ -22,3 +22,4 @@
 - 2026-12-12 01:17 Cody: Lighting: pink-orange cast fixed with soft neutral white (~4500-5000K) on branch cody/soft-white-light (sky 0xfff6ec, sun 0xfffaf3, neutral ground bounce). Night background unchanged.
 - 2026-12-24 Claude: applied the new menu look, merged beautiful-second-edition into brando-second-edition (9a42709), added docs/STATUS.md. Live site still runs d841cec.
 - 2026-12-24 Claude: merged game pushed to claude/sharp-ptolemy-333xsj and live (d75f827). Work on that branch now; a push there deploys.
+- 2026-12-24 Claude: branches are now main (live) and testing (work here). Old branches kept as archive/ tags.
