@@ -105,7 +105,7 @@ export class MoveRoom extends Room {
     this.mode = ['3min', '5min', 'load'].includes(options.mode) ? options.mode : '3min'; // a contract from the job board brings its round length
     this.game = options.game === 'sabotage' ? 'sabotage' : 'classic';
     this.sab = null;
-    this.difficulty = DIFFICULTY[options.difficulty] ? options.difficulty : 'normal';
+    this.difficulty = Object.hasOwn(DIFFICULTY, options.difficulty) ? options.difficulty : 'normal';
     this.bots = new Map();
     this.botLevel = isTestMode() && options.botLevel !== undefined ? clampLevel(options.botLevel) : null; // test build: the experience slider
     this.standIns = new Map(); // playerId -> Bot driving a dropped human's mover until they're back
@@ -159,7 +159,8 @@ export class MoveRoom extends Room {
     this.onMessage('input', (c, m) => {
       const p = this.players.get(c.sessionId);
       if (!p || !m || typeof m !== 'object') return;
-      const mx = Number(m.mx) || 0, mz = Number(m.mz) || 0;
+      const axis = (v) => Number.isFinite(v = Number(v)) ? clamp(v, -1, 1) : 0; // Infinity would turn into a NaN position
+      const mx = axis(m.mx), mz = axis(m.mz);
       const len = Math.hypot(mx, mz);
       p.in.mx = len > 1 ? mx / len : mx;
       p.in.mz = len > 1 ? mz / len : mz;
@@ -196,7 +197,7 @@ export class MoveRoom extends Room {
       p.char = m.id;
     });
     this.onMessage('mode', (c, m) => {
-      if (this.ranked || c.sessionId !== this.hostId || !RULES.MODES[m?.mode] || this.inRound()) return;
+      if (this.ranked || c.sessionId !== this.hostId || !Object.hasOwn(RULES.MODES, m?.mode) || this.inRound()) return;
       const wasExact = this.isExact();
       this.mode = m.mode;
       if (this.isExact() !== wasExact && !this.classic) { this.newLevel(false); this.resetWorld(); } // Full load needs an exact-fill house (same seed)
@@ -204,7 +205,7 @@ export class MoveRoom extends Room {
     this.onMessage('start', (c) => {
       if (c.sessionId !== this.hostId || this.inRound()) return;
       if (this.phase === 'lobby') {
-        const waiting = [...this.players.values()].filter(o => !o.bot && !o.local && !o.spectator && o.id !== this.hostId && !o.ready); // (couch players on the chief's screen don't need to ready up)
+        const waiting = [...this.players.values()].filter(o => !o.bot && !o.local && !o.spectator && !o.away && o.id !== this.hostId && !o.ready); // (couch players on the chief's screen don't need to ready up)
         if (waiting.length) { this.tell(this.players.get(c.sessionId), `Waiting for ${waiting.map(o => o.name).join(', ')} to ready up.`); return; }
       }
       if (this.game === 'sabotage' && this.movers().length < 4) {
@@ -369,7 +370,7 @@ export class MoveRoom extends Room {
     this.onMessage('report_player', (c, m) => this.reportPlayer(c, m));
     const hostInLobby = (c) => !this.ranked && c.sessionId === this.hostId && (this.phase === 'lobby' || this.phase === 'results');
     this.onMessage('difficulty', (c, m) => {
-      if (!hostInLobby(c) || this.daily || !DIFFICULTY[m?.level]) return;
+      if (!hostInLobby(c) || this.daily || !Object.hasOwn(DIFFICULTY, m?.level)) return;
       this.difficulty = m.level; this.botLevel = null;
       for (const b of this.bots.values()) b.setDifficulty(m.level);
     });
@@ -446,7 +447,7 @@ export class MoveRoom extends Room {
     };
     this.placeAtSpawn(p, this.players.size);
     this.players.set(p.id, p);
-    if (!this.hostId) this.hostId = p.id;
+    this.pickChief();
     this.event({ kind: 'toast', text: `${p.name} joined the crew${p.spectator ? ' (spectating this round)' : ''}` });
     if (this.soloPending) { this.soloPending = false; for (let i = 1; i < this.crewSize; i++) this.addBot(); } // a full crew of AI movers
     if (this.tutorialMode && !this.bots.size) { const c = this.addBot(); if (c) { c.name = 'Coach'; this.bots.get(c.id).coach = true; } }
@@ -556,6 +557,8 @@ export class MoveRoom extends Room {
     const p = this.players.get(client.sessionId);
     if (!p || !(this.inRound() || this.phase === 'driveoff')) return; // no results pending: nothing to hold, onLeave tidies up
     p.in.mx = 0; p.in.mz = 0; p.in.hold = false; p.away = true;
+    p.pending = { tapN: 0, dashN: 0, rotN: 0, flipN: 0 }; // a press that just arrived would grab a piece after they're gone
+    this.pickChief();
     this.releaseCarry(p); // never leave a crewmate holding the other end
     const secs = p.local ? MoveRoom.HOLD_LOCAL_S : MoveRoom.HOLD_S;
     const standIn = this.addStandIn(p);
@@ -577,11 +580,23 @@ export class MoveRoom extends Room {
     if (p.loadMode && !p.carry) p.loadMode = false;
   }
 
+  /** The crew chief is always someone who is here, so the others can start and change jobs. A chief who dropped out gets it back. */
+  pickChief() {
+    const humans = [...this.players.values()].filter(o => !o.bot), here = humans.filter(o => !o.away);
+    const chief = humans.find(o => o.id === this.hostId);
+    if (!humans.some(o => o.id === this.awayChief)) this.awayChief = null;
+    if (chief?.away) this.awayChief ??= chief.id;
+    const back = here.find(o => o.id === this.awayChief);
+    if (back) { this.hostId = back.id; this.awayChief = null; }
+    else if (!chief || chief.away) this.hostId = (here.find(o => !o.local) || chief || here[0] || humans[0])?.id || null; // couch players have no chief buttons
+  }
+
   onReconnect(client) {
     const p = this.players.get(client.sessionId);
-    if (!p) return;
+    if (!p) return client.leave?.(4003, 'kicked'); // removed while they were away
     this.dropStandIn(p);
     p.away = false; p.resync = true; // the next snapshot is a full one
+    this.pickChief();
     this.sendRole(p);
     this.system(`✅ ${p.name} is back!`);
   }
@@ -595,7 +610,7 @@ export class MoveRoom extends Room {
     this.sab?.onLeave(p);
     this.releaseCarry(p);
     this.players.delete(p.id);
-    if (this.hostId === p.id) this.hostId = [...this.players.values()].find(o => !o.bot)?.id || null;
+    this.pickChief();
     this.system(`👋 ${p.name} left the game.`);
     // multiplayer: if everyone else walked off, the last human standing wins
     if (this.inRound() && this.roundHumans >= 2) {
@@ -2441,7 +2456,7 @@ export class MoveRoom extends Room {
     this.results = { reason, awards, players, winnerId: winner?.id || null, teamTotal, unresolved, loadedCount: loaded.length, totalItems: this.items.size, broken: this.breaks.length, difficulty: this.bots.size ? this.difficulty : null, tally: this.tally || null,
       driveoff: this.driveoff ? { safety: this.driveoff.safety, damaged: this.driveoff.damaged.map(d => ({ name: d.name, reason: d.reason, by: d.by })), lost: this.driveoff.lost } : null,
       teams, winTeam: teamWinner, sabotage: this.sab ? this.sab.results() : null, game: this.game, winners, saboteurId: sab?.id || null, saboteurName: sab?.name || null, crewScore: this.game === 'sabotage' ? this.crewScore() : null };
-    for (const p of this.players.values()) { p.carry = null; p.loadMode = false; p.task = null; }
+    for (const p of this.players.values()) { if (p.carry) this.releaseCarry(p); p.loadMode = false; p.task = null; }
     this.event({ kind: 'end' });
     if (isTestMode() && !this.demo) testLog({ kind: 'round_end', mode: this.mode, game: this.game, reason, durationS: Math.round(this.testT || 0), scores: players.map(p => ({ name: p.name, score: p.score, bot: p.bot })) });
     this.recordResults();
