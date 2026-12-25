@@ -9,7 +9,7 @@
     "dev:client": "vite client",
     "build": "vite build client --outDir ../dist --emptyOutDir",
     "start": "node server/index.js",
-    "test": "node --test --test-force-exit test/*.test.js",
+    "test": "node --test --test-timeout=120000 test/*.test.js",
     "desktop": "npm run build && electron .",
     "test-build": "npm run build && JMI_TEST=1 electron .",
     "dist:win": "npm run build && electron-builder --win portable --x64",

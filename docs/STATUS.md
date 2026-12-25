@@ -1,7 +1,7 @@
 # Status: what is done and what is left
 
 Read this first. Update it in the same commit as your change. Details: `CHANGELOG.md`, `collab/LOG.md`, `collab/suggestions/`.
-Last updated 12/24/2026.
+Last updated 12/25/2026.
 
 ## Branches
 - `main`: the live site (play.starsidemovers.com). Do not work on it directly; a push there reaches players.
@@ -14,6 +14,8 @@ Last updated 12/24/2026.
 - Full gate passes on 9a42709, which closes `collab/suggestions/2026-12-12-test-failures-after-merge.md`.
 
 - Merged game is live (12/24). A full guest round was played locally first.
+- `npm test` no longer uses `--test-force-exit`: it dropped up to 42 of the 611 tests without failing. A stuck test now fails after 2 minutes.
+- Home menu: the mover's name tag stays clear of the buttons (checked at 12 screen sizes); "Test artwork" link removed from the footer.
 
 ## To do
 - [ ] Partners: switch local copies to `testing` (`git fetch --prune`, then `git switch testing`).

@@ -23,3 +23,4 @@
 - 2026-12-24 Claude: applied the new menu look, merged beautiful-second-edition into brando-second-edition (9a42709), added docs/STATUS.md. Live site still runs d841cec.
 - 2026-12-24 Claude: merged game pushed to claude/sharp-ptolemy-333xsj and live (d75f827). Work on that branch now; a push there deploys.
 - 2026-12-24 Claude: branches are now main (live) and testing (work here). Old branches kept as archive/ tags.
+- 2026-12-25 Claude: `npm test` counts all 611 tests again (forced exit removed), home name tag clear of the buttons, "Test artwork" footer link removed. In a pull request to testing.
