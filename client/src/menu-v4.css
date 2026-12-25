@@ -1,5 +1,5 @@
 /* Main menu in the HD UI kit layout: profile chip, logo, Account + gear, 2x2 hub grid, Quick Play.
-   The 3D scene, camera and #home-display framing are untouched; the old shipping-label home is hidden and its handlers are reused. */
+   The 3D scene and camera are untouched; #home-display ends above the buttons (bottom of this file). The old shipping-label home is hidden and its handlers are reused. */
 #home .ship-label{position:absolute;inset:0;display:block;padding:0;background:none;border:0;box-shadow:none;pointer-events:none}
 #home .ship-label > *{pointer-events:none}
 #home .ship-label > :not(.home-notices):not(.sl-foot):not(.tape-skip){display:none!important}
@@ -36,3 +36,10 @@ html.jmi-v3 body.sm-settings #home #sheet input[type=range]{accent-color:var(--j
 html.jmi-v3 body.sm-settings #home #sheet .fine,html.jmi-v3 body.sm-settings #home #sheet .gm-sub{color:var(--jmi-sm-sub)}
 html.jmi-v3 body.sm-settings #home #sheet,html.jmi-v3 body.sm-settings #home #sheet .sheet-paper{opacity:1!important;backdrop-filter:none!important;filter:none!important}
 html.jmi-v3 body.sm-settings #home #sheet .sheet-paper::before,html.jmi-v3 body.sm-settings #home #sheet .sheet-paper::after{display:none!important}
+
+/* The mover and their name tag are framed inside #home-display > div: end it above the centred buttons
+   (they take the bottom 236px on short windows, 270px on taller ones). */
+@media (orientation:landscape) and (min-height:541px){html.jmi-v3 #home.menu-screen #home-display > div{bottom:max(26%,250px)!important}}
+@media (orientation:landscape) and (min-height:731px){html.jmi-v3 #home.menu-screen #home-display > div{bottom:max(26%,284px)!important}}
+/* smallest phones held sideways: the buttons are on the right, so the mover moves left of them */
+@media (orientation:landscape) and (max-height:540px) and (max-width:720px){html.jmi-v3 #home.menu-screen #home-display > div{right:22%!important}}
