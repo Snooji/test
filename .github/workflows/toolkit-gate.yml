@@ -1,0 +1,32 @@
+name: toolkit-gate
+
+on:
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - "**/*.png"
+      - "**/*.jpg"
+      - "**/*.webp"
+      - "**/*.mp4"
+      - "graphify-out/**"
+  pull_request:
+    paths-ignore:
+      - "**/*.png"
+      - "**/*.jpg"
+      - "**/*.webp"
+      - "**/*.mp4"
+      - "graphify-out/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toolkit-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    uses: KingsAndCoffee-dev/project-toolkit/.github/workflows/reusable-gate.yml@main
+    with:
+      run_secret_scan: true
+      run_round_table: true

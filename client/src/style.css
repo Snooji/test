@@ -134,10 +134,10 @@ h3 { margin: 16px 0 8px; font-size: max(14px, 14px); color: var(--mute); text-tr
 
 /* touch */
 #joyzone { position: fixed; left: 0; top: 0; bottom: 0; width: 55%; z-index: 11; touch-action: none; }
-#joybase { display: none; position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.25); }
-#joyknob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.5); transform: translate(-50%,-50%); }
+#joybase { display: none; position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 12px; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.25); }
+#joyknob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 10px; background: rgba(255,255,255,.5); transform: translate(-50%,-50%); }
 #controls { position: fixed; right: max(12px, var(--sar)); bottom: max(16px, var(--sab)); z-index: 12; display: grid; grid-template-columns: auto auto; gap: 10px; align-items: end; }
-#controls button { border-radius: 50%; display: grid; place-items: center; font-size: max(14px, 24px); background: rgba(58,48,40,.75); border: 3px solid rgba(255,255,255,.4); touch-action: none; line-height: 1; }
+#controls button { border-radius: 10px; display: grid; place-items: center; font-size: max(14px, 24px); background: rgba(58,48,40,.75); border: 3px solid rgba(255,255,255,.4); touch-action: none; line-height: 1; }
 #controls button span { font-size: max(14px, 9px); font-weight: 800; letter-spacing: .5px; margin-top: -6px; }
 #controls button.down { transform: scale(.92); background: rgba(111,212,168,.8); }
 #btn-action { width: 92px; height: 92px; font-size: max(14px, 32px)!important; background: rgba(255,138,61,.85) !important; }
@@ -459,7 +459,7 @@ html, body { -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
 #duel .dl-bar { position: relative; display: flex; justify-content: space-between; align-items: center; height: 28px; margin: 10px 0; border-radius: 4px; background: #2a2266; overflow: hidden; font-weight: 800; font-size: max(14px, 12px); }
 #duel .dl-bar span { position: relative; z-index: 1; padding: 0 10px; }
 #duel #duel-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: var(--c-cyan-47); transition: width .12s; }
-#duel-btn { width: 132px; height: 132px; border-radius: 50%; font-size: max(14px, 30px); font-weight: 900; color: var(--c-bg); background: radial-gradient(circle at 35% 30%, #ffd9a8, var(--c-action) 60%, #d9641f); border: 4px solid #fff3; box-shadow: 0 6px 0 #9c4512; touch-action: none; }
+#duel-btn { width: 132px; height: 132px; border-radius: 12px; font-size: max(14px, 30px); font-weight: 900; color: var(--c-bg); background: radial-gradient(circle at 35% 30%, #ffd9a8, var(--c-action) 60%, #d9641f); border: 4px solid #fff3; box-shadow: 0 6px 0 #9c4512; touch-action: none; }
 #duel-btn:active, #duel-btn.hit { transform: translateY(4px) scale(.97); box-shadow: 0 2px 0 #9c4512; }
 #duel .dl-hint { font-size: max(14px, 11px); color: var(--mute); margin-top: 8px; }
 
@@ -690,7 +690,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 /* joining: the loading state */
 #joining { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 45; display: flex; align-items: center; gap: 12px; padding: 14px 18px;
   background: rgba(31,26,22,.96); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); font: 600 15px var(--f-ui); box-shadow: 0 16px 40px rgba(0,0,0,.45); }
-#joining .spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(244,234,216,.25); border-top-color: var(--accent); animation: spin .9s linear infinite; }
+#joining .spin { width: 18px; height: 18px; border-radius: 4px; border: 2px solid rgba(244,234,216,.25); border-top-color: var(--accent); animation: spin .9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 /* reduced motion: no bobbing, pulsing or sliding (the game still plays the same) */
 @media (prefers-reduced-motion: reduce) {
@@ -743,7 +743,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 #gate-code { letter-spacing: 6px; font-size: max(14px, 20px); text-align: center; }
 /* hold-to-wrap / take apart: a ring fills round the action button */
 #btn-action { position: relative; }
-#btn-action.holding::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; pointer-events: none;
+#btn-action.holding::after { content: ""; position: absolute; inset: -7px; border-radius: 12px; pointer-events: none;
   background: conic-gradient(#6f95ff var(--hold), rgba(255,255,255,.18) 0);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), var(--c-gray-0) calc(100% - 5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 6px), var(--c-gray-0) calc(100% - 5px)); }
 .gm-howto { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; font-size: max(14px, 13.5px); line-height: 1.35; }

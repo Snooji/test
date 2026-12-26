@@ -237,7 +237,7 @@ html.jmi-v3 #controls button,html.jmi-v3 #dpad button{background:transparent url
 html.jmi-v3 #controls button.down,html.jmi-v3 #dpad button:active{background-image:url('/jmi-artwork/derived/blank-circle-pressed.png')!important;transform:none!important}
 html.jmi-v3 #controls button:disabled,html.jmi-v3 #dpad button:disabled{background-image:url('/jmi-artwork/derived/blank-circle-disabled.png')!important}
 html.jmi-v3 #controls button :is(b,small){color:var(--jmi-ink)!important;font-weight:700;text-shadow:none}
-html.jmi-v3 #duel #duel-btn{background:var(--jmi-action);color:var(--jmi-ink);border:3px solid var(--jmi-ink);border-radius:50%;min-height:88px;min-width:88px}
+html.jmi-v3 #duel #duel-btn{background:var(--jmi-action);color:var(--jmi-ink);border:3px solid var(--jmi-ink);border-radius:12px;min-height:88px;min-width:88px}
 html.jmi-v3 :is(#coach,#drive,#joining,#chat){background:var(--jmi-panel);color:var(--jmi-paper);border-color:var(--jmi-ink)}
 html.jmi-v3 #role .card{
   background:var(--jmi-paper)!important;
