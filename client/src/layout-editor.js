@@ -110,7 +110,7 @@ function buildBox() {
     const h = doc.createElement('div');
     h.className = 'jmi-ed'; h.dataset.handle = k;
     const s = 14 / Math.max(scale, .5); // stay comfortably grabbable when the preview is scaled down
-    h.style.cssText = `position:absolute;left:${fx * 100}%;top:${fy * 100}%;width:${s}px;height:${s}px;margin:${-s / 2}px 0 0 ${-s / 2}px;background:#fff;border:2px solid #5b6cff;border-radius:50%;pointer-events:auto;touch-action:none;cursor:${k.length === 2 ? (k === 'nw' || k === 'se' ? 'nwse' : 'nesw') : (k === 'n' || k === 's' ? 'ns' : 'ew')}-resize`;
+    h.style.cssText = `position:absolute;left:${fx * 100}%;top:${fy * 100}%;width:${s}px;height:${s}px;margin:${-s / 2}px 0 0 ${-s / 2}px;background:#fff;border:2px solid #5b6cff;border-radius:4px;pointer-events:auto;touch-action:none;cursor:${k.length === 2 ? (k === 'nw' || k === 'se' ? 'nwse' : 'nesw') : (k === 'n' || k === 's' ? 'ns' : 'ew')}-resize`;
     box.appendChild(h);
   }
   doc.body.appendChild(box);
