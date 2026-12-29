@@ -10,3 +10,5 @@ See [_shared/plan.md](_shared/plan.md) for lasting project decisions.
 
 ## Needs
 `client/`, `server/`, `shared/`, `tools/`, `scripts/`, `docs/`, `test/`, `graphify-out/`, `package.json`
+
+Room snapshot performance and test evidence live in icm/01-snapshots/.

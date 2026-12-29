@@ -1,8 +1,12 @@
 """Shrink a mover's PNG base colour to a high-quality JPEG, in place. Needs ffmpeg. Usage: python3 jpegbase.py <file.glb>"""
-import json, struct, subprocess, sys
+import json
+import struct
+import subprocess
+import sys
 
 path = sys.argv[1]
-data = open(path, 'rb').read()
+with open(path, 'rb') as source:
+    data = source.read()
 n = struct.unpack('<I', data[12:16])[0]
 gltf, blob = json.loads(data[20:20 + n]), data[28 + n:]
 views = gltf['bufferViews']

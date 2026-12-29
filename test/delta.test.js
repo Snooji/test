@@ -33,3 +33,32 @@ test('a new house (or a player joining) sends every item again', () => {
   const last = sent[sent.length - 1];
   assert.ok(!last.itemsDelta && last.items.length === room.items.size, 'full item list after a new house');
 });
+
+test('stationary items still report edits, optional fields and mutable dolly stacks', () => {
+  const room = new MoveRoom();
+  room.onMessage = room.setSimulationInterval = () => {};
+  room.clients = [];
+  let last;
+  room.broadcast = (type, msg) => { if (type === 'snap') last = structuredClone(msg); };
+  room.onCreate({ seed: 4242, dolly: true });
+  const cache = {};
+  const check = () => {
+    room.broadcastSnap();
+    mergeItems(last, cache);
+    assert.deepEqual(last.items, room.snapshot().items);
+  };
+  check();
+  const it = room.items.get('i0');
+  it.wrapped = !it.wrapped; check();
+  it.assembled = !it.assembled; check();
+  it.damaged = true; check();
+  it.tell = 'test'; check();
+  delete it.tell; check();
+  it.task = { kind: 'wrap', progress: 0.1 }; check();
+  it.task.progress = 0.7; check();
+  it.task = null; check();
+  it.x += 0.01; check();
+  const dolly = room.items.get('dolly');
+  dolly.stack.push(it.id); check();
+  dolly.stack.pop(); check();
+});

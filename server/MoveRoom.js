@@ -2505,32 +2505,53 @@ export class MoveRoom extends Room {
   /** Send the snapshot with only the items that changed since the last one; every item again once a second, when someone
    *  joins and when the house changes (clients merge with shared/snap.js). Cuts the bytes per update about three-fold. */
   broadcastSnap() {
-    const s = this.snapshot();
     this.snapN = (this.snapN || 0) + 1;
-    if (this.forceFull || !this.sentItems || this.snapN % (this.demo ? 7 : 20) === 0) {
-      this.sentItems = new Map(s.items.map(it => [it.id, JSON.stringify(it)]));
-      this.forceFull = false;
-    } else {
-      const changed = [];
-      for (const it of s.items) { const k = JSON.stringify(it); if (this.sentItems.get(it.id) !== k) { changed.push(it); this.sentItems.set(it.id, k); } }
-      s.items = changed; s.itemsDelta = true;
-    }
+    const full = this.forceFull || !this.sentItems || this.snapN % (this.demo ? 7 : 20) === 0;
+    if (full) this.sentItems = new Map();
+    const s = this.snapshot(this.sentItems);
+    if (!full) s.itemsDelta = true;
+    this.forceFull = false;
     this.broadcast('snap', s);
   }
 
-  snapshot() {
+  snapshot(sent = null) {
     const players = [...this.players.values()].map(p => ({
       id: p.id, name: p.name, char: p.char, x: +p.x.toFixed(2), z: +p.z.toFixed(2), face: +p.face.toFixed(2),
       carry: p.carry, loadMode: p.loadMode, cursor: p.loadMode ? p.cursor : null, score: p.score, loaded: p.loaded || 0, strikes: p.strikes,
       out: p.out, downed: !!p.downed, reviveProg: +(p.reviveProg || 0).toFixed(3), ...(p.reviverId ? { reviverId: p.reviverId } : {}), spectator: p.spectator, task: p.task, team: p.team || 0, ...(p.ghost ? { ghost: true } : {}), unloading: !!p.unloading && !p.carry, dolly: p.dolly || null, flatDolly: p.flatDolly || null, dashCd: +p.dashCd.toFixed(1), dashing: p.dashT > 0, energy: +(p.energy ?? 1).toFixed(2), injured: +(p.injuredT || 0).toFixed(1),
       room: this.level.roomAt(p.x, p.z), setup: p.setup || null, bot: !!p.bot, away: !!p.away, suit: p.suit || 'classic', ...(p.char === 'custom' && p.custom ? { custom: p.custom } : {}), ready: !!p.ready, ...(p.local ? { local: true } : {}),
     }));
-    const items = [...this.items.values()].filter(i => i.state !== 'broken').map(i => ({
-      id: i.id, type: i.shownType || i.type, x: +i.x.toFixed(2), ...(i.tell ? { tell: i.tell } : {}), z: +i.z.toFixed(2), state: i.state, wrapped: i.wrapped,
-      assembled: i.assembled, g: i.g, n: i.carriers.length, damaged: i.damaged ? 1 : 0, ...(i.pulled && i.value < 1 ? { value: +i.value.toFixed(2) } : {}), ...(i.count != null ? { count: i.count } : {}), ...(i.look != null ? { look: i.look } : {}), ...(i.type === 'stuff' || i.type === 'roomflats' ? { room: i.room } : {}),
-      ...(i.type === 'dolly' ? { stack: i.stack, uses: i.uses, strain: i.strain, pusher: i.pusher } : {}), ...(i.state === 'dolly' ? { on: i.dollyId } : {}), ...(i.type === 'flatdolly' ? { piece: i.piece, pusher: i.pusher, stack: i.stack || [], wobble: +(i.wobble || 0).toFixed(2), rot: i.rot || 0 } : {}), ...(i.state === 'flat' ? { on: i.flatId } : {}),
-      task: i.task ? { kind: i.task.kind, p: +i.task.progress.toFixed(2) } : null,
-    }));
+    const items = [];
+    let loadedCount = 0;
+    for (const i of this.items.values()) {
+      if (i.state === 'loaded') loadedCount++;
+      if (i.state === 'broken') continue;
+      const previous = sent?.get(i.id);
+      // Ordinary furniture often stays untouched for hundreds of ticks.
+      // Never reuse a comparison for mutable stacks, tasks or packed geometry.
+      const simple = sent && i.state === 'floor' && !i.task && i.g === null &&
+        !i.tell && !i.shownType && !i.pulled && i.count == null && i.look == null &&
+        i.type !== 'stuff' && i.type !== 'roomflats' && i.type !== 'dolly' && i.type !== 'flatdolly';
+      if (simple && previous?.simple && previous.x === i.x && previous.z === i.z &&
+          previous.type === i.type && previous.wrapped === i.wrapped &&
+          previous.assembled === i.assembled && previous.n === i.carriers.length &&
+          previous.damaged === !!i.damaged) continue;
+      const item = {
+        id: i.id, type: i.shownType || i.type, x: +i.x.toFixed(2), ...(i.tell ? { tell: i.tell } : {}), z: +i.z.toFixed(2), state: i.state, wrapped: i.wrapped,
+        assembled: i.assembled, g: i.g, n: i.carriers.length, damaged: i.damaged ? 1 : 0, ...(i.pulled && i.value < 1 ? { value: +i.value.toFixed(2) } : {}), ...(i.count != null ? { count: i.count } : {}), ...(i.look != null ? { look: i.look } : {}), ...(i.type === 'stuff' || i.type === 'roomflats' ? { room: i.room } : {}),
+        ...(i.type === 'dolly' ? { stack: i.stack, uses: i.uses, strain: i.strain, pusher: i.pusher } : {}), ...(i.state === 'dolly' ? { on: i.dollyId } : {}), ...(i.type === 'flatdolly' ? { piece: i.piece, pusher: i.pusher, stack: i.stack || [], wobble: +(i.wobble || 0).toFixed(2), rot: i.rot || 0 } : {}), ...(i.state === 'flat' ? { on: i.flatId } : {}),
+        task: i.task ? { kind: i.task.kind, p: +i.task.progress.toFixed(2) } : null,
+      };
+      if (sent) {
+        const key = JSON.stringify(item);
+        sent.set(i.id, simple ? {
+          key, simple: true, x: i.x, z: i.z, type: i.type, wrapped: i.wrapped,
+          assembled: i.assembled, n: i.carriers.length, damaged: !!i.damaged,
+        } : { key });
+        if (previous?.key === key) continue;
+      }
+      items.push(item);
+    }
     return {
       phase: this.phase, mode: this.mode, hostId: this.hostId, kicked: [...this.kicked.values()].map(({ id, name }) => ({ id, name })), timeLeft: Math.max(0, Math.round(this.timeLeft)),
       ...(isTestMode() ? { testLeft: Math.max(0, Math.round(300 - (this.testT || 0))) } : {}),
@@ -2542,7 +2563,7 @@ export class MoveRoom extends Room {
       daily: this.daily, ranked: this.ranked, tutorial: this.tutorial && this.tutorial.step >= 0 ? { step: this.tutorial.step, total: this.tutorial.total, text: this.tutorial.text, target: this.tutorial.target, completed: !!this.tutorial.completed } : null,
       floors: this.floors,
       level: { seed: this.level.seed, code: this.level.classic || this.level.tutorial ? null : houseCode(this.level.seed), classic: !!this.level.classic, exact: !!this.level.exact, mansion: !!this.level.mansion, floors: this.level.floors || 1, ...(this.level.soloOnly ? { soloOnly: true } : {}), theme: this.level.theme?.name || null, tutorial: !!this.level.tutorial, daily: this.level.daily || null, name: this.level.name, rooms: this.level.rooms.length, yard: this.level.yardDistance }, difficulty: this.difficulty, solo: this.solo, crewSize: this.crewSize, teamN: this.teamN, teams: this.teamScores(),
-      loadedCount: [...this.items.values()].filter(i => i.state === 'loaded').length, totalItems: this.items.size,
+      loadedCount, totalItems: this.items.size,
       players, items, cat: { x: +this.cat.x.toFixed(2), z: +this.cat.z.toFixed(2), face: this.cat.face || 0, ...(this.twist === 'pup' ? { dog: true, dash: !!this.pup?.dash } : {}) },
       openBreaks: this.breaks.filter(b => !b.resolved).length,
       meeting: this.meeting ? { callerId: this.meeting.callerId, timeLeft: Math.ceil(this.meeting.timeLeft), voted: Object.keys(this.meeting.votes) } : null,

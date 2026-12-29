@@ -1,0 +1,55 @@
+{
+  "id": "d3656284cc682630",
+  "kind": "search",
+  "question": "game visual aesthetics effect on player enjoyment intention to continue playing study self-determination theory curiosity juiciness Kao",
+  "answer": "kit.edu\nhttps://publikationen.bibliothek.kit.edu/1000171104/152952099\n1 s2.0 S0268401223001135 main\nhttps://ira.lib.polyu.edu.hk/bitstream/10397/108587/1/1-s2.0-S0268401223001135-main.pdf\nExploring game aesthetics as antecedents of game continuance: An analysis in the lens of self-determination theory\nhttps://animorepository.dlsu.edu.ph/faculty_research/391\nPlease use this identifier to cite or link to this item:\nhttps://ira.lib.polyu.edu.hk/handle/10397/108587\nYour new experience awaits. Try the new design now and help us make it even better\nhttps://www.frontiersin.org/articles/10.3389/fcomm.2025.1622613/full\nPlease use this identifier to cite or link to this item:\nhttps://ira.lib.polyu.edu.hk/handle/10397/108587?mode=full\ncreatability achievability and immersibility new game design elem\nhttps://research.polyu.edu.hk/en/publications/creatability-achievability-and-immersibility-new-game-design-elem/\npublic-pages-files-2025.frontiersin.org\nhttps://public-pages-files-2025.frontiersin.org/journals/communication/articles/10.3389/fcomm.2025.1622613/epub\npublic-pages-files-2025.frontiersin.org\nhttps://public-pages-files-2025.frontiersin.org/journals/communication/articles/10.3389/fcomm.2025.1622613/pdf\ns10055 024 01043 7\nhttps://link.springer.com/doi/10.1007/s10055-024-01043-7\nThe search turned up one study that matches your query closely and several related papers, though none combines all the elements you listed.\n\n**Closest match: Kao et al. (CHI 2024).** This is the study on juicy feedback you're describing. It was a pre-registered online experiment with 1,699 participants, using a purpose-built action role-playing game. It tested how feedback features affected curiosity, competence, effectance, and enjoyment, and tracked voluntary playtime. Structural equation models show curiosity as the strongest enjoyment and only playtime predictor. The authors also say enjoyment did not predict playtime. Note that \"juiciness\" here refers mainly to feedback amplification rather than purely visual design.\n\n**Related SDT work on continuance.** A 2024 *International Journal of Information Management* paper by Teng and colleagues proposes new game design elements and tests their effects on satisfaction, continuance, and usage through SDT. Its authors say SDT has been used in past online game studies to explain player satisfaction, but it is rarely used to examine game design as a trigger.\n\n**Aesthetics and continuance.** Two other studies bear on your question:\n- A 2019 conference paper by Fabito and Cabredo examines how game aesthetics of top-ranking Philippine mobile games are associated with SDT's psychological motivations and game continuance. It is not a Kao study.\n- A 2025 *Frontiers in Communication* paper on action role-playing games found that the \"Aesthesis\" dimension was perceived as the most important aspect of game aesthetics, and that aesthetic perception relates to game acceptance.\n- A 2024 VR study on cultural heritage games reports that visual attractiveness, interactivity, and immersion are significant indicators of continuance intention, though it uses a TAM framework rather than SDT.\n\n**Gap:** I found no result that directly links visual aesthetics, juiciness, curiosity, SDT, and continuance intention in a single model. The Kao paper is the best starting point for the curiosity and juiciness pathway, and the aesthetics studies cover the visual-continuance link. I only saw abstracts and fragments, so check the full texts before relying on specific effect sizes or hypotheses.",
+  "sources": [
+    [
+      "https://publikationen.bibliothek.kit.edu/1000171104/152952099",
+      "https://publikationen.bibliothek.kit.edu/1000171104/152952099"
+    ],
+    [
+      "https://ira.lib.polyu.edu.hk/bitstream/10397/108587/1/1-s2.0-S0268401223001135-main.pdf",
+      "https://ira.lib.polyu.edu.hk/bitstream/10397/108587/1/1-s2.0-S0268401223001135-main.pdf"
+    ],
+    [
+      "https://animorepository.dlsu.edu.ph/faculty_research/391",
+      "https://animorepository.dlsu.edu.ph/faculty_research/391"
+    ],
+    [
+      "https://ira.lib.polyu.edu.hk/handle/10397/108587",
+      "https://ira.lib.polyu.edu.hk/handle/10397/108587"
+    ],
+    [
+      "https://www.frontiersin.org/articles/10.3389/fcomm.2025.1622613/full",
+      "https://www.frontiersin.org/articles/10.3389/fcomm.2025.1622613/full"
+    ],
+    [
+      "https://ira.lib.polyu.edu.hk/handle/10397/108587?mode=full",
+      "https://ira.lib.polyu.edu.hk/handle/10397/108587?mode=full"
+    ],
+    [
+      "https://research.polyu.edu.hk/en/publications/creatability-achievability-and-immersibility-new-game-design-elem/",
+      "https://research.polyu.edu.hk/en/publications/creatability-achievability-and-immersibility-new-game-design-elem/"
+    ],
+    [
+      "https://public-pages-files-2025.frontiersin.org/journals/communication/articles/10.3389/fcomm.2025.1622613/epub",
+      "https://public-pages-files-2025.frontiersin.org/journals/communication/articles/10.3389/fcomm.2025.1622613/epub"
+    ],
+    [
+      "https://public-pages-files-2025.frontiersin.org/journals/communication/articles/10.3389/fcomm.2025.1622613/pdf",
+      "https://public-pages-files-2025.frontiersin.org/journals/communication/articles/10.3389/fcomm.2025.1622613/pdf"
+    ],
+    [
+      "https://link.springer.com/doi/10.1007/s10055-024-01043-7",
+      "https://link.springer.com/doi/10.1007/s10055-024-01043-7"
+    ]
+  ],
+  "model": "web search",
+  "saved_at": 1798176127.499368,
+  "saved": "2026-12-25",
+  "ttl_days": 14,
+  "hits": 0,
+  "verified": false,
+  "tokens_est": 884
+}

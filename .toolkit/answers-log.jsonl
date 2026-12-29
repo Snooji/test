@@ -1,0 +1,12 @@
+{"at": "2026-12-25T00:21:58", "event": "miss", "kind": "hook"}
+{"at": "2026-12-25T00:21:58", "event": "miss", "kind": "hook"}
+{"at": "2026-12-25T00:21:59", "event": "miss", "kind": "hook"}
+{"at": "2026-12-25T00:22:00", "event": "miss", "kind": "hook"}
+{"at": "2026-12-25T00:22:05", "event": "put", "kind": "search", "id": "b75423f8c66336d7"}
+{"at": "2026-12-25T00:22:05", "event": "hook-saved", "result": "saved"}
+{"at": "2026-12-25T00:22:06", "event": "put", "kind": "search", "id": "4614de8e8e7941b7"}
+{"at": "2026-12-25T00:22:06", "event": "hook-saved", "result": "saved"}
+{"at": "2026-12-25T00:22:07", "event": "put", "kind": "search", "id": "d3656284cc682630"}
+{"at": "2026-12-25T00:22:07", "event": "hook-saved", "result": "saved"}
+{"at": "2026-12-25T00:22:08", "event": "skipped-private", "kind": "search"}
+{"at": "2026-12-25T00:22:08", "event": "hook-saved", "result": "private"}

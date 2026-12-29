@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import sys
 from collections import Counter, defaultdict
+from itertools import pairwise
 from pathlib import Path
 
 BTN_LABELS = {
@@ -162,7 +163,7 @@ def summarize(path: Path) -> str:
             first_s = round((ts_list[0] - rd["start_ts"]) / 1000, 1) if ts_list and rd["start_ts"] else None
             # Idle time: gaps > 10s between consecutive presses (and tail after last press)
             idle_ms = 0
-            for a, b in zip(ts_list, ts_list[1:]):
+            for a, b in pairwise(ts_list):
                 if b - a > 10_000:
                     idle_ms += (b - a)
             if ts_list and rd["end_ts"] and (rd["end_ts"] - ts_list[-1]) > 10_000:

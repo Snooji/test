@@ -1,0 +1,55 @@
+{
+  "id": "b75423f8c66336d7",
+  "kind": "search",
+  "question": "visual complexity prototypicality first impression aesthetics 50 ms Tuch Reinecke website study colorfulness",
+  "answer": "research.google.com\nhttps://research.google.com/pubs/archive/38315.pdf\nresearch.google\nhttps://research.google/pubs/pub38315/\nthe role of visual complexity and prototypicality regarding first impression of websites working towards understanding aesthetic judgments\nhttps://research.google/pubs/the-role-of-visual-complexity-and-prototypicality-regarding-first-impression-of-websites-working-towards-understanding-aesthetic-judgments/\nkgajos.seas.harvard.edu\nhttps://kgajos.seas.harvard.edu/papers/reinecke13aesthetics.pdf\nSlideShare a Scribd company logo\nhttps://www.slideshare.net/slideshow/first-impressionofwebsites/28793951\niis.seas.harvard.edu\nhttps://iis.seas.harvard.edu/papers/reinecke14visual.pdf\nReinecke CHI2013\nhttps://wildlab.cs.washington.edu/Publications_files/Reinecke_CHI2013.pdf\nUsers love simple and familiar designs \u2013 Why websites need to make a great first impression\nhttps://ai.googleblog.com/2012/08/users-love-simple-and-familiar-designs.html\nkgajos.seas.harvard.edu\nhttps://kgajos.seas.harvard.edu/papers/reinecke14visual.pdf\nwww.eecs.harvard.edu\nhttps://www.eecs.harvard.edu/~kgajos/papers/2013/reinecke13predicting.shtml\nThe search turned up the Tuch et al. (2012) study and the Reinecke et al. colorfulness work, which fit together.\n\n**Tuch et al. (2012), visual complexity and prototypicality:** The paper reports that VC and PT affect participants' aesthetics ratings within the first 50 ms of exposure. A second study shortened presentation times to 17, 33 and 50ms. The first study used 119 screenshots of real websites varying in VC (low vs. medium vs. high) and PT (low vs. high), rated on perceived aesthetics. A Google Research summary says the two factors are interrelated: high visual complexity makes a site seem less beautiful even when the design is familiar. Low prototypicality led users to rate sites as uglier, even when they were simple (8-10).\n\n**Reinecke et al. (2013), colorfulness and complexity:** This work built perceptual models from an online study of colorfulness, visual complexity, and visual appeal of a set of 450 websites from 548 volunteers. The authors report that colorfulness plays a role, but is not nearly as important as the overall visual complexity of a site. Their models can account for nearly half of the variance in the observed ratings of visual appeal. A later Reinecke et al. study found that the level of colorfulness and visual complexity at which visual appeal is highest strongly varies by demographic group.\n\nI did not verify the original 2012 paper's full text, so the figures above come from the abstract, slides, and summary pages.",
+  "sources": [
+    [
+      "https://research.google.com/pubs/archive/38315.pdf",
+      "https://research.google.com/pubs/archive/38315.pdf"
+    ],
+    [
+      "https://research.google/pubs/pub38315/",
+      "https://research.google/pubs/pub38315/"
+    ],
+    [
+      "https://research.google/pubs/the-role-of-visual-complexity-and-prototypicality-regarding-first-impression-of-websites-working-towards-understanding-aesthetic-judgments/",
+      "https://research.google/pubs/the-role-of-visual-complexity-and-prototypicality-regarding-first-impression-of-websites-working-towards-understanding-aesthetic-judgments/"
+    ],
+    [
+      "https://kgajos.seas.harvard.edu/papers/reinecke13aesthetics.pdf",
+      "https://kgajos.seas.harvard.edu/papers/reinecke13aesthetics.pdf"
+    ],
+    [
+      "https://www.slideshare.net/slideshow/first-impressionofwebsites/28793951",
+      "https://www.slideshare.net/slideshow/first-impressionofwebsites/28793951"
+    ],
+    [
+      "https://iis.seas.harvard.edu/papers/reinecke14visual.pdf",
+      "https://iis.seas.harvard.edu/papers/reinecke14visual.pdf"
+    ],
+    [
+      "https://wildlab.cs.washington.edu/Publications_files/Reinecke_CHI2013.pdf",
+      "https://wildlab.cs.washington.edu/Publications_files/Reinecke_CHI2013.pdf"
+    ],
+    [
+      "https://ai.googleblog.com/2012/08/users-love-simple-and-familiar-designs.html",
+      "https://ai.googleblog.com/2012/08/users-love-simple-and-familiar-designs.html"
+    ],
+    [
+      "https://kgajos.seas.harvard.edu/papers/reinecke14visual.pdf",
+      "https://kgajos.seas.harvard.edu/papers/reinecke14visual.pdf"
+    ],
+    [
+      "https://www.eecs.harvard.edu/~kgajos/papers/2013/reinecke13predicting.shtml",
+      "https://www.eecs.harvard.edu/~kgajos/papers/2013/reinecke13predicting.shtml"
+    ]
+  ],
+  "model": "web search",
+  "saved_at": 1798176125.579805,
+  "saved": "2026-12-25",
+  "ttl_days": 14,
+  "hits": 0,
+  "verified": false,
+  "tokens_est": 654
+}

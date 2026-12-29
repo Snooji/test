@@ -5,7 +5,8 @@ from scipy import sparse
 
 COMP={5120:np.int8,5121:np.uint8,5122:np.int16,5123:np.uint16,5125:np.uint32,5126:np.float32}
 NC={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}
-def smooth_geometry(j,views,iters=24,sig=0.1,lam=0.6,mu=-0.64,feat_deg=int(os.environ.get('FEAT',80))):
+DEFAULT_FEAT=int(os.environ.get('FEAT','80'))
+def smooth_geometry(j,views,iters=24,sig=0.1,lam=0.6,mu=-0.64,feat_deg=DEFAULT_FEAT):
     def read(ai):
         a=j['accessors'][ai];bv=j['bufferViews'][a['bufferView']];dt=np.dtype(COMP[a['componentType']]);n=NC[a['type']]
         stride=bv.get('byteStride') or dt.itemsize*n
@@ -47,10 +48,10 @@ def smooth_geometry(j,views,iters=24,sig=0.1,lam=0.6,mu=-0.64,feat_deg=int(os.en
         wp=step(wp,lam);wp=step(wp,mu)
 
     # ---- voxel plane snapping: flatten craters / wrinkles on axis-aligned faces and sharpen the edges between them
-    tol=float(os.environ.get('TOL',0.03))
+    tol=float(os.environ.get('TOL','0.03'))
     from scipy.sparse.csgraph import connected_components
     moved=0
-    for rnd,ang in enumerate([float(os.environ.get('ANG1',30)),float(os.environ.get('ANG2',40))]):
+    for rnd,ang in enumerate([float(os.environ.get('ANG1','30')),float(os.environ.get('ANG2','40'))]):
         if tol<=0:break
         a_,b_,c_=wp[wt[:,0]],wp[wt[:,1]],wp[wt[:,2]];fn=np.cross(b_-a_,c_-a_);fnu=fn/np.maximum(np.linalg.norm(fn,axis=1,keepdims=True),1e-12)
         ax=np.argmax(np.abs(fnu),axis=1);mx=np.abs(fnu[np.arange(len(wt)),ax]);sg=np.sign(fnu[np.arange(len(wt)),ax])
@@ -81,7 +82,7 @@ def smooth_geometry(j,views,iters=24,sig=0.1,lam=0.6,mu=-0.64,feat_deg=int(os.en
             if abs(wp[v,k]-plane)<tol*1.6:wp[v,k]=plane;moved+=1
 
     # ---- bilateral normal filtering (feature preserving): flatten craters/wrinkles, keep and sharpen real edges
-    sigr=float(os.environ.get('SIGR',0.35));nit=int(os.environ.get('BN',0));vit=int(os.environ.get('VIT',20))
+    sigr=float(os.environ.get('SIGR','0.35'));nit=int(os.environ.get('BN','0'));vit=int(os.environ.get('VIT','20'))
     if nit>0:
         nf=len(wt)
         B=sparse.csr_matrix((np.ones(nf*3),(np.repeat(np.arange(nf),3),wt.ravel())),shape=(nf,nw))

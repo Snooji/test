@@ -1,14 +1,107 @@
 {
   "steps": [
-    { "name": "tree", "run": ["python3", "../project-toolkit/tools/tree_check.py"] },
-    { "name": "unit-and-room-tests", "run": ["npm", "test"] },
-    { "name": "game-rules", "run": ["node", "qa/invariants.mjs"] },
-    { "name": "security-code-scan", "run": ["node", "qa/security-static.mjs"] },
-    { "name": "ui-ratchet", "run": ["python3", "../project-toolkit/tools/ui_check.py", "client/src"] },
-    { "name": "build", "run": ["npm", "run", "build"] },
-    { "name": "secrets-in-build", "run": ["node", "../project-toolkit/tools/secret_scan.mjs", "dist"] },
-    { "name": "security-live", "run": ["node", "qa/security-probe.mjs"] },
-    { "name": "multiplayer-bad-network", "run": ["node", "qa/netchaos.mjs"] },
-    { "name": "cpu-ram-capacity", "run": ["node", "qa/perf.mjs"] }
+    {
+      "name": "instruction",
+      "fast": true,
+      "run": [
+        "python3",
+        "../project-toolkit/tools/instruction_check.py"
+      ]
+    },
+    {
+      "name": "tree",
+      "run": [
+        "python3",
+        "../project-toolkit/tools/tree_check.py"
+      ]
+    },
+    {
+      "name": "unit-and-room-tests",
+      "run": [
+        "npm",
+        "test"
+      ]
+    },
+    {
+      "name": "game-rules",
+      "run": [
+        "node",
+        "qa/invariants.mjs"
+      ]
+    },
+    {
+      "name": "security-code-scan",
+      "run": [
+        "node",
+        "qa/security-static.mjs"
+      ]
+    },
+    {
+      "name": "ui-ratchet",
+      "run": [
+        "python3",
+        "../project-toolkit/tools/ui_check.py",
+        "client/src"
+      ]
+    },
+    {
+      "name": "build",
+      "run": [
+        "npm",
+        "run",
+        "build"
+      ]
+    },
+    {
+      "name": "secrets-in-build",
+      "run": [
+        "node",
+        "../project-toolkit/tools/secret_scan.mjs",
+        "dist"
+      ]
+    },
+    {
+      "name": "security-live",
+      "run": [
+        "node",
+        "qa/security-probe.mjs"
+      ]
+    },
+    {
+      "name": "multiplayer-bad-network",
+      "run": [
+        "node",
+        "qa/netchaos.mjs"
+      ]
+    },
+    {
+      "name": "cpu-ram-capacity",
+      "run": [
+        "node",
+        "qa/perf.mjs"
+      ]
+    },
+    {
+      "name": "lint",
+      "fast": true,
+      "run": [
+        "python3",
+        "../project-toolkit/tools/lint_ratchet.py"
+      ]
+    }
+  ],
+  "required": [
+    "instruction",
+    "tree",
+    "unit-and-room-tests",
+    "game-rules",
+    "security-code-scan",
+    "ui-ratchet",
+    "build",
+    "secrets-in-build",
+    "security-live",
+    "multiplayer-bad-network",
+    "cpu-ram-capacity",
+    "lint"
   ]
 }

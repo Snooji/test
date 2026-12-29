@@ -38,7 +38,7 @@ def process(src,dst,size=2048):
         for role,t in [('base',p.get('baseColorTexture')),('mr',p.get('metallicRoughnessTexture')),('normal',m.get('normalTexture')),('ao',m.get('occlusionTexture')),('emi',m.get('emissiveTexture'))]:
             if t: roles[j['textures'][t['index']]['source']]=role
     views=[bin_[bv.get('byteOffset',0):bv.get('byteOffset',0)+bv['byteLength']] for bv in j['bufferViews']]
-    print('  geometry max move',round(smooth_geometry(j,views,iters=int(os.environ.get('ITERS',24))),4))
+    print('  geometry max move',round(smooth_geometry(j,views,iters=int(os.environ.get('ITERS','24'))),4))
     for idx,img in enumerate(j.get('images',[])):
         role=roles.get(idx,'base');im=Image.open(io.BytesIO(views[img['bufferView']])).convert('RGB')
         if im.width>size: im=im.resize((size,size),Image.LANCZOS)
@@ -70,4 +70,4 @@ def process(src,dst,size=2048):
     while len(js)%4:js+=b' '
     tot=12+8+len(js)+8+len(out)
     with open(dst,'wb') as fh:fh.write(struct.pack('<4sII',b'glTF',2,tot)+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(out),b'BIN\0')+out)
-for f in sys.argv[1:]: process('orig/%s.glb'%f,'../../client/public/models/movers/%s.glb'%f);print(f,'ok')
+for f in sys.argv[1:]: process(f'orig/{f}.glb',f'../../client/public/models/movers/{f}.glb');print(f,'ok')

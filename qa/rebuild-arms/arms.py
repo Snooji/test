@@ -82,8 +82,8 @@ if rebuild:
         px=abs(head.x)-0.046; k=(head.z-0.40)/0.364          # k: arm length compared with Nova's
         pivot=Vector((side*px,head.y,head.z))
         d=Vector((side*0.22,-0.03,-0.975)).normalized(); rot=Vector((0,0,-1)).rotation_difference(d)
-        at=lambda t,dx=0: pivot+d*t*k+Vector((side*dx,0,0))
-        z=lambda v: (v[0],v[1],v[2]*k)
+        at=lambda t,dx=0,pivot=pivot,d=d,k=k,side=side: pivot+d*t*k+Vector((side*dx,0,0))
+        z=lambda v,k=k: (v[0],v[1],v[2]*k)
         parts+=[block('shoulder'+key,bone,z((0.15,0.17,0.14)),at(0.01,0.015),rot,SH,0.035),
                 block('band'+key,bone,(0.12,0.135,0.035),at(0.09,0.01),rot,BAND,0.01),
                 block('upper'+key,bone,z((0.10,0.115,0.11)),at(0.14),rot,UP),

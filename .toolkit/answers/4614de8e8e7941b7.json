@@ -1,0 +1,55 @@
+{
+  "id": "4614de8e8e7941b7",
+  "kind": "search",
+  "question": "avatar identification intrinsic motivation time played study Birk cozy or cute game art kindchenschema retention",
+  "answer": "Audio Matters Too: How Audial Avatar Customization Enhances Visual Avatar Customization\nhttps://arxiv.org/pdf/2202.05315\npeople.csail.mit.edu\nhttps://people.csail.mit.edu/dkao/pdf/kao2019fdg2.pdf\nFostering Intrinsic Motivation through Avatar Identification in Digital Games\nhttps://researchr.org/publication/BirkABM16\nAudio Matters Too: How Audial Avatar Customization Enhances Visual Avatar Customization\nhttps://ar5iv.labs.arxiv.org/html/2202.05315\ncore.ac.uk\nhttps://core.ac.uk/download/226136841.pdf\nhdl 131749\nhttps://digital.library.adelaide.edu.au/dspace/bitstream/2440/131749/2/hdl_131749.pdf\nFostering Intrinsic Motivation Through Avatar Identification In Digital Games\nhttps://www.aminer.org/pub/57d063bdac4436735428f563/fostering-intrinsic-motivation-through-avatar-identification-in-digital-games\n10.1108%2FINTR 11 2017 0463\nhttps://api.crossref.org/works/10.1108%2FINTR-11-2017-0463\npmc.ncbi.nlm.nih.gov\nhttps://pmc.ncbi.nlm.nih.gov/articles/PMC7539898/table/t0005\npmc.ncbi.nlm.nih.gov\nhttps://pmc.ncbi.nlm.nih.gov/articles/PMC8996798\nThe search turned up solid evidence on the avatar identification link to motivation and playtime, but nothing on cozy or cute art, kindchenschema, or retention specifically.\n\n**Birk et al. (CHI 2016).** Their study of 126 players in a custom endless runner found that identifying with an avatar raised autonomy, immersion, invested effort, and enjoyment. Greater identification also translated into more time spent in the game (similarity identification, embodied identification, and wishful identification increases autonomy, immersion, invested effort, enjoyment, and positive affect. We also show that greater identification translates into motivated behaviour as operationalized by the time that players spent).\n\n**Birk and Mandryk on retention.** A later study over three weeks, using a mental health game, found that players who customized their avatar showed a reduced attrition rate compared to those who played with a generic avatar.\n\n**Kao et al. (FDG 2019).** This study compared avatar types, including robot and human-like avatars, and found that avatar identification improves player experience, and avatar identification improves play time. A separate study found that there were no significant differences in performance.\n\n**Audial customization (Kao et al. 2022 arXiv).** Visual customization raised time spent playing, and audial customization moderated many of these effects. Visual choice led to an increase in time spent, and indirectly led to increases in intrinsic motivation, immersion, time spent, future play motivation, and likelihood of game recommendation. Audial choice moderated the majority of these effects.\n\n**Gaps.** None of the results address whether cozy or cute art styles, or kindchenschema (baby-schema) features, affect avatar identification, playtime, or retention. Searching for those terms alongside \"avatar identification\" or \"player-avatar\" would be the next step.",
+  "sources": [
+    [
+      "https://arxiv.org/pdf/2202.05315",
+      "https://arxiv.org/pdf/2202.05315"
+    ],
+    [
+      "https://people.csail.mit.edu/dkao/pdf/kao2019fdg2.pdf",
+      "https://people.csail.mit.edu/dkao/pdf/kao2019fdg2.pdf"
+    ],
+    [
+      "https://researchr.org/publication/BirkABM16",
+      "https://researchr.org/publication/BirkABM16"
+    ],
+    [
+      "https://ar5iv.labs.arxiv.org/html/2202.05315",
+      "https://ar5iv.labs.arxiv.org/html/2202.05315"
+    ],
+    [
+      "https://core.ac.uk/download/226136841.pdf",
+      "https://core.ac.uk/download/226136841.pdf"
+    ],
+    [
+      "https://digital.library.adelaide.edu.au/dspace/bitstream/2440/131749/2/hdl_131749.pdf",
+      "https://digital.library.adelaide.edu.au/dspace/bitstream/2440/131749/2/hdl_131749.pdf"
+    ],
+    [
+      "https://www.aminer.org/pub/57d063bdac4436735428f563/fostering-intrinsic-motivation-through-avatar-identification-in-digital-games",
+      "https://www.aminer.org/pub/57d063bdac4436735428f563/fostering-intrinsic-motivation-through-avatar-identification-in-digital-games"
+    ],
+    [
+      "https://api.crossref.org/works/10.1108%2FINTR-11-2017-0463",
+      "https://api.crossref.org/works/10.1108%2FINTR-11-2017-0463"
+    ],
+    [
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7539898/table/t0005",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7539898/table/t0005"
+    ],
+    [
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC8996798",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC8996798"
+    ]
+  ],
+  "model": "web search",
+  "saved_at": 1798176126.2508101,
+  "saved": "2026-12-25",
+  "ttl_days": 14,
+  "hits": 0,
+  "verified": false,
+  "tokens_est": 739
+}
