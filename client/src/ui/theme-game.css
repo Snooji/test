@@ -7,6 +7,7 @@
 #sm-menu button.art::before { content:attr(aria-label); position:absolute; inset:2px 2px 7px; display:flex; align-items:center; justify-content:center;
   text-align:center; padding:0 6px; border-radius:12px; color:var(--ui-ink); font:900 clamp(11px,11cqw,30px)/1.05 Nunito,sans-serif;
   background:var(--kraft); box-shadow:inset 0 3px 0 #ffffff80, 0 5px 0 var(--kraft-lip), 0 10px 18px #0004; }
+#sm-menu .home button.art, #sm-menu .home button.art::before, #sm-menu .home button.profile { border-radius:4px; }
 #sm-menu button.art.wide::before { font-size:clamp(13px,7cqw,34px); }
 #sm-menu button.art.small::before { font-size:clamp(11px,13cqw,22px); }
 #sm-menu button.art:is([data-k=quick],[data-k=start],[data-k=launch],[data-k=equip],[data-k=equipped],[data-k=suit],[data-k=apply],[data-k=wear],[data-k=contract],[data-k=resume],[data-k=claim],[data-k=lobby],[data-k=start-training])::before {
