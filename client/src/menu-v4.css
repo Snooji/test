@@ -6,12 +6,11 @@
 #home .ship-label::before,#home .ship-label::after{display:none!important}
 #home .home-notices{position:absolute;display:grid;gap:8px;left:50%;top:clamp(120px,22vh,190px);transform:translateX(-50%);width:min(520px,calc(100% - 32px));pointer-events:auto;z-index:4}
 #home .home-notices:empty{display:none}
-#home .sl-foot{position:absolute;left:16px;bottom:8px;display:block!important;font:600 14px/1.3 var(--sm-ui,sans-serif);opacity:.85;pointer-events:auto;z-index:3;max-width:calc(50% - 260px);color:var(--jmi-white);font-size:14px}
+#home .sl-foot{position:absolute;left:16px;right:16px;bottom:max(8px,env(safe-area-inset-bottom));display:block!important;font:600 14px/1.3 var(--sm-ui,sans-serif);opacity:.85;pointer-events:auto;z-index:3;max-width:calc(100% - 32px);margin-inline:auto;text-align:center;white-space:normal;color:var(--jmi-white);font-size:14px}
 #home .sl-foot a{color:inherit}
 
 body:not(.sm-settings):has(#sm-menu:not([hidden])) #home #sheet{visibility:hidden;pointer-events:none}
-#home .sl-foot{display:none!important}
-@media (min-width:1180px){#home .sl-foot{display:block!important;left:14px;bottom:8px;max-width:340px;font-size:14px}}
+@media (min-width:1180px){#home .sl-foot{display:block!important;left:14px;right:auto;bottom:8px;max-width:340px;margin-inline:0;text-align:left;font-size:14px}}
 #sm-menu{position:fixed;inset:0;z-index:60;pointer-events:none}
 
 /* pause: the demo's compact panel replaces the old pause sheet (Settings / quit open the old one on top) */

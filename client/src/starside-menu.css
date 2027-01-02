@@ -159,8 +159,9 @@
 #sm-menu .stage-wrap .paper{padding:10px 17px}
 
 }
+@media(max-width:1179px){#sm-menu .home{padding-bottom:calc(52px + env(safe-area-inset-bottom))}}
 @media(max-width:800px){#sm-menu{font-size:16px}
-#sm-menu .home{padding:12px 12px 18px}
+#sm-menu .home{padding:12px 12px calc(68px + env(safe-area-inset-bottom))}
 #sm-menu .top .line{width:48%;max-width:198px}
 #sm-menu .top .line .art.icon{width:44px}
 #sm-menu .profile{min-width:0;gap:6px;padding:4px 10px 4px 4px}
@@ -224,7 +225,7 @@
 #sm-menu .home>.stage{position:absolute;left:2%;bottom:7%;width:34%;height:45%;min-height:0;margin:0}
 #sm-menu .dock{margin:auto 5% auto auto;width:min(53vw,70vh)}
 #sm-menu .top{margin-bottom:12px}
-#sm-menu .home{padding:7px 14px}
+#sm-menu .home{padding:7px 14px calc(34px + env(safe-area-inset-bottom))}
 #sm-menu .game .stage{max-height:28vh}
 }
 @media(prefers-reduced-motion:reduce){#sm-menu,#sm-menu *{animation:none!important;transition:none!important}
